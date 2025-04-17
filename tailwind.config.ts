@@ -41,6 +41,9 @@ const config: Config = {
   				foreground: 'hsl(var(--destructive-foreground))'
   			},
   			border: 'hsl(var(--border))',
+			borderColor: {
+				DEFAULT: 'hsl(var(--border))', // <== enables border-border utility
+			},
   			input: 'hsl(var(--input))',
   			ring: 'hsl(var(--ring))',
   			chart: {
