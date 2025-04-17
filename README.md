@@ -21,6 +21,13 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
 ## Learn More
+git branch
+features
+-Created a Route group folders which are inside of the app base folder.
+-Component folders for reusable components across app.
+-Hooks folders for  Custom Hooks.
+-Context folder to manage the state.
+-Miscellenous folder is  where components for handling errors, loading ui and toast styles are in.
 
 To learn more about Next.js, take a look at the following resources:
 
