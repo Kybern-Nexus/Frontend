@@ -9,14 +9,14 @@ export default function VerifySuccessful() {
         <div className="flex justify-center py-[3rem]">
           <Logo />
         </div>
-        <div className="mx-auto pb-[8rem]">
-          <div className="h-[468px] bg-(--white) mx-[15rem] border-[0.5px] rounded-[24px] border-(--primary-300)">
+        <div className="lg:pb-[15rem] pb-[16rem] md:pb-[28rem] flex justify-center">
+          <div className="h-[468px] bg-(--white) md:w-[610px] w-full mx-4 md:mx-0 border-[0.5px] rounded-[24px] border-(--primary-300)">
             <div className="text-center">
-              <h2 className="jakarta font-[700] text-[32px] leading-[120%] text-(--gray-900) pt-14">
+              <h2 className="jakarta font-[700] md:text-[32px] text-[24px] leading-[120%] text-(--gray-900) pt-14">
                 Verification Successful!
               </h2>
-              <h5 className="jakarta font-[400] text-[16px] leading-[120%] text-[#00000099] pt-3">
-                Your email address has been verified. You ‘ll be redirected to{' '}
+              <h5 className="jakarta font-[400] md:text-[16px] text-[14px] leading-[120%] text-[#00000099] pt-3">
+                Your email address has been verified. You ‘ll be redirected to
                 <br />
                 homepage
               </h5>

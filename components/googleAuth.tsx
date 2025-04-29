@@ -1,8 +1,12 @@
-export default function GoogleAuth() {
+interface GoogleProps{
+  text?: string;
+  title?: string;
+}
+export default function GoogleAuth({text, title}: GoogleProps) {
     return (
       <>
         <div className="flex justify-center mt-6">
-          <div className="w-full mx-10 flex items-center justify-center h-[52px] bg-[#f5f5f5] border-[#D0D5DD] rounded-[4px] border-[1px] border-(--gray-300) gap-[12px]">
+          <div className="w-full md:mx-10 mx-4 flex items-center justify-center h-[52px] bg-[#f5f5f5] border-[#D0D5DD] rounded-[4px] border-[1px] border-(--gray-300) gap-[12px]">
             <span>
               <svg
                 width="24"
@@ -37,12 +41,12 @@ export default function GoogleAuth() {
               </svg>
             </span>
             <h2 className="text-(--gray-800) jakarta text-[16px] leading-[120%] font-[600]">
-              Sign in with Google
+              {text}
             </h2>
           </div>
         </div>
         <div className="flex justify-center mt-4">
-          <div className="w-full mx-10 h-[52px] flex items-center justify-center pt-2 bg-[#f5f5f5] rounded-[4px] border-[1px] border-[#D0D5DD] gap-[12px]">
+          <div className="w-full md:mx-10 mx-4 h-[52px] flex items-center justify-center pt-2 bg-[#f5f5f5] rounded-[4px] border-[1px] border-[#D0D5DD] gap-[12px]">
             <span>
               <svg
                 width="24"
@@ -58,7 +62,7 @@ export default function GoogleAuth() {
               </svg>
             </span>
             <h2 className="text-(--gray-800) jakarta text-[16px] leading-[120%] font-[600]">
-              Sign in with Facebook
+              {title}
             </h2>
           </div>
         </div>

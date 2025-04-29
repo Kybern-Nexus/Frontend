@@ -1,0 +1,59 @@
+'use client';
+import Logo from '@/components/logo';
+import Cover from '@/components/cover';
+import GoogleAuth from '@/components/googleAuth';
+import Line from '@/components/line';
+import Label from '@/components/label';
+import Input from '@/components/Input';
+import Button from '@/components/button';
+
+export default function Login() {
+  return (
+    <>
+      <div className="background">
+        <div className="grid grid-cols-2 py-6 gap-[32px]">
+          {/* cover */}
+          <div className="ml-6">
+            <Logo />
+            <Cover />
+          </div>
+          <div className="border-[0.5px] bg-(--white) border-(--primary-300) rounded-[24px] mx-6 ">
+            <div className="text-center">
+              <h2 className="font-[700] jakarta pt-6  pb-4 leading-[120%] text-(--main) text-[24px]">
+                Welcome to MartsPlaza
+              </h2>
+              <h6 className="text-(--color) jakarta font-[400] leading-[120%] text-[16px]">
+                Create your account to enjoy the best shopping experience
+              </h6>
+            </div>
+            <GoogleAuth />
+            <Line />
+            {/* form */}
+            <form action="">
+              <div className="mx-10 mt-2">
+                <Label text="Email" />
+                <Input placeholder="Email address" />
+              </div>
+              <div className="mx-10 mt-2">
+                <Label text="Password" />
+                <Input placeholder="Password" />
+              </div>
+              <div className="mx-10 mt-8">
+                <Button
+                  text="Create my account"
+                  className="w-full h-[56px]"
+                  type="submit"
+                />
+              </div>
+
+              <p className="text-[16px] jakarta font-[400] leading-[120%] pt-4 text-center text-[#00000099] ">
+                Already have an account?{' '}
+                <span className="text-(--primary-500) font-[600]">Sign Up</span>
+              </p>
+            </form>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
