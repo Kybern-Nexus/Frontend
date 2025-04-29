@@ -1,0 +1,16 @@
+interface InputProps {
+  placeholder?: string;
+  className?: string;
+}
+
+export default function Input({ placeholder, className }: InputProps) {
+  return (
+    <>
+      <input
+        type="text"
+        className={`h-[39px] border-(--gray-300) rounded-[4px] outline-none w-full px-2 text-[14px] focus:border-(--secondary-600) border-[1px] ${className}`}
+        placeholder={placeholder}
+      />
+    </>
+  );
+}

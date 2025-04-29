@@ -1,0 +1,8 @@
+interface B
+export default function Button() {
+    return (
+      <>
+            <button className="h-[56px] rounded-[8px] bg-gradient-to-r from-[#D96C06] to-[#BDBF09]">{text}</button>
+      </>
+    );
+}

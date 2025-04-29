@@ -1,0 +1,25 @@
+import BuyerList from "./buyerList";
+
+type BuyerProps = {
+  isSelected: boolean;
+  onSelect: () => void;
+};
+
+export default function Buyer({isSelected, onSelect}:BuyerProps) {
+  return (
+    <>
+      <div
+        onClick={onSelect}
+        className={`h-[318px] w-[270px] bg-(--primary-500) rounded-[24px] $ ${isSelected ? 'border-[2px] border-(--primary-800)' : 'border-none'}`}
+      >
+        <span className="flex justify-center pt-4">
+        
+        </span>
+        <h2 className="jakarta font-[600] text-[32px] leading-[120%] text-(--white) text-center">
+          Buyer
+        </h2>
+        <BuyerList />
+      </div>
+    </>
+  );
+}

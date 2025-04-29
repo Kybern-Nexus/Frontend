@@ -1,0 +1,48 @@
+interface InputProps {
+  type?: string;
+  placeholder?: string;
+  id?: string;
+  className?: string;
+}
+
+const InputEmail: React.FC<InputProps> = ({
+  type,
+  placeholder,
+  id,
+  className,
+}) => {
+  return (
+    <div className="">
+      <div
+        className={`focus-within:border-brand-500 flex h-[48px] items-center gap-[7px] rounded-xl border-[1px] border-neutral-200 px-4 ${className}`}
+      >
+        <span>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M18.3332 5.00065C18.3332 4.08398 17.5832 3.33398 16.6665 3.33398H3.33317C2.4165 3.33398 1.6665 4.08398 1.6665 5.00065M18.3332 5.00065V15.0007C18.3332 15.9173 17.5832 16.6673 16.6665 16.6673H3.33317C2.4165 16.6673 1.6665 15.9173 1.6665 15.0007V5.00065M18.3332 5.00065L9.99984 10.834L1.6665 5.00065"
+              stroke="#667085"
+              stroke-width="1.66667"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+        <input
+          id={id}
+          name={id}
+          type={type}
+          placeholder={placeholder}
+          className="w-full bg-transparent text-neutral-500 outline-none"
+        />
+      </div>
+    </div>
+  );
+};
+
+export default InputEmail;

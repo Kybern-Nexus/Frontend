@@ -1,0 +1,9 @@
+export default function GoogleAuth() {
+    return (
+        <>
+            <div className="w-[498px] h-[52px] bg-(--">
+
+            </div>
+        </>
+    )
+}

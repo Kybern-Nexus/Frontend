@@ -1,0 +1,11 @@
+export default function Line () {
+    return (
+      <>
+        <div className="md-mx-0 flex items-center justify-center mx-10">
+          <div className="w-full border-[1px] border-(--"></div>
+          <div className="w-14">or</div>
+          <div className="w-full border-[1px] border-(--gray-100)"></div>
+        </div>
+      </>
+    );
+}

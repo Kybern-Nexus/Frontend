@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+@import url('https://fonts.googleapis.com/css2?family=Exo:ital,wght@0,100..900;1,100..900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap');
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+:root {
+  --main: #1a1a1a;
+  --white: #ffff;
+  --secondary-600: #acae08;
+  --primary-200: #eebb8c;
+  --primary-500: #d96c06;
+  --primary-300: #e69d58;
+  --Gray-300: #d0d5dd;
+}
+
+.background {
+  height: 100%;
+  width: 100%;
+  background-image: url('../assets/bg.png');
+  background-size: cover;
+  background-position: center;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans Regular';
+  font-style: normal;
+  font-weight: normal;
+  src:
+    local('Plus Jakarta Sans Regular'),
+    url('../assets/') format('woff');
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans Italic';
+  font-style: normal;
+  font-weight: normal;
+  src:
+    local('Plus Jakarta Sans Italic'),
+    url('PlusJakartaSans-Italic[wght].woff') format('woff');
+}

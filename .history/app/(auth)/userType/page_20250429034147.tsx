@@ -1,0 +1,18 @@
+"use client";
+
+import Logo from "@/components/logo";
+
+export default function UserType() {
+    return (
+      <>
+        <div className="background">
+          <div className="flex justify-center">
+            <Logo />
+                </div>
+                <div className="bg(--white) border-[0.5px] border-(--primary-300) h-[661px] mx-[30rem] rounded-[24px]">
+
+                </div>
+        </div>
+      </>
+    );
+}

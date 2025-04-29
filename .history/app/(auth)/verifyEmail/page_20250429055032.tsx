@@ -1,0 +1,18 @@
+import Logo from '@/components/logo';
+
+export default function VerifyEmail() {
+  return (
+    <>
+      <div className="background">
+        <div className="flex justify-center py-[3rem]">
+          <Logo />
+        </div>
+        <div className="mx-auto pb-[8rem]">
+          <div className="h-[468px] bg-(--white) mx-[15rem] border-[0.5px] rounded-[24px] border-(--primary-300)">
+          
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
