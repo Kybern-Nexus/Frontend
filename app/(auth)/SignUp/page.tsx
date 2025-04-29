@@ -5,7 +5,7 @@ import GoogleAuth from '@/components/googleAuth';
 import Line from '@/components/line';
 import Label from '@/components/label';
 import Input from '@/components/Input';
-import Button from '@/components/button';
+import Button from '@/components/Button';
 
 export default function SignUp() {
   return (
