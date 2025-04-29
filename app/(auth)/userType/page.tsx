@@ -16,14 +16,14 @@ export default function UserType() {
  };
   return (
     <>
-      <div className="background h-screen">
+      <div className="background">
         <div className="flex justify-center py-[3rem]">
           <Logo />
         </div>
-        <div className="pb-[5rem] mx-auto">
-          <div className="bg-(--white) border-[0.5px] border-(--primary-300) h-[661px] mx-[10rem] rounded-[24px]">
+        <div className="lg:pb-[5rem] pb-[20rem] flex justify-center">
+          <div className="bg-(--white) border-[0.5px] lg:w-[795px] w-full border-(--primary-300) md:h-[661px] rounded-[24px]">
             <div className="text-center">
-              <h2 className="jakarta font-[700] text-[24px] leading-[120%] text-(--gray-800) pt-[3rem]">
+              <h2 className="jakarta font-[700] md:text-[24px] text-[20px] leading-[120%] text-(--gray-800) pt-[3rem]">
                 Buyer or Seller? Choose your vibe
               </h2>
               <h6 className="jakarta font-[400] text-[16px] leading-[120%] text-(--gray-500) pt-[2rem]">
@@ -32,7 +32,7 @@ export default function UserType() {
                 anytime!
               </h6>
             </div>
-            <div className="flex items-center justify-center gap-[32px] mt-8">
+            <div className="flex items-center justify-center gap-[32px] mt-8 flex-col md:flex-row">
               <Buyer
                 isSelected={selectedRole === 'buyer'}
                 onSelect={() => setSelectedRole('buyer')}
@@ -42,12 +42,12 @@ export default function UserType() {
                 onSelect={() => setSelectedRole('seller')}
               />
             </div>
-            <div className="mx-auto flex justify-center">
+            <div className="mx-auto flex justify-center pb-[5rem]">
               <Button
                 type="submit"
                 text={getButtonText()}
                 isActive={!!selectedRole}
-                className="w-[580px] mt-8 h-[56px]"
+                className="md:w-[580px] w-full mt-8 mx-4 md:mx-0 h-[56px]"
               />
             </div>
           </div>
