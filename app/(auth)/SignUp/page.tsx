@@ -33,43 +33,49 @@ export default function SignUp() {
   const validatePassword = (value: string) => {
     const errors = [];
 
-    if (value.length < 8) {
-      errors.push('8 characters');
-    }
-    if (!/[A-Z]/.test(value)) {
-      errors.push('an uppercase letter');
-    }
-    if (!/[a-z]/.test(value)) {
-      errors.push('a lowercase letter');
-    }
-    if (!/[0-9]/.test(value)) {
-      errors.push('a number');
-    }
-    if (!/[!@#$%^&*(),.?":{}|<>]/.test(value)) {
-      errors.push('a special character');
-    }
+    if (value.length >= 8) {
+      if (!/[A-Z]/.test(value)) {
+        errors.push('an uppercase letter');
+      }
+      if (!/[a-z]/.test(value)) {
+        errors.push('a lowercase letter');
+      }
+      if (!/[0-9]/.test(value)) {
+        errors.push('a number');
+      }
+      if (!/[!@#$%^&*(),.?":{}|<>]/.test(value)) {
+        errors.push('a special character');
+      }
 
-    if (errors.length > 0) {
-      setIsPasswordValid(false);
-      setPasswordMessage(`Password should contain ${errors.join(', ')}.`);
+      if (errors.length > 0) {
+        setIsPasswordValid(false);
+        setPasswordMessage(`Password should contain ${errors.join(', ')}.`);
+      } else {
+        setIsPasswordValid(true);
+        setPasswordMessage('Strong password');
+      }
     } else {
-      setIsPasswordValid(true);
-      setPasswordMessage('Strong password');
+      setIsPasswordValid(false);
+      setPasswordMessage('');
     }
   };
+
+ 
 
   return (
     <>
       <div className="background">
-        <div className="flex py-14 gap-[15px]">
+        <div className="grid lg:grid-cols-2 grid-cols-1 py-14 lg:gap-[32px] xl:mx-10 mx-4">
           {/* cover */}
           <div className="lg:ml-6">
             <div className="px-6">
               <Logo />
             </div>
-            <Cover />
+            <div className='lg:flex justify-center hidden'>
+              <Cover />
+            </div>
           </div>
-          <div className="border-[0.5px] w-[610px] bg-(--white) border-(--primary-300) rounded-[24px] mx-6 ">
+          <div className="border-[0.5px] mt-6 lg:mt-0 bg-(--white) border-(--primary-300) rounded-[24px]">
             <div className="text-center">
               <h2 className="font-[700] jakarta pt-6 md:text-[32px]  pb-4 leading-[120%] text-(--main) text-[24px]">
                 Welcome to MartsPlaza
@@ -100,8 +106,8 @@ export default function SignUp() {
                 <Input placeholder="Email address" type="email" />
               </div>
               <div className="md:mx-10 mx-4 mt-2">
-                <Label text="Phone number" />
-                <Input placeholder="Phone number (optional)" type="number" />
+                <Label text="Phone number" hideIcon={true} />
+                <Input placeholder="Phone number (optional)" type="text" />
               </div>
               <div className="md:mx-10 mx-4 mt-2">
                 <Label text="Create password" />
@@ -159,22 +165,22 @@ export default function SignUp() {
                   </p>
                 )}
               </div>
-              <div className="md:mx-10 mx-4 mt-8">
+              <div className="md:mx-10 mx-4 mt-6">
                 <Button
                   text="Create my account"
                   className="w-full h-[56px]"
                   type="submit"
                 />
               </div>
-              <p className="poppins md:text-[14px] text-[13px] leading-[120%] text-[#9f9f9f] font-[400] md:mx-10 mx-4 pt-4">
+              <p className="poppins md:text-[14px] text-[13px] leading-[120%] text-[#9f9f9f] font-[400] text-center mx-4 pt-4">
                 By signing up, you agree to our{' '}
                 <span className="text-[#4c4c4c]">Terms and Conditions</span> &{' '}
                 <span className="text-[#4c4c4c]">Privacy Policy</span>
               </p>
 
-              <p className="md:text-[16px] text-[13px] jakarta font-[400] leading-[120%] pt-2 pb-[10rem] text-center text-[#00000099] ">
+              <p className="md:text-[16px] text-[13px] jakarta font-[400] leading-[120%] pt-2 pb-[5rem] text-center text-[#00000099] ">
                 Already have an account?{' '}
-                <span className="text-(--primary-500) font-[600]">
+                <span className="text-(--primary-500) font-[600] hover:text-(--primary-300)">
                   <Link href="/login">Sign in</Link>
                 </span>
               </p>

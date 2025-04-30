@@ -14,7 +14,7 @@ export default function Button({
   return (
     <button
       type={type}
-      className={` text-[16px] jakarta font-[600] rounded-[8px] text-(--white) leading-[120%] ${
+      className={` text-[16px] cursor-pointer jakarta font-[600] rounded-[8px] text-(--white) leading-[120%] ${
         isActive
           ? 'bg-gradient-to-r from-[#D96C06] to-[#BDBF09]'
           : 'bg-(--primary-200)'

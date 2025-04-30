@@ -1,7 +1,7 @@
 export default function Cover() {
     return (
       <>
-        <div className="flex justify-center lg:justify-start">
+        <div className="">
           <svg
             className="w-[300px] h-[500px] lg:w-[636px] lg:h-[908px] "
             viewBox="0 0 636 908"

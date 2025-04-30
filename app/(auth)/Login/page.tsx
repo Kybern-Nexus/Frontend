@@ -17,17 +17,17 @@ export default function Login() {
   return (
     <>
       <div className="background">
-        <div className="flex gap-[15px]">
+        <div className="grid lg:grid-cols-2 grid-cols-1 py-14 pb-[10rem] lg:gap-[32px] xl:mx-10 mx-4">
           {/* cover */}
-          <div className="lg:ml-6 pt-10">
+          <div className="lg:ml-6">
             <div className="px-6">
               <Logo />
             </div>
-            <div className="">
+            <div className="lg:flex justify-center hidden">
               <Cover />
             </div>
           </div>
-          <div className="border-[0.5px] w-[610px] mt-[6rem] h-[766px] bg-(--white) border-(--primary-300) rounded-[24px] mx-6 ">
+          <div className="border-[0.5px] lg:mt-[6rem] mt-6 h-[766px] bg-(--white) border-(--primary-300) rounded-[24px] ">
             <div className="text-center">
               <h2 className="font-[700] jakarta pt-6 pb-4 leading-[120%] text-(--main) md:text-[32px] text-[24px]">
                 Welcome to MartsPlaza
@@ -44,11 +44,11 @@ export default function Login() {
             {/* form */}
             <form action="">
               <div className="md:mx-10 mx-4 mt-2">
-                <Label text="Email" />
+                <Label text="Email" hideIcon={true} />
                 <Input placeholder="Email address" type="email" />
               </div>
               <div className="md:mx-10 mx-4 mt-4">
-                <Label text="Enter password" />
+                <Label text="Enter password" hideIcon={true} />
                 <InputPassword
                   id="password"
                   placeholder="Enter your Password"
@@ -73,7 +73,7 @@ export default function Login() {
                 </div>
               </div>
               <Link href="/forgotpassword">
-                <div className="flex justify-end md:mx-10 mx-4 underline inter font-[400] text-[16px] leading-[24px]">
+                <div className="flex justify-end hover:text-[#00000099] md:mx-10 mx-4 underline inter font-[400] text-[16px] leading-[24px]">
                   Forgot password?
                 </div>
               </Link>
@@ -88,7 +88,7 @@ export default function Login() {
               <p className="text-[16px] poppins font-[400] leading-[120%] pt-4 text-center text-[#00000099] ">
                 Already have an account?{' '}
                 <Link href="/signup">
-                  <span className="text-(--primary-500) font-[600]">
+                  <span className="text-(--primary-500) font-[600] hover:text-(--primary-300)">
                     Sign Up
                   </span>
                 </Link>
