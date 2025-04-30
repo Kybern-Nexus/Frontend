@@ -26,10 +26,10 @@ export default function ForgotPassword() {
             </div>
             <form action="">
               <div className="md:mx-20 mx-4 mt-10">
-                <Label text="Email" />
-                <InputEmail placeholder='Email address'/>
+                <Label text="Email" hideIcon={true} />
+                <InputEmail placeholder="Email address" />
               </div>
-              <div className='md:mx-20 mx-4 mt-6'>
+              <div className="md:mx-20 mx-4 mt-6">
                 <Button
                   text="Submit"
                   type="submit"

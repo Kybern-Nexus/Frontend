@@ -1,4 +1,3 @@
-import Button from '@/components/button';
 import Logo from '@/components/logo';
 import VerifyEmailIcon from '@/components/verifyEmailIcon';
 

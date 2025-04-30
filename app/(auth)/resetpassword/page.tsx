@@ -12,6 +12,8 @@ export default function ResetPassword() {
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
   const [password, setPassword] = useState<string>('');
   const [confirmPassword, setConfirmPassword] = useState<string>('');
+   const [passwordMessage, setPasswordMessage] = useState('');
+   const [isPasswordValid, setIsPasswordValid] = useState(false);
   const [error, setError] = useState('');
   
 
@@ -26,6 +28,35 @@ export default function ResetPassword() {
       setError('');
     }
   };
+   const validatePassword = (value: string) => {
+     const errors = [];
+
+     if (value.length >= 8) {
+       if (!/[A-Z]/.test(value)) {
+         errors.push('an uppercase letter');
+       }
+       if (!/[a-z]/.test(value)) {
+         errors.push('a lowercase letter');
+       }
+       if (!/[0-9]/.test(value)) {
+         errors.push('a number');
+       }
+       if (!/[!@#$%^&*(),.?":{}|<>]/.test(value)) {
+         errors.push('a special character');
+       }
+
+       if (errors.length > 0) {
+         setIsPasswordValid(false);
+         setPasswordMessage(`Password should contain ${errors.join(', ')}.`);
+       } else {
+         setIsPasswordValid(true);
+         setPasswordMessage('Strong password');
+       }
+     } else {
+       setIsPasswordValid(false);
+       setPasswordMessage('');
+     }
+   };
   
 
   return (
@@ -44,22 +75,33 @@ export default function ResetPassword() {
             </h2>
             <form action="">
               <div className="md:mx-14 mx-4">
-                <Label text="Enter new password" />
+                <Label text="Enter new password" hideIcon={true} />
                 <InputPassword
                   id="password"
                   placeholder="Enter your Password"
                   value={password}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                    const value = e.target.value;
                     setPassword(e.target.value);
+                    validatePassword(value);
                   }}
                   showVisibility={passwordVisible}
                   togglePasswordVisibility={() =>
                     setPasswordVisible(!passwordVisible)
                   }
                 />
+                {passwordMessage && (
+                  <p
+                    className={`text-[14px] font-[300] jakarta leading-[120%] mt-1 ${
+                      isPasswordValid ? 'text-[#209261]' : 'text-[#E93C5F]'
+                    }`}
+                  >
+                    {passwordMessage}
+                  </p>
+                )}
               </div>
               <div className="md:mx-14 mx-4 mt-4">
-                <Label text="Confirm new password" />
+                <Label text="Confirm new password" hideIcon={true} />
                 <InputPassword
                   id="confirm-password"
                   placeholder="Confirm Password"

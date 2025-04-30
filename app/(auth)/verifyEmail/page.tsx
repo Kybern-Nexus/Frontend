@@ -27,7 +27,7 @@ export default function VerifyEmail() {
               </p>
             </div>
             <div className="flex items-center justify-center gap-[24px] mt-10 mx-4 flex-col md:flex-row">
-              <h2 className="jakarta font-[400] md:text-[16px] text-[13px] leading-[120%] text-[#00000099]">
+              <h2 className="jakarta cursor-pointer hover:text-(--gray-900) font-[400] md:text-[16px] text-[13px] leading-[120%] text-[#00000099]">
                 Didn’t get any email?
               </h2>
               <Button
