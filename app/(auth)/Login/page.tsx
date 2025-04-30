@@ -17,16 +17,17 @@ export default function Login() {
   return (
     <>
       <div className="background">
-        <div className="grid lg:grid-cols-2 grid-cols-1 gap-[32px]">
+        <div className="flex gap-[15px]">
           {/* cover */}
           <div className="lg:ml-6 pt-10">
-            <div className='px-6'>
+            <div className="px-6">
               <Logo />
             </div>
-
-            <Cover />
+            <div className="">
+              <Cover />
+            </div>
           </div>
-          <div className="border-[0.5px] mt-[6rem] h-[766px] bg-(--white) border-(--primary-300) rounded-[24px] mx-6 ">
+          <div className="border-[0.5px] w-[610px] mt-[6rem] h-[766px] bg-(--white) border-(--primary-300) rounded-[24px] mx-6 ">
             <div className="text-center">
               <h2 className="font-[700] jakarta pt-6 pb-4 leading-[120%] text-(--main) md:text-[32px] text-[24px]">
                 Welcome to MartsPlaza

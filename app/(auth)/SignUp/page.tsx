@@ -61,16 +61,15 @@ export default function SignUp() {
   return (
     <>
       <div className="background">
-        <div className="grid lg:grid-cols-2 grid-cols-1 py-6 md:gap-[32px]">
+        <div className="flex py-14 gap-[15px]">
           {/* cover */}
           <div className="lg:ml-6">
             <div className="px-6">
               <Logo />
             </div>
-
             <Cover />
           </div>
-          <div className="border-[0.5px] bg-(--white) border-(--primary-300) rounded-[24px] mx-6 ">
+          <div className="border-[0.5px] w-[610px] bg-(--white) border-(--primary-300) rounded-[24px] mx-6 ">
             <div className="text-center">
               <h2 className="font-[700] jakarta pt-6 md:text-[32px]  pb-4 leading-[120%] text-(--main) text-[24px]">
                 Welcome to MartsPlaza
