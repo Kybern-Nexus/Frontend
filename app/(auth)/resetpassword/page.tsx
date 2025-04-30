@@ -5,7 +5,7 @@ import ForgotIcon from '@/components/forgotIcon';
 import InputPassword from '@/components/inputPassword';
 import Label from '@/components/label';
 import Logo from '@/components/logo';
-import Checkbox from '@/components/checkbox';
+import Checkbox from '@/components/checkBox';
 
 export default function ResetPassword() {
   const [passwordVisible, setPasswordVisible] = useState(false);

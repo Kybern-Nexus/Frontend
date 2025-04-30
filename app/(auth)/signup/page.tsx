@@ -4,7 +4,7 @@ import Cover from '@/components/cover';
 import GoogleAuth from '@/components/googleAuth';
 import Line from '@/components/line';
 import Label from '@/components/label';
-import Input from '@/components/Input';
+import Input from '@/components/input';
 import Button from '@/components/button';
 import Link from 'next/link';
 import { useState } from 'react';
