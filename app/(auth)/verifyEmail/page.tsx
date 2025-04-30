@@ -1,5 +1,6 @@
 import Button from '@/components/button';
 import Logo from '@/components/logo';
+import Timer from '@/components/timer';
 import VerifyEmailIcon from '@/components/verifyEmailIcon';
 
 export default function VerifyEmail() {
@@ -26,15 +27,8 @@ export default function VerifyEmail() {
                 check it to continue!
               </p>
             </div>
-            <div className="flex items-center justify-center gap-[24px] mt-10 mx-4 flex-col md:flex-row">
-              <h2 className="jakarta cursor-pointer hover:text-(--gray-900) font-[400] md:text-[16px] text-[13px] leading-[120%] text-[#00000099]">
-                Didn’t get any email?
-              </h2>
-              <Button
-                text="Resend Email"
-                className="md:w-[250px] w-full md:h-[56px] h-[44px]"
-                type="submit"
-              />
+            <div>
+              <Timer/>
             </div>
           </div>
         </div>
