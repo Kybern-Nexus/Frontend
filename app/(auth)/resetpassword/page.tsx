@@ -12,10 +12,9 @@ export default function ResetPassword() {
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
   const [password, setPassword] = useState<string>('');
   const [confirmPassword, setConfirmPassword] = useState<string>('');
-   const [passwordMessage, setPasswordMessage] = useState('');
-   const [isPasswordValid, setIsPasswordValid] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState('');
+  const [isPasswordValid, setIsPasswordValid] = useState(false);
   const [error, setError] = useState('');
-  
 
   const handleConfirmPasswordChange = (
     e: React.ChangeEvent<HTMLInputElement>
@@ -28,36 +27,35 @@ export default function ResetPassword() {
       setError('');
     }
   };
-   const validatePassword = (value: string) => {
-     const errors = [];
+  const validatePassword = (value: string) => {
+    const errors = [];
 
-     if (value.length >= 8) {
-       if (!/[A-Z]/.test(value)) {
-         errors.push('an uppercase letter');
-       }
-       if (!/[a-z]/.test(value)) {
-         errors.push('a lowercase letter');
-       }
-       if (!/[0-9]/.test(value)) {
-         errors.push('a number');
-       }
-       if (!/[!@#$%^&*(),.?":{}|<>]/.test(value)) {
-         errors.push('a special character');
-       }
+    if (value.length >= 8) {
+      if (!/[A-Z]/.test(value)) {
+        errors.push('an uppercase letter');
+      }
+      if (!/[a-z]/.test(value)) {
+        errors.push('a lowercase letter');
+      }
+      if (!/[0-9]/.test(value)) {
+        errors.push('a number');
+      }
+      if (!/[!@#$%^&*(),.?":{}|<>]/.test(value)) {
+        errors.push('a special character');
+      }
 
-       if (errors.length > 0) {
-         setIsPasswordValid(false);
-         setPasswordMessage(`Password should contain ${errors.join(', ')}.`);
-       } else {
-         setIsPasswordValid(true);
-         setPasswordMessage('Strong password');
-       }
-     } else {
-       setIsPasswordValid(false);
-       setPasswordMessage('');
-     }
-   };
-  
+      if (errors.length > 0) {
+        setIsPasswordValid(false);
+        setPasswordMessage(`Password should contain ${errors.join(', ')}.`);
+      } else {
+        setIsPasswordValid(true);
+        setPasswordMessage('Strong password');
+      }
+    } else {
+      setIsPasswordValid(false);
+      setPasswordMessage('');
+    }
+  };
 
   return (
     <>

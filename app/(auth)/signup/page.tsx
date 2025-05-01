@@ -60,8 +60,6 @@ export default function SignUp() {
     }
   };
 
- 
-
   return (
     <>
       <div className="background">
@@ -71,7 +69,7 @@ export default function SignUp() {
             <div className="px-6">
               <Logo />
             </div>
-            <div className='lg:flex justify-center hidden'>
+            <div className="lg:flex justify-center hidden">
               <Cover />
             </div>
           </div>

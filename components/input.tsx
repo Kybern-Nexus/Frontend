@@ -5,7 +5,12 @@ interface InputProps {
   id?: string;
 }
 
-export default function Input({ placeholder, className, id, type}: InputProps) {
+export default function Input({
+  placeholder,
+  className,
+  id,
+  type,
+}: InputProps) {
   return (
     <>
       <input

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans, Poppins, Inter} from 'next/font/google';
+import { Plus_Jakarta_Sans, Poppins, Inter } from 'next/font/google';
 import './globals.css';
 
 const jakarta = Plus_Jakarta_Sans({

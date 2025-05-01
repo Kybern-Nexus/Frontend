@@ -6,14 +6,14 @@ import Seller from '@/components/seller';
 import { useState } from 'react';
 
 export default function UserType() {
-     const [selectedRole, setSelectedRole] = useState<
-       'buyer' | 'seller' | null
-     >(null);
- const getButtonText = () => {
-   if (selectedRole === 'buyer') return 'Start as Buyer';
-   if (selectedRole === 'seller') return 'Start as Seller';
-   return 'Select your vibe';
- };
+  const [selectedRole, setSelectedRole] = useState<'buyer' | 'seller' | null>(
+    null
+  );
+  const getButtonText = () => {
+    if (selectedRole === 'buyer') return 'Start as Buyer';
+    if (selectedRole === 'seller') return 'Start as Seller';
+    return 'Select your vibe';
+  };
   return (
     <>
       <div className="background">

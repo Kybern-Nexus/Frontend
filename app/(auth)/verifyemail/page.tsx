@@ -28,7 +28,7 @@ export default function VerifyEmail() {
               </p>
             </div>
             <div>
-              <Timer/>
+              <Timer />
             </div>
           </div>
         </div>
