@@ -80,7 +80,7 @@ export default function VerifyEmailIcon() {
               width="91.2"
               height="91.1996"
               filterUnits="userSpaceOnUse"
-              colorInterpolation-filters="sRGB"
+              colorinterpolation-filters="sRGB"
             >
               <feFlood floodOpacity="0" result="BackgroundImageFix" />
               <feColorMatrix
