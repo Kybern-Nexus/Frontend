@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 
 const Timer = () => {
-  const [timer, setTimer] = useState<number>(30);
+  const [timer, setTimer] = useState<number>(60);
   const [isDisabled, setIsDisabled] = useState<boolean>(true);
 
   useEffect(() => {
@@ -18,7 +18,7 @@ const Timer = () => {
   }, [timer]);
 
   const handleResend = () => {
-    setTimer(30);
+    setTimer(60);
     setIsDisabled(true);
   };
 
@@ -34,7 +34,7 @@ const Timer = () => {
         className={`flex items-center justify-center gap-2 cursor-pointer jakarta font-[600] text-[16px] w-[250px] h-[56px] rounded-[8px] text-white ${
           isDisabled
             ? 'bg-(--primary-200)'
-            : 'bg-gradient-to-r from-[#D96C06] to-[#BDBF09]'
+            : 'bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100%'
         }`}
       >
         {isDisabled ? (
