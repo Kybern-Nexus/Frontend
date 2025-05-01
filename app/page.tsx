@@ -1,7 +1,9 @@
+import SignUp from "./(auth)/signup/page";
+
 export default function Home() {
   return (
     <>
-      <h2> hello world</h2>
+      <h2><SignUp/></h2>
     </>
   );
 }
