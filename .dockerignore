@@ -1,0 +1,9 @@
+node_modules
+Dockerfile
+.dockerignore
+.next/cache
+*.log
+.gitignore
+.github/workflows
+README.md
+.next
