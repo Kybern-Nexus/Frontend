@@ -1,107 +1,78 @@
-'use client';
-import apiClient from "../config/axiosConfig";
-import React, { createContext, ReactNode } from 'react';
+'use client'
+import React, { createContext, useState, useEffect } from 'react';
+import axios from 'axios';
 
-import {
-  useMutation,
-  useQueryClient,
-  QueryClient,
-  QueryClientProvider,
-} from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
-import { toast } from 'react-toastify';
-
-export type UserType = 'buyer' | 'seller' | null;
-
-export interface RegisterData {
-  first_name: string;
-  last_name: string;
+interface User {
+  id: string;
+  name: string;
   email: string;
-  phone: string;
-  role: 'buyer' | 'seller' | '';
-  hashed_password: string;
-  confirmPassword: string;
+  
 }
 
 interface AuthContextType {
-  login: (data: { email: string; password: string }) => void;
-  logout: () => void;
-  registerUser: (userData: RegisterData) => Promise<void>;
-  verifyEmail: (otp: string) => Promise<void>;
-  resetPassword: () => Promise<void>;
+  user: User | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  setUser: React.Dispatch<React.SetStateAction<User | null>>;
+  setIsAuthenticated: React.Dispatch<React.SetStateAction<boolean>>;
+  logout: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-interface AuthProviderProps {
-  children: ReactNode;
-}
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<User | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
+  useEffect(() => {
+    // Check if user is already logged in on component mount
+    const checkAuthStatus = async () => {
+      const token = localStorage.getItem('token');
+      
+      if (token) {
+        try {
+          // Verify token with backend
+          const response = await axios.get(`${API_URL}/auth/me`, {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          });
+          
+          setUser(response.data.user);
+          setIsAuthenticated(true);
+        } catch (error) {
+          // Token is invalid or expired
+          localStorage.removeItem('token');
+          setUser(null);
+          setIsAuthenticated(false);
+        }
+      }
+      
+      setIsLoading(false);
+    };
 
+    checkAuthStatus();
+  }, []);
 
-// Create a client
-const queryClient = new QueryClient();
-
-export function AuthProvider({ children }: AuthProviderProps) {
-  const router = useRouter();
-  
-  const registerMutation = useMutation({
-    mutationFn: async (userData: Partial<RegisterData>) => {
-      const response = await apiClient.post('/api/v1/auth/register', userData);
-      return response.data;
-    },
-    onSuccess: (data) => {
-      toast.success(data.message || 'Registration successful!');
-      router.push('/verifyemail');
-    },
-    onError: (error : any) => {
-      const message = error.response?.data?.message || "Network error.";
-      toast.error(message);
-      console.error("Full error:", error.toJSON());
-    },
-  
-  });
-
-  const registerUser = async (userData: RegisterData) => {
-    await registerMutation.mutateAsync(userData);
-  };
-
-  const login = ({ email, password }: { email: string; password: string }) => {
-    console.log('Logging in', email, password);
-  };
-
-  const logout = () => {
-    console.log('Logging out');
-  };
-
-  const verifyEmail = async (otp: string) => {
-    console.log('Verifying OTP:', otp);
-  };
-
-  const resetPassword = async () => {
-    console.log('Resending OTP');
-  };
-
-  const contextValue: AuthContextType = {
-    login,
-    logout,
-    registerUser,
-    verifyEmail,
-    resetPassword,
+  const logout = async () => {
+    // The implementation is in the useAuth hook
+    // This is just a placeholder to satisfy the context type
+    return Promise.resolve();
   };
 
   return (
-    <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>
+    <AuthContext.Provider 
+      value={{ 
+        user, 
+        isAuthenticated, 
+        isLoading,
+        setUser,
+        setIsAuthenticated,
+        logout
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
   );
-}
-
-// Create a wrapper component that provides the QueryClient
-export function AuthProviderWithQueryClient({ children }: AuthProviderProps) {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>{children}</AuthProvider>
-    </QueryClientProvider>
-  );
-}
-
-export { AuthContext };
+};

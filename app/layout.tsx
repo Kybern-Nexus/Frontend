@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, Poppins, Inter } from 'next/font/google';
 import './globals.css';
 import { RegistrationProvider } from '@/context/registrationContext';
-import { AuthProviderWithQueryClient } from '@/context/authContext';
+import { AuthProvider } from '../context/authContext';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
@@ -43,7 +43,7 @@ export default function RootLayout({
     >
       <body>
         <RegistrationProvider>
-          <AuthProviderWithQueryClient>
+          <AuthProvider>
             {children}
             <ToastContainer
               limit={1}
@@ -56,7 +56,7 @@ export default function RootLayout({
               draggable
               pauseOnHover
             />
-          </AuthProviderWithQueryClient>
+          </AuthProvider>
         </RegistrationProvider>
       </body>
     </html>
