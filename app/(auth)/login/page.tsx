@@ -14,6 +14,7 @@ import Link from 'next/link';
 export default function Login() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [password, setPassword] = useState<string>('');
+  const [email, setEmail] = useState<string>('');
   return (
     <>
       <div className="background">
@@ -45,7 +46,14 @@ export default function Login() {
             <form action="">
               <div className="md:mx-10 mx-4 mt-2">
                 <Label text="Email" hideIcon={true} />
-                <Input placeholder="Email address" type="email" />
+                <Input
+                  value={email}
+                  placeholder="Email address"
+                  type="email"
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                    setEmail(e.target.value);
+                  }}
+                />
               </div>
               <div className="md:mx-10 mx-4 mt-4">
                 <Label text="Enter password" hideIcon={true} />
@@ -85,7 +93,7 @@ export default function Login() {
                   type="submit"
                 />
               </div>
-              <p className="text-[16px] poppins font-[400] leading-[120%] pt-4 text-center text-[#00000099] ">
+              <p className="text-[16px] bg- poppins font-[400] leading-[120%] pt-4 text-center text-[#00000099] ">
                 Already have an account?{' '}
                 <Link href="/signup">
                   <span className="text-(--primary-500) font-[600] hover:text-(--primary-300)">

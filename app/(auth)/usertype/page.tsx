@@ -3,17 +3,32 @@ import Button from '@/components/button';
 import Buyer from '@/components/buyer';
 import Logo from '@/components/logo';
 import Seller from '@/components/seller';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+interface userProps {
+  onClick: () => void;
+}
 export default function UserType() {
-     const [selectedRole, setSelectedRole] = useState<
-       'buyer' | 'seller' | null
-     >(null);
- const getButtonText = () => {
-   if (selectedRole === 'buyer') return 'Start as Buyer';
-   if (selectedRole === 'seller') return 'Start as Seller';
-   return 'Select your vibe';
- };
+  const [selectedRole, setSelectedRole] = useState<'buyer' | 'seller' | null>(
+    null
+  );
+  const router = useRouter();
+  const getButtonText = () => {
+    if (selectedRole === 'buyer') return 'Start as Buyer';
+    if (selectedRole === 'seller') return 'Start as Seller';
+    return 'Select your vibe';
+  };
+const handleNavigate = () => {
+    if (!selectedRole) return;
+    router.push("/signup");
+  };
+
+  const handleSelectRole = (role: 'buyer' | 'seller') => {
+    setSelectedRole(role);
+    localStorage.setItem('selectedRole', role); // ✅ Save to localStorage
+  };
+
   return (
     <>
       <div className="background">
@@ -35,11 +50,11 @@ export default function UserType() {
             <div className="flex items-center justify-center gap-[32px] mt-8 flex-col md:flex-row">
               <Buyer
                 isSelected={selectedRole === 'buyer'}
-                onSelect={() => setSelectedRole('buyer')}
+                onSelect={() => handleSelectRole('buyer')}
               />
               <Seller
                 isSelected={selectedRole === 'seller'}
-                onSelect={() => setSelectedRole('seller')}
+                onSelect={() => handleSelectRole('seller')}
               />
             </div>
             <div className="mx-auto flex justify-center pb-[5rem]">
@@ -47,6 +62,7 @@ export default function UserType() {
                 type="submit"
                 text={getButtonText()}
                 isActive={!!selectedRole}
+                onClick={handleNavigate}
                 className="md:w-[580px] w-full mt-8 mx-4 md:mx-0 h-[56px]"
               />
             </div>
