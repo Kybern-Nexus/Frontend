@@ -1,8 +1,7 @@
 'use client';
-
+import apiClient from "../config/axiosConfig";
 import React, { createContext, ReactNode } from 'react';
-import { BASE_URL } from '@/config/apiConstant';
-import axios from 'axios';
+
 import {
   useMutation,
   useQueryClient,
@@ -29,7 +28,7 @@ interface AuthContextType {
   logout: () => void;
   registerUser: (userData: RegisterData) => Promise<void>;
   verifyEmail: (otp: string) => Promise<void>;
-  resendOtp: () => Promise<void>;
+  resetPassword: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -38,36 +37,7 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
-// Create axios instance with default config
-const apiClient = axios.create({
-  baseURL: BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-    accept: 'application/json',
-  },
-  timeout: 10000, 
-});
 
-
-// Set up response interceptors
-apiClient.interceptors.response.use(
-  (response) => {
-    const showToast = response.config.headers['x-show-toast'] === 'true';
-    if (showToast && response.data.message) {
-      toast.dismiss();
-      toast.success(response.data.message);
-    }
-    return response;
-  },
-  (error) => {
-    const showToast = error.config?.headers?.['x-show-toast'] === 'true';
-    if (showToast && error.response?.data?.message) {
-      toast.dismiss();
-      toast.error(error.response.data.message);
-    }
-    return Promise.reject(error);
-  }
-);
 
 // Create a client
 const queryClient = new QueryClient();
@@ -77,11 +47,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   
   const registerMutation = useMutation({
     mutationFn: async (userData: Partial<RegisterData>) => {
-      const response = await apiClient.post('/api/v1/auth/register', userData, {
-        headers: {
-          'x-show-toast': 'true',
-        },
-      });
+      const response = await apiClient.post('/api/v1/auth/register', userData);
       return response.data;
     },
     onSuccess: (data) => {
@@ -112,7 +78,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     console.log('Verifying OTP:', otp);
   };
 
-  const resendOtp = async () => {
+  const resetPassword = async () => {
     console.log('Resending OTP');
   };
 
@@ -121,7 +87,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     logout,
     registerUser,
     verifyEmail,
-    resendOtp,
+    resetPassword,
   };
 
   return (
