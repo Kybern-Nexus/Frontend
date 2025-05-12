@@ -18,7 +18,7 @@ export interface RegisterData {
   last_name: string;
   email: string;
   phone: string;
-  role: 'buyer' | 'seller' | '';
+  role: UserType;
   hashed_password: string;
   confirmPassword: string;
 }
@@ -36,8 +36,6 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 interface AuthProviderProps {
   children: ReactNode;
 }
-
-
 
 // Create a client
 const queryClient = new QueryClient();

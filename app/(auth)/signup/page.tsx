@@ -2,7 +2,7 @@
 import { useState, ChangeEvent, FormEvent, useEffect, useContext } from 'react';
 import InputPassword from '@/components/inputPassword';
 import { useRegistration } from '@/context/registrationContext';
-import { BASE_URL } from '@/config/apiConstant';
+// import { BASE_URL } from '@/config/apiConstant';
 import Logo from '@/components/logo';
 import Cover from '@/components/cover';
 import GoogleAuth from '@/components/googleAuth';
@@ -14,9 +14,10 @@ import Link from 'next/link';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import { AuthContext } from '@/context/authContext';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function SignUp() {
-  const { registerUser } = useContext(AuthContext)!;
+  const { registerUser } = useAuth();
   const { registrationData, setRegistrationData } = useRegistration();
   const [isFormValid, setIsFormValid] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState<boolean>(false);
@@ -83,9 +84,12 @@ export default function SignUp() {
     setIsLoading(true);
     try {
       await registerUser(registrationData);
-    } finally {
-      setIsLoading(false);
+    } catch (error) {
+      console.error('Registration failed:', error);
     }
+    // finally {
+    //   setIsLoading(false);
+    // }
   };
 
   useEffect(() => {

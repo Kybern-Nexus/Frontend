@@ -1,15 +1,15 @@
-import { BASE_URL } from '../config/apiConstant';
-import { toast } from 'react-toastify';
 import axios from 'axios';
+import { toast } from 'react-toastify';
 
-// axios instance
+// Use environment variable
+const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
+
 const apiClient = axios.create({
   baseURL: BASE_URL,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
   },
-  timeout: 10000,
 });
 
 // Set up interceptors only once

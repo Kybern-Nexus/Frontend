@@ -1,58 +1,64 @@
-"use client";
-import { UserType } from './authContext';
+'use client';
 import { createContext, ReactNode, useState, useContext } from 'react';
 
+// Define user roles
+export type UserType = 'buyer' | 'seller' | null;
+
+// Registration form structure
 export interface RegistrationData {
   first_name: string;
   last_name: string;
   email: string;
   phone: string;
-  role: 'buyer' | 'seller' | '';
+  role: UserType;
   hashed_password: string;
   confirmPassword: string;
 }
 
+// Initial values for registration data
+const initialRegistrationData: RegistrationData = {
+  role: null,
+  phone: '',
+  first_name: '',
+  last_name: '',
+  email: '',
+  hashed_password: '',
+  confirmPassword: '',
+};
+
+// Context type
 interface RegistrationContextType {
   registrationData: RegistrationData;
   setRegistrationData: (data: RegistrationData) => void;
 }
 
 // Create the context
-const RegistrationContext = createContext<RegistrationContextType | undefined>(undefined);
+const RegistrationContext = createContext<RegistrationContextType | undefined>(
+  undefined
+);
 
-// Provider props
-interface RegistrationProviderProps {
-  children: ReactNode;
-}
-
-export function RegistrationProvider({ children }: RegistrationProviderProps) {
-  const [registrationData, setRegistrationData] = useState<RegistrationData>({
-    first_name: '',
-    last_name: '',
-    email: '',
-    phone: '',
-    role: '',
-    hashed_password: '',
-    confirmPassword: '',
-  });
-
-  const value: RegistrationContextType = {
-    registrationData,
-    setRegistrationData,
-  };
+// Provider component
+export const RegistrationProvider = ({ children }: { children: ReactNode }) => {
+  const [registrationData, setRegistrationData] = useState<RegistrationData>(
+    initialRegistrationData
+  );
 
   return (
-    <RegistrationContext.Provider value={value}>
+    <RegistrationContext.Provider
+      value={{ registrationData, setRegistrationData }}
+    >
       {children}
     </RegistrationContext.Provider>
   );
-}
+};
 
-// Custom hook for easier context usage
+// Custom hook to use the registration context
 export function useRegistration() {
   const context = useContext(RegistrationContext);
   if (context === undefined) {
-    throw new Error('useRegistration must be used within a RegistrationProvider');
+    throw new Error(
+      'useRegistration must be used within a RegistrationProvider'
+    );
   }
   return context;
 }

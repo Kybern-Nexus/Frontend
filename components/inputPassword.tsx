@@ -24,7 +24,7 @@ const InputPassword: React.FC<InputPasswordProps> = ({
   return (
     <div className="">
       <div
-        className={`focus-within:border-(--secondary-600) flex h-[44px] mt-[5px] items-center jakarta justify-between gap-[7px] rounded-[8px] border-[1px] border-(--gray-300) px-4 ${className}`}
+        className={`focus-within:border-(--secondary-600) flex h-[44px] mt-[5px] items-center jakarta justify-between gap-[7px] rounded-[8px] border-[1px] border-(--gray-300) px-2 ${className}`}
       >
         <span className="flex w-full gap-[5px]">
           {!hideIcon && (
@@ -49,6 +49,7 @@ const InputPassword: React.FC<InputPasswordProps> = ({
             id={id}
             value={value}
             onChange={onChange}
+            required
             type={showVisibility ? 'text' : 'password'}
             placeholder={placeholder}
             className="text-[#1E1E1E] w-full bg-transparent outline-none"
