@@ -1,21 +1,10 @@
-'use client';
-import apiClient from "../config/axiosConfig";
-import React, { createContext, ReactNode } from 'react';
+'use client'
+import React, { createContext, useState, useEffect } from 'react';
+import axios from 'axios';
 
-import {
-  useMutation,
-  useQueryClient,
-  QueryClient,
-  QueryClientProvider,
-} from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
-import { toast } from 'react-toastify';
-
-export type UserType = 'buyer' | 'seller' | null;
-
-export interface RegisterData {
-  first_name: string;
-  last_name: string;
+interface User {
+  id: string;
+  name: string;
   email: string;
   phone: string;
   role: UserType;
@@ -24,14 +13,15 @@ export interface RegisterData {
 }
 
 interface AuthContextType {
-  login: (data: { email: string; password: string }) => void;
-  logout: () => void;
-  registerUser: (userData: RegisterData) => Promise<void>;
-  verifyEmail: (otp: string) => Promise<void>;
-  resetPassword: () => Promise<void>;
+  user: User | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  setUser: React.Dispatch<React.SetStateAction<User | null>>;
+  setIsAuthenticated: React.Dispatch<React.SetStateAction<boolean>>;
+  logout: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -89,17 +79,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
   };
 
   return (
-    <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>
+    <AuthContext.Provider 
+      value={{ 
+        user, 
+        isAuthenticated, 
+        isLoading,
+        setUser,
+        setIsAuthenticated,
+        logout
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
   );
-}
-
-// Create a wrapper component that provides the QueryClient
-export function AuthProviderWithQueryClient({ children }: AuthProviderProps) {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>{children}</AuthProvider>
-    </QueryClientProvider>
-  );
-}
-
-export { AuthContext };
+};
