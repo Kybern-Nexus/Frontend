@@ -29,6 +29,7 @@ export default function SignUp() {
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
 
+
   const handleConfirmPasswordChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setConfirmPassword(value);
@@ -71,10 +72,10 @@ export default function SignUp() {
   useEffect(() => {
     const storedRole = localStorage.getItem('selectedRole') as
       | 'buyer'
-      | 'seller'
+      | 'merchant'
       | null;
 
-    if (storedRole === 'buyer' || storedRole === 'seller') {
+    if (storedRole === 'buyer' || storedRole === 'merchant') {
       setRegistrationData({
         ...registrationData,
         role: storedRole,

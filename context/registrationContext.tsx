@@ -1,10 +1,10 @@
 'use client';
 import { createContext, ReactNode, useState, useContext } from 'react';
 
-// Define user roles
-export type UserType = 'buyer' | 'seller' | null;
+// roles
+export type UserType = 'buyer' | 'merchant' | null;
 
-// Registration form structure
+// Registration form 
 export interface RegistrationData {
   first_name: string;
   last_name: string;

@@ -10,13 +10,13 @@ interface userProps {
   onClick: () => void;
 }
 export default function UserType() {
-  const [selectedRole, setSelectedRole] = useState<'buyer' | 'seller' | null>(
+  const [selectedRole, setSelectedRole] = useState<'buyer' | 'merchant' | null>(
     null
   );
   const router = useRouter();
   const getButtonText = () => {
     if (selectedRole === 'buyer') return 'Start as Buyer';
-    if (selectedRole === 'seller') return 'Start as Seller';
+    if (selectedRole === 'merchant') return 'Start as Seller';
     return 'Select your vibe';
   };
 const handleNavigate = () => {
@@ -24,9 +24,9 @@ const handleNavigate = () => {
     router.push("/signup");
   };
 
-  const handleSelectRole = (role: 'buyer' | 'seller') => {
+  const handleSelectRole = (role: 'buyer' | 'merchant') => {
     setSelectedRole(role);
-    localStorage.setItem('selectedRole', role); // ✅ Save to localStorage
+    localStorage.setItem('selectedRole', role); 
   };
 
   return (
@@ -53,8 +53,8 @@ const handleNavigate = () => {
                 onSelect={() => handleSelectRole('buyer')}
               />
               <Seller
-                isSelected={selectedRole === 'seller'}
-                onSelect={() => handleSelectRole('seller')}
+                isSelected={selectedRole === 'merchant'}
+                onSelect={() => handleSelectRole('merchant')}
               />
             </div>
             <div className="mx-auto flex justify-center pb-[5rem]">

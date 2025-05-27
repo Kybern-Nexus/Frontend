@@ -11,7 +11,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 
-export type UserType = 'buyer' | 'seller' | null;
+export type UserType = 'buyer' | 'merchant' | null;
 
 export interface RegisterData {
   first_name: string;
