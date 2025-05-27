@@ -25,23 +25,26 @@ export default function SignUp() {
     useState<boolean>(false);
   const [passwordMessage, setPasswordMessage] = useState<string>('');
   const [isPasswordValid, setIsPasswordValid] = useState<boolean>(false);
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleConfirmPasswordChange = (
-    e: ChangeEvent<HTMLInputElement>
-  ): void => {
+  const handleConfirmPasswordChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    setRegistrationData({ ...registrationData, confirmPassword: value });
+    setConfirmPassword(value);
 
-    if (registrationData.hashed_password && value !== registrationData.hashed_password) {
+    if (
+      registrationData.hashed_password &&
+      value !== registrationData.hashed_password
+    ) {
       setError('Passwords do not match');
     } else {
       setError('');
     }
   };
 
-  const validatePassword = (value: string): void => {
+  
+  const validatePassword = (value: string) => {
     const errors: string[] = [];
 
     if (value.length >= 8) {
@@ -63,6 +66,8 @@ export default function SignUp() {
       setPasswordMessage('');
     }
   };
+
+ 
   useEffect(() => {
     const storedRole = localStorage.getItem('selectedRole') as
       | 'buyer'
@@ -99,12 +104,12 @@ export default function SignUp() {
       registrationData.last_name &&
       registrationData.email &&
       registrationData.hashed_password &&
-      registrationData.confirmPassword &&
-      registrationData.hashed_password === registrationData.confirmPassword;
+      confirmPassword &&
+      registrationData.hashed_password === confirmPassword;
 
     setIsFormValid(!!isValid);
-  }, [registrationData]);
-
+  }, [registrationData, confirmPassword]);
+  
   
   return (
     <>
@@ -240,7 +245,7 @@ export default function SignUp() {
                   hideIcon={true}
                   name=""
                   placeholder="Confirm Password"
-                  value={registrationData.confirmPassword}
+                  value={confirmPassword}
                   onChange={handleConfirmPasswordChange}
                   showVisibility={confirmPasswordVisible}
                   togglePasswordVisibility={() =>
@@ -260,7 +265,7 @@ export default function SignUp() {
               </div>
               <div className="md:mx-10 mx-4 mt-6">
                 <Button
-                  text={isLoading ? 'Creating account...' : 'Create my account'}
+                  text={isLoading ? 'Continue...' : 'Create my account'}
                   className="w-full h-[56px]"
                   isActive={isFormValid}
                   type="submit"

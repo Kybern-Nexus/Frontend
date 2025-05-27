@@ -20,7 +20,6 @@ export interface RegisterData {
   phone: string;
   role: UserType;
   hashed_password: string;
-  confirmPassword: string;
 }
 
 export interface LoginData {

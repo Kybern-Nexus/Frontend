@@ -12,7 +12,7 @@ export interface RegistrationData {
   phone: string;
   role: UserType;
   hashed_password: string;
-  confirmPassword: string;
+  
 }
 
 // Initial values for registration data
@@ -23,7 +23,7 @@ const initialRegistrationData: RegistrationData = {
   last_name: '',
   email: '',
   hashed_password: '',
-  confirmPassword: '',
+
 };
 
 // Context type
