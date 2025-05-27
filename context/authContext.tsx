@@ -4,7 +4,6 @@ import React, { createContext, ReactNode } from 'react';
 
 import {
   useMutation,
-  useQueryClient,
   QueryClient,
   QueryClientProvider,
 } from '@tanstack/react-query';
@@ -63,12 +62,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       router.push('/verifyemail');
     },
     onError: (error: any) => {
-      const status = error.response?.status;
-      const serverMessage =
-        error.response.detail || error.response?.data?.message;
-
-      if (status === 400 || status === 422) {
-        toast.error(serverMessage || 'Invalid request');
+      if (error.response?.status === 422) {
+        toast.error(error.response.message);
       } else {
         toast.error(error.message || 'An unexpected error occurred');
       }

@@ -11,9 +11,6 @@ import Label from '@/components/label';
 import Input from '@/components/input';
 import Button from '@/components/button';
 import Link from 'next/link';
-import axios from 'axios';
-import { toast } from 'react-toastify';
-import { AuthContext } from '@/context/authContext';
 import { useAuth } from '@/hooks/useAuth';
 
 export default function SignUp() {
