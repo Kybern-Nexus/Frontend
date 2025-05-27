@@ -1,10 +1,39 @@
+'use client';
+import { useState, FormEvent, useEffect } from 'react';
 import Button from '@/components/button';
 import ForgotIcon from '@/components/forgotIcon';
 import InputEmail from '@/components/inputEmail';
 import Label from '@/components/label';
 import Logo from '@/components/logo';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function ForgotPassword() {
+  const { forgotPassword } = useAuth();
+  const [isLoading, setIsLoading] = useState(false);
+  const [isFormFilled, setIsFormFilled] = useState(false);
+  const [formData, setFormData] = useState({
+    email: '',
+  });
+
+  useEffect(() => {
+    const isFilled = formData.email.trim() !== '';
+    setIsFormFilled(isFilled);
+  }, [formData]);
+
+  const handleForgotPassword = async (
+    e: FormEvent<HTMLFormElement>
+  ): Promise<void> => {
+    e.preventDefault();
+    setIsLoading(true);
+    try {
+      await forgotPassword(formData);
+    } catch (error) {
+      console.error('Login failed:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <>
       <div className="background">
@@ -24,16 +53,29 @@ export default function ForgotPassword() {
                 No worries, we’ll send you reset instructions
               </h5>
             </div>
-            <form action="">
+            <form action="" onSubmit={handleForgotPassword}>
               <div className="md:mx-20 mx-4 mt-10">
                 <Label text="Email" hideIcon={true} />
-                <InputEmail placeholder="Email address" />
+                <InputEmail
+                  placeholder="Email address"
+                  name="email"
+                  id="email"
+                  value={formData.email}
+                  type="email"
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      [e.target.name]: e.target.value,
+                    })
+                  }
+                />
               </div>
               <div className="md:mx-20 mx-4 mt-6">
                 <Button
-                  text="Submit"
+                  text={isLoading ? 'Submitting...' : 'Submit'}
+                  className="w-full h-[56px]"
                   type="submit"
-                  className="h-[44px] w-full"
+                  isActive={isFormFilled}
                 />
               </div>
             </form>

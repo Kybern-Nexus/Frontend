@@ -23,12 +23,22 @@ export interface RegisterData {
   confirmPassword: string;
 }
 
+export interface LoginData {
+  email: string;
+  hashed_password: string;
+}
+
+export interface ResetPasswordData {
+  hashed_password: string;
+  confirm_password: string;
+}
+
+
 interface AuthContextType {
-  login: (data: { email: string; password: string }) => void;
-  logout: () => void;
+  loginUser: (credentials: LoginData) => Promise <void>;
   registerUser: (userData: RegisterData) => Promise<void>;
-  verifyEmail: (otp: string) => Promise<void>;
-  resetPassword: () => Promise<void>;
+  resetPassword: (data: ResetPasswordData) => Promise<void>;
+  forgotPassword: (details: { email: string }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -43,19 +53,26 @@ const queryClient = new QueryClient();
 export function AuthProvider({ children }: AuthProviderProps) {
   const router = useRouter();
 
+  // register mutation
   const registerMutation = useMutation({
     mutationFn: async (userData: Partial<RegisterData>) => {
       const response = await apiClient.post('/api/v1/auth/register', userData);
       return response.data;
     },
     onSuccess: (data) => {
-      toast.success(data.message || 'Registration successful!');
+      toast.success(data.message);
       router.push('/verifyemail');
     },
     onError: (error: any) => {
-      const message = error.response?.data?.message || 'Network error.';
-      toast.error(message);
-      console.error('Full error:', error.toJSON());
+      const status = error.response?.status;
+      const serverMessage =
+        error.response.detail || error.response?.data?.message;
+
+      if (status === 400 || status === 422) {
+        toast.error(serverMessage || 'Invalid request');
+      } else {
+        toast.error(error.message || 'An unexpected error occurred');
+      }
     },
   });
 
@@ -63,28 +80,82 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await registerMutation.mutateAsync(userData);
   };
 
-  const login = ({ email, password }: { email: string; password: string }) => {
-    console.log('Logging in', email, password);
+  // login mutation
+  const loginMutation = useMutation({
+    mutationFn: async (credentials: Partial<LoginData>) => {
+      const response = await apiClient.post('/api/v1/auth/login', credentials);
+      return response.data;
+    },
+    onSuccess: (data) => {
+      toast.success(data.message);
+      router.push('/dashboard');
+    },
+    onError: (error: any) => {
+      if (error.response?.status === 422) {
+        toast.error(error.response.message);
+      } else {
+        toast.error(error.message || 'An unexpected error occurred');
+      }
+    },
+  });
+
+  const loginUser = async (credentials: LoginData) => {
+    await loginMutation.mutateAsync(credentials);
   };
 
-  const logout = () => {
-    console.log('Logging out');
-  };
+  // ResetPassword mutation
+  const ResetPasswordMutation = useMutation({
+    mutationFn: async (data: Partial<ResetPasswordData>)=>{
+      const response = await apiClient.patch('/api/v1/user/password/reset/new_password', data);
+      return response.data;
+    },
+    onSuccess: (data)=>{
+      toast.success(data.message);
+      router.push("/login");
+    },
+    onError: (error: any) => {
+      if (error.response?.status === 422) {
+        toast.error(error.message);
+      } else {
+        toast.error(error.message || 'An unexpected error occurred');
+      }
+    },
 
-  const verifyEmail = async (otp: string) => {
-    console.log('Verifying OTP:', otp);
-  };
+  });
+  const resetPassword = async (data: Partial<ResetPasswordData>) => {
+    await ResetPasswordMutation.mutateAsync(data);
+  }
 
-  const resetPassword = async () => {
-    console.log('Resending OTP');
+  // forgotPassword mutation
+  const forgotPasswordMutation = useMutation({
+    mutationFn: async (details: { email: string }) => {
+      const response = await apiClient.post(
+        '/api/v1/auth/reset_password',
+        details
+      );
+      return response.data;
+    },
+    onSuccess: (data) => {
+      toast.success(data.message);
+      router.push('/login');
+    },
+    onError: (error: any) => {
+      if (error.message === 422) {
+        toast.error(error.message);
+      } else {
+        toast.error(error.message || 'An unexpected error occurred');
+      }
+    },
+  });
+  const forgotPassword = async (details: { email: string }) => {
+    await forgotPasswordMutation.mutateAsync(details);
   };
 
   const contextValue: AuthContextType = {
-    login,
-    logout,
+    loginUser,
     registerUser,
-    verifyEmail,
     resetPassword,
+    forgotPassword,
   };
 
   return (

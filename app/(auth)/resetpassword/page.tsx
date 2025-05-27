@@ -1,64 +1,97 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, FormEvent } from 'react';
 import Button from '@/components/button';
 import ForgotIcon from '@/components/forgotIcon';
 import InputPassword from '@/components/inputPassword';
 import Label from '@/components/label';
 import Logo from '@/components/logo';
 import Checkbox from '@/components/checkBox';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function ResetPassword() {
+  const { resetPassword } = useAuth();
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
-  const [password, setPassword] = useState<string>('');
-  const [confirmPassword, setConfirmPassword] = useState<string>('');
-   const [passwordMessage, setPasswordMessage] = useState('');
-   const [isPasswordValid, setIsPasswordValid] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState('');
+  const [isPasswordValid, setIsPasswordValid] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [isFormFilled, setIsFormFilled] = useState(false);
+  const [formData, setFormData] = useState({
+    email: '',
+    hashed_password: '',
+    confirm_password: '',
+  });
+
   
 
   const handleConfirmPasswordChange = (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
-    setConfirmPassword(e.target.value);
+    const value = e.target.value;
 
-    if (password && e.target.value !== password) {
+    setFormData((prev) => ({
+      ...prev,
+      confirm_password: value,
+    }));
+
+    if (formData.hashed_password && value !== formData.hashed_password) {
       setError('Passwords do not match');
     } else {
       setError('');
     }
   };
-   const validatePassword = (value: string) => {
-     const errors = [];
 
-     if (value.length >= 8) {
-       if (!/[A-Z]/.test(value)) {
-         errors.push('an uppercase letter');
-       }
-       if (!/[a-z]/.test(value)) {
-         errors.push('a lowercase letter');
-       }
-       if (!/[0-9]/.test(value)) {
-         errors.push('a number');
-       }
-       if (!/[!@#$%^&*(),.?":{}|<>]/.test(value)) {
-         errors.push('a special character');
-       }
+  const validatePassword = (value: string) => {
+    const errors = [];
 
-       if (errors.length > 0) {
-         setIsPasswordValid(false);
-         setPasswordMessage(`Password should contain ${errors.join(', ')}.`);
-       } else {
-         setIsPasswordValid(true);
-         setPasswordMessage('Strong password');
-       }
-     } else {
-       setIsPasswordValid(false);
-       setPasswordMessage('');
-     }
-   };
+    if (value.length >= 8) {
+      if (!/[A-Z]/.test(value)) {
+        errors.push('an uppercase letter');
+      }
+      if (!/[a-z]/.test(value)) {
+        errors.push('a lowercase letter');
+      }
+      if (!/[0-9]/.test(value)) {
+        errors.push('a number');
+      }
+      if (!/[!@#$%^&*(),.?":{}|<>]/.test(value)) {
+        errors.push('a special character');
+      }
+
+      if (errors.length > 0) {
+        setIsPasswordValid(false);
+        setPasswordMessage(`Password should contain ${errors.join(', ')}.`);
+      } else {
+        setIsPasswordValid(true);
+        setPasswordMessage('Strong password');
+      }
+    } else {
+      setIsPasswordValid(false);
+      setPasswordMessage('');
+    }
+  };
   
+  useEffect(() => {
+    const isFilled =
+      formData.hashed_password.trim() !== '' &&
+      formData.confirm_password.trim() !== '';
+    setIsFormFilled(isFilled);
+  }, [formData]);
 
+  const handleResetPassword = async (
+    e: FormEvent<HTMLFormElement>
+  ): Promise<void> => {
+    e.preventDefault();
+    setIsLoading(true);
+    try {
+      await resetPassword(formData);
+    } catch (error) {
+      console.error('Login failed:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
   return (
     <>
       <div className="background">
@@ -73,16 +106,20 @@ export default function ResetPassword() {
             <h2 className="poppins font-[600] md:text-[32px] text-[24px] leading-[100%] text-[#1A1A1A] text-center py-8">
               Reset Your Password
             </h2>
-            <form action="">
+            <form action="" onSubmit={handleResetPassword}>
               <div className="md:mx-14 mx-4">
                 <Label text="Enter new password" hideIcon={true} />
                 <InputPassword
                   id="password"
                   placeholder="Enter your Password"
-                  value={password}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                  name="hashed_password"
+                  value={formData.hashed_password}
+                  onChange={(e) => {
                     const value = e.target.value;
-                    setPassword(e.target.value);
+                    setFormData({
+                      ...formData,
+                      [e.target.name]: value,
+                    });
                     validatePassword(value);
                   }}
                   showVisibility={passwordVisible}
@@ -105,7 +142,8 @@ export default function ResetPassword() {
                 <InputPassword
                   id="confirm-password"
                   placeholder="Confirm Password"
-                  value={confirmPassword}
+                  name="confirm_password"
+                  value={formData.confirm_password}
                   onChange={handleConfirmPasswordChange}
                   showVisibility={confirmPasswordVisible}
                   togglePasswordVisibility={() =>
@@ -133,7 +171,12 @@ export default function ResetPassword() {
               </div>
             </form>
             <div className="md:mx-14 mx-4">
-              <Button text="Submit" className="w-full h-[48px]" type="submit" />
+              <Button
+                text={isLoading ? 'Submitting...' : 'Submit'}
+                className="w-full h-[56px]"
+                type="submit"
+                isActive={isFormFilled}
+              />
             </div>
           </div>
         </div>

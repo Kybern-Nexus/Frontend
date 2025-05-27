@@ -53,7 +53,7 @@ export const RegistrationProvider = ({ children }: { children: ReactNode }) => {
 };
 
 // Custom hook to use the registration context
-export function useRegistration() {
+export function useRegistration(): RegistrationContextType {
   const context = useContext(RegistrationContext);
   if (context === undefined) {
     throw new Error(

@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, Poppins, Inter } from 'next/font/google';
 import './globals.css';
-import { RegistrationProvider } from '@/context/registrationContext';
-import { AuthProvider } from '../context/authContext';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { AuthProviderWithQueryClient } from '../context/authContext';
+import { RegistrationProvider } from '../context/registrationContext';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
@@ -42,8 +43,8 @@ export default function RootLayout({
       className={`${jakarta.variable} ${poppins.variable} ${inter.variable}`}
     >
       <body>
-        <RegistrationProvider>
-          <AuthProvider>
+      <RegistrationProvider>
+        <AuthProviderWithQueryClient>
             {children}
             <ToastContainer
               limit={1}
@@ -56,7 +57,7 @@ export default function RootLayout({
               draggable
               pauseOnHover
             />
-          </AuthProvider>
+        </AuthProviderWithQueryClient>
         </RegistrationProvider>
       </body>
     </html>

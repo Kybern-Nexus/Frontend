@@ -6,6 +6,7 @@ interface InputPasswordProps {
   className?: string;
   showVisibility: boolean;
   value: string;
+  name: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   togglePasswordVisibility: () => void;
   hideIcon?: boolean;
@@ -19,6 +20,7 @@ const InputPassword: React.FC<InputPasswordProps> = ({
   onChange,
   value,
   hideIcon,
+  name,
   togglePasswordVisibility,
 }) => {
   return (
@@ -48,6 +50,7 @@ const InputPassword: React.FC<InputPasswordProps> = ({
           <input
             id={id}
             value={value}
+            name={name}
             onChange={onChange}
             required
             type={showVisibility ? 'text' : 'password'}

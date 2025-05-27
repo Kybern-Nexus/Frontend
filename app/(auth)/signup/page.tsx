@@ -76,20 +76,21 @@ export default function SignUp() {
       });
     }
   }, []);
+ 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     if (!isFormValid) {
-      return; 
+      return;
     }
+    
     setIsLoading(true);
     try {
       await registerUser(registrationData);
     } catch (error) {
       console.error('Registration failed:', error);
+    } finally {
+      setIsLoading(false);
     }
-    // finally {
-    //   setIsLoading(false);
-    // }
   };
 
   useEffect(() => {
@@ -140,6 +141,7 @@ export default function SignUp() {
                   <Input
                     placeholder="First name"
                     type="text"
+                    required={true}
                     value={registrationData.first_name}
                     onChange={(e: ChangeEvent<HTMLInputElement>) =>
                       setRegistrationData({
@@ -153,6 +155,7 @@ export default function SignUp() {
                   <Label text="Last name" /> <br />
                   <Input
                     placeholder="Last name"
+                    required={true}
                     type="text"
                     value={registrationData.last_name}
                     onChange={(e: ChangeEvent<HTMLInputElement>) =>
@@ -169,6 +172,7 @@ export default function SignUp() {
                 <Input
                   placeholder="Email address"
                   type="email"
+                  required={true}
                   value={registrationData.email}
                   onChange={(e: ChangeEvent<HTMLInputElement>) =>
                     setRegistrationData({
@@ -183,6 +187,7 @@ export default function SignUp() {
                 <Input
                   placeholder="Phone number (optional)"
                   type="text"
+                  required={false}
                   value={registrationData.phone || ''}
                   onChange={(e: ChangeEvent<HTMLInputElement>) =>
                     setRegistrationData({
@@ -195,6 +200,7 @@ export default function SignUp() {
               <div className="md:mx-10 mx-4 mt-2">
                 <Label text="Create password" />
                 <InputPassword
+                  name=""
                   id="password"
                   hideIcon={true}
                   placeholder="Create Password"
@@ -232,6 +238,7 @@ export default function SignUp() {
                 <InputPassword
                   id="confirm-password"
                   hideIcon={true}
+                  name=""
                   placeholder="Confirm Password"
                   value={registrationData.confirmPassword}
                   onChange={handleConfirmPasswordChange}
