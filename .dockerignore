@@ -1,9 +1,3 @@
-node_modules
-Dockerfile
-.dockerignore
-.next/cache
-*.log
 .gitignore
-.github/workflows
-README.md
-.next
+readme.md
+sonar-project.properties

@@ -1,4 +1,4 @@
-FROM node:23-alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
@@ -9,7 +9,7 @@ COPY . .
 RUN npm run build && \
 		npm prune --production
 
-FROM node:23-alpine 
+FROM node:22-alpine 
 
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
