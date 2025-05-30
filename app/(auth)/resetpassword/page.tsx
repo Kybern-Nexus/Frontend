@@ -18,12 +18,9 @@ export default function ResetPassword() {
   const [error, setError] = useState('');
   const [isFormFilled, setIsFormFilled] = useState(false);
   const [formData, setFormData] = useState({
-    email: '',
     hashed_password: '',
     confirm_password: '',
   });
-
-  
 
   const handleConfirmPasswordChange = (
     e: React.ChangeEvent<HTMLInputElement>

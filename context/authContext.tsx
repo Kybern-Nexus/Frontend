@@ -124,7 +124,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const forgotPasswordMutation = useMutation({
     mutationFn: async (details: { email: string }) => {
       const response = await apiClient.post(
-        '/api/v1/auth/reset_password',
+        '/api/v1/user/password/reset',
         details
       );
       return response.data;
