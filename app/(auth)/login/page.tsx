@@ -106,6 +106,7 @@ export default function Login() {
                     setPasswordVisible(!passwordVisible)
                   }
                 />
+                
               </div>
 
               <div className="mb-6 flex items-center justify-between pt-[10px] md:mx-10 mx-4">

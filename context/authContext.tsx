@@ -124,8 +124,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const forgotPasswordMutation = useMutation({
     mutationFn: async (details: { email: string }) => {
       const response = await apiClient.post(
-        '/api/v1/user/password/reset',
-        details
+        `/api/v1/user/password/reset?email=${encodeURIComponent(details.email)}`
       );
       return response.data;
     },
@@ -135,12 +134,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     },
     onError: (error: any) => {
       if (error.message === 422) {
-        toast.error(error.message);
+        toast.error(error.message || "invalid details");
       } else {
         toast.error(error.message || 'An unexpected error occurred');
       }
     },
   });
+  
   const forgotPassword = async (details: { email: string }) => {
     await forgotPasswordMutation.mutateAsync(details);
   };

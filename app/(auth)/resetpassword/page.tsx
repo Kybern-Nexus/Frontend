@@ -17,6 +17,7 @@ export default function ResetPassword() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [isFormFilled, setIsFormFilled] = useState(false);
+  const [checkboxError, setCheckboxError] = useState('');
   const [formData, setFormData] = useState({
     hashed_password: '',
     confirm_password: '',
@@ -68,7 +69,7 @@ export default function ResetPassword() {
       setPasswordMessage('');
     }
   };
-  
+
   useEffect(() => {
     const isFilled =
       formData.hashed_password.trim() !== '' &&
@@ -76,6 +77,7 @@ export default function ResetPassword() {
     setIsFormFilled(isFilled);
   }, [formData]);
 
+  
   const handleResetPassword = async (
     e: FormEvent<HTMLFormElement>
   ): Promise<void> => {
@@ -160,21 +162,28 @@ export default function ResetPassword() {
               </div>
               <div className="mb-6 flex items-center justify-between pt-[10px] md:mx-14 mx-4">
                 <div className="flex items-center">
-                  <Checkbox />
+                  <Checkbox/>
+
                   <label className="ml-2 inter cursor-pointer text-[16px] font-[400] leading-[24px] text-[#373737]">
                     Remember me
                   </label>
                 </div>
               </div>
+              {checkboxError && (
+                <p className="text-[12px] font-[500] leading-[16px] text-[#E93C5F] mt-1">
+                  {checkboxError}
+                </p>
+              )}
+
+              <div className="md:mx-14 mx-4">
+                <Button
+                  text={isLoading ? 'Submitting...' : 'Submit'}
+                  className="w-full h-[56px]"
+                  type="submit"
+                  isActive={isFormFilled}
+                />
+              </div>
             </form>
-            <div className="md:mx-14 mx-4">
-              <Button
-                text={isLoading ? 'Submitting...' : 'Submit'}
-                className="w-full h-[56px]"
-                type="submit"
-                isActive={isFormFilled}
-              />
-            </div>
           </div>
         </div>
       </div>
