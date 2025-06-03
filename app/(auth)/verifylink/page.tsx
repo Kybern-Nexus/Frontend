@@ -23,7 +23,6 @@ export default function VerifyLink() {
                 check your mail to reset your password
               </p>
             </div>
-            
           </div>
         </div>
       </div>

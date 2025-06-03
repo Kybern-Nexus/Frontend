@@ -39,7 +39,6 @@ export default function ResetPassword() {
       setError('');
     }
   };
-
   const validatePassword = (value: string) => {
     const errors = [];
 

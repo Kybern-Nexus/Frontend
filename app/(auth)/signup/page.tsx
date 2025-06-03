@@ -64,7 +64,6 @@ export default function SignUp() {
       setPasswordMessage('');
     }
   };
-
  
   useEffect(() => {
     const storedRole = localStorage.getItem('selectedRole') as

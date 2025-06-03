@@ -9,7 +9,7 @@ const Timer = () => {
     if (timer > 0) {
       setIsDisabled(true);
       const interval = setInterval(() => {
-        setTimer((prev) => prev - 1);
+        setTimer(prev => prev - 1);
       }, 1000);
       return () => clearInterval(interval);
     } else {

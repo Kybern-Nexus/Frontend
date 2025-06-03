@@ -130,7 +130,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     },
     onSuccess: (data) => {
       toast.success(data.message);
-      router.push('/login');
+      router.push('/resetpassword');
     },
     onError: (error: any) => {
       if (error.message === 422) {
