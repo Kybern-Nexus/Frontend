@@ -6,6 +6,7 @@ interface InputPasswordProps {
   className?: string;
   showVisibility: boolean;
   value: string;
+  name: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   togglePasswordVisibility: () => void;
   hideIcon?: boolean;
@@ -19,12 +20,13 @@ const InputPassword: React.FC<InputPasswordProps> = ({
   onChange,
   value,
   hideIcon,
+  name,
   togglePasswordVisibility,
 }) => {
   return (
     <div className="">
       <div
-        className={`focus-within:border-(--secondary-600) flex h-[44px] mt-[5px] items-center jakarta justify-between gap-[7px] rounded-[8px] border-[1px] border-(--gray-300) px-4 ${className}`}
+        className={`focus-within:border-(--secondary-600) flex h-[44px] mt-[5px] items-center jakarta justify-between gap-[7px] rounded-[8px] border-[1px] border-(--gray-300) px-2 ${className}`}
       >
         <span className="flex w-full gap-[5px]">
           {!hideIcon && (
@@ -48,7 +50,9 @@ const InputPassword: React.FC<InputPasswordProps> = ({
           <input
             id={id}
             value={value}
+            name={name}
             onChange={onChange}
+            required
             type={showVisibility ? 'text' : 'password'}
             placeholder={placeholder}
             className="text-[#1E1E1E] w-full bg-transparent outline-none"

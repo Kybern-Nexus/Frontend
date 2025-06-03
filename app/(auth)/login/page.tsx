@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, FormEvent, useEffect } from 'react';
 import Logo from '@/components/logo';
 import Cover from '@/components/cover';
 import GoogleAuth from '@/components/googleAuth';
@@ -10,10 +10,39 @@ import Button from '@/components/button';
 import Checkbox from '@/components/checkBox';
 import InputPassword from '@/components/inputPassword';
 import Link from 'next/link';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function Login() {
+  const { loginUser } = useAuth();
   const [passwordVisible, setPasswordVisible] = useState(false);
-  const [password, setPassword] = useState<string>('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [isFormFilled, setIsFormFilled] = useState(false);
+  const [formData, setFormData] = useState({
+    email: '',
+    hashed_password: '',
+  });
+
+  useEffect(() => {
+    const isFilled =
+      formData.email.trim() !== '' && formData.hashed_password.trim() !== '';
+    setIsFormFilled(isFilled);
+  }, [formData]);
+
+  const handleLogin = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
+    e.preventDefault();
+    setIsLoading(true);
+    try {
+      await loginUser(formData);
+    } catch (error) {
+      console.error('Login failed:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  
+
+  
   return (
     <>
       <div className="background">
@@ -42,26 +71,42 @@ export default function Login() {
             />
             <Line />
             {/* form */}
-            <form action="">
+            <form action="" onSubmit={handleLogin}>
               <div className="md:mx-10 mx-4 mt-2">
                 <Label text="Email" hideIcon={true} />
-                <Input placeholder="Email address" type="email" />
+                <Input
+                  value={formData.email}
+                  placeholder="Email address"
+                  name="email"
+                  type="email"
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      [e.target.name]: e.target.value,
+                    })
+                  }
+                />
               </div>
               <div className="md:mx-10 mx-4 mt-4">
                 <Label text="Enter password" hideIcon={true} />
                 <InputPassword
                   id="password"
                   placeholder="Enter your Password"
-                  value={password}
+                  name="hashed_password"
+                  value={formData.hashed_password}
                   hideIcon={true}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                    setPassword(e.target.value);
-                  }}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      [e.target.name]: e.target.value,
+                    })
+                  }
                   showVisibility={passwordVisible}
                   togglePasswordVisibility={() =>
                     setPasswordVisible(!passwordVisible)
                   }
                 />
+                
               </div>
 
               <div className="mb-6 flex items-center justify-between pt-[10px] md:mx-10 mx-4">
@@ -80,12 +125,13 @@ export default function Login() {
 
               <div className="md:mx-10 mx-4 mt-8">
                 <Button
-                  text="Continue"
+                  text={isLoading ? 'Loading...' : 'Continue'}
                   className="w-full h-[56px]"
                   type="submit"
+                  isActive={isFormFilled}
                 />
               </div>
-              <p className="text-[16px] poppins font-[400] leading-[120%] pt-4 text-center text-[#00000099] ">
+              <p className="text-[16px] bg- poppins font-[400] leading-[120%] pt-4 text-center text-[#00000099] ">
                 Already have an account?{' '}
                 <Link href="/signup">
                   <span className="text-(--primary-500) font-[600] hover:text-(--primary-300)">

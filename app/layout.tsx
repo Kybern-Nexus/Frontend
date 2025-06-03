@@ -1,21 +1,30 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, Poppins, Inter } from 'next/font/google';
 import './globals.css';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { AuthProviderWithQueryClient } from '../context/authContext';
+import { RegistrationProvider } from '../context/registrationContext';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 const jakarta = Plus_Jakarta_Sans({
   weight: ['200', '300', '400', '500', '600', '700', '800'],
   subsets: ['latin'],
   variable: '--font-jakarta',
 });
+
 const poppins = Poppins({
   weight: ['200', '300', '400', '500', '600', '700', '800'],
   subsets: ['latin'],
   variable: '--font-poppins',
+
 });
+
 const inter = Inter({
   weight: ['200', '300', '400', '500', '600', '700', '800'],
   subsets: ['latin'],
   variable: '--font-inter',
+
 });
 
 export const metadata: Metadata = {
@@ -25,15 +34,31 @@ export const metadata: Metadata = {
 
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
-    <html lang="en">
-      <body
-        className={`${jakarta.variable} ${poppins.variable} ${inter.variable}`}
-      >
-        {children}
+    <html
+      lang="en"
+      className={`${jakarta.variable} ${poppins.variable} ${inter.variable}`}
+    >
+      <body>
+      <RegistrationProvider>
+        <AuthProviderWithQueryClient>
+            {children}
+            <ToastContainer
+              limit={1}
+              position="top-right"
+              autoClose={3000}
+              hideProgressBar={false}
+              newestOnTop={true}
+              closeOnClick
+              pauseOnFocusLoss
+              draggable
+              pauseOnHover
+            />
+        </AuthProviderWithQueryClient>
+        </RegistrationProvider>
       </body>
     </html>
   );

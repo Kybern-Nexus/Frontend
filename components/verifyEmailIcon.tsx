@@ -71,63 +71,63 @@ export default function VerifyEmailIcon() {
               </g>
             </g>
           </g>
-        </g>
-        <defs>
-          <filter
-            id="filter0_d_4064_25360"
-            x="0.400012"
-            y="0.799219"
-            width="91.2"
-            height="91.1996"
-            filterUnits="userSpaceOnUse"
-            colorinterpolation-filters="sRGB"
-          >
-            <feFlood floodOpacity="0" result="BackgroundImageFix" />
-            <feColorMatrix
-              in="SourceAlpha"
-              type="matrix"
-              values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
-              result="hardAlpha"
-            />
-            <feOffset dy="2.4" />
-            <feGaussianBlur stdDeviation="2.4" />
-            <feComposite in2="hardAlpha" operator="out" />
-            <feColorMatrix
-              type="matrix"
-              values="0 0 0 0 0.243137 0 0 0 0 0.203922 0 0 0 0 0.270588 0 0 0 0.16 0"
-            />
-            <feBlend
-              mode="normal"
-              in2="BackgroundImageFix"
-              result="effect1_dropShadow_4064_25360"
-            />
-            <feBlend
-              mode="normal"
-              in="SourceGraphic"
-              in2="effect1_dropShadow_4064_25360"
-              result="shape"
-            />
-          </filter>
-          <clipPath id="clip0_4064_25360">
-            <rect
-              x="5.20001"
-              y="3.19922"
-              width="81.6"
-              height="81.6"
-              rx="40.8"
-              fill="white"
-            />
-          </clipPath>
-          <clipPath id="clip1_4064_25360">
-            <rect
-              width="84"
-              height="84"
-              fill="white"
-              transform="translate(3.99982 14)"
-            />
-          </clipPath>
-        </defs>
-      </svg>
-    </>
-  );
+          <defs>
+            <filter
+              id="filter0_d_4064_25360"
+              x="0.400012"
+              y="0.799219"
+              width="91.2"
+              height="91.1996"
+              filterUnits="userSpaceOnUse"
+              colorInterpolationFilters="sRGB"
+            >
+              <feFlood floodOpacity="0" result="BackgroundImageFix" />
+              <feColorMatrix
+                in="SourceAlpha"
+                type="matrix"
+                values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
+                result="hardAlpha"
+              />
+              <feOffset dy="2.4" />
+              <feGaussianBlur stdDeviation="2.4" />
+              <feComposite in2="hardAlpha" operator="out" />
+              <feColorMatrix
+                type="matrix"
+                values="0 0 0 0 0.243137 0 0 0 0 0.203922 0 0 0 0 0.270588 0 0 0 0.16 0"
+              />
+              <feBlend
+                mode="normal"
+                in2="BackgroundImageFix"
+                result="effect1_dropShadow_4064_25360"
+              />
+              <feBlend
+                mode="normal"
+                in="SourceGraphic"
+                in2="effect1_dropShadow_4064_25360"
+                result="shape"
+              />
+            </filter>
+            <clipPath id="clip0_4064_25360">
+              <rect
+                x="5.20001"
+                y="3.19922"
+                width="81.6"
+                height="81.6"
+                rx="40.8"
+                fill="white"
+              />
+            </clipPath>
+            <clipPath id="clip1_4064_25360">
+              <rect
+                width="84"
+                height="84"
+                fill="white"
+                transform="translate(3.99982 14)"
+              />
+            </clipPath>
+          </defs>
+        </svg>
+      </>
+    );
 }
+

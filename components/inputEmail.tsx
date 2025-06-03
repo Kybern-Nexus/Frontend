@@ -1,13 +1,20 @@
 interface InputProps {
-  type?: string;
+  value: string;
   placeholder?: string;
-  id?: string;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   className?: string;
+  type?: string;
+  name?: string;
+  id?: string;
+  
 }
 
 const InputEmail: React.FC<InputProps> = ({
   type,
   placeholder,
+  name,
+  value,
+  onChange,
   id,
   className,
 }) => {
@@ -35,7 +42,9 @@ const InputEmail: React.FC<InputProps> = ({
         </span>
         <input
           id={id}
-          name={id}
+          name={name}
+          value={value}
+          onChange={onChange}
           type={type}
           placeholder={placeholder}
           className="w-full bg-transparent text-[#1E1E1E] outline-none"

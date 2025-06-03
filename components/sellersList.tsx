@@ -3,7 +3,7 @@ import React from 'react';
 const features = [
   'Show case your products',
   'Manage sales and inventory',
-  'Get paid quickly nad securely',
+  'Get paid quickly and securely',
 ];
 
 export default function SellerList() {
