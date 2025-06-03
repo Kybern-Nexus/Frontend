@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, Poppins, Inter } from 'next/font/google';
 import './globals.css';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { AuthProviderWithQueryClient } from '../context/authContext';
 import { RegistrationProvider } from '../context/registrationContext';
 import { ToastContainer } from 'react-toastify';
