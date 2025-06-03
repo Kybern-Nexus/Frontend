@@ -1,8 +1,10 @@
-import UserType from "./(auth)/usertype/page";
+import UserType from './(auth)/usertype/page';
 export default function Home() {
   return (
     <>
-      <h2><UserType/></h2>
+      <h2>
+        <UserType />
+      </h2>
     </>
   );
 }

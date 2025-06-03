@@ -16,14 +16,12 @@ const poppins = Poppins({
   weight: ['200', '300', '400', '500', '600', '700', '800'],
   subsets: ['latin'],
   variable: '--font-poppins',
-
 });
 
 const inter = Inter({
   weight: ['200', '300', '400', '500', '600', '700', '800'],
   subsets: ['latin'],
   variable: '--font-inter',
-
 });
 
 export const metadata: Metadata = {
@@ -42,8 +40,8 @@ export default function RootLayout({
       className={`${jakarta.variable} ${poppins.variable} ${inter.variable}`}
     >
       <body>
-      <RegistrationProvider>
-        <AuthProviderWithQueryClient>
+        <RegistrationProvider>
+          <AuthProviderWithQueryClient>
             {children}
             <ToastContainer
               limit={1}
@@ -56,7 +54,7 @@ export default function RootLayout({
               draggable
               pauseOnHover
             />
-        </AuthProviderWithQueryClient>
+          </AuthProviderWithQueryClient>
         </RegistrationProvider>
       </body>
     </html>

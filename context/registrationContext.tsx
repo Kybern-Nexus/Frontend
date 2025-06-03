@@ -4,7 +4,7 @@ import { createContext, ReactNode, useState, useContext } from 'react';
 // roles
 export type UserType = 'buyer' | 'merchant' | null;
 
-// Registration form 
+// Registration form
 export interface RegistrationData {
   first_name: string;
   last_name: string;
@@ -12,7 +12,6 @@ export interface RegistrationData {
   phone: string;
   role: UserType;
   hashed_password: string;
-  
 }
 
 // Initial values for registration data
@@ -23,7 +22,6 @@ const initialRegistrationData: RegistrationData = {
   last_name: '',
   email: '',
   hashed_password: '',
-
 };
 
 // Context type

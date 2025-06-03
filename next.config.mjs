@@ -3,9 +3,8 @@
 
 // export default nextConfig;
 
-
 // next.config.mjs
 export default {
-    output: 'standalone',
-    // other configurations
-  };
+  output: 'standalone',
+  // other configurations
+};

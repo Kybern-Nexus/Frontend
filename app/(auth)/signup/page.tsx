@@ -1,8 +1,7 @@
 'use client';
-import { useState, ChangeEvent, FormEvent, useEffect, useContext } from 'react';
+import { useState, ChangeEvent, FormEvent, useEffect } from 'react';
 import InputPassword from '@/components/inputPassword';
 import { useRegistration } from '@/context/registrationContext';
-// import { BASE_URL } from '@/config/apiConstant';
 import Logo from '@/components/logo';
 import Cover from '@/components/cover';
 import GoogleAuth from '@/components/googleAuth';
@@ -26,7 +25,6 @@ export default function SignUp() {
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
 
-
   const handleConfirmPasswordChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setConfirmPassword(value);
@@ -41,7 +39,6 @@ export default function SignUp() {
     }
   };
 
-  
   const validatePassword = (value: string) => {
     const errors: string[] = [];
 
@@ -64,7 +61,7 @@ export default function SignUp() {
       setPasswordMessage('');
     }
   };
- 
+
   useEffect(() => {
     const storedRole = localStorage.getItem('selectedRole') as
       | 'buyer'
@@ -77,14 +74,14 @@ export default function SignUp() {
         role: storedRole,
       });
     }
-  }, []);
- 
+  }, [registrationData, setRegistrationData]);
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     if (!isFormValid) {
       return;
     }
-    
+
     setIsLoading(true);
     try {
       await registerUser(registrationData);
@@ -106,8 +103,7 @@ export default function SignUp() {
 
     setIsFormValid(!!isValid);
   }, [registrationData, confirmPassword]);
-  
-  
+
   return (
     <>
       <div className="background">

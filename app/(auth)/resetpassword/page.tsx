@@ -76,7 +76,6 @@ export default function ResetPassword() {
     setIsFormFilled(isFilled);
   }, [formData]);
 
-  
   const handleResetPassword = async (
     e: FormEvent<HTMLFormElement>
   ): Promise<void> => {
@@ -161,7 +160,7 @@ export default function ResetPassword() {
               </div>
               <div className="mb-6 flex items-center justify-between pt-[10px] md:mx-14 mx-4">
                 <div className="flex items-center">
-                  <Checkbox/>
+                  <Checkbox />
 
                   <label className="ml-2 inter cursor-pointer text-[16px] font-[400] leading-[24px] text-[#373737]">
                     Remember me

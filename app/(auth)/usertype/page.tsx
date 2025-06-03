@@ -19,14 +19,14 @@ export default function UserType() {
     if (selectedRole === 'merchant') return 'Start as Seller';
     return 'Select your vibe';
   };
-const handleNavigate = () => {
+  const handleNavigate = () => {
     if (!selectedRole) return;
-    router.push("/signup");
+    router.push('/signup');
   };
 
   const handleSelectRole = (role: 'buyer' | 'merchant') => {
     setSelectedRole(role);
-    localStorage.setItem('selectedRole', role); 
+    localStorage.setItem('selectedRole', role);
   };
 
   return (
