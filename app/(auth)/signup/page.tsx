@@ -15,24 +15,40 @@ import { useAuth } from '@/hooks/useAuth';
 export default function SignUp() {
   const { registerUser } = useAuth();
   const { registrationData, setRegistrationData } = useRegistration();
+  const [formData, setFormData] = useState({
+    first_name: '',
+    last_name: '',
+    email: '',
+    phone: '',
+    hashed_password: '',
+    role: registrationData.role || 'buyer',
+  });
   const [isFormValid, setIsFormValid] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState<boolean>(false);
-  const [confirmPasswordVisible, setConfirmPasswordVisible] =
-    useState<boolean>(false);
+  const [confirmPasswordVisible, setConfirmPasswordVisible] = useState<boolean>(false);
   const [passwordMessage, setPasswordMessage] = useState<string>('');
   const [isPasswordValid, setIsPasswordValid] = useState<boolean>(false);
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
 
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    if (name === 'hashed_password') {
+      validatePassword(value);
+    }
+  };
+
   const handleConfirmPasswordChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setConfirmPassword(value);
 
-    if (
-      registrationData.hashed_password &&
-      value !== registrationData.hashed_password
-    ) {
+    if (formData.hashed_password && value !== formData.hashed_password) {
       setError('Passwords do not match');
     } else {
       setError('');
@@ -46,8 +62,7 @@ export default function SignUp() {
       if (!/[A-Z]/.test(value)) errors.push('an uppercase letter');
       if (!/[a-z]/.test(value)) errors.push('a lowercase letter');
       if (!/[0-9]/.test(value)) errors.push('a number');
-      if (!/[!@#$%^&*(),.?":{}|<>]/.test(value))
-        errors.push('a special character');
+      if (!/[!@#$%^&*(),.?":{}|<>]/.test(value)) errors.push('a special character');
 
       if (errors.length > 0) {
         setIsPasswordValid(false);
@@ -63,18 +78,15 @@ export default function SignUp() {
   };
 
   useEffect(() => {
-    const storedRole = localStorage.getItem('selectedRole') as
-      | 'buyer'
-      | 'merchant'
-      | null;
+    const storedRole = localStorage.getItem('selectedRole') as 'buyer' | 'merchant' | null;
 
     if (storedRole === 'buyer' || storedRole === 'merchant') {
-      setRegistrationData({
-        ...registrationData,
+      setFormData((prev) => ({
+        ...prev,
         role: storedRole,
-      });
+      }));
     }
-  }, [registrationData, setRegistrationData]);
+  }, []);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
@@ -84,7 +96,9 @@ export default function SignUp() {
 
     setIsLoading(true);
     try {
-      await registerUser(registrationData);
+      // Update context with current form data
+      setRegistrationData(formData);
+      await registerUser(formData);
     } catch (error) {
       console.error('Registration failed:', error);
     } finally {
@@ -94,19 +108,19 @@ export default function SignUp() {
 
   useEffect(() => {
     const isValid =
-      registrationData.first_name &&
-      registrationData.last_name &&
-      registrationData.email &&
-      registrationData.hashed_password &&
+      formData.first_name &&
+      formData.last_name &&
+      formData.email &&
+      formData.hashed_password &&
       confirmPassword &&
-      registrationData.hashed_password === confirmPassword;
+      formData.hashed_password === confirmPassword;
 
     setIsFormValid(!!isValid);
-  }, [registrationData, confirmPassword]);
+  }, [formData, confirmPassword]);
 
   return (
     <>
-      <div className="background">
+      <div className="background ">
         <div className="grid lg:grid-cols-2 grid-cols-1 py-14 lg:gap-[32px] xl:mx-10 mx-4">
           {/* cover */}
           <div className="lg:ml-6">
@@ -126,10 +140,7 @@ export default function SignUp() {
                 Create your account to enjoy the best shopping experience
               </h6>
             </div>
-            <GoogleAuth
-              text="Sign in with Google"
-              title="Sign in with Facebook"
-            />
+            <GoogleAuth text="Sign in with Google" title="Sign in with Facebook" />
             <Line />
             {/* form */}
             <form action="" onSubmit={handleSubmit}>
@@ -137,84 +148,59 @@ export default function SignUp() {
                 <div className="w-full">
                   <Label text="First name" /> <br />
                   <Input
+                    name="first_name"
                     placeholder="First name"
                     type="text"
                     required={true}
-                    value={registrationData.first_name}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                      setRegistrationData({
-                        ...registrationData,
-                        first_name: e.target.value,
-                      })
-                    }
+                    value={formData.first_name}
+                    onChange={handleInputChange}
                   />
                 </div>
                 <div className="w-full">
                   <Label text="Last name" /> <br />
                   <Input
+                    name="last_name"
                     placeholder="Last name"
                     required={true}
                     type="text"
-                    value={registrationData.last_name}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                      setRegistrationData({
-                        ...registrationData,
-                        last_name: e.target.value,
-                      })
-                    }
+                    value={formData.last_name}
+                    onChange={handleInputChange}
                   />
                 </div>
               </div>
               <div className="md:mx-10 mx-4 mt-2">
                 <Label text="Email" />
                 <Input
+                  name="email"
                   placeholder="Email address"
                   type="email"
                   required={true}
-                  value={registrationData.email}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                    setRegistrationData({
-                      ...registrationData,
-                      email: e.target.value,
-                    })
-                  }
+                  value={formData.email}
+                  onChange={handleInputChange}
                 />
               </div>
               <div className="md:mx-10 mx-4 mt-2">
                 <Label text="Phone number" hideIcon={true} />
                 <Input
+                  name="phone"
                   placeholder="Phone number (optional)"
                   type="text"
                   required={false}
-                  value={registrationData.phone || ''}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                    setRegistrationData({
-                      ...registrationData,
-                      phone: e.target.value,
-                    })
-                  }
+                  value={formData.phone}
+                  onChange={handleInputChange}
                 />
               </div>
               <div className="md:mx-10 mx-4 mt-2">
                 <Label text="Create password" />
                 <InputPassword
-                  name=""
+                  name="hashed_password"
                   id="password"
                   hideIcon={true}
                   placeholder="Create Password"
-                  value={registrationData.hashed_password}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                    const value = e.target.value;
-                    setRegistrationData({
-                      ...registrationData,
-                      hashed_password: value,
-                    });
-                    validatePassword(value);
-                  }}
+                  value={formData.hashed_password}
+                  onChange={handleInputChange}
                   showVisibility={passwordVisible}
-                  togglePasswordVisibility={() =>
-                    setPasswordVisible(!passwordVisible)
-                  }
+                  togglePasswordVisibility={() => setPasswordVisible(!passwordVisible)}
                 />
                 {passwordMessage && (
                   <p
@@ -236,7 +222,7 @@ export default function SignUp() {
                 <InputPassword
                   id="confirm-password"
                   hideIcon={true}
-                  name=""
+                  name="confirmPassword"
                   placeholder="Confirm Password"
                   value={confirmPassword}
                   onChange={handleConfirmPasswordChange}
@@ -245,15 +231,11 @@ export default function SignUp() {
                     setConfirmPasswordVisible(!confirmPasswordVisible)
                   }
                   className={
-                    error
-                      ? 'border-[#E93C5F] focus-within:border-[#E93C5F]'
-                      : 'border-gray-300'
+                    error ? 'border-[#E93C5F] focus-within:border-[#E93C5F]' : 'border-gray-300'
                   }
                 />
                 {error && (
-                  <p className="text-[12px] font-[500] leading-[16px] text-[#E93C5F]">
-                    {error}
-                  </p>
+                  <p className="text-[12px] font-[500] leading-[16px] text-[#E93C5F]">{error}</p>
                 )}
               </div>
               <div className="md:mx-10 mx-4 mt-6">
