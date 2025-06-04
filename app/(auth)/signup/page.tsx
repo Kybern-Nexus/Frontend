@@ -23,27 +23,22 @@ export default function SignUp() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
-
   const handleConfirmPasswordChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setConfirmPassword(value);
-
     if (registrationData.hashed_password && value !== registrationData.hashed_password) {
       setError('Passwords do not match');
     } else {
       setError('');
     }
   };
-
   const validatePassword = (value: string) => {
     const errors: string[] = [];
-
     if (value.length >= 8) {
       if (!/[A-Z]/.test(value)) errors.push('an uppercase letter');
       if (!/[a-z]/.test(value)) errors.push('a lowercase letter');
       if (!/[0-9]/.test(value)) errors.push('a number');
       if (!/[!@#$%^&*(),.?":{}|<>]/.test(value)) errors.push('a special character');
-
       if (errors.length > 0) {
         setIsPasswordValid(false);
         setPasswordMessage(`Password should contain ${errors.join(', ')}.`);
@@ -56,24 +51,20 @@ export default function SignUp() {
       setPasswordMessage('');
     }
   };
-
   useEffect(() => {
     const storedRole = localStorage.getItem('selectedRole') as 'buyer' | 'merchant' | null;
-
     if (storedRole === 'buyer' || storedRole === 'merchant') {
-      setRegistrationData({
-        ...registrationData,
+      setRegistrationData((prev) => ({
+        ...prev,
         role: storedRole,
-      });
+      }));
     }
-  }, [registrationData, setRegistrationData]);
-
+  }, [setRegistrationData]);
   const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     if (!isFormValid) {
       return;
     }
-
     setIsLoading(true);
     try {
       await registerUser(registrationData);
@@ -83,7 +74,6 @@ export default function SignUp() {
       setIsLoading(false);
     }
   };
-
   useEffect(() => {
     const isValid =
       registrationData.first_name &&
@@ -95,10 +85,9 @@ export default function SignUp() {
 
     setIsFormValid(!!isValid);
   }, [registrationData, confirmPassword]);
-
   return (
     <>
-      <div className="background">
+      <div className="background ">
         <div className="grid lg:grid-cols-2 grid-cols-1 py-14 lg:gap-[32px] xl:mx-10 mx-4">
           {/* cover */}
           <div className="lg:ml-6">
