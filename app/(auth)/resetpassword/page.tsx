@@ -23,9 +23,7 @@ export default function ResetPassword() {
     confirm_password: '',
   });
 
-  const handleConfirmPasswordChange = (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
+  const handleConfirmPasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
 
     setFormData((prev) => ({
@@ -39,7 +37,6 @@ export default function ResetPassword() {
       setError('');
     }
   };
-
   const validatePassword = (value: string) => {
     const errors = [];
 
@@ -72,15 +69,11 @@ export default function ResetPassword() {
 
   useEffect(() => {
     const isFilled =
-      formData.hashed_password.trim() !== '' &&
-      formData.confirm_password.trim() !== '';
+      formData.hashed_password.trim() !== '' && formData.confirm_password.trim() !== '';
     setIsFormFilled(isFilled);
   }, [formData]);
 
-  
-  const handleResetPassword = async (
-    e: FormEvent<HTMLFormElement>
-  ): Promise<void> => {
+  const handleResetPassword = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     setIsLoading(true);
     try {
@@ -122,9 +115,7 @@ export default function ResetPassword() {
                     validatePassword(value);
                   }}
                   showVisibility={passwordVisible}
-                  togglePasswordVisibility={() =>
-                    setPasswordVisible(!passwordVisible)
-                  }
+                  togglePasswordVisibility={() => setPasswordVisible(!passwordVisible)}
                 />
                 {passwordMessage && (
                   <p
@@ -149,20 +140,16 @@ export default function ResetPassword() {
                     setConfirmPasswordVisible(!confirmPasswordVisible)
                   }
                   className={
-                    error
-                      ? 'border-[#E93C5F] focus-within:border-[#E93C5F]'
-                      : 'border-gray-300'
+                    error ? 'border-[#E93C5F] focus-within:border-[#E93C5F]' : 'border-gray-300'
                   }
                 />
                 {error && (
-                  <p className="text-[12px] font-[500] leading-[16px] text-[#E93C5F]">
-                    {error}
-                  </p>
+                  <p className="text-[12px] font-[500] leading-[16px] text-[#E93C5F]">{error}</p>
                 )}
               </div>
               <div className="mb-6 flex items-center justify-between pt-[10px] md:mx-14 mx-4">
                 <div className="flex items-center">
-                  <Checkbox/>
+                  <Checkbox />
 
                   <label className="ml-2 inter cursor-pointer text-[16px] font-[400] leading-[24px] text-[#373737]">
                     Remember me

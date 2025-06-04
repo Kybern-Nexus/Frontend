@@ -1,7 +1,6 @@
 import Logo from '@/components/logo';
 import VerifySuccessIcon from '@/components/verifySuccessIcon';
 
-
 export default function VerifySuccessful() {
   return (
     <>

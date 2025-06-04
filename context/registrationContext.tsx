@@ -4,7 +4,7 @@ import { createContext, ReactNode, useState, useContext } from 'react';
 // roles
 export type UserType = 'buyer' | 'merchant' | null;
 
-// Registration form 
+// Registration form
 export interface RegistrationData {
   first_name: string;
   last_name: string;
@@ -12,7 +12,6 @@ export interface RegistrationData {
   phone: string;
   role: UserType;
   hashed_password: string;
-  
 }
 
 // Initial values for registration data
@@ -23,7 +22,6 @@ const initialRegistrationData: RegistrationData = {
   last_name: '',
   email: '',
   hashed_password: '',
-
 };
 
 // Context type
@@ -33,20 +31,15 @@ interface RegistrationContextType {
 }
 
 // Create the context
-const RegistrationContext = createContext<RegistrationContextType | undefined>(
-  undefined
-);
+const RegistrationContext = createContext<RegistrationContextType | undefined>(undefined);
 
 // Provider component
 export const RegistrationProvider = ({ children }: { children: ReactNode }) => {
-  const [registrationData, setRegistrationData] = useState<RegistrationData>(
-    initialRegistrationData
-  );
+  const [registrationData, setRegistrationData] =
+    useState<RegistrationData>(initialRegistrationData);
 
   return (
-    <RegistrationContext.Provider
-      value={{ registrationData, setRegistrationData }}
-    >
+    <RegistrationContext.Provider value={{ registrationData, setRegistrationData }}>
       {children}
     </RegistrationContext.Provider>
   );
@@ -56,9 +49,7 @@ export const RegistrationProvider = ({ children }: { children: ReactNode }) => {
 export function useRegistration(): RegistrationContextType {
   const context = useContext(RegistrationContext);
   if (context === undefined) {
-    throw new Error(
-      'useRegistration must be used within a RegistrationProvider'
-    );
+    throw new Error('useRegistration must be used within a RegistrationProvider');
   }
   return context;
 }

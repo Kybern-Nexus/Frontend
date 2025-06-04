@@ -2,11 +2,7 @@
 import apiClient from '../config/axiosConfig';
 import React, { createContext, ReactNode } from 'react';
 
-import {
-  useMutation,
-  QueryClient,
-  QueryClientProvider,
-} from '@tanstack/react-query';
+import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 
@@ -31,9 +27,8 @@ export interface ResetPasswordData {
   confirm_password: string;
 }
 
-
 interface AuthContextType {
-  loginUser: (credentials: LoginData) => Promise <void>;
+  loginUser: (credentials: LoginData) => Promise<void>;
   registerUser: (userData: RegisterData) => Promise<void>;
   resetPassword: (data: ResetPasswordData) => Promise<void>;
   forgotPassword: (details: { email: string }) => Promise<void>;
@@ -99,13 +94,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // ResetPassword mutation
   const ResetPasswordMutation = useMutation({
-    mutationFn: async (data: Partial<ResetPasswordData>)=>{
+    mutationFn: async (data: Partial<ResetPasswordData>) => {
       const response = await apiClient.patch('/api/v1/user/password/reset/new_password', data);
       return response.data;
     },
-    onSuccess: (data)=>{
+    onSuccess: (data) => {
       toast.success(data.message);
-      router.push("/login");
+      router.push('/login');
     },
     onError: (error: any) => {
       if (error.response?.status === 422) {
@@ -114,11 +109,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
         toast.error(error.message || 'An unexpected error occurred');
       }
     },
-
   });
   const resetPassword = async (data: Partial<ResetPasswordData>) => {
     await ResetPasswordMutation.mutateAsync(data);
-  }
+  };
 
   // forgotPassword mutation
   const forgotPasswordMutation = useMutation({
@@ -130,17 +124,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
     },
     onSuccess: (data) => {
       toast.success(data.message);
-      router.push('/login');
+      router.push('/resetpassword');
     },
     onError: (error: any) => {
       if (error.message === 422) {
-        toast.error(error.message || "invalid details");
+        toast.error(error.message || 'invalid details');
       } else {
         toast.error(error.message || 'An unexpected error occurred');
       }
     },
   });
-  
+
   const forgotPassword = async (details: { email: string }) => {
     await forgotPasswordMutation.mutateAsync(details);
   };
@@ -152,9 +146,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     forgotPassword,
   };
 
-  return (
-    <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 }
 
 // Create a wrapper component that provides the QueryClient

@@ -18,12 +18,10 @@ export default function VerifyLink() {
                 Forgot Password
               </h2>
               <p className="jakarta font-[400] md:text-[16px] text-[14px] leading-[120%] text-[#1E1E1E] pt-8">
-                A verification link has been sent to jane***@gmail.com. Please{' '}
-                <br />
+                A verification link has been sent to jane***@gmail.com. Please <br />
                 check your mail to reset your password
               </p>
             </div>
-            
           </div>
         </div>
       </div>

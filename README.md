@@ -23,11 +23,12 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 ## Learn More
 
 features
+
 - Created a Route group folders which are inside of the app base folder.
 - Component folders for reusable components across app.
-- Hooks folders for  Custom Hooks.
+- Hooks folders for Custom Hooks.
 - Context folder to manage the state.
-- Miscellenous folder is  where components for handling errors, loading ui and toast styles are in.
+- Miscellenous folder is where components for handling errors, loading ui and toast styles are in.
 
 To learn more about Next.js, take a look at the following resources:
 

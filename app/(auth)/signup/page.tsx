@@ -1,8 +1,7 @@
 'use client';
-import { useState, ChangeEvent, FormEvent, useEffect, useContext } from 'react';
+import { useState, ChangeEvent, FormEvent, useEffect } from 'react';
 import InputPassword from '@/components/inputPassword';
 import { useRegistration } from '@/context/registrationContext';
-// import { BASE_URL } from '@/config/apiConstant';
 import Logo from '@/components/logo';
 import Cover from '@/components/cover';
 import GoogleAuth from '@/components/googleAuth';
@@ -18,30 +17,24 @@ export default function SignUp() {
   const { registrationData, setRegistrationData } = useRegistration();
   const [isFormValid, setIsFormValid] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState<boolean>(false);
-  const [confirmPasswordVisible, setConfirmPasswordVisible] =
-    useState<boolean>(false);
+  const [confirmPasswordVisible, setConfirmPasswordVisible] = useState<boolean>(false);
   const [passwordMessage, setPasswordMessage] = useState<string>('');
   const [isPasswordValid, setIsPasswordValid] = useState<boolean>(false);
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
 
-
   const handleConfirmPasswordChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setConfirmPassword(value);
 
-    if (
-      registrationData.hashed_password &&
-      value !== registrationData.hashed_password
-    ) {
+    if (registrationData.hashed_password && value !== registrationData.hashed_password) {
       setError('Passwords do not match');
     } else {
       setError('');
     }
   };
 
-  
   const validatePassword = (value: string) => {
     const errors: string[] = [];
 
@@ -49,8 +42,7 @@ export default function SignUp() {
       if (!/[A-Z]/.test(value)) errors.push('an uppercase letter');
       if (!/[a-z]/.test(value)) errors.push('a lowercase letter');
       if (!/[0-9]/.test(value)) errors.push('a number');
-      if (!/[!@#$%^&*(),.?":{}|<>]/.test(value))
-        errors.push('a special character');
+      if (!/[!@#$%^&*(),.?":{}|<>]/.test(value)) errors.push('a special character');
 
       if (errors.length > 0) {
         setIsPasswordValid(false);
@@ -65,12 +57,8 @@ export default function SignUp() {
     }
   };
 
- 
   useEffect(() => {
-    const storedRole = localStorage.getItem('selectedRole') as
-      | 'buyer'
-      | 'merchant'
-      | null;
+    const storedRole = localStorage.getItem('selectedRole') as 'buyer' | 'merchant' | null;
 
     if (storedRole === 'buyer' || storedRole === 'merchant') {
       setRegistrationData({
@@ -78,14 +66,14 @@ export default function SignUp() {
         role: storedRole,
       });
     }
-  }, []);
- 
+  }, [registrationData, setRegistrationData]);
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     if (!isFormValid) {
       return;
     }
-    
+
     setIsLoading(true);
     try {
       await registerUser(registrationData);
@@ -107,8 +95,7 @@ export default function SignUp() {
 
     setIsFormValid(!!isValid);
   }, [registrationData, confirmPassword]);
-  
-  
+
   return (
     <>
       <div className="background">
@@ -131,10 +118,7 @@ export default function SignUp() {
                 Create your account to enjoy the best shopping experience
               </h6>
             </div>
-            <GoogleAuth
-              text="Sign in with Google"
-              title="Sign in with Facebook"
-            />
+            <GoogleAuth text="Sign in with Google" title="Sign in with Facebook" />
             <Line />
             {/* form */}
             <form action="" onSubmit={handleSubmit}>
@@ -217,9 +201,7 @@ export default function SignUp() {
                     validatePassword(value);
                   }}
                   showVisibility={passwordVisible}
-                  togglePasswordVisibility={() =>
-                    setPasswordVisible(!passwordVisible)
-                  }
+                  togglePasswordVisibility={() => setPasswordVisible(!passwordVisible)}
                 />
                 {passwordMessage && (
                   <p
@@ -250,15 +232,11 @@ export default function SignUp() {
                     setConfirmPasswordVisible(!confirmPasswordVisible)
                   }
                   className={
-                    error
-                      ? 'border-[#E93C5F] focus-within:border-[#E93C5F]'
-                      : 'border-gray-300'
+                    error ? 'border-[#E93C5F] focus-within:border-[#E93C5F]' : 'border-gray-300'
                   }
                 />
                 {error && (
-                  <p className="text-[12px] font-[500] leading-[16px] text-[#E93C5F]">
-                    {error}
-                  </p>
+                  <p className="text-[12px] font-[500] leading-[16px] text-[#E93C5F]">{error}</p>
                 )}
               </div>
               <div className="md:mx-10 mx-4 mt-6">

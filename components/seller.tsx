@@ -11,7 +11,7 @@ export default function Seller({ isSelected, onSelect }: SellerProps) {
     <>
       <div
         onClick={onSelect}
-          className={`h-[318px] transition-transform duration-300 ease-in-out transform
+        className={`h-[318px] transition-transform duration-300 ease-in-out transform
             hover:scale-105 w-[270px] rounded-[24px] bg-(--secondary-600) cursor-pointer
             ${isSelected ? 'border-[2px] border-(--primary-800)' : 'border-none'} 
         `}
