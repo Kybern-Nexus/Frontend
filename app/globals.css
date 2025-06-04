@@ -65,3 +65,30 @@
   display: inline-block;
   animation: dots 1.5s infinite steps(3, end);
 }
+.bg-pattern {
+  background: repeating-linear-gradient(45deg, #f9f9f9, #f9f9f9 10px, #f0f0f0 10px, #f0f0f0 20px);
+}
+
+/* Green Circle */
+.check-circle {
+  width: 100px;
+  height: 100px;
+  background-color: #58c13b;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Checkmark Animation */
+.check-icon {
+  width: 80px;
+  height: 80px;
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  transition: stroke-dashoffset 0.8s ease-in-out;
+}
+
+.animate-check .check-icon {
+  stroke-dashoffset: 0;
+}
