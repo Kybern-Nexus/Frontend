@@ -15,14 +15,6 @@ import { useAuth } from '@/hooks/useAuth';
 export default function SignUp() {
   const { registerUser } = useAuth();
   const { registrationData, setRegistrationData } = useRegistration();
-  const [formData, setFormData] = useState({
-    first_name: '',
-    last_name: '',
-    email: '',
-    phone: '',
-    hashed_password: '',
-    role: registrationData.role || 'buyer',
-  });
   const [isFormValid, setIsFormValid] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState<boolean>(false);
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState<boolean>(false);
@@ -32,23 +24,11 @@ export default function SignUp() {
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-
-    if (name === 'hashed_password') {
-      validatePassword(value);
-    }
-  };
-
   const handleConfirmPasswordChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setConfirmPassword(value);
 
-    if (formData.hashed_password && value !== formData.hashed_password) {
+    if (registrationData.hashed_password && value !== registrationData.hashed_password) {
       setError('Passwords do not match');
     } else {
       setError('');
@@ -81,12 +61,12 @@ export default function SignUp() {
     const storedRole = localStorage.getItem('selectedRole') as 'buyer' | 'merchant' | null;
 
     if (storedRole === 'buyer' || storedRole === 'merchant') {
-      setFormData((prev) => ({
-        ...prev,
+      setRegistrationData({
+        ...registrationData,
         role: storedRole,
-      }));
+      });
     }
-  }, []);
+  }, [registrationData, setRegistrationData]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
@@ -96,9 +76,7 @@ export default function SignUp() {
 
     setIsLoading(true);
     try {
-      // Update context with current form data
-      setRegistrationData(formData);
-      await registerUser(formData);
+      await registerUser(registrationData);
     } catch (error) {
       console.error('Registration failed:', error);
     } finally {
@@ -108,15 +86,15 @@ export default function SignUp() {
 
   useEffect(() => {
     const isValid =
-      formData.first_name &&
-      formData.last_name &&
-      formData.email &&
-      formData.hashed_password &&
+      registrationData.first_name &&
+      registrationData.last_name &&
+      registrationData.email &&
+      registrationData.hashed_password &&
       confirmPassword &&
-      formData.hashed_password === confirmPassword;
+      registrationData.hashed_password === confirmPassword;
 
     setIsFormValid(!!isValid);
-  }, [formData, confirmPassword]);
+  }, [registrationData, confirmPassword]);
 
   return (
     <>
@@ -148,57 +126,80 @@ export default function SignUp() {
                 <div className="w-full">
                   <Label text="First name" /> <br />
                   <Input
-                    name="first_name"
                     placeholder="First name"
                     type="text"
                     required={true}
-                    value={formData.first_name}
-                    onChange={handleInputChange}
+                    value={registrationData.first_name}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                      setRegistrationData({
+                        ...registrationData,
+                        first_name: e.target.value,
+                      })
+                    }
                   />
                 </div>
                 <div className="w-full">
                   <Label text="Last name" /> <br />
                   <Input
-                    name="last_name"
                     placeholder="Last name"
                     required={true}
                     type="text"
-                    value={formData.last_name}
-                    onChange={handleInputChange}
+                    value={registrationData.last_name}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                      setRegistrationData({
+                        ...registrationData,
+                        last_name: e.target.value,
+                      })
+                    }
                   />
                 </div>
               </div>
               <div className="md:mx-10 mx-4 mt-2">
                 <Label text="Email" />
                 <Input
-                  name="email"
                   placeholder="Email address"
                   type="email"
                   required={true}
-                  value={formData.email}
-                  onChange={handleInputChange}
+                  value={registrationData.email}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                    setRegistrationData({
+                      ...registrationData,
+                      email: e.target.value,
+                    })
+                  }
                 />
               </div>
               <div className="md:mx-10 mx-4 mt-2">
                 <Label text="Phone number" hideIcon={true} />
                 <Input
-                  name="phone"
                   placeholder="Phone number (optional)"
                   type="text"
                   required={false}
-                  value={formData.phone}
-                  onChange={handleInputChange}
+                  value={registrationData.phone || ''}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                    setRegistrationData({
+                      ...registrationData,
+                      phone: e.target.value,
+                    })
+                  }
                 />
               </div>
               <div className="md:mx-10 mx-4 mt-2">
                 <Label text="Create password" />
                 <InputPassword
-                  name="hashed_password"
+                  name=""
                   id="password"
                   hideIcon={true}
                   placeholder="Create Password"
-                  value={formData.hashed_password}
-                  onChange={handleInputChange}
+                  value={registrationData.hashed_password}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                    const value = e.target.value;
+                    setRegistrationData({
+                      ...registrationData,
+                      hashed_password: value,
+                    });
+                    validatePassword(value);
+                  }}
                   showVisibility={passwordVisible}
                   togglePasswordVisibility={() => setPasswordVisible(!passwordVisible)}
                 />
@@ -222,7 +223,7 @@ export default function SignUp() {
                 <InputPassword
                   id="confirm-password"
                   hideIcon={true}
-                  name="confirmPassword"
+                  name=""
                   placeholder="Confirm Password"
                   value={confirmPassword}
                   onChange={handleConfirmPasswordChange}
