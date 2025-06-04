@@ -6,13 +6,7 @@ interface ButtonProps {
   onClick?: () => void;
 }
 
-export default function Button({
-  text,
-  className,
-  isActive,
-  type,
-  onClick,
-}: ButtonProps) {
+export default function Button({ text, className, isActive, type, onClick }: ButtonProps) {
   return (
     <button
       type={type}

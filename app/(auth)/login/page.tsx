@@ -23,8 +23,7 @@ export default function Login() {
   });
 
   useEffect(() => {
-    const isFilled =
-      formData.email.trim() !== '' && formData.hashed_password.trim() !== '';
+    const isFilled = formData.email.trim() !== '' && formData.hashed_password.trim() !== '';
     setIsFormFilled(isFilled);
   }, [formData]);
 
@@ -40,9 +39,6 @@ export default function Login() {
     }
   };
 
-  
-
-  
   return (
     <>
       <div className="background">
@@ -65,10 +61,7 @@ export default function Login() {
                 Create your account to enjoy the best shopping experience
               </h6>
             </div>
-            <GoogleAuth
-              text="Continue with Google"
-              title="Continue with Facebook"
-            />
+            <GoogleAuth text="Continue with Google" title="Continue with Facebook" />
             <Line />
             {/* form */}
             <form action="" onSubmit={handleLogin}>
@@ -102,11 +95,8 @@ export default function Login() {
                     })
                   }
                   showVisibility={passwordVisible}
-                  togglePasswordVisibility={() =>
-                    setPasswordVisible(!passwordVisible)
-                  }
+                  togglePasswordVisibility={() => setPasswordVisible(!passwordVisible)}
                 />
-                
               </div>
 
               <div className="mb-6 flex items-center justify-between pt-[10px] md:mx-10 mx-4">

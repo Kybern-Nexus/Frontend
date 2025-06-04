@@ -9,13 +9,7 @@ export default function BuyerIcon() {
         xmlns="http://www.w3.org/2000/svg"
         href="http://www.w3.org/1999/xlink"
       >
-        <rect
-          x="0.5"
-          y="0.5"
-          width="120"
-          height="120"
-          fill="url(#pattern0_4318_6716)"
-        />
+        <rect x="0.5" y="0.5" width="120" height="120" fill="url(#pattern0_4318_6716)" />
         <defs>
           <pattern
             id="pattern0_4318_6716"

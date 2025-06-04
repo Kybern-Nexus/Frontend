@@ -25,9 +25,7 @@ export default function SellerList() {
               />
             </svg>
           </span>
-          <p className="text-[14px] font-[300] leading-[120%] jakarta">
-            {feature}
-          </p>
+          <p className="text-[14px] font-[300] leading-[120%] jakarta">{feature}</p>
         </div>
       ))}
     </div>

@@ -26,12 +26,7 @@ export default function ForgotIcon() {
             <rect width="82" height="82" rx="41" fill="white" />
           </clipPath>
           <clipPath id="clip1_4382_8236">
-            <rect
-              width="80"
-              height="53"
-              fill="white"
-              transform="translate(1 40)"
-            />
+            <rect width="80" height="53" fill="white" transform="translate(1 40)" />
           </clipPath>
         </defs>
       </svg>
