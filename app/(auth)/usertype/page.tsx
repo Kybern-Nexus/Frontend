@@ -10,9 +10,7 @@ interface userProps {
   onClick: () => void;
 }
 export default function UserType() {
-  const [selectedRole, setSelectedRole] = useState<'buyer' | 'merchant' | null>(
-    null
-  );
+  const [selectedRole, setSelectedRole] = useState<'buyer' | 'merchant' | null>(null);
   const router = useRouter();
   const getButtonText = () => {
     if (selectedRole === 'buyer') return 'Start as Buyer';
@@ -42,8 +40,8 @@ export default function UserType() {
                 Buyer or Seller? Choose your vibe
               </h2>
               <h6 className="jakarta font-[400] text-[16px] leading-[120%] text-(--gray-500) pt-[2rem]">
-                We’ll shape your MartsPlaza experience to match. And hey, you
-                can change it <br />
+                We’ll shape your MartsPlaza experience to match. And hey, you can change it
+                <br />
                 anytime!
               </h6>
             </div>

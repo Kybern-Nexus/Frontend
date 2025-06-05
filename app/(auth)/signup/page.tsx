@@ -66,7 +66,7 @@ export default function SignUp() {
         role: storedRole,
       });
     }
-  }, [registrationData, setRegistrationData]);
+  }, [setRegistrationData]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();

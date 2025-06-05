@@ -9,12 +9,7 @@ export default function Cover() {
           xmlns="http://www.w3.org/2000/svg"
           href="http://www.w3.org/1999/xlink"
         >
-          <rect
-            x="0.199219"
-            width="635.6"
-            height="908"
-            fill="url(#pattern0_4185_25282)"
-          />
+          <rect x="0.199219" width="635.6" height="908" fill="url(#pattern0_4185_25282)" />
           <defs>
             <pattern
               id="pattern0_4185_25282"
@@ -22,10 +17,7 @@ export default function Cover() {
               width="1"
               height="1"
             >
-              <use
-                href="#image0_4185_25282"
-                transform="scale(0.00239292 0.00167504)"
-              />
+              <use href="#image0_4185_25282" transform="scale(0.00239292 0.00167504)" />
             </pattern>
             <image
               id="image0_4185_25282"

@@ -20,9 +20,7 @@ export default function ForgotPassword() {
     setIsFormFilled(isFilled);
   }, [formData]);
 
-  const handleForgotPassword = async (
-    e: FormEvent<HTMLFormElement>
-  ): Promise<void> => {
+  const handleForgotPassword = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     setIsLoading(true);
     try {

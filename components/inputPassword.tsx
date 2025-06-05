@@ -58,16 +58,8 @@ const InputPassword: React.FC<InputPasswordProps> = ({
             className="text-[#1E1E1E] w-full bg-transparent outline-none"
           />
         </span>
-        <button
-          type="button"
-          onClick={togglePasswordVisibility}
-          className="text-[#888D93]"
-        >
-          {showVisibility ? (
-            <FiEyeOff className="w-5 h-5" />
-          ) : (
-            <FiEye className="w-5 h-5" />
-          )}
+        <button type="button" onClick={togglePasswordVisibility} className="text-[#888D93]">
+          {showVisibility ? <FiEyeOff className="w-5 h-5" /> : <FiEye className="w-5 h-5" />}
         </button>
       </div>
     </div>

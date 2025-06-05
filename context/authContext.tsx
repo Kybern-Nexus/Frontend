@@ -2,11 +2,7 @@
 import apiClient from '../config/axiosConfig';
 import React, { createContext, ReactNode } from 'react';
 
-import {
-  useMutation,
-  QueryClient,
-  QueryClientProvider,
-} from '@tanstack/react-query';
+import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 
@@ -99,10 +95,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // ResetPassword mutation
   const ResetPasswordMutation = useMutation({
     mutationFn: async (data: Partial<ResetPasswordData>) => {
-      const response = await apiClient.patch(
-        '/api/v1/user/password/reset/new_password',
-        data
-      );
+      const response = await apiClient.patch('/api/v1/user/password/reset/new_password', data);
       return response.data;
     },
     onSuccess: (data) => {
@@ -153,9 +146,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     forgotPassword,
   };
 
-  return (
-    <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 }
 
 // Create a wrapper component that provides the QueryClient

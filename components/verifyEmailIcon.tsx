@@ -10,14 +10,7 @@ export default function VerifyEmailIcon() {
       >
         <g filter="url(#filter0_d_4064_25360)">
           <g clip-path="url(#clip0_4064_25360)">
-            <rect
-              x="5.20001"
-              y="3.19922"
-              width="81.6"
-              height="81.6"
-              rx="40.8"
-              fill="#ACAE08"
-            />
+            <rect x="5.20001" y="3.19922" width="81.6" height="81.6" rx="40.8" fill="#ACAE08" />
             <g clip-path="url(#clip1_4064_25360)">
               <mask
                 id="mask0_4064_25360"
@@ -109,22 +102,10 @@ export default function VerifyEmailIcon() {
             />
           </filter>
           <clipPath id="clip0_4064_25360">
-            <rect
-              x="5.20001"
-              y="3.19922"
-              width="81.6"
-              height="81.6"
-              rx="40.8"
-              fill="white"
-            />
+            <rect x="5.20001" y="3.19922" width="81.6" height="81.6" rx="40.8" fill="white" />
           </clipPath>
           <clipPath id="clip1_4064_25360">
-            <rect
-              width="84"
-              height="84"
-              fill="white"
-              transform="translate(3.99982 14)"
-            />
+            <rect width="84" height="84" fill="white" transform="translate(3.99982 14)" />
           </clipPath>
         </defs>
       </svg>

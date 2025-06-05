@@ -2,6 +2,7 @@ import Logo from '@/components/logo';
 import VerifySuccessIcon from '@/components/verifySuccessIcon';
 
 export default function VerifySuccessful() {
+  
   return (
     <>
       <div className="background">
@@ -20,11 +21,11 @@ export default function VerifySuccessful() {
                 homepage
               </h5>
             </div>
-            <div className="flex justify-center pt-14">
+            <div>
               <VerifySuccessIcon />
             </div>
             <p className="text-center jakarta font-[600] text-[16px] leading-[140%] text-[#00000099] pt-10">
-              Redirecting to Homepage <span className="dots"></span>
+              Redirecting to Login<span className="dots"></span>
             </p>
           </div>
         </div>

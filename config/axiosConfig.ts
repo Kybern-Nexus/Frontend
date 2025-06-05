@@ -26,9 +26,7 @@ const setupInterceptors = () => {
     (error) => {
       const showToast = error.config?.headers?.['x-show-toast'] === 'true';
       const errorMessage =
-        error.response?.data?.message ||
-        error.message ||
-        'Network error occurred';
+        error.response?.data?.message || error.message || 'Network error occurred';
 
       if (showToast) {
         toast.dismiss();
