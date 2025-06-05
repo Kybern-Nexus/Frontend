@@ -66,13 +66,7 @@
   animation: dots 1.5s infinite steps(3, end);
 }
 .bg-pattern {
-  background: repeating-linear-gradient(
-    45deg,
-    #f9f9f9,
-    #f9f9f9 10px,
-    #f0f0f0 10px,
-    #f0f0f0 20px
-  );
+  background: repeating-linear-gradient(45deg, #f9f9f9, #f9f9f9 10px, #f0f0f0 10px, #f0f0f0 20px);
 }
 
 /* Green Circle */
