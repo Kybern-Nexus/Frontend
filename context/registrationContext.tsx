@@ -27,7 +27,7 @@ const initialRegistrationData: RegistrationData = {
 // Context type
 interface RegistrationContextType {
   registrationData: RegistrationData;
-  setRegistrationData: (data: RegistrationData) => void;
+  setRegistrationData: React.Dispatch<React.SetStateAction<RegistrationData>>;
 }
 
 // Create the context

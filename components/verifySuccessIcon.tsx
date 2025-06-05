@@ -10,9 +10,8 @@ export default function VerifySuccessIcon() {
     const timer = setTimeout(() => {
       router.push('/login');
     }, 3000);
-
     return () => clearTimeout(timer);
-  }, []);
+  }, [router]);
   return (
     <>
       <div className="flex items-center justify-center pt-14">
