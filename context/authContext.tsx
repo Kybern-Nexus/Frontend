@@ -1,10 +1,12 @@
 'use client';
-import apiClient from '../config/axiosConfig';
-import React, { createContext, ReactNode } from 'react';
 
+import apiClient from '../config/axiosConfig';
+import { supabase } from '../lib/supabase';
+import React, { createContext, ReactNode, use, useEffect } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
+import { stat } from 'fs';
 
 export type UserType = 'buyer' | 'merchant' | null;
 
@@ -32,6 +34,7 @@ interface AuthContextType {
   registerUser: (userData: RegisterData) => Promise<void>;
   resetPassword: (data: ResetPasswordData) => Promise<void>;
   forgotPassword: (details: { email: string }) => Promise<void>;
+  resendEmail: (resendEmail: { email: string }) => Promise<void>
   socialLogin: (provider: 'google' | 'facebook') => Promise<void>;
 }
 
@@ -41,11 +44,58 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
+function useSocialLoginRedirect() {
+  const router = useRouter();
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_IN' && session?.user) {
+        console.log('✅ Signed in via Supabase OAuth');
+        console.log('🔑 access_token:', session.access_token);
+        console.log('🔁 refresh_token:', session.refresh_token);
+        console.log('🌍 provider_token:', session.provider_token);
+        console.log('📧 user email:', session.user.email);
+
+        try {
+          await apiClient.post('/api/v1/auth/verify_token', {
+            access_token: session.access_token,
+          });
+
+          router.push('/dashboard');
+        } catch (error: any) {
+          console.error('❌ Token verification failed:', error.response?.data || error.message);
+        }
+      }
+
+      if (event === 'SIGNED_OUT') {
+        router.push('/login');
+      }
+    });
+
+    return () => data.subscription.unsubscribe();
+  }, [router]);
+}
+
 // Create a client
 const queryClient = new QueryClient();
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const router = useRouter();
+  useSocialLoginRedirect(); // Initialize the social login redirect handler
+
+  // Social Logins
+  const socialLogin = async (provider: 'google' | 'facebook') => {
+    await supabase.auth.signInWithOAuth({
+      provider,
+      options: {
+        scopes: 'email profile',
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'consent',
+        },
+      },
+    });
+  };
 
   // register mutation
   const registerMutation = useMutation({
@@ -58,11 +108,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       router.push('/verifyemail');
     },
     onError: (error: any) => {
-      if (error.response?.status === 422) {
-        toast.error(error.response.message);
-      } else {
-        toast.error(error.message || 'An unexpected error occurred');
-      }
+      toast.error(error.response?.data?.detail);
     },
   });
 
@@ -81,11 +127,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       router.push('/dashboard');
     },
     onError: (error: any) => {
-      if (error.response?.status === 422) {
-        toast.error(error.response.message);
-      } else {
-        toast.error(error.message || 'An unexpected error occurred');
-      }
+      toast.error(error.response?.data?.detail);
     },
   });
 
@@ -104,15 +146,28 @@ export function AuthProvider({ children }: AuthProviderProps) {
       router.push('/login');
     },
     onError: (error: any) => {
-      if (error.response?.status === 422) {
-        toast.error(error.message);
-      } else {
-        toast.error(error.message || 'An unexpected error occurred');
-      }
+      toast.error(error.response?.data?.detail);
     },
   });
   const resetPassword = async (data: Partial<ResetPasswordData>) => {
     await ResetPasswordMutation.mutateAsync(data);
+  };
+
+  // resend email mutation
+  const ResendEmailMutation = useMutation({
+    mutationFn: async (resendEmail: { email: string }) => {
+      const response = await apiClient.post('/api/v1/auth/resend_verification_email', resendEmail);
+      return response.data;
+    },
+    onSuccess: (data) => {
+      toast.success(data.message);
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.detail);
+    },
+  });
+  const resendEmail = async (details: { email: string }) => {
+    await ResendEmailMutation.mutateAsync(details);
   };
 
   // forgotPassword mutation
@@ -128,11 +183,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       router.push('/resetpassword');
     },
     onError: (error: any) => {
-      if (error.message === 422) {
-        toast.error(error.message || 'invalid details');
-      } else {
-        toast.error(error.message || 'An unexpected error occurred');
-      }
+      toast.error(error.response?.data?.detail);
     },
   });
 
@@ -155,6 +206,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     resetPassword,
     forgotPassword,
     socialLogin,
+    resendEmail,
   };
 
   return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;

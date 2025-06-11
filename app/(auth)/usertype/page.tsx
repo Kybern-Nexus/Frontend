@@ -1,14 +1,11 @@
 'use client';
-import Button from '@/components/button';
-import Buyer from '@/components/buyer';
-import Logo from '@/components/logo';
-import Seller from '@/components/seller';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import Button from '@/components/button';
+import Buyer from '@/components/buyer';
+import AuthLogo from '@/components/authLogo';
+import Seller from '@/components/seller';
 
-interface userProps {
-  onClick: () => void;
-}
 export default function UserType() {
   const [selectedRole, setSelectedRole] = useState<'buyer' | 'merchant' | null>(null);
   const router = useRouter();
@@ -31,7 +28,7 @@ export default function UserType() {
     <>
       <div className="background">
         <div className="flex justify-center py-[3rem]">
-          <Logo />
+          <AuthLogo />
         </div>
         <div className="lg:pb-[5rem] pb-[20rem] flex justify-center">
           <div className="bg-(--white) border-[0.5px] lg:w-[795px] w-full border-(--primary-300) md:h-[661px] rounded-[24px]">

@@ -1,5 +1,19 @@
 @import 'tailwindcss';
 
+@font-face {
+  font-family: 'marlos-wyxn9';
+  src:
+    url('../assets/fonts/marlos-wyxn9.otf') format('otf'),
+    url('../assets/fonts/marlos-wyxn9.otf') format('oft'),
+    url('../assets/fonts/marlos-wyxn9.otf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+  font-style: normal;
+}
+
+.marlos {
+  font-family: 'marlos-wyxn9', serif;
+}
 .jakarta {
   font-family: var(--font-jakarta);
 }
@@ -17,6 +31,9 @@
   --color: #00000099;
   --white: #ffff;
   --secondary-600: #acae08;
+  --secondary-500: #bdbf09;
+  --secondary-700: #868806;
+  --secondary-800: #686905;
   --primary-200: #eebb8c;
   --primary-400: #e18938;
   --primary-500: #d96c06;
@@ -27,6 +44,7 @@
   --gray-200: #bababa;
   --gray-300: #d0d5dd;
   --gray-500: #667085;
+  --gray-700: #4b4b4b;
   --gray-800: #3a3a3a;
   --gray-900: #2c2c2c;
 }
@@ -37,6 +55,24 @@
   background-image: url('../assets/bg.png');
   background-size: contain;
   background-position: center;
+}
+/* .image {
+  height: 302px;
+  width: 100%;
+  background-image: linear-gradient(to right, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0)), url('../assets/market.png');
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  border-radius: 24px;
+} */
+.image {
+  height: 302px;
+  width: 100%;
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0), rgba(0, 0, 0, 0)), url('../assets/market.png');
+  background-size: cover;
+  background-position: center;
+  border-radius: 24px;
 }
 
 @keyframes dots {

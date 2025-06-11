@@ -1,26 +1,36 @@
 'use client';
+import { useAuth } from '@/hooks/useAuth';
 import { useEffect, useState } from 'react';
 
-const Timer = () => {
-  const [timer, setTimer] = useState<number>(60);
-  const [isDisabled, setIsDisabled] = useState<boolean>(true);
+interface TimerProps {
+  email: string;
+  initialTime?: number;
+}
+const Timer = ({ email, initialTime = 60 }: TimerProps) => {
+  const { resendEmail } = useAuth();
+  const [timer, setTimer] = useState<number>(initialTime);
 
   useEffect(() => {
     if (timer > 0) {
-      setIsDisabled(true);
       const interval = setInterval(() => {
         setTimer((prev) => prev - 1);
       }, 1000);
       return () => clearInterval(interval);
-    } else {
-      setIsDisabled(false);
     }
   }, [timer]);
 
-  const handleResend = () => {
-    setTimer(60);
-    setIsDisabled(true);
+  const handleResend = async () => {
+    if (timer === 0) {
+      try {
+        await resendEmail({ email });
+        setTimer(initialTime);
+      } catch (e) {
+        console.error(e);
+      }
+    }
   };
+
+  const isDisabled = timer > 0;
 
   return (
     <div className="flex items-center justify-center gap-[24px] mt-10 mx-4 flex-col md:flex-row">

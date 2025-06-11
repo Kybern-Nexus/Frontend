@@ -1,5 +1,5 @@
 'use client';
-import { createContext, ReactNode, useState, useContext } from 'react';
+import React, { createContext, ReactNode, useState, useContext } from 'react';
 
 // roles
 export type UserType = 'buyer' | 'merchant' | null;

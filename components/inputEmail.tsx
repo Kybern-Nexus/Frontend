@@ -8,7 +8,7 @@ interface InputProps {
   id?: string;
 }
 
-const InputEmail: React.FC<InputProps> = ({
+export default function InputEmail({
   type,
   placeholder,
   name,
@@ -16,7 +16,7 @@ const InputEmail: React.FC<InputProps> = ({
   onChange,
   id,
   className,
-}) => {
+}: InputProps) {
   return (
     <div className="">
       <div
@@ -51,6 +51,4 @@ const InputEmail: React.FC<InputProps> = ({
       </div>
     </div>
   );
-};
-
-export default InputEmail;
+}

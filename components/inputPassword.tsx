@@ -12,7 +12,7 @@ interface InputPasswordProps {
   hideIcon?: boolean;
 }
 
-const InputPassword: React.FC<InputPasswordProps> = ({
+export default function InputPassword({
   id,
   placeholder,
   className,
@@ -22,7 +22,7 @@ const InputPassword: React.FC<InputPasswordProps> = ({
   hideIcon,
   name,
   togglePasswordVisibility,
-}) => {
+}: InputPasswordProps) {
   return (
     <div className="">
       <div
@@ -64,6 +64,4 @@ const InputPassword: React.FC<InputPasswordProps> = ({
       </div>
     </div>
   );
-};
-
-export default InputPassword;
+}
