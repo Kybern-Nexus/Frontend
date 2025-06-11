@@ -52,7 +52,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       window.location.href = `https://api.martsplaza.com/api/v1/auth/login/${provider}`;
     } catch (error: any) {
-      toast.error('Unable to redirect to social login');
+      toast.error(error.response?.data?.detail);
     }
   };
 
@@ -67,7 +67,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       router.push('/verifyemail');
     },
     onError: (error: any) => {
-      toast.error(error.response.detail);
+      toast.error(error.response?.data?.detail);
     },
   });
 
@@ -86,7 +86,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       router.push('/dashboard');
     },
     onError: (error: any) => {
-      toast.error(error.response.detail);
+      toast.error(error.response?.data?.detail);
     },
   });
 
@@ -105,7 +105,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       router.push('/login');
     },
     onError: (error: any) => {
-      toast.error(error.response.detail);
+      toast.error(error.response?.data?.detail);
     },
   });
   const resetPassword = async (data: Partial<ResetPasswordData>) => {
@@ -122,7 +122,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       toast.success(data.message);
     },
     onError: (error: any) => {
-      toast.error(error.response?.detail);
+      toast.error(error.response?.data?.detail);
     },
   });
   const resendEmail = async (details: { email: string }) => {
@@ -143,7 +143,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       router.push('/resetpassword');
     },
     onError: (error: any) => {
-      toast.error(error.response.detail);
+      toast.error(error.response?.data?.detail);
     },
   });
 
