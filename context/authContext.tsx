@@ -34,7 +34,7 @@ interface AuthContextType {
   registerUser: (userData: RegisterData) => Promise<void>;
   resetPassword: (data: ResetPasswordData) => Promise<void>;
   forgotPassword: (details: { email: string }) => Promise<void>;
-  resendEmail: (resendEmail: { email: string }) => Promise<void>
+  resendEmail: (resendEmail: { email: string }) => Promise<void>;
   socialLogin: (provider: 'google' | 'facebook') => Promise<void>;
 }
 
@@ -189,15 +189,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const forgotPassword = async (details: { email: string }) => {
     await forgotPasswordMutation.mutateAsync(details);
-  };
-
-  // social logins
-  const socialLogin = async (provider: 'google' | 'facebook') => {
-    try {
-      window.location.href = `https://api.martsplaza.com/api/v1/auth/login/${provider}`;
-    } catch (error: any) {
-      toast.error(error.message);
-    }
   };
 
   const contextValue: AuthContextType = {
