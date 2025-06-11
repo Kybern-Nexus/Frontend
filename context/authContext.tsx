@@ -6,6 +6,7 @@ import React, { createContext, ReactNode, use, useEffect } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
+import { stat } from 'fs';
 
 export type UserType = 'buyer' | 'merchant' | null;
 
@@ -43,26 +44,30 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
-// Supabase OAuth Login Handler
 function useSocialLoginRedirect() {
   const router = useRouter();
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_IN' && session?.user) {
-        console.log('User signed in:', session.user);
+        console.log('✅ Signed in via Supabase OAuth');
+        console.log('🔑 access_token:', session.access_token);
+        console.log('🔁 refresh_token:', session.refresh_token);
+        console.log('🌍 provider_token:', session.provider_token);
+        console.log('📧 user email:', session.user.email);
 
         try {
           await apiClient.post('/api/v1/auth/verify_token', {
             access_token: session.access_token,
-            state: session.provider_token,
           });
-        } catch (error: any) {
-          console.error('Token verification failed:', error.response?.data || error.message);
-        }
 
-        router.push('/dashboard');
-      } else if (event === 'SIGNED_OUT') {
+          router.push('/dashboard');
+        } catch (error: any) {
+          console.error('❌ Token verification failed:', error.response?.data || error.message);
+        }
+      }
+
+      if (event === 'SIGNED_OUT') {
         router.push('/login');
       }
     });
@@ -79,13 +84,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useSocialLoginRedirect(); // Initialize the social login redirect handler
 
   // Social Logins
-
   const socialLogin = async (provider: 'google' | 'facebook') => {
-    const redirectTo = `${process.env.NEXT_PUBLIC_BASE_URL}/api/v1/auth/login/${provider}`;
     await supabase.auth.signInWithOAuth({
       provider,
       options: {
-        redirectTo,
+        scopes: 'email profile',
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'consent',
+        },
       },
     });
   };
