@@ -1,5 +1,7 @@
 'use client';
+
 import apiClient from '../config/axiosConfig';
+import { supabase } from '../lib/supabase';
 import React, { createContext, ReactNode } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -48,13 +50,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const router = useRouter();
 
   // Social Logins
+  
   const socialLogin = async (provider: 'google' | 'facebook') => {
-    try {
-      window.location.href = `https://api.martsplaza.com/api/v1/auth/login/${provider}`;
-    } catch (error: any) {
-      toast.error(error.response?.data?.detail);
-    }
+    const redirectTo = `${process.env.NEXT_PUBLIC_BASE_URL}/api/v1/auth/login/${provider}`;
+    await supabase.auth.signInWithOAuth({
+      provider,
+      options: {
+        redirectTo,
+      },
+    });
   };
+  
+  
 
   // register mutation
   const registerMutation = useMutation({
