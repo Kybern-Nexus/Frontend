@@ -1,4 +1,4 @@
-import Logo from '@/components/logo';
+import AuthLogo from '@/components/authLogo';
 import VerifyEmailIcon from '@/components/verifyEmailIcon';
 
 export default function VerifyLink() {
@@ -6,7 +6,7 @@ export default function VerifyLink() {
     <>
       <div className="background">
         <div className="flex justify-center py-[3rem]">
-          <Logo />
+          <AuthLogo />
         </div>
         <div className="lg:pb-[25rem] md:pb-[38rem] pb-[27rem] flex justify-center">
           <div className="h-[327px] w-full md:w-[610px] mx-4 bg-(--white) border-[0.5px] rounded-[24px] border-(--primary-300)">

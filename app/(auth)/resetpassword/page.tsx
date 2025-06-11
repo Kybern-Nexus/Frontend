@@ -1,12 +1,13 @@
 'use client';
 import { useState, useEffect, FormEvent } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import Button from '@/components/button';
 import ForgotIcon from '@/components/forgotIcon';
 import InputPassword from '@/components/inputPassword';
 import Label from '@/components/label';
-import Logo from '@/components/logo';
+import AuthLogo from '@/components/authLogo';
 import Checkbox from '@/components/checkBox';
-import { useAuth } from '@/hooks/useAuth';
+
 
 export default function ResetPassword() {
   const { resetPassword } = useAuth();
@@ -88,7 +89,7 @@ export default function ResetPassword() {
     <>
       <div className="background">
         <div className="flex justify-center py-[3rem]">
-          <Logo />
+          <AuthLogo />
         </div>
         <div className="lg:pb-[16rem] pb-[18rem] md:pb-[24rem] flex justify-center">
           <div className="h-[566px] md:w-[610px] w-full mx-4 bg-(--white) border-[0.5px] rounded-[24px] border-(--primary-300)">

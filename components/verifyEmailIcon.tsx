@@ -9,9 +9,9 @@ export default function VerifyEmailIcon() {
         xmlns="http://www.w3.org/2000/svg"
       >
         <g filter="url(#filter0_d_4064_25360)">
-          <g clip-path="url(#clip0_4064_25360)">
+          <g clipPath="url(#clip0_4064_25360)">
             <rect x="5.20001" y="3.19922" width="81.6" height="81.6" rx="40.8" fill="#ACAE08" />
-            <g clip-path="url(#clip1_4064_25360)">
+            <g clipPath="url(#clip1_4064_25360)">
               <mask
                 id="mask0_4064_25360"
                 className="mask-type:luminance"
@@ -43,23 +43,23 @@ export default function VerifyEmailIcon() {
                 <path
                   d="M26.8467 39.6719L39.0752 39.6719"
                   stroke="#CFCFCF"
-                  stroke-width="2.52"
-                  stroke-miterlimit="10"
-                  stroke-linecap="round"
+                  strokeWidth="2.52"
+                  strokeMiterlimit="10"
+                  strokeLinecap="round"
                 />
                 <path
                   d="M26.8465 45.9707L46.9152 45.9707"
                   stroke="#CFCFCF"
-                  stroke-width="2.52"
-                  stroke-miterlimit="10"
-                  stroke-linecap="round"
+                  strokeWidth="2.52"
+                  strokeMiterlimit="10"
+                  strokeLinecap="round"
                 />
                 <path
                   d="M26.8464 52.2734L36.8808 52.2734"
                   stroke="#CFCFCF"
-                  stroke-width="2.52"
-                  stroke-miterlimit="10"
-                  stroke-linecap="round"
+                  strokeWidth="2.52"
+                  strokeMiterlimit="10"
+                  strokeLinecap="round"
                 />
               </g>
             </g>
@@ -73,9 +73,9 @@ export default function VerifyEmailIcon() {
             width="91.2"
             height="91.1996"
             filterUnits="userSpaceOnUse"
-            color-interpolation-filters="sRGB"
+            colorInterpolationFilters="sRGB"
           >
-            <feFlood flood-opacity="0" result="BackgroundImageFix" />
+            <feFlood floodOpacity="0" result="BackgroundImageFix" />
             <feColorMatrix
               in="SourceAlpha"
               type="matrix"

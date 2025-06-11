@@ -4,8 +4,10 @@ interface GoogleProps {
   text?: string;
   title?: string;
 }
+
 export default function GoogleAuth({ text, title }: GoogleProps) {
   const { socialLogin } = useAuth();
+  
   const handleSocialLogin = (provider: 'google' | 'facebook') => {
     socialLogin(provider);
   };

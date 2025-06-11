@@ -1,6 +1,7 @@
 'use client';
 import { useState, FormEvent, useEffect } from 'react';
-import Logo from '@/components/logo';
+import { useAuth } from '@/hooks/useAuth';
+import AuthLogo from '@/components/authLogo';
 import Cover from '@/components/cover';
 import GoogleAuth from '@/components/googleAuth';
 import Line from '@/components/line';
@@ -10,7 +11,8 @@ import Button from '@/components/button';
 import Checkbox from '@/components/checkBox';
 import InputPassword from '@/components/inputPassword';
 import Link from 'next/link';
-import { useAuth } from '@/hooks/useAuth';
+
+
 
 export default function Login() {
   const { loginUser } = useAuth();
@@ -46,7 +48,7 @@ export default function Login() {
           {/* cover */}
           <div className="lg:ml-6">
             <div className="px-6">
-              <Logo />
+              <AuthLogo />
             </div>
             <div className="lg:flex justify-center hidden">
               <Cover />

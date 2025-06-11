@@ -1,14 +1,14 @@
-import Button from '@/components/button';
-import Logo from '@/components/logo';
+import AuthLogo from '@/components/authLogo';
 import Timer from '@/components/timer';
 import VerifyEmailIcon from '@/components/verifyEmailIcon';
 
 export default function VerifyEmail() {
+  const email = 'user@example.com';
   return (
     <>
       <div className="background">
         <div className="flex justify-center py-[3rem]">
-          <Logo />
+          <AuthLogo />
         </div>
         <div className="lg:pb-[16rem] md:pb-[28rem] pb-[18rem] flex justify-center">
           <div className="h-[468px] md:w-[610px] w-full mx-4 md:mx-0 bg-(--white) border-[0.5px] rounded-[24px] border-(--primary-300)">
@@ -28,7 +28,7 @@ export default function VerifyEmail() {
               </p>
             </div>
             <div>
-              <Timer />
+              <Timer email={email} initialTime={60} />
             </div>
           </div>
         </div>
