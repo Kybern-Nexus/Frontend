@@ -1,4 +1,4 @@
-import Logo from '@/components/logo';
+import AuthLogo from '@/components/authLogo';
 import VerifySuccessIcon from '@/components/verifySuccessIcon';
 
 export default function VerifySuccessful() {
@@ -6,7 +6,7 @@ export default function VerifySuccessful() {
     <>
       <div className="background">
         <div className="flex justify-center py-[3rem]">
-          <Logo />
+          <AuthLogo />
         </div>
         <div className="lg:pb-[15rem] pb-[16rem] md:pb-[28rem] flex justify-center">
           <div className="h-[468px] bg-(--white) md:w-[610px] w-full mx-4 md:mx-0 border-[0.5px] rounded-[24px] border-(--primary-300)">

@@ -1,8 +1,9 @@
 'use client';
 import { useState, ChangeEvent, FormEvent, useEffect } from 'react';
-import InputPassword from '@/components/inputPassword';
+import { useAuth } from '@/hooks/useAuth';
 import { useRegistration } from '@/context/registrationContext';
-import Logo from '@/components/logo';
+import InputPassword from '@/components/inputPassword';
+import AuthLogo from '@/components/authLogo';
 import Cover from '@/components/cover';
 import GoogleAuth from '@/components/googleAuth';
 import Line from '@/components/line';
@@ -10,7 +11,7 @@ import Label from '@/components/label';
 import Input from '@/components/input';
 import Button from '@/components/button';
 import Link from 'next/link';
-import { useAuth } from '@/hooks/useAuth';
+
 
 export default function SignUp() {
   const { registerUser } = useAuth();
@@ -23,6 +24,7 @@ export default function SignUp() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
+  
   const handleConfirmPasswordChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setConfirmPassword(value);
@@ -92,7 +94,7 @@ export default function SignUp() {
           {/* cover */}
           <div className="lg:ml-6">
             <div className="px-6">
-              <Logo />
+              <AuthLogo />
             </div>
             <div className="lg:flex justify-center hidden">
               <Cover />

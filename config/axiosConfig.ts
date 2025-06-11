@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 // Use environment variable
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
 
+
 const apiClient = axios.create({
   baseURL: BASE_URL,
   headers: {

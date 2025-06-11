@@ -1,13 +1,23 @@
+import { useAuth } from '@/hooks/useAuth';
+
 interface GoogleProps {
   text?: string;
   title?: string;
 }
+
 export default function GoogleAuth({ text, title }: GoogleProps) {
+  const { socialLogin } = useAuth();
+  
+  const handleSocialLogin = (provider: 'google' | 'facebook') => {
+    socialLogin(provider);
+  };
   return (
     <>
       <div className="flex justify-center mt-6">
-        <div className="w-full md:mx-10 mx-4 cursor-pointer flex items-center justify-center h-[52px] bg-[#f5f5f5] border-[#D0D5DD] rounded-[4px] border-[1px] border-(--gray-300) gap-[12px]">
-          <div></div>
+        <button
+          className="w-full md:mx-10 mx-4 cursor-pointer flex items-center justify-center h-[52px] bg-[#f5f5f5] border-[#D0D5DD] rounded-[4px] border-[1px] border-(--gray-300) gap-[12px]"
+          onClick={() => handleSocialLogin('google')}
+        >
           <span>
             <svg
               width="24"
@@ -47,10 +57,13 @@ export default function GoogleAuth({ text, title }: GoogleProps) {
           >
             {text}
           </h2>
-        </div>
+        </button>
       </div>
       <div className="flex justify-center mt-4">
-        <div className="w-full md:mx-10 cursor-pointer  mx-4 h-[52px] flex items-center justify-center pt-2 bg-[#f5f5f5] rounded-[4px] border-[1px] border-[#D0D5DD] gap-[12px]">
+        <button
+          className="w-full md:mx-10 cursor-pointer  mx-4 h-[52px] flex items-center justify-center pt-2 bg-[#f5f5f5] rounded-[4px] border-[1px] border-[#D0D5DD] gap-[12px]"
+          onClick={() => handleSocialLogin('facebook')}
+        >
           <span>
             <svg
               width="24"
@@ -71,7 +84,7 @@ export default function GoogleAuth({ text, title }: GoogleProps) {
           >
             {title}
           </h2>
-        </div>
+        </button>
       </div>
     </>
   );

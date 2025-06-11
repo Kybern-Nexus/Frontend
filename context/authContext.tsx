@@ -1,7 +1,6 @@
 'use client';
 import apiClient from '../config/axiosConfig';
 import React, { createContext, ReactNode } from 'react';
-
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
@@ -32,6 +31,8 @@ interface AuthContextType {
   registerUser: (userData: RegisterData) => Promise<void>;
   resetPassword: (data: ResetPasswordData) => Promise<void>;
   forgotPassword: (details: { email: string }) => Promise<void>;
+  resendEmail: (resendEmail: { email: string }) => Promise<void>;
+  socialLogin: (provider: 'google' | 'facebook') => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -46,6 +47,15 @@ const queryClient = new QueryClient();
 export function AuthProvider({ children }: AuthProviderProps) {
   const router = useRouter();
 
+  // Social Logins
+  const socialLogin = async (provider: 'google' | 'facebook') => {
+    try {
+      window.location.href = `https://api.martsplaza.com/api/v1/auth/login/${provider}`;
+    } catch (error: any) {
+      toast.error('Unable to redirect to social login');
+    }
+  };
+
   // register mutation
   const registerMutation = useMutation({
     mutationFn: async (userData: Partial<RegisterData>) => {
@@ -57,11 +67,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       router.push('/verifyemail');
     },
     onError: (error: any) => {
-      if (error.response?.status === 422) {
-        toast.error(error.response.message);
-      } else {
-        toast.error(error.message || 'An unexpected error occurred');
-      }
+      toast.error(error.response.detail);
     },
   });
 
@@ -80,11 +86,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       router.push('/dashboard');
     },
     onError: (error: any) => {
-      if (error.response?.status === 422) {
-        toast.error(error.response.message);
-      } else {
-        toast.error(error.message || 'An unexpected error occurred');
-      }
+      toast.error(error.response.detail);
     },
   });
 
@@ -103,16 +105,30 @@ export function AuthProvider({ children }: AuthProviderProps) {
       router.push('/login');
     },
     onError: (error: any) => {
-      if (error.response?.status === 422) {
-        toast.error(error.message);
-      } else {
-        toast.error(error.message || 'An unexpected error occurred');
-      }
+      toast.error(error.response.detail);
     },
   });
   const resetPassword = async (data: Partial<ResetPasswordData>) => {
     await ResetPasswordMutation.mutateAsync(data);
   };
+
+  // resend email mutation
+  const ResendEmailMutation = useMutation({
+    mutationFn: async (resendEmail: { email: string }) => {
+      const response = await apiClient.post('/api/v1/auth/resend_verification_email', resendEmail);
+      return response.data;
+    },
+    onSuccess: (data) => {
+      toast.success(data.message);
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.detail);
+    },
+  });
+  const resendEmail = async (details: { email: string }) => {
+    await ResendEmailMutation.mutateAsync(details);
+  };
+ 
 
   // forgotPassword mutation
   const forgotPasswordMutation = useMutation({
@@ -127,11 +143,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       router.push('/resetpassword');
     },
     onError: (error: any) => {
-      if (error.message === 422) {
-        toast.error(error.message || 'invalid details');
-      } else {
-        toast.error(error.message || 'An unexpected error occurred');
-      }
+      toast.error(error.response.detail);
     },
   });
 
@@ -144,6 +156,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     registerUser,
     resetPassword,
     forgotPassword,
+    socialLogin,
+    resendEmail,
   };
 
   return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
