@@ -4,7 +4,7 @@ export default function ImageSection() {
   return (
     <>
       <div className="relative w-full p-2">
-        <Image src={hero} alt="" className='w-[508px] h-[411px] rounded-[24px] object-cover'/>
+        <Image src={hero} alt="" className="w-[508px] h-[411px] rounded-[24px] object-cover" />
         {/* Top left card */}
         <div className="absolute top-[90px] left-[-5rem] bg-white mr-[5rem] border-[0.5px] border-(--gray-100) rounded-[16px] h-[57px] w-[323px] flex items-center gap-[10px] py-2 px-4">
           <span>
@@ -54,7 +54,7 @@ export default function ImageSection() {
               </p>
             </div>
             <p className="text-[14px] pt-[5px] font-[500] jakarta leading-[120%] text-(--gray-700)">
-              Claim your free seller badge before it's gone!
+              Claim your free seller badge before it&apos;s gone!
             </p>
           </div>
         </div>

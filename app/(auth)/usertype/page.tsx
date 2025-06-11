@@ -6,8 +6,6 @@ import Buyer from '@/components/buyer';
 import AuthLogo from '@/components/authLogo';
 import Seller from '@/components/seller';
 
-
-
 export default function UserType() {
   const [selectedRole, setSelectedRole] = useState<'buyer' | 'merchant' | null>(null);
   const router = useRouter();

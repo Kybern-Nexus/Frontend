@@ -8,7 +8,6 @@ import Label from '@/components/label';
 import AuthLogo from '@/components/authLogo';
 import Checkbox from '@/components/checkBox';
 
-
 export default function ResetPassword() {
   const { resetPassword } = useAuth();
   const [passwordVisible, setPasswordVisible] = useState(false);

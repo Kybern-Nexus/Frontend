@@ -6,11 +6,10 @@ interface SelectTagProps {
   onChange?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   children: ReactNode;
   className?: string;
-    iconClassName?: string;
+  iconClassName?: string;
 }
 
 export default function SelectTag({ value, onChange, children, className }: SelectTagProps) {
-
   return (
     <div className="relative flex items-center">
       <select

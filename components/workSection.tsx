@@ -64,7 +64,7 @@ export default function WorkSection() {
                   </p>
                 </div>
                 <p className="text-[14px] pt-[5px] font-[500] jakarta leading-[120%] text-(--gray-700)">
-                  Claim your free seller badge before it's gone!
+                  Claim your free seller badge before it&apos;s gone!
                 </p>
               </div>
             </div>

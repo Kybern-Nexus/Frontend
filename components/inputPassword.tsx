@@ -12,7 +12,7 @@ interface InputPasswordProps {
   hideIcon?: boolean;
 }
 
-export default function InputPassword ({
+export default function InputPassword({
   id,
   placeholder,
   className,
@@ -22,7 +22,7 @@ export default function InputPassword ({
   hideIcon,
   name,
   togglePasswordVisibility,
-} : InputPasswordProps)  {
+}: InputPasswordProps) {
   return (
     <div className="">
       <div
@@ -64,6 +64,4 @@ export default function InputPassword ({
       </div>
     </div>
   );
-};
-
-
+}

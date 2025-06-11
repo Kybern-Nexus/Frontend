@@ -1,9 +1,9 @@
-import ImageSection from "@/components/ImageSection";
-import MarketPlace from "@/components/marketPlace";
-import SellerNavbar from "@/components/sellerNavbar";
-import ShopButton from "@/components/shopButton";
-import WhyUs from "@/components/whyUs";
-import WorkSection from "@/components/workSection";
+import ImageSection from '@/components/ImageSection';
+import MarketPlace from '@/components/marketPlace';
+import SellerNavbar from '@/components/sellerNavbar';
+import ShopButton from '@/components/shopButton';
+import WhyUs from '@/components/whyUs';
+import WorkSection from '@/components/workSection';
 
 export default function Seller() {
   return (
@@ -16,7 +16,10 @@ export default function Seller() {
               <div>
                 <h2 className="jakarta text-[45px] font-[400] leading-[120%] pt-4">
                   <span className="font-[600]">Grow</span> Your
-                  <span className="text-(--primary-500) marlos text-[48px]"> Business</span> <br /> Online
+                  <span className="text-(--primary-500) marlos text-[48px]">
+                    {' '}
+                    Business
+                  </span> <br /> Online
                 </h2>
                 <h6 className="jakata font-[300] text-[22px] leading-[160%] pt-3">
                   Ready to reach millions of buyers across Nigeria? Set <br /> up your store on{' '}
@@ -24,7 +27,7 @@ export default function Seller() {
                   ease!
                 </h6>
               </div>
-              <ShopButton/>
+              <ShopButton />
             </div>
             <div>
               <ImageSection />
@@ -33,7 +36,7 @@ export default function Seller() {
         </div>
         <WhyUs />
         <WorkSection />
-        <MarketPlace/>
+        <MarketPlace />
       </div>
     </>
   );

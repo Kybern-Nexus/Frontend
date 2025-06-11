@@ -7,7 +7,6 @@ import InputEmail from '@/components/inputEmail';
 import Label from '@/components/label';
 import AuthLogo from '@/components/authLogo';
 
-
 export default function ForgotPassword() {
   const { forgotPassword } = useAuth();
   const [isLoading, setIsLoading] = useState(false);

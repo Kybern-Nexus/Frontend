@@ -122,7 +122,7 @@ export default function Login() {
                 />
               </div>
               <p className="text-[16px] bg- poppins font-[400] leading-[120%] pt-4 text-center text-[#00000099] ">
-                Don't have an account?{' '}
+                Don&apos;t have an account?{' '}
                 <Link href="/signup">
                   <span className="text-(--primary-500) font-[600] hover:text-(--primary-300)">
                     Sign Up
