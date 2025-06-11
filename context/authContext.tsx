@@ -2,7 +2,7 @@
 
 import apiClient from '../config/axiosConfig';
 import { supabase } from '../lib/supabase';
-import React, { createContext, ReactNode } from 'react';
+import React, { createContext, ReactNode, use, useEffect } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
@@ -43,14 +43,43 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
+// Supabase OAuth Login Handler
+function useSocialLoginRedirect() {
+  const router = useRouter();
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_IN' && session?.user) {
+        console.log('User signed in:', session.user);
+
+        try {
+          await apiClient.post('/api/v1/auth/verify_token', {
+            access_token: session.access_token,
+            state: session.provider_token,
+          });
+        } catch (error: any) {
+          console.error('Token verification failed:', error.response?.data || error.message);
+        }
+
+        router.push('/dashboard');
+      } else if (event === 'SIGNED_OUT') {
+        router.push('/login');
+      }
+    });
+
+    return () => data.subscription.unsubscribe();
+  }, [router]);
+}
+
 // Create a client
 const queryClient = new QueryClient();
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const router = useRouter();
+  useSocialLoginRedirect(); // Initialize the social login redirect handler
 
   // Social Logins
-  
+
   const socialLogin = async (provider: 'google' | 'facebook') => {
     const redirectTo = `${process.env.NEXT_PUBLIC_BASE_URL}/api/v1/auth/login/${provider}`;
     await supabase.auth.signInWithOAuth({
@@ -60,8 +89,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       },
     });
   };
-  
-  
 
   // register mutation
   const registerMutation = useMutation({
@@ -135,7 +162,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const resendEmail = async (details: { email: string }) => {
     await ResendEmailMutation.mutateAsync(details);
   };
- 
 
   // forgotPassword mutation
   const forgotPasswordMutation = useMutation({
