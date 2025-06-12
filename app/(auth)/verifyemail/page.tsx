@@ -1,9 +1,10 @@
 import AuthLogo from '@/components/authLogo';
 import Timer from '@/components/timer';
 import VerifyEmailIcon from '@/components/verifyEmailIcon';
+import { useAuth } from '@/hooks/useAuth';
+
 
 export default function VerifyEmail() {
-  const email = 'user@example.com';
   return (
     <>
       <div className="background">
@@ -28,7 +29,7 @@ export default function VerifyEmail() {
               </p>
             </div>
             <div>
-              <Timer email={email} initialTime={60} />
+              <Timer initialTime={60} />
             </div>
           </div>
         </div>

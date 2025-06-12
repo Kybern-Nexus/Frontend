@@ -3,10 +3,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { useEffect, useState } from 'react';
 
 interface TimerProps {
-  email: string;
   initialTime?: number;
 }
-const Timer = ({ email, initialTime = 60 }: TimerProps) => {
+const Timer = ({ initialTime = 60 }: TimerProps) => {
   const { resendEmail } = useAuth();
   const [timer, setTimer] = useState<number>(initialTime);
 
@@ -22,8 +21,8 @@ const Timer = ({ email, initialTime = 60 }: TimerProps) => {
   const handleResend = async () => {
     if (timer === 0) {
       try {
-        await resendEmail({ email });
-        setTimer(initialTime);
+        await resendEmail();
+        setTimer(initialTime); 
       } catch (e) {
         console.error(e);
       }
