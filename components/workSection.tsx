@@ -1,22 +1,24 @@
 import work from '@/assets/work.png';
 import Image from 'next/image';
+import Stepper from './stepper';
+import ShopButton from './shopButton';
 export default function WorkSection() {
   return (
     <>
-      <div className="bg-white rounded-[24px] mx-10 mt-[2rem] pb-[2rem] py-6">
+      <div className="bg-white rounded-[24px] mx-10 mt-[2rem] pb-[3rem] py-6">
         <div className="text-center">
-          <h2 className="jakata font-[600] text-(--secondary-700) text-[32px] leading-[120%]">
+          <h2 className="jakarta font-[600] text-(--secondary-700) text-[32px] leading-[120%]">
             How it works
           </h2>
-          <h6 className="jakata pt-2 font-[400] text-(--gray-700) text-[20px] leading-[120%]">
+          <h6 className="jakarta pt-2 font-[400] text-(--gray-700) text-[20px] leading-[120%]">
             Ready to get started
           </h6>
         </div>
-        <div className="flex">
+        <div className="flex justify-between px-10 pt-[3rem]">
           <div className="relative">
-            <Image src={work} alt="" className="w-[508px] h-[411px] rounded-[24px] object-cover" />
+            <Image src={work} alt="" className="w-[508px] h-[510px] rounded-[24px] object-cover" />
             {/* Top left card */}
-            <div className="absolute top-[40px] left-[-3rem] bg-white mr-[5rem] border-[0.5px] border-(--gray-100) rounded-[16px] h-[57px] w-[323px] flex items-center gap-[10px] py-2 px-4">
+            <div className="absolute top-[40px] left-[-4rem] bg-white mr-[5rem] border-[0.5px] border-(--gray-100) rounded-[16px] h-[57px] w-[323px] flex items-center gap-[10px] py-2 px-4">
               <span>
                 <svg
                   width="32"
@@ -64,12 +66,17 @@ export default function WorkSection() {
                   </p>
                 </div>
                 <p className="text-[14px] pt-[5px] font-[500] jakarta leading-[120%] text-(--gray-700)">
-                  Claim your free seller badge before it's gone!
+                  Claim your free seller badge before it&apos;s gone!
                 </p>
               </div>
             </div>
           </div>
-          <div>ghjk</div>
+          <div>
+            <Stepper />
+          </div>
+        </div>
+        <div className='flex justify-center pt-2'>
+          <ShopButton/>
         </div>
       </div>
     </>

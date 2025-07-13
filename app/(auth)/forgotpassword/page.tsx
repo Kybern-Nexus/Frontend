@@ -7,7 +7,6 @@ import InputEmail from '@/components/inputEmail';
 import Label from '@/components/label';
 import AuthLogo from '@/components/authLogo';
 
-
 export default function ForgotPassword() {
   const { forgotPassword } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
@@ -60,6 +59,7 @@ export default function ForgotPassword() {
                   name="email"
                   id="email"
                   value={formData.email}
+                  className="h-[44px]"
                   type="email"
                   onChange={(e) =>
                     setFormData({
@@ -74,6 +74,7 @@ export default function ForgotPassword() {
                   text={isLoading ? 'Submitting...' : 'Submit'}
                   className="w-full h-[56px]"
                   type="submit"
+                  hideIcon={true}
                   isActive={isFormFilled}
                 />
               </div>

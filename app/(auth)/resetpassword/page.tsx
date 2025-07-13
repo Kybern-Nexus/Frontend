@@ -8,7 +8,6 @@ import Label from '@/components/label';
 import AuthLogo from '@/components/authLogo';
 import Checkbox from '@/components/checkBox';
 
-
 export default function ResetPassword() {
   const { resetPassword } = useAuth();
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -168,6 +167,7 @@ export default function ResetPassword() {
                   text={isLoading ? 'Submitting...' : 'Submit'}
                   className="w-full h-[56px]"
                   type="submit"
+                  hideIcon={true}
                   isActive={isFormFilled}
                 />
               </div>

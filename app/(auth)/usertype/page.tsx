@@ -6,8 +6,6 @@ import Buyer from '@/components/buyer';
 import AuthLogo from '@/components/authLogo';
 import Seller from '@/components/seller';
 
-
-
 export default function UserType() {
   const [selectedRole, setSelectedRole] = useState<'buyer' | 'merchant' | null>(null);
   const router = useRouter();
@@ -59,6 +57,7 @@ export default function UserType() {
                 type="submit"
                 text={getButtonText()}
                 isActive={!!selectedRole}
+                hideIcon={true}
                 onClick={handleNavigate}
                 className="md:w-[580px] w-full mt-8 mx-4 md:mx-0 h-[56px]"
               />

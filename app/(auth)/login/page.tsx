@@ -12,8 +12,6 @@ import Checkbox from '@/components/checkBox';
 import InputPassword from '@/components/inputPassword';
 import Link from 'next/link';
 
-
-
 export default function Login() {
   const { loginUser } = useAuth();
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -120,11 +118,12 @@ export default function Login() {
                   text={isLoading ? 'Loading...' : 'Continue'}
                   className="w-full h-[56px]"
                   type="submit"
+                  hideIcon={true}
                   isActive={isFormFilled}
                 />
               </div>
               <p className="text-[16px] bg- poppins font-[400] leading-[120%] pt-4 text-center text-[#00000099] ">
-                Already have an account?{' '}
+                Don&apos;t have an account?{' '}
                 <Link href="/signup">
                   <span className="text-(--primary-500) font-[600] hover:text-(--primary-300)">
                     Sign Up

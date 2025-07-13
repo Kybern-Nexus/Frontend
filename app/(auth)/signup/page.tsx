@@ -12,7 +12,6 @@ import Input from '@/components/input';
 import Button from '@/components/button';
 import Link from 'next/link';
 
-
 export default function SignUp() {
   const { registerUser } = useAuth();
   const { registrationData, setRegistrationData } = useRegistration();
@@ -24,7 +23,7 @@ export default function SignUp() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
-  
+
   const handleConfirmPasswordChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setConfirmPassword(value);
@@ -109,7 +108,7 @@ export default function SignUp() {
                 Create your account to enjoy the best shopping experience
               </h6>
             </div>
-            <GoogleAuth text="Sign in with Google" title="Sign in with Facebook" />
+            <GoogleAuth text="Continue with Google" title="Continue with Facebook" />
             <Line />
             {/* form */}
             <form action="" onSubmit={handleSubmit}>
@@ -235,6 +234,7 @@ export default function SignUp() {
                   text={isLoading ? 'Continue...' : 'Create my account'}
                   className="w-full h-[56px]"
                   isActive={isFormValid}
+                  hideIcon={true}
                   type="submit"
                 />
               </div>

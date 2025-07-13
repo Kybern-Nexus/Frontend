@@ -1,10 +1,12 @@
 'use client';
+
 import apiClient from '../config/axiosConfig';
 import { supabase } from '../lib/supabase';
-import React, { createContext, ReactNode, useState } from 'react';
+import React, { createContext, ReactNode, use, useEffect, useState } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
+import { stat } from 'fs';
 
 export type UserType = 'buyer' | 'merchant' | null;
 
@@ -44,24 +46,53 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
+function useSocialLoginRedirect() {
+  const router = useRouter();
+  
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_IN' && session?.user) {
+        try {
+          await apiClient.post('/api/v1/auth/verify_token', {
+            access_token: session.access_token,
+          });
+
+          router.push('/dashboard');
+        } catch (error: any) {
+          toast.error(error.response?.data?.detail);
+        }
+      }
+      if (event === 'SIGNED_OUT') {
+        router.push('/login');
+      }
+    });
+
+    return () => data.subscription.unsubscribe();
+  }, [router]);
+}
+
 // Create a client
 const queryClient = new QueryClient();
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const router = useRouter();
   const [userEmail, setUserEmail] = useState<string>('');
+  useSocialLoginRedirect();
 
   // Social Logins
   const socialLogin = async (provider: 'google' | 'facebook') => {
-    const redirectTo = `${process.env.NEXT_PUBLIC_BASE_URL}/api/v1/auth/login/${provider}`;
     await supabase.auth.signInWithOAuth({
       provider,
       options: {
-        redirectTo,
+        scopes: 'email profile',
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'consent',
+        },
       },
     });
   };
-  
+
   // register mutation
   const registerMutation = useMutation({
     mutationFn: async (userData: Partial<RegisterData>) => {
@@ -71,7 +102,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     onSuccess: (data, variables) => {
       toast.success(data.message);
       if (variables?.email) {
-        setUserEmail(variables.email); // store email in context
+        setUserEmail(variables.email);
       }
       router.push('/verifyemail');
     },
@@ -79,7 +110,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       toast.error(error.response?.data?.detail);
     },
   });
-  
+
   const registerUser = async (userData: RegisterData) => {
     await registerMutation.mutateAsync(userData);
   };
@@ -123,12 +154,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // resend email mutation
   const ResendEmailMutation = useMutation({
-    mutationFn: async (email: string ) => {
-      const response = await apiClient.post('/api/v1/auth/resend_verification_email', { email});
+    mutationFn: async (email: string) => {
+      const response = await apiClient.post('/api/v1/auth/resend_verification_email', { email });
       return response.data;
     },
     onSuccess: (data) => {
-        toast.success(data.message);
+      toast.success(data.message);
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.detail);
@@ -139,10 +170,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       toast.error('Email not found. Please');
       return;
     }
-    await ResendEmailMutation.mutateAsync(userEmail );
+    await ResendEmailMutation.mutateAsync(userEmail);
   };
- 
- 
+
   // forgotPassword mutation
   const forgotPasswordMutation = useMutation({
     mutationFn: async (details: { email: string }) => {

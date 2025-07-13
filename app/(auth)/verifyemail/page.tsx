@@ -1,10 +1,10 @@
 import AuthLogo from '@/components/authLogo';
 import Timer from '@/components/timer';
 import VerifyEmailIcon from '@/components/verifyEmailIcon';
-import { useAuth } from '@/hooks/useAuth';
 
 
 export default function VerifyEmail() {
+
   return (
     <>
       <div className="background">
