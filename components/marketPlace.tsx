@@ -12,7 +12,7 @@ export default function MarketPlace() {
             <h6 className="jakarta py-4 font-[300] text-[16px] leading-[120%] text-white">
               Easy Sales. Real Income. Zero Headaches.
             </h6>
-            <div className='flex justify-center lg:justify-start'>
+            <div className="flex justify-center lg:justify-start">
               <ShopButton className="w-[290px]" type="button" />
             </div>
           </div>

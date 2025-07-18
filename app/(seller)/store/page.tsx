@@ -8,7 +8,7 @@ export default function Store() {
       <SellerNavbar />
       <div className="background">
         <div className="lg:px-14 px-4 pt-[9rem] pb-14">
-          <div className="bg-white flex flex-col lg:flex-row rounded-[38px]">
+          <div className="bg-white flex flex-col lg:flex-row lg:rounded-[38px] rounded-[16px]">
             <div className="py-2 pl-2 w-full">
               <CardImage />
             </div>

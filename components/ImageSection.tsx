@@ -61,7 +61,7 @@ export default function ImageSection() {
         <div className="absolute md:top-[200px] top-[100px] md:right-[-3rem] right-[-2rem] bg-white border-[0.5px] border-(--gray-100) md:rounded-[16px] rounded-[10px] md:h-[57px] md:w-[296px] h-[36px] w-[189px] flex items-center gap-[10px] py-2 px-4">
           <span>
             <svg
-              className='md:w-[30px] md:h-[27px] h-[16px] w-[19px]'
+              className="md:w-[30px] md:h-[27px] h-[16px] w-[19px]"
               viewBox="0 0 30 27"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"

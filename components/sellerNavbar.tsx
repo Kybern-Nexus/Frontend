@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Btn from './btn';
 import HeaderLogo from './headerLogo';
 import Link from 'next/link';
-import { Menu, X } from 'lucide-react'; // Using Lucide icons. You can change to any icon library
+import { Menu, X } from 'lucide-react';
 
 export default function SellerNavbar() {
   const [menuOpen, setMenuOpen] = useState(false);

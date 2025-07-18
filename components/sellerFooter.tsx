@@ -20,16 +20,12 @@ export default function SellerFooter() {
               </h5>
             </div>
             <div className="flex items-center gap-[13px]">
-                <InputEmail
-                  placeholder="Email address"
-                  className="h-[48px] bg-white"
-                  type="email"
-                />
-                <Btn
-                  type="submit"
-                  className="bg-(--secondary-500) w-[127px] text-white"
-                  text="Subscribe"
-                />
+              <InputEmail placeholder="Email address" className="h-[48px] bg-white" type="email" />
+              <Btn
+                type="submit"
+                className="bg-(--secondary-500) w-[127px] text-white"
+                text="Subscribe"
+              />
             </div>
           </div>
         </div>

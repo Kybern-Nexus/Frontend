@@ -28,13 +28,13 @@ export default function Seller() {
                 </h2>
                 <h6 className="jakata font-[300] md:text-[22px] text-[14px] leading-[160%] pt-8">
                   Ready to reach millions of buyers across Nigeria? Set up your store on
-                  <span className="text-(--secondary-800)">Martsplaza</span> and start selling with
+                  <span className="text-(--secondary-800)"> Martsplaza</span> and start selling with
                   ease!
                 </h6>
               </div>
               <div className="flex items-center md:pt-10 md:pb-16 py-6 gap-[16px]">
-                <div className='w-full'>
-                  <ShopButton className='w-full' type='button' />
+                <div className="w-full">
+                  <ShopButton className="w-full" type="button" />
                 </div>
 
                 <h2 className="text-[12px] lg:text-[15px]">

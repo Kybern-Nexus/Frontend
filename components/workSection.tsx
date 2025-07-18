@@ -78,7 +78,7 @@ export default function WorkSection() {
           </div>
         </div>
         <div className="flex justify-center pt-2">
-          <ShopButton className='w-[290px]' type='button'/>
+          <ShopButton className="w-[290px]" type="button" />
         </div>
       </div>
     </>

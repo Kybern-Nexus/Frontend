@@ -13,17 +13,14 @@ export default function CreateStore() {
       <SellerNavbar />
       <div className="background">
         <div className="lg:px-14 px-4 py-[9rem]">
-          <div className="bg-white grid lg:grid-cols-2 rounded-[38px]">
+          <div className="bg-white grid lg:grid-cols-2 lg:rounded-[38px] rounded-[16px]">
             <div className="py-2 pl-2 w-full ">
               <CardImage />
             </div>
             <div className="w-full lg:px-6 px-4">
               <h2 className="text-center md:text-[32px] text-[24px] pt-14 font-[700] jakarta leading-[140%]">
                 Ready to Sell? &nbsp;
-                <span className="text-(--primary-500)">
-                  Let’s Get
-                  You Started!
-                </span>
+                <span className="text-(--primary-500)">Let’s Get You Started!</span>
               </h2>
               <h5 className="text-center pt-[10px] font-[400] jakarta leading-[140%] text-[16px]">
                 Start selling on MartsPlaza today
