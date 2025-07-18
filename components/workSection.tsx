@@ -5,24 +5,27 @@ import ShopButton from './shopButton';
 export default function WorkSection() {
   return (
     <>
-      <div className="bg-white rounded-[24px] mx-10 mt-[2rem] pb-[3rem] py-6">
+      <div className="bg-white rounded-[24px] lg:mx-10 mx-4 mt-[2rem] pb-[3rem] py-6">
         <div className="text-center">
-          <h2 className="jakarta font-[600] text-(--secondary-700) text-[32px] leading-[120%]">
+          <h2 className="jakarta font-[600] text-(--secondary-700) md:text-[32px] text-[20px] leading-[120%]">
             How it works
           </h2>
-          <h6 className="jakarta pt-2 font-[400] text-(--gray-700) text-[20px] leading-[120%]">
+          <h6 className="jakarta pt-2 font-[400] text-(--gray-700) md:text-[20px] text-[14px] leading-[120%]">
             Ready to get started
           </h6>
         </div>
-        <div className="flex justify-between px-10 pt-[3rem]">
-          <div className="relative">
-            <Image src={work} alt="" className="w-[508px] h-[510px] rounded-[24px] object-cover" />
+        <div className="flex flex-col lg:flex-row justify-end lg:px-10 px-2 pt-[3rem]">
+          <div className="relative ">
+            <Image
+              src={work}
+              alt=""
+              className="lg:w-[508px] md:h-[510px] h-[300px] w-full rounded-[24px] object-cover"
+            />
             {/* Top left card */}
-            <div className="absolute top-[40px] left-[-4rem] bg-white mr-[5rem] border-[0.5px] border-(--gray-100) rounded-[16px] h-[57px] w-[323px] flex items-center gap-[10px] py-2 px-4">
+            <div className="absolute top-[40px] lg:left-[-4rem] left-[-2rem] bg-white mr-[5rem] border-[0.5px] border-(--gray-100) md:rounded-[16px] rounded-[10px] md:h-[57px] md:w-[323px]  h-[36px] w-[200px] flex items-center gap-[10px] py-2 px-4">
               <span>
                 <svg
-                  width="32"
-                  height="33"
+                  className="md:h-[33px] md:w-[33px] h-[18px] w-[18px]"
                   viewBox="0 0 32 33"
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
@@ -34,23 +37,22 @@ export default function WorkSection() {
                 </svg>
               </span>
               <div>
-                <p className="text-[12px] pt-[5px] font-[300] jakarta leading-[120%] text-(--gray-700)">
+                <p className="md:text-[12px] text-[7px] pt-[5px] font-[300] jakarta leading-[120%] text-(--gray-700)">
                   Earn ₦10,000 in your first month
                 </p>
-                <p className="font-[500] text-[14px] jakarta leading-[120%] text-(--gray-800)">
+                <p className="font-[500] md:text-[14px] text-[8px] jakarta leading-[120%] text-(--gray-800)">
                   New Seller Bonus
                 </p>
               </div>
             </div>
 
             {/* Bottom left card */}
-            <div className="absolute top-[315px] right-[-2rem] bg-white border-[0.5px] border-(--gray-100) rounded-[16px] h-[67px] w-[356px] flex items-start gap-[10px] py-2 px-4">
+            <div className="absolute md:top-[315px] top-[200px] md:right-[-2rem] right-[-1rem] bg-white border-[0.5px] border-(--gray-100) md:rounded-[16px] rounded-[10px] md:h-[67px] md:w-[356px] h-[43px] w-[230px] flex items-start gap-[10px] py-2 md:px-4 px-2">
               <div>
-                <div className="flex items-center justify-center bg-(--secondary-600) w-[134px] h-[24px] rounded-[24px] gap-[4px]">
+                <div className="flex items-center justify-center bg-(--secondary-600) md:w-[134px] md:h-[24px] h-[15px] w-[86px] rounded-[24px] gap-[4px]">
                   <span>
                     <svg
-                      width="16"
-                      height="16"
+                      className="md:h-[16px] md:w-[16px] h-[10px] w-[10px]"
                       viewBox="0 0 16 16"
                       fill="none"
                       xmlns="http://www.w3.org/2000/svg"
@@ -61,11 +63,11 @@ export default function WorkSection() {
                       />
                     </svg>
                   </span>
-                  <p className="font-[400] text-[12px] jakarta leading-[120%] text-white">
+                  <p className="font-[400] md:text-[12px] text-[7px] jakarta leading-[120%] text-white">
                     New Seller Bonus
                   </p>
                 </div>
-                <p className="text-[14px] pt-[5px] font-[500] jakarta leading-[120%] text-(--gray-700)">
+                <p className="md:text-[14px] text-[8px] pt-[5px] font-[500] jakarta leading-[120%] text-(--gray-700)">
                   Claim your free seller badge before it&apos;s gone!
                 </p>
               </div>
@@ -75,8 +77,8 @@ export default function WorkSection() {
             <Stepper />
           </div>
         </div>
-        <div className='flex justify-center pt-2'>
-          <ShopButton/>
+        <div className="flex justify-center pt-2">
+          <ShopButton className='w-[290px]' type='button'/>
         </div>
       </div>
     </>

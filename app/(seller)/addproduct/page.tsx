@@ -198,11 +198,11 @@ export default function AddProduct() {
                             />
                           </div>
                         </div>
-                        <div className='pt-8 flex items-center justify-between'>
+                        <div className="pt-8 flex items-center justify-between">
                           <h2 className="text-[16px] inter font-[500] leading-[20px] text-(--gray-800)">
                             Negotiable
                           </h2>
-                          <ToggleSwitch/>
+                          <ToggleSwitch />
                         </div>
                       </div>
                     </div>

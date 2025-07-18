@@ -1,11 +1,11 @@
 import Image from 'next/image';
-import card from "@/assets/Frame 1261155389.png"
+import card from '@/assets/Frame 1261155389.png';
 import React from 'react';
 
-export default function CardImage  () {
+export default function CardImage() {
   return (
     <>
-      <div className="h-full w-full">
+      <div className="h-full w-full hidden lg:flex">
         {/* <svg
         className='w-full h-full'
           viewBox="0 0 718 797"
@@ -363,5 +363,4 @@ export default function CardImage  () {
       </div>
     </>
   );
-};
-
+}

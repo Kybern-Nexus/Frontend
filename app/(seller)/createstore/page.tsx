@@ -12,16 +12,16 @@ export default function CreateStore() {
     <>
       <SellerNavbar />
       <div className="background">
-        <div className="px-14 py-[9rem]">
-          <div className="bg-white grid grid-cols-2 rounded-[38px]">
+        <div className="lg:px-14 px-4 py-[9rem]">
+          <div className="bg-white grid lg:grid-cols-2 rounded-[38px]">
             <div className="py-2 pl-2 w-full ">
               <CardImage />
             </div>
-            <div className="w-full px-6 ">
-              <h2 className="text-center text-[32px] pt-14 font-[700] jakarta leading-[140%]">
+            <div className="w-full lg:px-6 px-4">
+              <h2 className="text-center md:text-[32px] text-[24px] pt-14 font-[700] jakarta leading-[140%]">
                 Ready to Sell? &nbsp;
                 <span className="text-(--primary-500)">
-                  Let’s Get <br />
+                  Let’s Get
                   You Started!
                 </span>
               </h2>
@@ -71,7 +71,11 @@ export default function CreateStore() {
                     className="leading-[120%] font-[300]"
                   />
                 </div>
-                <Button text="Save & continue" className="h-[48px] w-full mt-6 mb-10" type="submit" />
+                <Button
+                  text="Save & continue"
+                  className="h-[48px] w-full mt-6 mb-10"
+                  type="submit"
+                />
               </form>
             </div>
           </div>

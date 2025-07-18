@@ -220,36 +220,89 @@ const list = [
 export default function WhyUs() {
   return (
     <>
-      <div className="bg-white mt-[2rem] rounded-[24px] mx-10 pb-[2rem]">
-        <h2 className="jakarta py-6 text-(--gray-900) text-[32px] font-[600] leading-[120%] text-center">
-          Why <span className="text-(--primary-500)"> MartsPlaza</span> Is the Right Place to <br />
+      <div className="bg-white mt-[2rem] rounded-[24px] lg:mx-10 mx-4 pb-[2rem]">
+        <h2 className="jakarta py-6 text-(--gray-900) md:text-[32px] text-[20px] font-[600] leading-[120%] text-center px-2">
+          Why <span className="text-(--primary-500)">MartsPlaza</span> Is the Right Place to <br />
           <span className="text-(--secondary-600)">Grow Your Busines</span>
         </h2>
-        <div className="flex items-center justify-center gap-[24px]">
+        <div className="flex items-center px-2 lg:px-0 md:px-4 justify-center gap-[24px] lg:flex-row flex-col">
           {card.map((items, index) => (
             <div key={index} className="">
-              <div className="h-[396px] w-[280px] justify-center border-[1px] border-(--gray-200) rounded-[16px]">
-                <div className="p-[5px]">{items.image}</div>
-                <div className="text-center jakarta text-(--secondary-700) text-[24px] font-[700] leading-[120%] py-4">
-                  {items.title}
-                </div>
-                <div className="text-center jakarta text-(--gray-700) text-[14px] font-[400] leading-[160%] px-2">
-                  {items.text}
+              <div className="lg:h-[396px] h-full lg:w-[280px] w-full border-[1px] border-(--gray-200) rounded-[16px]">
+                <div className="flex lg:flex-col flex-row">
+                  {items.id === 2 ? (
+                    <>
+                      {/* Text First */}
+                      <div className="w-full  order-1 lg:order-2">
+                        <div className="text-center jakarta text-(--secondary-700) md:text-[24px] text-[14px] font-[700] leading-[120%] lg:py-4 pt-2 md:pt-6">
+                          {items.title}
+                        </div>
+                        <div className="text-center jakarta text-(--gray-700) md:text-[14px] text-[8px] font-[400] leading-[160%] md:px-2 pt-2 lg:pt-0">
+                          {items.text}
+                        </div>
+                      </div>
+                      <div className="w-full h-full order-2 lg:order-1">
+                        <div className="p-[5px]">{items.image}</div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {/* Image First */}
+                      <div className="w-full h-full">
+                        <div className="p-[5px]">{items.image}</div>
+                      </div>
+                      <div className="w-full">
+                        <div className="text-center jakarta text-(--secondary-700) md:text-[24px] text-[14px] font-[700] leading-[120%] lg:py-4 pt-2 md:pt-6">
+                          {items.title}
+                        </div>
+                        <div className="text-center jakarta text-(--gray-700) md:text-[14px] text-[8px] font-[400] leading-[160%] md:px-2 pt-2 lg:pt-0">
+                          {items.text}
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
           ))}
         </div>
-        <div className="flex items-center gap-[24px] justify-center mt-[1em]">
+
+        <div className="flex items-center lg:px-0 md:px-4 px-2 justify-center gap-[24px] lg:flex-row flex-col lg:pt-10 pt-6">
           {list.map((items, index) => (
             <div key={index} className="">
-              <div className="h-[396px] w-[280px] border-[1px] overflow-hidden border-(--gray-200) rounded-[16px] ">
-                <div className="p-[5px]">{items.image}</div>
-                <div className="text-center jakarta text-(--secondary-700) text-[24px] font-[700] leading-[120%] py-4">
-                  {items.title}
-                </div>
-                <div className="text-center jakarta text-(--gray-700) text-[14px] font-[400] leading-[160%] px-2">
-                  {items.text}
+              <div className="lg:h-[396px] h-full lg:w-[280px] w-full border-[1px] border-(--gray-200) rounded-[16px]">
+                <div className="flex lg:flex-col flex-row">
+                  {items.id === 4 ? (
+                    <>
+                      {/* Text First */}
+                      <div className="w-full  order-1 lg:order-2">
+                        <div className="text-center jakarta text-(--secondary-700) md:text-[24px] text-[14px] font-[700] leading-[120%] lg:py-4 pt-2 md:pt-6">
+                          {items.title}
+                        </div>
+                        <div className="text-center jakarta text-(--gray-700) md:text-[14px] text-[8px] font-[400] leading-[160%] md:px-2 pt-2 lg:pt-0">
+                          {items.text}
+                        </div>
+                      </div>
+                      <div className="w-full h-full order-2 lg:order-1">
+                        <div className="p-[5px]">{items.image}</div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {/* Image First */}
+                      <div className="w-full h-full">
+                        <div className="p-[5px]">{items.image}</div>
+                      </div>
+                      <div className="w-full">
+                        <div className="text-center jakarta text-(--secondary-700) md:text-[24px] text-[14px] font-[700] leading-[120%] lg:py-4 pt-2 md:pt-6">
+                          {items.title}
+                        </div>
+                        <div className="text-center jakarta text-(--gray-700) md:text-[14px] text-[8px] font-[400] leading-[160%] md:px-2 pt-2 lg:pt-0">
+                          {items.text}
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </div>

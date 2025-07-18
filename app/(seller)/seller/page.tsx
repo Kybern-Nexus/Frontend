@@ -11,30 +11,33 @@ export default function Seller() {
     <>
       <div className="bg-[#ebebeb] min-h-screen overflow-hidden">
         <SellerNavbar />
-        <div className="bg-white h-[73px] py-4 px-10 text-[20px] mt-[5.6rem] font-[700] leading-[120%] jakarta text-(--primary-400)">
+        <div className="bg-white md:h-[73px] h-[32px] md:py-5 py-2 md:px-10 px-4 md:text-[20px] text-[11px] lg:mt-[5.6rem] mt-[4.3rem] font-[700] leading-[120%] jakarta text-(--primary-400)">
           Sell on MartsPlaza
         </div>
         {/* hero section */}
-        <div className="bg-white my-[5px] mx-10 rounded-[35px]">
-          <div className="flex items-center">
-            <div className="px-10">
-              <div>
-                <h2 className="jakarta text-[45px] font-[400] leading-[120%] pt-4">
+        <div className="bg-white lg:my-[5px] my-4 lg:mx-10 mx-4 rounded-[35px]">
+          <div className="grid lg:grid-cols-2 grid-cols-1">
+            <div className="md:px-10 w-full px-4">
+              <div className="">
+                <h2 className="jakarta xl:text-[45px] md:text-[40px] text-[32px] font-[400] leading-[120%] md:pt-14 pt-8">
                   <span className="font-[600]">Grow</span> Your
-                  <span className="text-(--primary-500) marlos text-[48px]">
-                    {' '}
-                    Business
-                  </span> <br /> Online
+                  <span className="text-(--primary-500) marlos xl:text-[48px] md:text-[43px] text-[35px]">
+                    &nbsp;Business
+                  </span>{' '}
+                  Online
                 </h2>
-                <h6 className="jakata font-[300] text-[22px] leading-[160%] pt-3">
-                  Ready to reach millions of buyers across Nigeria? Set <br /> up your store on
+                <h6 className="jakata font-[300] md:text-[22px] text-[14px] leading-[160%] pt-8">
+                  Ready to reach millions of buyers across Nigeria? Set up your store on
                   <span className="text-(--secondary-800)">Martsplaza</span> and start selling with
                   ease!
                 </h6>
               </div>
-              <div className="flex items-center gap-[16px]">
-                <ShopButton />
-                <h2>
+              <div className="flex items-center md:pt-10 md:pb-16 py-6 gap-[16px]">
+                <div className='w-full'>
+                  <ShopButton className='w-full' type='button' />
+                </div>
+
+                <h2 className="text-[12px] lg:text-[15px]">
                   Open <span className="font-[600]">your own store</span>
                   <br />
                   for <span className="font-[600]">free</span> today

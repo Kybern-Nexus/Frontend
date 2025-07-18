@@ -1,8 +1,8 @@
-"use client"
-import { styled } from "@mui/material/styles";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import Switch from "@mui/material/Switch";
-import type { SwitchProps } from "@mui/material/Switch";
+'use client';
+import { styled } from '@mui/material/styles';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Switch from '@mui/material/Switch';
+import type { SwitchProps } from '@mui/material/Switch';
 
 interface ToggleSwitchProps extends SwitchProps {
   checkedColor?: string;

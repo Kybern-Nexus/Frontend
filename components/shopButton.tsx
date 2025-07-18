@@ -1,12 +1,20 @@
-import Link from "next/link"
+import Link from 'next/link';
 
-export default function ShopButton() {
+interface ShopButtonProps {
+  type?: 'button' | 'submit' | 'reset';
+  className?: string;
+}
+
+export default function ShopButton({ type, className }: ShopButtonProps) {
   return (
     <>
       <Link href="/createstore">
         <div className="flex pt-6">
-          <button className="flex items-center justify-center bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100% h-[48px] w-[290px] px-4 rounded-[8px] gap-[6px] cursor-pointer">
-            <h2 className="text-[16px] font-[600] leading-[120%] jakarta text-white">
+          <button
+            type={type}
+            className={`mx-auto flex items-center justify-center bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100% h-[48px]  rounded-[8px] gap-[6px] cursor-pointer ${className}`}
+          >
+            <h2 className="md:text-[16px] text-[12px] font-[600] leading-[120%] jakarta text-white">
               Open your MartsPlaza Shop
             </h2>
             <span>

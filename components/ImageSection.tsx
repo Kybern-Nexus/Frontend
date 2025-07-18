@@ -3,14 +3,13 @@ import Image from 'next/image';
 export default function ImageSection() {
   return (
     <>
-      <div className="relative w-full p-2">
-        <Image src={hero} alt="" className="w-[508px] h-[411px] rounded-[24px] object-cover" />
+      <div className="relative w-full h-full p-2">
+        <Image src={hero} alt="" className="w-full h-full rounded-[24px] object-cover" />
         {/* Top left card */}
-        <div className="absolute top-[90px] left-[-5rem] bg-white mr-[5rem] border-[0.5px] border-(--gray-100) rounded-[16px] h-[57px] w-[323px] flex items-center gap-[10px] py-2 px-4">
+        <div className="absolute md:top-[90px] top-[40px] left-[-2rem] lg:left-[-4rem] bg-white mr-[5rem] border-[0.5px] border-(--gray-100) md:rounded-[16px] rounded-[10px] md:h-[57px] h-[36px] md:w-[323px] w-[200px] flex items-center gap-[10px] py-2 px-4">
           <span>
             <svg
-              width="32"
-              height="33"
+              className="md:h-[33px] md:w-[33px] h-[18px] w-[18px]"
               viewBox="0 0 32 33"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
@@ -22,23 +21,22 @@ export default function ImageSection() {
             </svg>
           </span>
           <div>
-            <p className="font-[500] text-[14px] jakarta leading-[120%] text-(--gray-800)">
+            <p className="font-[500] md:text-[14px] text-[8px] jakarta leading-[120%] text-(--gray-800)">
               New Seller Bonus
             </p>
-            <p className="text-[12px] pt-[5px] font-[300] jakarta leading-[120%] text-(--gray-700)">
+            <p className="md:text-[12px] text-[7px] pt-[5px] font-[300] jakarta leading-[120%] text-(--gray-700)">
               Earn ₦10,000 in your first month
             </p>
           </div>
         </div>
 
         {/* Bottom left card */}
-        <div className="absolute top-[304px] left-[-2rem] bg-white border-[0.5px] border-(--gray-100) rounded-[16px] h-[67px] w-[356px] flex items-start gap-[10px] py-2 px-4">
+        <div className="absolute md:top-[304px] top-[180px] md:left-[-2rem] left-[-1rem] bg-white border-[0.5px] border-(--gray-100) md:rounded-[16px] rounded-[10px] md:h-[67px] md:w-[356px] h-[43px] w-[230px] flex items-start gap-[10px] py-2 md:px-4 px-2">
           <div>
-            <div className="flex items-center justify-center bg-(--secondary-600) w-[134px] h-[24px] rounded-[24px] gap-[4px]">
+            <div className="flex items-center justify-center bg-(--secondary-600) md:w-[134px] md:h-[24px] h-[15px] w-[86px] rounded-[24px] gap-[4px]">
               <span>
                 <svg
-                  width="16"
-                  height="16"
+                  className="md:h-[16px] md:w-[16px] h-[10px] w-[10px]"
                   viewBox="0 0 16 16"
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
@@ -49,22 +47,21 @@ export default function ImageSection() {
                   />
                 </svg>
               </span>
-              <p className="font-[400] text-[12px] jakarta leading-[120%] text-white">
+              <p className="font-[400] md:text-[12px] text-[7px] jakarta leading-[120%] text-white">
                 New Seller Bonus
               </p>
             </div>
-            <p className="text-[14px] pt-[5px] font-[500] jakarta leading-[120%] text-(--gray-700)">
+            <p className="md:text-[14px] text-[8px] pt-[5px] font-[500] jakarta leading-[120%] text-(--gray-700)">
               Claim your free seller badge before it&apos;s gone!
             </p>
           </div>
         </div>
 
         {/* Right middle card */}
-        <div className="absolute top-[200px] right-[-3rem] bg-white border-[0.5px] border-(--gray-100) rounded-[16px] h-[57px] w-[296px] flex items-center gap-[10px] py-2 px-4">
+        <div className="absolute md:top-[200px] top-[100px] md:right-[-3rem] right-[-2rem] bg-white border-[0.5px] border-(--gray-100) md:rounded-[16px] rounded-[10px] md:h-[57px] md:w-[296px] h-[36px] w-[189px] flex items-center gap-[10px] py-2 px-4">
           <span>
             <svg
-              width="30"
-              height="27"
+              className='md:w-[30px] md:h-[27px] h-[16px] w-[19px]'
               viewBox="0 0 30 27"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
@@ -76,10 +73,10 @@ export default function ImageSection() {
             </svg>
           </span>
           <div>
-            <p className="font-[500] text-[14px] jakarta leading-[120%] text-(--gray-800)">
+            <p className="font-[500] md:text-[14px] text-[8px] jakarta leading-[120%] text-(--gray-800)">
               Set Up Your Shop
             </p>
-            <p className="text-[12px] pt-[5px] font-[300] jakarta leading-[120%] text-(--gray-700)">
+            <p className="md:text-[12px] text-[7px] pt-[5px] font-[300] jakarta leading-[120%] text-(--gray-700)">
               Start earning in 24 hours
             </p>
           </div>

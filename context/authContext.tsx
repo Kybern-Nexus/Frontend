@@ -48,7 +48,7 @@ interface AuthProviderProps {
 
 function useSocialLoginRedirect() {
   const router = useRouter();
-  
+
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_IN' && session?.user) {

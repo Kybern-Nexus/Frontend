@@ -20,7 +20,7 @@ export default function InputEmail({
   return (
     <div className="">
       <div
-        className={`focus-within:border-(--secondary-600) flex items-center gap-[7px] rounded-[8px] mt-[5px] border-[1px] border-(--gray-300) px-4 ${className}`}
+        className={`focus-within:border-(--secondary-600) flex items-center gap-[7px] rounded-[8px] border-[1px] border-(--gray-300) px-4 ${className}`}
       >
         <span>
           <svg

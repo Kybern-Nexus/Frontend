@@ -149,6 +149,7 @@ export default function SignUp() {
                 <Input
                   placeholder="Email address"
                   type="email"
+                  className=''
                   required={true}
                   value={registrationData.email}
                   onChange={(e: ChangeEvent<HTMLInputElement>) =>

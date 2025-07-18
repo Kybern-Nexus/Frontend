@@ -1,7 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 
-export default function Stepper  () {
+export default function Stepper() {
   const steps = [
     {
       number: '1',
@@ -31,7 +31,7 @@ export default function Stepper  () {
   ];
 
   return (
-    <div className="max-w-2xl mx-auto pl-20">
+    <div className="max-w-2xl mx-auto lg:pl-20 mt-6">
       {steps.map((step, index) => (
         <div key={index} className="relative pl-14 pb-2">
           {/* Circle number */}
@@ -45,20 +45,20 @@ export default function Stepper  () {
           )}
 
           {/* Content */}
-          <h3 className="text-[24px] font-[600] jakarta leading-[120%] text-(--gray-900)">
+          <h3 className="md:text-[24px] text-[15px] font-[600] jakarta leading-[120%] text-(--gray-900)">
             {step.title}
           </h3>
-          <h3 className="text-[16px] font-[400] jakarta leading-[120%] py-2 text-(--gray-800)">
+          <h3 className="md:text-[16px] text-[10px] font-[400] jakarta leading-[120%] py-2 text-(--gray-800)">
             {step.label}
           </h3>
-          <p className="text-[14px] font-[400] jakarta leading-[120%] text-(--gray-600)">
+          <p className="md:text-[14px] text-[8px] font-[400] jakarta leading-[120%] text-(--gray-600)">
             {step.description}
           </p>
 
           {step.linkText && (
             <Link
               href="#"
-              className="text-[14px] text-(--secondary-600) flex items-center font-[400] leading-[120%] mt-2 hover:text-(--secondary-500)"
+              className="md:text-[14px] text-[8px] text-(--secondary-600) flex items-center font-[400] leading-[120%] mt-2 hover:text-(--secondary-500)"
             >
               {step.linkText}
               <span>
@@ -84,6 +84,4 @@ export default function Stepper  () {
       ))}
     </div>
   );
-};
-
-
+}
