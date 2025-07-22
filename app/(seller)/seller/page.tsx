@@ -28,7 +28,7 @@ export default function Seller() {
                   Online
                 </h2>
                 <h6 className="jakata font-[300] md:text-[22px] text-[14px] leading-[160%] pt-8">
-                  Ready to reach millions of buyers across Nigeria? Set up your store on
+                  Ready to reach millions of buyers across Nigeria? Set <br /> up your store on
                   <span className="text-(--secondary-800)"> Martsplaza</span> and start selling with
                   ease!
                 </h6>

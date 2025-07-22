@@ -42,7 +42,7 @@ export default function Login() {
   return (
     <>
       <div className="background">
-        <div className="flex flex-col lg:flex-row py-14 pb-[10rem] lg:gap-[32px] xl:mx-10 mx-4">
+        <div className="flex justify-between flex-col lg:flex-row py-14 pb-[10rem] lg:gap-[32px] xl:mx-10 mx-4">
           {/* cover */}
           <div className="">
             <div className="px-6 lg:ml-6">

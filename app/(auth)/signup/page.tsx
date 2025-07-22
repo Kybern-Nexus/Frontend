@@ -11,9 +11,13 @@ import Label from '@/components/label';
 import Input from '@/components/input';
 import Button from '@/components/button';
 import Link from 'next/link';
+import Router from 'next/router';
+import { useRouter } from 'next/navigation';
+
 
 export default function SignUp() {
   const { registerUser } = useAuth();
+  const router = useRouter();
   const { registrationData, setRegistrationData } = useRegistration();
   const [isFormValid, setIsFormValid] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState<boolean>(false);
@@ -61,20 +65,20 @@ export default function SignUp() {
       }));
     }
   }, [setRegistrationData]);
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
-    if (!isFormValid) {
-      return;
-    }
-    setIsLoading(true);
-    try {
-      await registerUser(registrationData);
-    } catch (error) {
-      console.error('Registration failed:', error);
-    } finally {
-      setIsLoading(false);
-    }
+    if (!isFormValid) return;
+
+    // Save user data in context or localStorage (already using context)
+    // Redirect to /usertype (NOT registering yet)
+    localStorage.setItem('registrationComplete', 'true'); // flag
+    router.push('/usertype');
   };
+  
+  
+  
+ 
   useEffect(() => {
     const isValid =
       registrationData.first_name &&
@@ -89,7 +93,7 @@ export default function SignUp() {
   return (
     <>
       <div className="background ">
-        <div className="flex flex-col lg:flex-row py-14 lg:gap-[32px] xl:mx-10 mx-4">
+        <div className="flex flex-col lg:flex-row justify-between py-14 lg:gap-[32px] xl:mx-10 mx-4">
           {/* cover */}
           <div className="">
             <div className="px-6 lg:ml-6">
@@ -231,6 +235,7 @@ export default function SignUp() {
                     <p className="text-[12px] font-[500] leading-[16px] text-[#E93C5F]">{error}</p>
                   )}
                 </div>
+
                 <div className="md:mx-10 mx-4 mt-6">
                   <Button
                     text={isLoading ? 'Continue...' : 'Create my account'}

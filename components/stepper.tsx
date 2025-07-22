@@ -31,7 +31,7 @@ export default function Stepper() {
   ];
 
   return (
-    <div className="max-w-2xl mx-auto lg:pl-20 mt-6">
+    <div className="w-full mx-auto lg:pl-20 lg:mt-0 mt-6">
       {steps.map((step, index) => (
         <div key={index} className="relative pl-14 pb-2">
           {/* Circle number */}

@@ -5,20 +5,41 @@ import Button from '@/components/button';
 import Buyer from '@/components/buyer';
 import AuthLogo from '@/components/authLogo';
 import Seller from '@/components/seller';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function UserType() {
+  const { registerUser } = useAuth();
   const [selectedRole, setSelectedRole] = useState<'buyer' | 'merchant' | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const getButtonText = () => {
     if (selectedRole === 'buyer') return 'Start as Buyer';
     if (selectedRole === 'merchant') return 'Start as Seller';
     return 'Select your vibe';
   };
-  const handleNavigate = () => {
-    if (!selectedRole) return;
-    router.push('/signup');
-  };
 
+  const handleSubmit = async () => {
+    if (!selectedRole) return;
+
+    const storedData = localStorage.getItem('registrationData');
+    if (!storedData) return;
+
+    const parsedData = JSON.parse(storedData);
+    const payload = { ...parsedData, role: selectedRole };
+
+    setIsLoading(true);
+    try {
+      await registerUser(payload);
+      localStorage.removeItem('registrationData');
+      localStorage.setItem('selectedRole', selectedRole);
+      router.push('/dashboard'); // or any page after registration
+    } catch (error) {
+      console.error('Registration failed', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+ 
   const handleSelectRole = (role: 'buyer' | 'merchant') => {
     setSelectedRole(role);
     localStorage.setItem('selectedRole', role);
@@ -58,7 +79,7 @@ export default function UserType() {
                 text={getButtonText()}
                 isActive={!!selectedRole}
                 hideIcon={true}
-                onClick={handleNavigate}
+                onClick={handleSubmit}
                 className="md:w-[580px] w-full mt-8 mx-4 md:mx-0 h-[56px]"
               />
             </div>
