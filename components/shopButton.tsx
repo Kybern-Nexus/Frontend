@@ -12,7 +12,7 @@ export default function ShopButton({ type, className }: ShopButtonProps) {
         <div className="flex pt-6">
           <button
             type={type}
-            className={`mx-auto flex items-center justify-center bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100% h-[48px]  rounded-[8px] gap-[6px] cursor-pointer ${className}`}
+            className={`mx-auto flex items-center justify-center bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100% h-[48px]  rounded-[8px] gap-[6px] px-2 cursor-pointer ${className}`}
           >
             <h2 className="md:text-[16px] text-[12px] font-[600] leading-[120%] jakarta text-white">
               Open your MartsPlaza Shop

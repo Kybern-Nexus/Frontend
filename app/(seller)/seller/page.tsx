@@ -11,19 +11,20 @@ export default function Seller() {
     <>
       <div className="bg-[#ebebeb] min-h-screen overflow-hidden">
         <SellerNavbar />
-        <div className="bg-white md:h-[73px] h-[32px] md:py-5 py-2 md:px-10 px-4 md:text-[20px] text-[11px] lg:mt-[5.6rem] mt-[4.3rem] font-[700] leading-[120%] jakarta text-(--primary-400)">
+        <div className="bg-white md:h-[73px] h-[32px] md:py-5 py-2 md:px-10 px-4 md:text-[20px] text-[11px] lg:mt-[5.6rem] mt-[5rem] font-[700] leading-[120%] jakarta text-(--primary-400)">
           Sell on MartsPlaza
         </div>
         {/* hero section */}
-        <div className="bg-white lg:my-[5px] my-4 lg:mx-10 mx-4 rounded-[35px]">
+        <div className="bg-white lg:my-[5px] my-4 lg:mx-10 mx-4 lg:rounded-[35px] rounded-[20px] lg:h-[433px] h-full">
           <div className="grid lg:grid-cols-2 grid-cols-1">
-            <div className="md:px-10 w-full px-4">
+            <div className="xl:px-10 md:px-6 w-full px-4">
               <div className="">
                 <h2 className="jakarta xl:text-[45px] md:text-[40px] text-[32px] font-[400] leading-[120%] md:pt-14 pt-8">
                   <span className="font-[600]">Grow</span> Your
                   <span className="text-(--primary-500) marlos xl:text-[48px] md:text-[43px] text-[35px]">
                     &nbsp;Business
-                  </span>{' '}
+                  </span>
+                  <br />
                   Online
                 </h2>
                 <h6 className="jakata font-[300] md:text-[22px] text-[14px] leading-[160%] pt-8">
@@ -32,9 +33,9 @@ export default function Seller() {
                   ease!
                 </h6>
               </div>
-              <div className="flex items-center md:pt-10 md:pb-16 py-6 gap-[16px]">
-                <div className="w-full">
-                  <ShopButton className="w-full" type="button" />
+              <div className="flex items-center md:pt-6 pt-4 pb-10 md:pb-0 gap-[16px]">
+                <div className="">
+                  <ShopButton className="xl:w-[280px] lg:w-[260px]" type="button" />
                 </div>
 
                 <h2 className="text-[12px] lg:text-[15px]">

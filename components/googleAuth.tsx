@@ -14,7 +14,7 @@ export default function GoogleAuth({ text, title }: GoogleProps) {
     <>
       <div className="flex justify-center mt-6">
         <button
-          className="w-full md:mx-10 mx-4 cursor-pointer flex items-center justify-center h-[52px] bg-[#f5f5f5] border-[#D0D5DD] rounded-[4px] border-[1px] border-(--gray-300) gap-[12px]"
+          className="w-full md:mx-10 mx-4 cursor-pointer flex items-center justify-center h-[52px] bg-[#f5f5f5] hover:bg-[#ffff] border-[#D0D5DD] rounded-[4px] border-[1px] border-(--gray-300) gap-[12px]"
           onClick={() => handleSocialLogin('google')}
         >
           <span>
@@ -52,7 +52,7 @@ export default function GoogleAuth({ text, title }: GoogleProps) {
           </span>
           <h2
             className="text-(--gray-800) transition-transform duration-300 ease-in-out transform
-            hover:scale-105 jakarta text-[16px] leading-[120%] font-[600]"
+             jakarta text-[16px] leading-[120%] font-[600]"
           >
             {text}
           </h2>
@@ -60,7 +60,7 @@ export default function GoogleAuth({ text, title }: GoogleProps) {
       </div>
       <div className="flex justify-center mt-4">
         <button
-          className="w-full md:mx-10 cursor-pointer  mx-4 h-[52px] flex items-center justify-center pt-2 bg-[#f5f5f5] rounded-[4px] border-[1px] border-[#D0D5DD] gap-[12px]"
+          className="w-full md:mx-10 cursor-pointer mx-4 h-[52px] flex items-center justify-center bg-[#f5f5f5] hover:bg-[#ffff] rounded-[4px] border-[1px] border-[#D0D5DD] gap-[12px]"
           onClick={() => handleSocialLogin('facebook')}
         >
           <span>
@@ -79,7 +79,7 @@ export default function GoogleAuth({ text, title }: GoogleProps) {
           </span>
           <h2
             className="text-(--gray-800) transition-transform duration-300 ease-in-out transform
-            hover:scale-105 jakarta text-[16px] leading-[120%] font-[600]"
+            jakarta text-[16px] leading-[120%] font-[600]"
           >
             {title}
           </h2>

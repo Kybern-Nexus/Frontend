@@ -14,7 +14,7 @@ export default function WorkSection() {
             Ready to get started
           </h6>
         </div>
-        <div className="flex flex-col lg:flex-row justify-end lg:px-10 px-2 pt-[3rem]">
+        <div className="flex flex-col lg:flex-row lg:px-10 px-2 pt-[3rem]">
           <div className="relative ">
             <Image
               src={work}

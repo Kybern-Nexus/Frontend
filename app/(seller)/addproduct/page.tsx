@@ -12,7 +12,7 @@ export default function AddProduct() {
       <SellerNavbar />
       <div className="">
         <div className="background">
-          <div className="px-[3rem] py-[7rem] ">
+          <div className="lg:px-[4rem] xl:px-[7rem] py-[7rem] ">
             <div className="p-10 bg-white rounded-[24px]">
               <form action="">
                 <div className="flex justify-between">

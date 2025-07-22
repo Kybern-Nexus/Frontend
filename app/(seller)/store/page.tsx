@@ -7,7 +7,7 @@ export default function Store() {
     <>
       <SellerNavbar />
       <div className="background">
-        <div className="lg:px-14 px-4 pt-[9rem] pb-14">
+        <div className="lg:px-[4rem] xl:px-[7rem] px-4 pt-[9rem] pb-14">
           <div className="bg-white flex flex-col lg:flex-row lg:rounded-[38px] rounded-[16px]">
             <div className="py-2 pl-2 w-full">
               <CardImage />
@@ -50,7 +50,7 @@ export default function Store() {
                 </div>
               </Link>
 
-              <div className="flex justify-center mt-[10px]">
+              <div className="flex justify-center lg:pb-[5rem] xl:pb-0 mt-[10px]">
                 <button className="mx-auto flex items-center justify-center w-full md:w-[438px] h-[48px] rounded-[8px] bg-transparent border-[1px] border-(--primary-600) jakarta text-[16px] leading-[120%] text-(--primary-600)">
                   View my store instead
                 </button>

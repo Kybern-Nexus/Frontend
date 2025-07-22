@@ -42,95 +42,97 @@ export default function Login() {
   return (
     <>
       <div className="background">
-        <div className="grid lg:grid-cols-2 grid-cols-1 py-14 pb-[10rem] lg:gap-[32px] xl:mx-10 mx-4">
+        <div className="flex flex-col lg:flex-row py-14 pb-[10rem] lg:gap-[32px] xl:mx-10 mx-4">
           {/* cover */}
-          <div className="lg:ml-6">
-            <div className="px-6">
+          <div className="">
+            <div className="px-6 lg:ml-6">
               <AuthLogo />
             </div>
             <div className="lg:flex justify-center hidden">
               <Cover />
             </div>
           </div>
-          <div className="border-[0.5px] lg:mt-[6rem] mt-6 h-[766px] bg-(--white) border-(--primary-300) rounded-[24px] ">
-            <div className="text-center">
-              <h2 className="font-[700] jakarta pt-6 pb-4 leading-[120%] text-(--main) md:text-[32px] text-[24px]">
-                Welcome to MartsPlaza
-              </h2>
-              <h6 className="text-(--color) jakarta font-[400] leading-[120%] md:text-[16px] text-[14px]">
-                Create your account to enjoy the best shopping experience
-              </h6>
-            </div>
-            <GoogleAuth text="Continue with Google" title="Continue with Facebook" />
-            <Line />
-            {/* form */}
-            <form action="" onSubmit={handleLogin}>
-              <div className="md:mx-10 mx-4 mt-2">
-                <Label text="Email" hideIcon={true} />
-                <Input
-                  value={formData.email}
-                  placeholder="Email address"
-                  name="email"
-                  type="email"
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      [e.target.name]: e.target.value,
-                    })
-                  }
-                />
+          <div>
+            <div className="border-[0.5px] lg:mt-[6rem] mt-6 h-[763px] bg-(--white) border-(--primary-300) rounded-[24px]">
+              <div className="text-center">
+                <h2 className="font-[700] jakarta pt-6 pb-4 leading-[120%] text-(--main) md:text-[32px] text-[24px]">
+                  Welcome to MartsPlaza
+                </h2>
+                <h6 className="px-6 text-(--color) jakarta font-[400] leading-[120%] xl:text-[16px] text-[14px]">
+                  Sign into your account to enjoy the best shopping experience
+                </h6>
               </div>
-              <div className="md:mx-10 mx-4 mt-4">
-                <Label text="Enter password" hideIcon={true} />
-                <InputPassword
-                  id="password"
-                  placeholder="Enter your Password"
-                  name="hashed_password"
-                  value={formData.hashed_password}
-                  hideIcon={true}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      [e.target.name]: e.target.value,
-                    })
-                  }
-                  showVisibility={passwordVisible}
-                  togglePasswordVisibility={() => setPasswordVisible(!passwordVisible)}
-                />
-              </div>
-
-              <div className="mb-6 flex items-center justify-between pt-[10px] md:mx-10 mx-4">
-                <div className="flex items-center">
-                  <Checkbox />
-                  <label className="ml-2 inter cursor-pointer text-[16px] font-[400] leading-[24px] text-[#373737]">
-                    Remember me
-                  </label>
+              <GoogleAuth text="Continue with Google" title="Continue with Facebook" />
+              <Line />
+              {/* form */}
+              <form action="" onSubmit={handleLogin}>
+                <div className="md:mx-10 mx-4 mt-2">
+                  <Label text="Email" hideIcon={true} />
+                  <Input
+                    value={formData.email}
+                    placeholder="Email address"
+                    name="email"
+                    type="email"
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        [e.target.name]: e.target.value,
+                      })
+                    }
+                  />
                 </div>
-              </div>
-              <Link href="/forgotpassword">
-                <div className="flex justify-end hover:text-[#00000099] md:mx-10 mx-4 underline inter font-[400] text-[16px] leading-[24px]">
-                  Forgot password?
+                <div className="md:mx-10 mx-4 mt-2">
+                  <Label text="Enter password" hideIcon={true} />
+                  <InputPassword
+                    id="password"
+                    placeholder="Enter your Password"
+                    name="hashed_password"
+                    value={formData.hashed_password}
+                    hideIcon={true}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        [e.target.name]: e.target.value,
+                      })
+                    }
+                    showVisibility={passwordVisible}
+                    togglePasswordVisibility={() => setPasswordVisible(!passwordVisible)}
+                  />
                 </div>
-              </Link>
 
-              <div className="md:mx-10 mx-4 mt-8">
-                <Button
-                  text={isLoading ? 'Loading...' : 'Continue'}
-                  className="w-full h-[56px]"
-                  type="submit"
-                  hideIcon={true}
-                  isActive={isFormFilled}
-                />
-              </div>
-              <p className="text-[16px] bg- poppins font-[400] leading-[120%] pt-4 text-center text-[#00000099] ">
-                Don&apos;t have an account?{' '}
-                <Link href="/signup">
-                  <span className="text-(--primary-500) font-[600] hover:text-(--primary-300)">
-                    Sign Up
-                  </span>
+                <div className="mb-6 flex items-center justify-between pt-[10px] md:mx-10 mx-4">
+                  <div className="flex items-center">
+                    <Checkbox />
+                    <label className="ml-2 inter cursor-pointer text-[16px] font-[400] leading-[24px] text-[#373737]">
+                      Remember me
+                    </label>
+                  </div>
+                </div>
+                <Link href="/forgotpassword">
+                  <div className="flex justify-end hover:text-[#00000099] md:mx-10 mx-4 underline inter font-[400] text-[16px] leading-[24px]">
+                    Forgot password?
+                  </div>
                 </Link>
-              </p>
-            </form>
+
+                <div className="md:mx-10 mx-4 mt-8">
+                  <Button
+                    text={isLoading ? 'Loading...' : 'Continue'}
+                    className="w-full h-[56px]"
+                    type="submit"
+                    hideIcon={true}
+                    isActive={isFormFilled}
+                  />
+                </div>
+                <p className="text-[16px] bg- poppins font-[400] leading-[120%] pt-4 text-center text-[#00000099] ">
+                  Don&apos;t have an account?{' '}
+                  <Link href="/signup">
+                    <span className="text-(--primary-500) font-[600] hover:text-(--primary-300)">
+                      Sign Up
+                    </span>
+                  </Link>
+                </p>
+              </form>
+            </div>
           </div>
         </div>
       </div>

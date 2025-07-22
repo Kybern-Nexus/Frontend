@@ -12,10 +12,10 @@ export default function SellerFooter() {
         <div className="flex gap-20">
           <div>
             <div className="py-4">
-              <h2 className="poppins font-[600] text-[14px] text-white leading-[120%]">
+              <h2 className="poppins font-[600] md:text-[14px] text-[10px] text-white leading-[120%]">
                 NEW TO MARTSPLAZA
               </h2>
-              <h5 className="poppins py-[10px] font-[300] text-[14px] text-white leading-[120%]">
+              <h5 className="poppins py-[10px] font-[300] md:text-[14px] text-[12px] text-white leading-[120%]">
                 Stay in the loop — get first dibs on deals and updates!
               </h5>
             </div>
@@ -29,11 +29,10 @@ export default function SellerFooter() {
             </div>
           </div>
         </div>
-        <div className="pt-4 pb-8">
+        <div className="pt-6 pb-8">
           <div className="flex items-center gap-[14px]">
             <svg
-              width="24"
-              height="24"
+              className="md:w-[24px] md:h-[24px] h-[19px] w-[19px]"
               viewBox="0 0 24 24"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
@@ -45,18 +44,17 @@ export default function SellerFooter() {
             </svg>
 
             <div>
-              <h2 className="jakarta font-[700] text-[14px] text-white leading-[120%]">
+              <h2 className="jakarta font-[700] md:text-[14px] text-[11px] text-white leading-[120%]">
                 PHONE SUPPORT
               </h2>
-              <p className="jakarta pt-[5px] font-[400] text-[14px] text-white leading-[120%]">
+              <p className="jakarta pt-[5px] font-[400] md:text-[14px] text-[11px] text-white leading-[120%]">
                 0706 123 3456, 0805 098 7687
               </p>
             </div>
           </div>
           <div className="flex items-center gap-[14px]">
             <svg
-              width="20"
-              height="16"
+              className="md:w-[20px] md:h-[16px] h-[19px] w-[19px]"
               viewBox="0 0 20 16"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
@@ -67,18 +65,17 @@ export default function SellerFooter() {
               />
             </svg>
             <div>
-              <h2 className="jakarta font-[700] text-[14px] pt-[10px] text-white leading-[120%]">
+              <h2 className="jakarta font-[700] md:text-[14px] text-[11px] pt-[10px] text-white leading-[120%]">
                 EMAIL
               </h2>
-              <h5 className="jakarta font-[400] text-[14px] pt-[5px] text-white leading-[120%]">
+              <h5 className="jakarta font-[400] md:text-[14px] text-[11px] pt-[5px] text-white leading-[120%]">
                 support@martsplaza.com
               </h5>
             </div>
           </div>
           <div className="flex items-center  gap-[14px]">
             <svg
-              width="24"
-              height="24"
+              className="md:w-[24px] md:h-[24px] h-[19px] w-[19px]"
               viewBox="0 0 24 24"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
@@ -89,10 +86,10 @@ export default function SellerFooter() {
               />
             </svg>
             <div>
-              <h2 className="jakarta font-[700] pt-[10px] text-[14px] text-white leading-[120%]">
+              <h2 className="jakarta font-[700] pt-[10px] md:text-[14px] text-[11px] text-white leading-[120%]">
                 WHATSAPP
               </h2>
-              <h5 className="jakarta font-[400] pt-[5px] text-[14px] text-white leading-[120%]">
+              <h5 className="jakarta font-[400] pt-[5px] md:text-[14px] text-[11px] text-white leading-[120%]">
                 0706 123 3456, 0805 098 7687
               </h5>
             </div>

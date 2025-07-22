@@ -3,7 +3,7 @@ export default function Cover() {
     <>
       <div className="">
         <svg
-          className="w-[300px] h-[500px] lg:w-[636px] lg:h-[908px] "
+          className="w-[300px] h-[500px] lg:w-full lg:h-[908px] "
           viewBox="0 0 636 908"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
