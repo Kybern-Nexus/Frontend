@@ -1,6 +1,6 @@
 'use client';
 import { useState, ChangeEvent, FormEvent, useEffect } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import { useRouter } from 'next/navigation';
 import { useRegistration } from '@/context/registrationContext';
 import InputPassword from '@/components/inputPassword';
 import AuthLogo from '@/components/authLogo';
@@ -11,12 +11,9 @@ import Label from '@/components/label';
 import Input from '@/components/input';
 import Button from '@/components/button';
 import Link from 'next/link';
-import Router from 'next/router';
-import { useRouter } from 'next/navigation';
 
 
 export default function SignUp() {
-  const { registerUser } = useAuth();
   const router = useRouter();
   const { registrationData, setRegistrationData } = useRegistration();
   const [isFormValid, setIsFormValid] = useState(false);
@@ -68,17 +65,19 @@ export default function SignUp() {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
-    if (!isFormValid) return;
-
-    // Save user data in context or localStorage (already using context)
-    // Redirect to /usertype (NOT registering yet)
-    localStorage.setItem('registrationComplete', 'true'); // flag
+    if (!isFormValid) {
+      return;
+    }
+    localStorage.setItem(
+      'signupFormData',
+      JSON.stringify({
+        ...registrationData,
+        confirmPassword,
+      })
+    );
     router.push('/usertype');
   };
-  
-  
-  
- 
+
   useEffect(() => {
     const isValid =
       registrationData.first_name &&

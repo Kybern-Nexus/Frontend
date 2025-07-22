@@ -11,9 +11,11 @@ import Button from '@/components/button';
 import Checkbox from '@/components/checkBox';
 import InputPassword from '@/components/inputPassword';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 export default function Login() {
   const { loginUser } = useAuth();
+  const router = useRouter();
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isFormFilled, setIsFormFilled] = useState(false);
@@ -27,22 +29,45 @@ export default function Login() {
     setIsFormFilled(isFilled);
   }, [formData]);
 
+  // const handleLogin = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
+  //   e.preventDefault();
+  //   setIsLoading(true);
+  //   try {
+  //     await loginUser(formData);
+  //   } catch (error) {
+  //     console.error('Login failed:', error);
+  //   } finally {
+  //     setIsLoading(false);
+  //   }
+  // };
+
   const handleLogin = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     setIsLoading(true);
+
     try {
       await loginUser(formData);
+
+      const role = localStorage.getItem('userRole');
+
+      if (role === 'buyer') {
+        router.push('/buyer');
+      } else if (role === 'merchant') {
+        router.push('/seller');
+      } else {
+        router.push('/');
+      }
     } catch (error) {
       console.error('Login failed:', error);
     } finally {
       setIsLoading(false);
     }
   };
-
+  
   return (
     <>
       <div className="background">
-        <div className="flex justify-between flex-col lg:flex-row py-14 pb-[10rem] lg:gap-[32px] xl:mx-10 mx-4">
+        <div className="flex flex-col lg:flex-row py-14 pb-[10rem] lg:gap-[32px] xl:mx-10 mx-4">
           {/* cover */}
           <div className="">
             <div className="px-6 lg:ml-6">
