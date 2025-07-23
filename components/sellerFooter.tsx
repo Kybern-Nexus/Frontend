@@ -29,7 +29,7 @@ export default function SellerFooter() {
             </div>
           </div>
         </div>
-        <div className="pt-6 pb-8">
+        <div className="pt-6 lg:pt-0 pb-8">
           <div className="flex items-center gap-[14px]">
             <svg
               className="md:w-[24px] md:h-[24px] h-[19px] w-[19px]"
