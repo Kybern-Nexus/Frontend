@@ -23,7 +23,6 @@ export default function Login() {
     email: '',
     hashed_password: '',
   });
-
   useEffect(() => {
     const isFilled = formData.email.trim() !== '' && formData.hashed_password.trim() !== '';
     setIsFormFilled(isFilled);
@@ -44,12 +43,9 @@ export default function Login() {
   const handleLogin = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     setIsLoading(true);
-
     try {
       await loginUser(formData);
-
       const role = localStorage.getItem('userRole');
-
       if (role === 'buyer') {
         router.push('/buyer');
       } else if (role === 'merchant') {
@@ -63,7 +59,6 @@ export default function Login() {
       setIsLoading(false);
     }
   };
-  
   return (
     <>
       <div className="background">

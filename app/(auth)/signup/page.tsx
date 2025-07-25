@@ -10,9 +10,7 @@ import Line from '@/components/line';
 import Label from '@/components/label';
 import Input from '@/components/input';
 import Button from '@/components/button';
-import Link from 'next/link';
-
-
+import Link from 'next/link'
 export default function SignUp() {
   const router = useRouter();
   const { registrationData, setRegistrationData } = useRegistration();
@@ -24,7 +22,6 @@ export default function SignUp() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
-
   const handleConfirmPasswordChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setConfirmPassword(value);
@@ -62,7 +59,6 @@ export default function SignUp() {
       }));
     }
   }, [setRegistrationData]);
-
   const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     if (!isFormValid) {
@@ -77,7 +73,6 @@ export default function SignUp() {
     );
     router.push('/usertype');
   };
-
   useEffect(() => {
     const isValid =
       registrationData.first_name &&

@@ -1,6 +1,5 @@
 import AuthLogo from '@/components/authLogo';
 import VerifyEmailIcon from '@/components/verifyEmailIcon';
-
 export default function VerifyLink() {
   return (
     <>

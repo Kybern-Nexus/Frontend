@@ -29,7 +29,6 @@ export default function UserType() {
       });
     }
   }, [selectedRole, setRegistrationData]);
-  
   const getButtonText = () => {
     if (selectedRole === 'buyer') return 'Start as Buyer';
     if (selectedRole === 'merchant') return 'Start as Seller';
@@ -51,7 +50,6 @@ export default function UserType() {
         localStorage.removeItem('signupFormData');
         localStorage.removeItem('selectedRole');
         router.push('/login');
-        
       }
     } catch (error) {
       console.error('Registration failed:', error);
@@ -59,13 +57,10 @@ export default function UserType() {
       setIsLoading(false);
     }
   };
-
   const handleSelectRole = (role: 'buyer' | 'merchant') => {
     setSelectedRole(role);
     localStorage.setItem('selectedRole', role);
   };
-
-  
   return (
     <>
       <div className="background">
