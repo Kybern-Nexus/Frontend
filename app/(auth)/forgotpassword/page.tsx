@@ -59,6 +59,7 @@ export default function ForgotPassword() {
                   name="email"
                   id="email"
                   value={formData.email}
+                  className="h-[44px]"
                   type="email"
                   onChange={(e) =>
                     setFormData({
@@ -73,6 +74,7 @@ export default function ForgotPassword() {
                   text={isLoading ? 'Submitting...' : 'Submit'}
                   className="w-full h-[56px]"
                   type="submit"
+                  hideIcon={true}
                   isActive={isFormFilled}
                 />
               </div>

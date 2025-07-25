@@ -1,7 +1,7 @@
 interface InputProps {
-  value: string;
+  value?: string;
   placeholder?: string;
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   className?: string;
   type?: string;
   name?: string;
@@ -20,7 +20,7 @@ export default function InputEmail({
   return (
     <div className="">
       <div
-        className={`focus-within:border-(--secondary-600) flex h-[44px] items-center gap-[7px] rounded-[8px] mt-[5px] border-[1px] border-(--gray-300) px-4 ${className}`}
+        className={`focus-within:border-(--secondary-600) flex items-center gap-[7px] rounded-[8px] border-[1px] border-(--gray-300) px-4 ${className}`}
       >
         <span>
           <svg
@@ -46,7 +46,7 @@ export default function InputEmail({
           onChange={onChange}
           type={type}
           placeholder={placeholder}
-          className="w-full bg-transparent text-[#1E1E1E] outline-none"
+          className="w-full bg-transparent text-[#1E1E1E] jakarta outline-none px-4 text-[14px]"
         />
       </div>
     </div>

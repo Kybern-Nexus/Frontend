@@ -3,13 +3,11 @@ import { useAuth } from '@/hooks/useAuth';
 import { useEffect, useState } from 'react';
 
 interface TimerProps {
-  email: string;
   initialTime?: number;
 }
-const Timer = ({ email, initialTime = 60 }: TimerProps) => {
+const Timer = ({ initialTime = 60 }: TimerProps) => {
   const { resendEmail } = useAuth();
   const [timer, setTimer] = useState<number>(initialTime);
-
   useEffect(() => {
     if (timer > 0) {
       const interval = setInterval(() => {
@@ -18,26 +16,22 @@ const Timer = ({ email, initialTime = 60 }: TimerProps) => {
       return () => clearInterval(interval);
     }
   }, [timer]);
-
   const handleResend = async () => {
     if (timer === 0) {
       try {
-        await resendEmail({ email });
-        setTimer(initialTime);
+        await resendEmail();
+        setTimer(initialTime); 
       } catch (e) {
         console.error(e);
       }
     }
   };
-
   const isDisabled = timer > 0;
-
   return (
     <div className="flex items-center justify-center gap-[24px] mt-10 mx-4 flex-col md:flex-row">
       <p className="jakarta cursor-pointer hover:text-(--gray-900) font-[400] md:text-[16px] text-[13px] leading-[120%] text-[#00000099]">
         Didn’t get any email?
       </p>
-
       <button
         onClick={handleResend}
         disabled={isDisabled}
@@ -58,5 +52,4 @@ const Timer = ({ email, initialTime = 60 }: TimerProps) => {
     </div>
   );
 };
-
 export default Timer;

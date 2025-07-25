@@ -55,7 +55,8 @@ export default function InputPassword({
             required
             type={showVisibility ? 'text' : 'password'}
             placeholder={placeholder}
-            className="text-[#1E1E1E] w-full bg-transparent outline-none"
+            className="text-[#1E1E1E] w-full bg-transparent jakarta px-2 text-[14px]
+            outline-none"
           />
         </span>
         <button type="button" onClick={togglePasswordVisibility} className="text-[#888D93]">

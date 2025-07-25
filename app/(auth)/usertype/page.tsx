@@ -1,29 +1,66 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Button from '@/components/button';
 import Buyer from '@/components/buyer';
 import AuthLogo from '@/components/authLogo';
 import Seller from '@/components/seller';
+import { useAuth } from '@/hooks/useAuth';
+import { useRegistration } from '@/context/registrationContext';
 
 export default function UserType() {
+  const { registerUser } = useAuth();
+  const { setRegistrationData } = useRegistration();
   const [selectedRole, setSelectedRole] = useState<'buyer' | 'merchant' | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    const savedFormData = localStorage.getItem('signupFormData');
+    if (savedFormData) {
+      const formData = JSON.parse(savedFormData);
+      setRegistrationData({
+        first_name: formData.first_name,
+        last_name: formData.last_name,
+        email: formData.email,
+        hashed_password: formData.hashed_password,
+        phone: formData.phone || '',
+        role: selectedRole,
+      });
+    }
+  }, [selectedRole, setRegistrationData]);
   const getButtonText = () => {
     if (selectedRole === 'buyer') return 'Start as Buyer';
     if (selectedRole === 'merchant') return 'Start as Seller';
     return 'Select your vibe';
   };
-  const handleNavigate = () => {
-    if (!selectedRole) return;
-    router.push('/signup');
-  };
 
+  const handleSubmit = async () => {
+    if (!selectedRole) return;
+
+    setIsLoading(true);
+    try {
+      const savedFormData = localStorage.getItem('signupFormData');
+      if (savedFormData) {
+        const formData = JSON.parse(savedFormData);
+        await registerUser({
+          ...formData,
+          role: selectedRole,
+        });
+        localStorage.removeItem('signupFormData');
+        localStorage.removeItem('selectedRole');
+        router.push('/login');
+      }
+    } catch (error) {
+      console.error('Registration failed:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
   const handleSelectRole = (role: 'buyer' | 'merchant') => {
     setSelectedRole(role);
     localStorage.setItem('selectedRole', role);
   };
-
   return (
     <>
       <div className="background">
@@ -57,7 +94,8 @@ export default function UserType() {
                 type="submit"
                 text={getButtonText()}
                 isActive={!!selectedRole}
-                onClick={handleNavigate}
+                hideIcon={true}
+                onClick={handleSubmit}
                 className="md:w-[580px] w-full mt-8 mx-4 md:mx-0 h-[56px]"
               />
             </div>

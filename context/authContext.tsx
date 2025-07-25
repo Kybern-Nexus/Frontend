@@ -2,7 +2,7 @@
 
 import apiClient from '../config/axiosConfig';
 import { supabase } from '../lib/supabase';
-import React, { createContext, ReactNode, use, useEffect } from 'react';
+import React, { createContext, ReactNode, use, useEffect, useState } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
@@ -34,8 +34,10 @@ interface AuthContextType {
   registerUser: (userData: RegisterData) => Promise<void>;
   resetPassword: (data: ResetPasswordData) => Promise<void>;
   forgotPassword: (details: { email: string }) => Promise<void>;
-  resendEmail: (resendEmail: { email: string }) => Promise<void>;
+  resendEmail: () => Promise<void>;
   socialLogin: (provider: 'google' | 'facebook') => Promise<void>;
+  userEmail: string;
+  setUserEmail: (email: string) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -50,12 +52,6 @@ function useSocialLoginRedirect() {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_IN' && session?.user) {
-        console.log('✅ Signed in via Supabase OAuth');
-        console.log('🔑 access_token:', session.access_token);
-        console.log('🔁 refresh_token:', session.refresh_token);
-        console.log('🌍 provider_token:', session.provider_token);
-        console.log('📧 user email:', session.user.email);
-
         try {
           await apiClient.post('/api/v1/auth/verify_token', {
             access_token: session.access_token,
@@ -63,10 +59,9 @@ function useSocialLoginRedirect() {
 
           router.push('/dashboard');
         } catch (error: any) {
-          console.error('❌ Token verification failed:', error.response?.data || error.message);
+          toast.error(error.response?.data?.detail);
         }
       }
-
       if (event === 'SIGNED_OUT') {
         router.push('/login');
       }
@@ -81,7 +76,8 @@ const queryClient = new QueryClient();
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const router = useRouter();
-  useSocialLoginRedirect(); // Initialize the social login redirect handler
+  const [userEmail, setUserEmail] = useState<string>('');
+  useSocialLoginRedirect();
 
   // Social Logins
   const socialLogin = async (provider: 'google' | 'facebook') => {
@@ -103,8 +99,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const response = await apiClient.post('/api/v1/auth/register', userData);
       return response.data;
     },
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
       toast.success(data.message);
+      if (variables?.email) {
+        setUserEmail(variables.email);
+      }
       router.push('/verifyemail');
     },
     onError: (error: any) => {
@@ -155,8 +154,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // resend email mutation
   const ResendEmailMutation = useMutation({
-    mutationFn: async (resendEmail: { email: string }) => {
-      const response = await apiClient.post('/api/v1/auth/resend_verification_email', resendEmail);
+    mutationFn: async (email: string) => {
+      const response = await apiClient.post('/api/v1/auth/resend_verification_email', { email });
       return response.data;
     },
     onSuccess: (data) => {
@@ -166,8 +165,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
       toast.error(error.response?.data?.detail);
     },
   });
-  const resendEmail = async (details: { email: string }) => {
-    await ResendEmailMutation.mutateAsync(details);
+  const resendEmail = async () => {
+    if (!userEmail) {
+      toast.error('Email not found. Please');
+      return;
+    }
+    await ResendEmailMutation.mutateAsync(userEmail);
   };
 
   // forgotPassword mutation
@@ -198,6 +201,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     forgotPassword,
     socialLogin,
     resendEmail,
+    userEmail,
+    setUserEmail,
   };
 
   return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;

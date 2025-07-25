@@ -4,9 +4,17 @@ interface ButtonProps {
   className?: string;
   isActive?: boolean;
   onClick?: () => void;
+  hideIcon?: boolean;
 }
 
-export default function Button({ text, className, isActive, type, onClick }: ButtonProps) {
+export default function Button({
+  text,
+  className,
+  isActive,
+  type,
+  onClick,
+  hideIcon,
+}: ButtonProps) {
   return (
     <button
       type={type}
@@ -17,7 +25,26 @@ export default function Button({ text, className, isActive, type, onClick }: But
           : 'bg-(--primary-200)'
       } ${className}`}
     >
-      {text}
+      <span className="flex items-center justify-center gap-[6px]">
+        <div>{text}</div>
+        {!hideIcon && (
+          <svg
+            width="25"
+            height="24"
+            viewBox="0 0 25 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M5.5 12H19.5M19.5 12L12.5 5M19.5 12L12.5 19"
+              stroke="white"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
+      </span>
     </button>
   );
 }

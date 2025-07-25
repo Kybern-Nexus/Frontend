@@ -1,7 +1,7 @@
 interface InputProps {
-  value: string;
+  value?: string;
   placeholder?: string;
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   className?: string;
   type?: string;
   name?: string;
@@ -28,7 +28,7 @@ export default function Input({
         name={name}
         required={required}
         onChange={onChange}
-        className={`h-[44px] mt-[5px] border-(--gray-300) text-[#1E1E1E] rounded-[8px] outline-none w-full px-2 text-[14px] jakarta focus:border-(--secondary-600) border-[1px] ${className}`}
+        className={`h-[44px] mt-[5px] border-(--gray-300) text-[#1E1E1E] rounded-[8px] outline-none w-full px-4 text-[14px] jakarta focus:border-(--secondary-600) border-[1px] ${className}`}
         placeholder={placeholder}
       />
     </>

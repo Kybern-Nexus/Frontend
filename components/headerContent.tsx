@@ -1,6 +1,5 @@
 import Badge from './badge';
 import SelectTag from './SelectTag';
-
 export default function HeaderContent() {
   return (
     <>

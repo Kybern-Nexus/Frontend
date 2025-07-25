@@ -167,6 +167,7 @@ export default function ResetPassword() {
                   text={isLoading ? 'Submitting...' : 'Submit'}
                   className="w-full h-[56px]"
                   type="submit"
+                  hideIcon={true}
                   isActive={isFormFilled}
                 />
               </div>
