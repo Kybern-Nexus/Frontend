@@ -12,7 +12,7 @@ const card = [
         xmlns="http://www.w3.org/2000/svg"
         href="http://www.w3.org/1999/xlink"
       >
-        <g clip-path="url(#clip0_4574_7250)">
+        <g pathclip-="url(#clip0_4574_7250)">
           <rect x="0.799805" y="0.799805" width="316" height="201.6" rx="10" fill="#F0F0F0" />
           <rect
             x="-24.5342"
