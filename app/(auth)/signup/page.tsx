@@ -10,7 +10,7 @@ import Line from '@/components/line';
 import Label from '@/components/label';
 import Input from '@/components/input';
 import Button from '@/components/button';
-import Link from 'next/link'
+import Link from 'next/link';
 export default function SignUp() {
   const router = useRouter();
   const { registrationData, setRegistrationData } = useRegistration();
