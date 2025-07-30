@@ -243,7 +243,6 @@ export default function SignUp() {
                   <span className="text-[#4c4c4c]">Terms and Conditions</span> &{' '}
                   <span className="text-[#4c4c4c]">Privacy Policy</span>
                 </p>
-
                 <p className="md:text-[16px] text-[13px] jakarta font-[400] leading-[120%] pt-2 pb-[5rem] text-center text-[#00000099] ">
                   Already have an account?{' '}
                   <span className="text-(--primary-500) font-[600] hover:text-(--primary-300)">
