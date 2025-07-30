@@ -10,7 +10,7 @@ import Line from '@/components/line';
 import Label from '@/components/label';
 import Input from '@/components/input';
 import Button from '@/components/button';
-import Link from 'next/link'
+import Link from 'next/link';
 export default function SignUp() {
   const router = useRouter();
   const { registrationData, setRegistrationData } = useRegistration();
@@ -21,7 +21,6 @@ export default function SignUp() {
   const [isPasswordValid, setIsPasswordValid] = useState<boolean>(false);
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string>('');
-  const [isLoading, setIsLoading] = useState(false);
   const handleConfirmPasswordChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setConfirmPassword(value);
@@ -232,7 +231,7 @@ export default function SignUp() {
 
                 <div className="md:mx-10 mx-4 mt-6">
                   <Button
-                    text={isLoading ? 'Continue...' : 'Continue'}
+                    text={'Continue'}
                     className="w-full h-[56px]"
                     isActive={isFormValid}
                     hideIcon={true}
