@@ -3,7 +3,7 @@ import Image from 'next/image';
 export default function ImageSection() {
   return (
     <>
-      <div className="relative w-full h-full p-2">
+      <div className="relative w-full h-full p-2 md:p-4 lg:p-2">
         <Image
           src={hero}
           alt=""
@@ -35,7 +35,7 @@ export default function ImageSection() {
         </div>
 
         {/* Bottom left card */}
-        <div className="absolute md:top-[304px] top-[180px] md:left-[-2rem] left-[-1rem] bg-white border-[0.5px] border-(--gray-100) md:rounded-[16px] rounded-[10px] md:h-[67px] md:w-[356px] h-[43px] w-[230px] flex items-start gap-[10px] py-2 md:px-4 px-2">
+        <div className="absolute lg:top-[304px] md:top-[330px] top-[180px] md:left-[-2rem] left-[-1rem] bg-white border-[0.5px] border-(--gray-100) md:rounded-[16px] rounded-[10px] md:h-[67px] md:w-[356px] h-[43px] w-[230px] flex items-start gap-[10px] py-2 md:px-4 px-2">
           <div>
             <div className="flex items-center justify-center bg-(--secondary-600) md:w-[134px] md:h-[24px] h-[15px] w-[86px] rounded-[24px] gap-[4px]">
               <span>

@@ -28,18 +28,6 @@ export default function Login() {
     setIsFormFilled(isFilled);
   }, [formData]);
 
-  // const handleLogin = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
-  //   e.preventDefault();
-  //   setIsLoading(true);
-  //   try {
-  //     await loginUser(formData);
-  //   } catch (error) {
-  //     console.error('Login failed:', error);
-  //   } finally {
-  //     setIsLoading(false);
-  //   }
-  // };
-
   const handleLogin = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     setIsLoading(true);
