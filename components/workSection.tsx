@@ -15,7 +15,7 @@ export default function WorkSection() {
           </h6>
         </div>
         <div className="flex justify-center">
-          <div className="grid lg:grid-cols-2 grid-cols-1 gap-[3rem] lg:px-10 px-2 pt-[3rem]">
+          <div className="grid lg:grid-cols-2 grid-cols-1 gap-[3rem] lg:px-10 md:px-4 px-2 lg:px-2 pt-[3rem]">
             <div className="relative w-full ">
               <Image
                 src={work}

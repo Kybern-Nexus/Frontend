@@ -21,7 +21,6 @@ export default function SignUp() {
   const [isPasswordValid, setIsPasswordValid] = useState<boolean>(false);
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string>('');
-  const [isLoading, setIsLoading] = useState(false);
   const handleConfirmPasswordChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setConfirmPassword(value);
@@ -232,7 +231,7 @@ export default function SignUp() {
 
                 <div className="md:mx-10 mx-4 mt-6">
                   <Button
-                    text={isLoading ? 'Continue...' : 'Continue'}
+                    text={'Continue'}
                     className="w-full h-[56px]"
                     isActive={isFormValid}
                     hideIcon={true}
@@ -244,7 +243,6 @@ export default function SignUp() {
                   <span className="text-[#4c4c4c]">Terms and Conditions</span> &{' '}
                   <span className="text-[#4c4c4c]">Privacy Policy</span>
                 </p>
-
                 <p className="md:text-[16px] text-[13px] jakarta font-[400] leading-[120%] pt-2 pb-[5rem] text-center text-[#00000099] ">
                   Already have an account?{' '}
                   <span className="text-(--primary-500) font-[600] hover:text-(--primary-300)">

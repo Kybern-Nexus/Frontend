@@ -30,14 +30,15 @@ export default function UserType() {
     }
   }, [selectedRole, setRegistrationData]);
   const getButtonText = () => {
+    if (isLoading && selectedRole === 'buyer') return 'Starting as Buyer...';
+    if (isLoading && selectedRole === 'merchant') return 'Starting as Seller...';
     if (selectedRole === 'buyer') return 'Start as Buyer';
     if (selectedRole === 'merchant') return 'Start as Seller';
     return 'Select your vibe';
   };
 
   const handleSubmit = async () => {
-    if (!selectedRole) return;
-
+    if (!selectedRole || isLoading) return;
     setIsLoading(true);
     try {
       const savedFormData = localStorage.getItem('signupFormData');
@@ -93,7 +94,7 @@ export default function UserType() {
               <Button
                 type="submit"
                 text={getButtonText()}
-                isActive={!!selectedRole}
+                isActive={!!selectedRole && !isLoading}
                 hideIcon={true}
                 onClick={handleSubmit}
                 className="md:w-[580px] w-full mt-8 mx-4 md:mx-0 h-[56px]"
