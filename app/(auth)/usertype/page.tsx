@@ -50,7 +50,7 @@ export default function UserType() {
         });
         localStorage.removeItem('signupFormData');
         localStorage.removeItem('selectedRole');
-        router.push('/login');
+        router.push('/verifyemail');
       }
     } catch (error) {
       console.error('Registration failed:', error);
