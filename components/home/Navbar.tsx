@@ -12,7 +12,7 @@ const Navbar: React.FC = () => {
   };
 
   return (
-    <div className="bg-[#D96C06] px-6 py-3 flex items-center justify-between">
+    <div className="bg-[#D96C06] px-6 py-5 flex items-center justify-between">
       {/* Left: Logo */}
       <div className="flex items-center space-x-2 text-white font-bold text-lg cursor-pointer select-none">
         <img src="/assets/logo.png" alt="Logo" className="w-8 h-8 rounded-full"></img>
