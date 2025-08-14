@@ -10,10 +10,11 @@ const Homepage: React.FC = () => {
           <h2 className="text-2xl font-bold text-center">Top Selling Stores</h2>
           <div className="flex justify-center space-x-4 mt-4">
             <Image
-              src="/assets/images/cf036cf2d77e613138a9137d479a1fad622f2ac7.png"
+              src="/assets/cf036cf2d77e613138a9137d479a1fad622f2ac7.png"
               alt="Top Selling Stores"
               height={64}
               width={64}
+              unoptimized
             />
             {/* Add more images as needed */}
           </div>
@@ -32,6 +33,7 @@ const Homepage: React.FC = () => {
                   height={400}
                   width={400}
                   className="w-full h-auto rounded-lg mb-4"
+                  unoptimized
                 />
                 <h3 className="text-3xl font-bold mb-2">FeatherLike Tees</h3>
                 <p className="text-lg mb-4">Stylish and comfortable t-shirt for everyday wear.</p>
