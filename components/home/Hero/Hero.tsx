@@ -63,7 +63,7 @@ const Hero: React.FC = () => {
                         />
                         <circle
                           cx="80%"
-                          cy="10%"
+                          cy="20%"
                           r="150"
                           stroke="white"
                           strokeWidth="2"
