@@ -2,11 +2,11 @@
 
 import apiClient from '../config/axiosConfig';
 import { supabase } from '../lib/supabase';
-import React, { createContext, ReactNode, use, useEffect, useState } from 'react';
+import React, { createContext, ReactNode, useEffect, useState } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
-import { stat } from 'fs';
+
 
 export type UserType = 'buyer' | 'merchant' | null;
 

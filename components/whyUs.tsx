@@ -1,6 +1,3 @@
-import { title } from 'process';
-import { text } from 'stream/consumers';
-
 const card = [
   {
     id: 1,
