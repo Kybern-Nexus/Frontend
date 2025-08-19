@@ -106,7 +106,7 @@ export default function Variations() {
                 {variation.values.map((value, valueIndex) => (
                   <span
                     key={valueIndex}
-                    className="flex justify-between px-2 items-center bg-white w-[129px] py-1 rounded-[4px] text-sm"
+                    className="flex justify-between px-2 h-[25px] items-center bg-white w-[129px] rounded-[4px] text-sm"
                   >
                     {value}
                     <button

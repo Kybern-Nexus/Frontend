@@ -104,7 +104,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (variables?.email) {
         setUserEmail(variables.email);
       }
-      router.push('/verifyemail');
+      router.push('/verify-email');
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.detail);
@@ -183,7 +183,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     },
     onSuccess: (data) => {
       toast.success(data.message);
-      router.push('/resetpassword');
+      router.push('/reset-password');
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.detail);

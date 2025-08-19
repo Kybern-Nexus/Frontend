@@ -56,7 +56,7 @@ export default function Stepper() {
 
           {step.linkText && (
             <Link
-              href="/createstore"
+              href="/create-store"
               className="md:text-[14px] text-[8px] text-(--secondary-600) flex items-center font-[400] leading-[120%] mt-2 hover:text-(--secondary-500)"
             >
               {step.linkText}

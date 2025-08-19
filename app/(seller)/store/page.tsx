@@ -27,7 +27,7 @@ export default function Store() {
                   You can always come back to this later from your dashboard.
                 </p>
               </div>
-              <Link href="/addproduct">
+              <Link href="/add-product">
                 <div className="mt-[3rem]">
                   <button className="mx-auto flex items-center w-full md:w-[438px] justify-center h-[48px] rounded-[8px] bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100% text-white font-[600] jakarta text-[16px] leading-[120%]">
                     <svg

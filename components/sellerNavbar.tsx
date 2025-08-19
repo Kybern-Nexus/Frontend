@@ -31,7 +31,7 @@ export default function SellerNavbar() {
                 className="border-[1px] w-[99px] cursor-pointer border-(--secondary-300) text-(--secondary-300)"
                 text="Sign in"
               />
-              <Link href="/createstore">
+              <Link href="/create-store">
                 <Btn
                   type="button"
                   className="bg-(--secondary-500) w-[106px] cursor-pointer text-white"
@@ -64,7 +64,7 @@ export default function SellerNavbar() {
                 className="border-[1px]  w-full border-(--secondary-300) text-(--secondary-300)"
                 text="Sign in"
               />
-              <Link href="/createstore">
+              <Link href="/create-store">
                 <Btn
                   type="button"
                   className="bg-(--secondary-500) w-full text-white"

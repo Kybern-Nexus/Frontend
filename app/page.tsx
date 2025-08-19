@@ -1,4 +1,4 @@
-import SignUp from './(auth)/signup/page';
+import SignUp from './(auth)/sign-up/page';
 export default function Home() {
   return (
     <>
