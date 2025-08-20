@@ -70,7 +70,7 @@ export default function SignUp() {
         confirmPassword,
       })
     );
-    router.push('/usertype');
+    router.push('/user-type');
   };
   useEffect(() => {
     const isValid =
