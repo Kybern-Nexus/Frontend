@@ -124,9 +124,9 @@ export default function Variations() {
                         <path
                           d="M6 10.243L8.6215 7.6215L11.243 10.243M11.243 5L8.621 7.6215L6 5"
                           stroke="#4B4B4B"
-                          stroke-width="1.5"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
                         />
                       </svg>
                     </button>
@@ -135,7 +135,7 @@ export default function Variations() {
 
                 {/* Textarea */}
                 <textarea
-                  placeholder={`Add ${variation.name}`}
+                  placeholder={`Add ${variation.name} Enter`}
                   className="border-none jakarta rounded px-2 py-1 text-sm outline-none resize-none min-h-[30px] max-h-[150px] overflow-y-auto"
                   onKeyDown={(e) => handleAddValue(varIndex, e)}
                   onInput={(e) => autoResize(e.currentTarget)}

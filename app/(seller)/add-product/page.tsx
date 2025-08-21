@@ -18,7 +18,7 @@ export default function AddProduct() {
           <div className="lg:px-[4rem] xl:px-[7rem] py-[7rem] ">
             <div className="p-10 bg-white rounded-[24px]">
               <form action="">
-               <AddProductHeader/>
+                <AddProductHeader showSkip={true} />
                 <div className="border-[1px] mt-6 border-(--gray-50) rounded-[16px]">
                   <div className="p-6">
                     <h2 className="text-[20px] jakarta font-[600] leading-[120%] text-(--gray-800)">

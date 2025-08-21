@@ -1,6 +1,10 @@
 import Btn from "./btn";
 
-export default function AddProductHeader() {
+interface AddProductHeaderProps {
+  showSkip?: boolean;
+}
+
+export default function AddProductHeader({ showSkip }: AddProductHeaderProps) {
   return (
     <>
       <div className="flex justify-between">
@@ -23,11 +27,13 @@ export default function AddProductHeader() {
           </h2>
         </div>
         <div className="flex items-center gap-[24px]">
-          <Btn
-            text="Skip for later"
-            type="button"
-            className="border-[1px] bg-transparent border-(--primary-600) w-[137px] h-[46px] rounded-[8px] jakarta font-[600] text-[16px] leading-[120%] text-(--primary-600)"
-          />
+          {showSkip && (
+            <Btn
+              text="Skip for later"
+              type="button"
+              className="border-[1px] bg-transparent border-(--primary-600) w-[137px] h-[46px] rounded-[8px] jakarta font-[600] text-[16px] leading-[120%] text-(--primary-600)"
+            />
+          )}
           <Btn
             text="Discard"
             type="button"
