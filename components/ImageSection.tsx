@@ -7,7 +7,7 @@ export default function ImageSection() {
         <Image
           src={hero}
           alt=""
-          className="w-full lg:h-[411px] h-full rounded-[24px] object-cover"
+          className="w-full lg:h-[411px] lg:w-[508px] h-full rounded-[24px] object-cover"
         />
         {/* Top left card */}
         <div className="absolute md:top-[90px] top-[40px] left-[-2rem] lg:left-[-4rem] bg-white mr-[5rem] border-[0.5px] border-(--gray-100) md:rounded-[16px] rounded-[10px] md:h-[57px] h-[36px] md:w-[323px] w-[200px] flex items-center gap-[10px] py-2 px-4">

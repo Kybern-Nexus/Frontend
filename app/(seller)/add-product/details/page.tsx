@@ -7,12 +7,10 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Paper from '@mui/material/Paper';
-import productImage from "@/assets/Image_fx (46) 1.png"
+import productImage from '@/assets/Image_fx (46) 1.png';
 import Image from 'next/image';
 import AddProductBtn from '@/components/addProductBtn';
 import Btn from '@/components/btn';
-
-
 
 export default function Details() {
   return (
@@ -147,12 +145,12 @@ export default function Details() {
                         </TableCell>
                       </TableRow>
                     </TableHead>
-                    <TableBody
-                      sx={{
-                        paddingTop: '30px',
-                      }}
-                    >
-                      <TableRow>
+                    <TableBody>
+                      <TableRow
+                        sx={{
+                          paddingBottom: '30px',
+                        }}
+                      >
                         <TableCell
                           align="center"
                           sx={{

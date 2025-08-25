@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { useState, ChangeEvent } from 'react';
 
 interface ImageFile {
@@ -80,7 +81,7 @@ export default function ProductImage() {
           <div key={img.id} className="relative">
             {/* Image box */}
             <div className="w-[80px] h-[80px] rounded-[10px] bg-[#ededed] overflow-hidden border-[1px] border-(--gray-300)">
-              <img src={img.id} alt="preview" className="w-full h-full object-cover" />
+              <Image src={img.id} alt="preview" className="w-full h-full object-cover" />
             </div>
 
             {/* Remove button */}

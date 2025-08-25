@@ -1,4 +1,4 @@
-"use client";
+'use client';
 import Button from '@/components/button';
 import CardImage from '@/components/cardImage';
 import Input from '@/components/input';
