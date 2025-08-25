@@ -1,7 +1,34 @@
+'use client';
+import { useState } from 'react';
 import React from 'react';
 import Image from 'next/image';
 
 const Hero: React.FC = () => {
+  const slides = [
+    {
+      id: 1,
+      img: '/assests/advert card.png', // main banner
+    },
+    {
+      id: 2,
+      img: '/assests/advert card (1).png', // smaller variant
+    },
+    {
+      id: 3,
+      img: '/assests/advert card (2).png', // smaller variant
+    },
+  ];
+
+  const [current, setCurrent] = useState(0);
+
+  const nextSlide = () => {
+    setCurrent((prev) => (prev === slides.length - 1 ? 0 : prev + 1));
+  };
+
+  const prevSlide = () => {
+    setCurrent((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
+  };
+
   return (
     <section className="w-full bg-gray-100 pt-6">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -39,42 +66,42 @@ const Hero: React.FC = () => {
           </aside>
 
           {/* Main Hero Content */}
-          <div className="flex-1">
-            <div className="flex-1">
-              <div className="flex flex-col lg:flex-row gap-4">
-                {/* Left: Large Advert */}
-                <div className="flex-1">
-                  <Image
-                    src="/assets/advert card.png"
-                    alt="Advert Card"
-                    className="w-full h-full rounded-md object-cover"
-                    width={100}
-                    height={100}
-                    unoptimized
-                  />
-                </div>
-                {/* Right: Two Small Adverts Stacked */}
-                <div className="flex flex-col gap-4 w-full lg:w-1/2 max-w-xs">
-                  <Image
-                    src="/assets/advert card (1).png"
-                    alt="Advert Card Small 1"
-                    className="w-full rounded-md object-cover"
-                    width={100}
-                    height={100}
-                    unoptimized
-                  />
-                  <Image
-                    src="@/assets/Hero.png"
-                    alt="Advert Card Small 2"
-                    className="w-full rounded-md object-cover"
-                    width={100}
-                    height={100}
-                    unoptimized
-                  />
-                </div>
-              </div>
+          <section className="w-full relative overflow-hidden">
+            {/* Slide */}
+            <div className="relative w-full h-[280px] md:h-[400px] lg:h-[500px] transition-all duration-500">
+              <Image
+                src={slides[current].img}
+                alt={`Slide ${current + 1}`}
+                fill
+                className="object-cover"
+              />
             </div>
-          </div>
+
+            {/* Dots navigation */}
+            <div className="absolute bottom-4 w-full flex justify-center space-x-2">
+              {slides.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setCurrent(i)}
+                  className={`w-3 h-3 rounded-full ${current === i ? 'bg-white' : 'bg-gray-400'}`}
+                />
+              ))}
+            </div>
+
+            {/* Prev/Next buttons */}
+            <button
+              onClick={prevSlide}
+              className="absolute top-1/2 left-4 -translate-y-1/2 bg-white/70 rounded-full p-2"
+            >
+              ◀
+            </button>
+            <button
+              onClick={nextSlide}
+              className="absolute top-1/2 right-4 -translate-y-1/2 bg-white/70 rounded-full p-2"
+            >
+              ▶
+            </button>
+          </section>
         </div>
       </div>
     </section>
