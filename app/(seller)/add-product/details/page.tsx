@@ -172,7 +172,7 @@ export default function Details() {
                               <h6 className="">
                                 Crafted from soft, breathable cotton, this classic crewneck tee
                                 delivers all-day comfort and a clean, modern look. With a regular
-                                fit and subtle ribbed collar, it's
+                                fit and subtle ribbed collar, it&apos;s
                               </h6>
                             </div>
                           </div>
