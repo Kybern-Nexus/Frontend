@@ -106,7 +106,7 @@ const topSellingProducts: TopSellingProduct[] = [
     id: 1,
     storeName: 'Leechester Tech',
     storeLogo: '/stores/books.png',
-    productImage: '/assets/images/image 26.png',
+    productImage: '/stores/iphone.jpg',
     productName: 'Quality IPHONE 16 Pro...',
     price: '₦3,300',
     negotiable: true,
@@ -115,7 +115,7 @@ const topSellingProducts: TopSellingProduct[] = [
     id: 2,
     storeName: 'Sylinix',
     storeLogo: '/stores/shoprite.png',
-    productImage: '/assets/images/image 27.png',
+    productImage: '/stores/kettle.jpg',
     productName: 'Electric Kettle',
     price: '₦3,300',
     negotiable: false,
@@ -124,7 +124,7 @@ const topSellingProducts: TopSellingProduct[] = [
     id: 3,
     storeName: 'Jare Stores',
     storeLogo: '/stores/jane.png',
-    productImage: '/assets/images/image 29.png',
+    productImage: '/stores/sneakers.jpg',
     productName: "Men's White Sneakers",
     price: '₦3,300',
     negotiable: true,
@@ -199,7 +199,7 @@ const ProductCard = ({ product }: { product: Product }) => (
 );
 
 const TopSellingSection = () => (
-  <div className="w-full bg-gray-100 pt-6 py-6 flex justify-center">
+  <div className="w-full bg-gray-100 pt-4 py-4 flex justify-center">
     <div className="max-w-xl w-full bg-white">
       <h2 className="text-xl font-bold mb-4 text-left">Top Selling</h2>
       <div className="relative">
@@ -261,7 +261,7 @@ export default function Homepage() {
     <div className="bg-gray-100">
       {/* Top Selling Stores */}
       <div className="w-full px-4 py-6 flex flex-col items-center bg-gray-100">
-        <h2 className="text-lg font-semibold mb-4 text-center">Top Selling Stores</h2>
+        <h2 className="text-lg font-semibold mb-4 text-left">Top Selling Stores</h2>
         <div className="flex gap-6 overflow-x-auto no-scrollbar justify-center w-full max-w-4xl">
           {stores.map((store) => (
             <div key={store.id} className="flex flex-col items-center min-w-[80px]">
