@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import React from 'react';
 import Image from 'next/image';
 
@@ -20,6 +20,16 @@ const Hero: React.FC = () => {
   ];
 
   const [current, setCurrent] = useState(0);
+
+  // Auto-advance slides every 0.5 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrent((prev) => (prev === slides.length - 1 ? 0 : prev + 1));
+    }, 500); // 500ms = 0.5 seconds
+
+    // Clean up interval on component unmount
+    return () => clearInterval(interval);
+  }, [slides.length]);
 
   const nextSlide = () => {
     setCurrent((prev) => (prev === slides.length - 1 ? 0 : prev + 1));
@@ -68,13 +78,18 @@ const Hero: React.FC = () => {
           {/* Main Hero Content */}
           <section className="w-full relative overflow-hidden">
             {/* Slide */}
-            <div className="relative w-full h-[280px] md:h-[400px] lg:h-[500px] transition-all duration-500">
+            <div className="relative w-full h-[280px] md:h-[400px] lg:h-[500px] transition-all duration-500 flex items-center">
               <Image
                 src={slides[current].img}
                 alt={`Slide ${current + 1}`}
                 fill
                 className="object-cover"
               />
+              {/* <div className="absolute top-1/2 left-4 transform -translate-y-1/2 bg-transparent p-4">
+                <h2 className="text-white text-2xl font-bold">Last Price?</h2>
+                <p className="text-white">Get the best prices on the things you love.</p>
+                <p className="text-white font-bold">Up to 30% discount!</p>
+              </div> */}
             </div>
 
             {/* Dots navigation */}

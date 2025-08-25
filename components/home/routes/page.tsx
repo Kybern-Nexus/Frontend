@@ -1,13 +1,13 @@
 import { Hero } from '../Hero';
 import Navbar from '../Navbar';
-import { Homepage } from '../Homepage';
+import HomepageUpdated from '../Homepage/HomepageUpdated';
 
 export default function RoutesHomePage() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
       <Hero />
-      <Homepage />
+      <HomepageUpdated />
     </div>
   );
 }
