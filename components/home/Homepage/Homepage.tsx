@@ -170,26 +170,26 @@ const ProductCard = ({ product }: { product: Product }) => (
 
         <h3 className="text-xl font-bold mb-2">{product.name}</h3>
         <div className="flex items-center justify-between mb-2">
-          <div className="text-lg font-semibold">{product.price}</div>
+          <div className="text-lg font-semibold text-[#686905]">{product.price}</div>
           {product.negotiable && (
             <span className="text-xs bg-orange-100 text-orange-600 px-3 py-1 rounded-full">
               Negotiable
             </span>
           )}
         </div>
-        <p className="text-sm mb-4">{product.description}</p>
-        <a href="#" className="text-sm text-orange-500 flex items-center">
+        <p className="text-sm text-gray-500 mb-4">{product.description}</p>
+        <a href="#" className="text-sm text-gray-500 flex items-center">
           More details <ChevronRight className="w-4 h-4 ml-1" />
         </a>
 
         <div className="flex space-x-2 mt-4">
-          <button className="bg-gradient-to-r from-orange-500 to-yellow-500 text-white px-6 py-3 rounded-lg hover:opacity-90 flex-grow">
+          <button className="bg-gradient-to-r from-orange-500 to-[#acae08] text-white px-6 py-3 rounded-lg hover:opacity-80 flex-grow">
             Buy Now
           </button>
-          <button className="border border-yellow-500 text-yellow-500 p-3 rounded-lg hover:bg-yellow-500 hover:text-white">
+          <button className="border border-[#acae08] text-[#acae08] p-3 rounded-lg hover:bg-[#acae08] hover:text-white">
             <ShoppingCart />
           </button>
-          <button className="border border-yellow-500 text-yellow-500 px-4 py-3 rounded-lg hover:bg-yellow-500 hover:text-white">
+          <button className="border border-[#acae08] text-[#acae08] px-4 py-3 rounded-lg hover:bg-[#acae08] hover:text-white">
             Make an Offer
           </button>
         </div>
