@@ -45,7 +45,7 @@ const Hero: React.FC = () => {
                 {/* Left: Large Advert */}
                 <div className="flex-1">
                   <Image
-                    src="/assets/advert card.png"
+                    src="/assets/advert_card.png"
                     alt="Advert Card"
                     className="w-full h-full rounded-md object-cover"
                     width={100}
@@ -56,7 +56,7 @@ const Hero: React.FC = () => {
                 {/* Right: Two Small Adverts Stacked */}
                 <div className="flex flex-col gap-4 w-full lg:w-1/2 max-w-xs">
                   <Image
-                    src="/assets/advert card (1).png"
+                    src="/assets/advertcard1.png"
                     alt="Advert Card Small 1"
                     className="w-full rounded-md object-cover"
                     width={100}
@@ -64,7 +64,7 @@ const Hero: React.FC = () => {
                     unoptimized
                   />
                   <Image
-                    src="@/assets/Hero.png"
+                    src="/assets/Hero.png"
                     alt="Advert Card Small 2"
                     className="w-full rounded-md object-cover"
                     width={100}
