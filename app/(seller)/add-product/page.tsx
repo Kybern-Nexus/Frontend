@@ -81,14 +81,14 @@ export default function AddProduct() {
                           </div>
                         </div>
                         {/* variation */}
-                        <Variations/>
+                        <Variations />
                       </div>
                     </div>
                     {/* product image section */}
                     <div className="w-full">
                       <ProductImage />
                       {/* pricing section */}
-                     <Pricing/>
+                      <Pricing />
                     </div>
                   </div>
                 </div>

@@ -1,4 +1,4 @@
-import { InputProps } from "./inputEmail";
+import { InputProps } from './inputEmail';
 
 interface InputValueProps extends InputProps {
   required?: boolean;

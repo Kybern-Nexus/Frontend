@@ -1,10 +1,10 @@
 'use client';
 import React, { useState } from 'react';
 
-type Variation = {
+interface Variation {
   name: string;
   values: string[];
-};
+}
 
 export default function Variations() {
   const [showVariations, setShowVariations] = useState(false);
@@ -21,7 +21,7 @@ export default function Variations() {
       const input = e.currentTarget.value.trim();
       if (input) {
         const newVariations = [...variations];
-        newVariations[index].values.push(input); 
+        newVariations[index].values.push(input);
         setVariations(newVariations);
         e.currentTarget.value = '';
         autoResize(e.currentTarget);

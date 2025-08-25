@@ -69,7 +69,7 @@ export default function SelectTag({
                 fontWeight: 300,
               },
               '& .MuiOutlinedInput-notchedOutline': {
-                borderColor: '#d0d5dd', 
+                borderColor: '#d0d5dd'
               },
               '&:hover .MuiOutlinedInput-notchedOutline': {
                 borderColor: '#d0d5dd',
