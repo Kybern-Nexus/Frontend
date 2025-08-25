@@ -1,6 +1,6 @@
 import { Hero } from '../Hero';
 import Navbar from '../Navbar';
-import { Homepage } from '../Homepage';
+import Homepage from '../Homepage/Homepage';
 
 export default function RoutesHomePage() {
   return (

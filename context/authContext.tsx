@@ -7,7 +7,6 @@ import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-q
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 
-
 export type UserType = 'buyer' | 'merchant' | null;
 
 export interface RegisterData {
