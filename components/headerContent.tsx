@@ -22,9 +22,11 @@ export default function HeaderContent() {
               />
             </svg>
           </span>
-          <SelectTag className="bg-transparent w-full px-8 text-[16px] font-[600] leading-[120%] jakarta text-white">
-            <option className="">Account</option>
-          </SelectTag>
+          <SelectTag
+            options={['Electronics']}
+            placeholder="Account"
+            onChange={(values) => console.log('Selected skills:', values)}
+          />
         </div>
         <div className="relative flex h-[40px] items-center">
           <span className="absolute flex items-center">
@@ -44,9 +46,11 @@ export default function HeaderContent() {
               />
             </svg>
           </span>
-          <SelectTag className="bg-transparent w-full px-8 text-[16px] font-[600] leading-[120%] jakarta text-white">
-            <option className="">Help</option>
-          </SelectTag>
+          <SelectTag
+            options={['Electronics']}
+            placeholder="Help"
+            onChange={(values) => console.log('Selected skills:', values)}
+          />
         </div>
         <div className="border-[1px] border-(--secondary-500) rounded-[10px] flex items-center gap-[14px] h-[48px] justify-center px-[7px]">
           <span>

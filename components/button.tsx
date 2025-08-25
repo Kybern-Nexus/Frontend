@@ -1,20 +1,12 @@
-interface ButtonProps {
-  text?: string;
-  type?: 'button' | 'submit' | 'reset';
-  className?: string;
+import { ButtonProps } from '@/components/btn';
+
+interface BtnProps extends ButtonProps {
   isActive?: boolean;
   onClick?: () => void;
   hideIcon?: boolean;
 }
 
-export default function Button({
-  text,
-  className,
-  isActive,
-  type,
-  onClick,
-  hideIcon,
-}: ButtonProps) {
+export default function Button({ text, className, isActive, type, onClick, hideIcon }: BtnProps) {
   return (
     <button
       type={type}

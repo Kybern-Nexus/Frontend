@@ -8,7 +8,7 @@ interface ShopButtonProps {
 export default function ShopButton({ type, className }: ShopButtonProps) {
   return (
     <>
-      <Link href="/createstore">
+      <Link href="/create-store">
         <div className="flex pt-6">
           <button
             type={type}

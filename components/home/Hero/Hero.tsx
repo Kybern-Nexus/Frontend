@@ -97,7 +97,7 @@ const Hero: React.FC = () => {
             </button>
             <button
               onClick={nextSlide}
-              className="absolute top-1/2 right-4 -translate-y-1/2 bg-white/70 rounded-full p-2"
+              className="absolute top-1/2 right-4 -translate-y-1/2 bg-white/70 rounded-full p-3"
             >
               ▶
             </button>
@@ -107,5 +107,4 @@ const Hero: React.FC = () => {
     </section>
   );
 };
-
 export default Hero;

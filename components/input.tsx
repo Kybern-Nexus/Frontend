@@ -1,14 +1,8 @@
-interface InputProps {
-  value?: string;
-  placeholder?: string;
-  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  className?: string;
-  type?: string;
-  name?: string;
-  id?: string;
+import { InputProps } from './inputEmail';
+
+interface InputValueProps extends InputProps {
   required?: boolean;
 }
-
 export default function Input({
   placeholder,
   className,
@@ -18,7 +12,7 @@ export default function Input({
   value,
   name,
   onChange,
-}: InputProps) {
+}: InputValueProps) {
   return (
     <>
       <input
