@@ -64,7 +64,7 @@ const Hero: React.FC = () => {
                     unoptimized
                   />
                   <Image
-                    src="/assets/Hero.png"
+                    src="/assets/advertcard2.png"
                     alt="Advert Card Small 2"
                     className="w-full rounded-md object-cover"
                     width={100}

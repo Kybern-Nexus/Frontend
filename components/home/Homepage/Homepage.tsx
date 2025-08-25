@@ -14,7 +14,7 @@ const Homepage: React.FC = () => {
     { id: 3, name: 'Club Books', logo: '/stores/books.png' },
     { id: 4, name: 'ShopRite', logo: '/stores/shoprite.png' },
     { id: 5, name: 'Kroger', logo: '/stores/kroger.png' },
-    { id: 6, name: 'Safeway', logo: '/stores/safeway.png' },
+    { id: 6, name: 'Safeway', logo: '/stores/shoprite.png' },
   ];
   return (
     <div>
