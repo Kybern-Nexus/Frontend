@@ -58,7 +58,7 @@ export default function CreateStore() {
                   <div className="w-full">
                     <Label text="Select LGA" />
                     <SelectTag
-                      options={['Apapa',]}
+                      options={['Apapa']}
                       placeholder="Select One"
                       onChange={(values) => console.log('Selected skills:', values)}
                     />

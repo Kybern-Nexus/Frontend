@@ -33,7 +33,7 @@ export default function Seller() {
                   ease!
                 </h6>
               </div>
-              <div className="flex items-center pb-10 md:pb-0 gap-[16px]">
+              <div className="flex items-center xl:pt-5 pb-10 md:pb-0 gap-[16px]">
                 <div className="">
                   <ShopButton className="xl:w-[280px] lg:w-[260px]" type="button" />
                 </div>
