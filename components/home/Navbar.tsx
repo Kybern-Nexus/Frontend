@@ -1,5 +1,6 @@
 'use client';
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { FaUserCircle, FaQuestionCircle, FaShoppingCart } from 'react-icons/fa';
 
 const Navbar: React.FC = () => {
@@ -15,7 +16,13 @@ const Navbar: React.FC = () => {
     <div className="bg-[#D96C06] px-6 py-5 flex items-center justify-between">
       {/* Left: Logo */}
       <div className="flex items-center space-x-2 text-white font-bold text-lg cursor-pointer select-none">
-        <img src="/assets/logo.png" alt="Logo" className="w-8 h-8 rounded-full"></img>
+        <Image
+          src="/assets/logo.png"
+          alt="Logo"
+          width={32}
+          height={32}
+          className="w-8 h-8 rounded-full"
+        />
         <span>MartsPlaza</span>
       </div>
 

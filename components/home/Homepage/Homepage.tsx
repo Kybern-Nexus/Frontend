@@ -196,7 +196,7 @@ const Homepage: React.FC = () => {
                 className="w-full h-auto rounded-lg mb-2"
                 unoptimized
               />
-              <h3 className="text-xl font-bold mb-1">Men's White Sneakers</h3>
+              <h3 className="text-xl font-bold mb-1">Men&apos;s White Sneakers</h3>
               <div className="text-lg font-semibold mb-2">₦3,300</div>
               <span className="text-sm text-orange-500">Negotiable</span>
             </div>
