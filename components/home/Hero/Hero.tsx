@@ -79,7 +79,7 @@ export default function Hero() {
     <section className="w-full bg-gray-100 pt-6">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-start mb-4">
-          <a href="#" className="text-orange-600 hover:text-orange-700 font-medium text-sm">
+          <a href="#" className="text-[#d96c06] hover:text-[#acae08] font-medium text-sm">
             Sell on MartsPlaza
           </a>
         </div>
