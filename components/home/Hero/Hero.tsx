@@ -7,15 +7,15 @@ const Hero: React.FC = () => {
   const slides = [
     {
       id: 1,
-      img: '/assests/advert card.png', // main banner
+      img: '/assets/advert_card.png', // main banner
     },
     {
       id: 2,
-      img: '/assests/advert card (1).png', // smaller variant
+      img: '/assets/advertcard1.png', // smaller variant
     },
     {
       id: 3,
-      img: '/assests/advert card (2).png', // smaller variant
+      img: '/assets/advertcard2.png', // smaller variant
     },
   ];
 
