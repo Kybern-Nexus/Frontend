@@ -1,3 +1,5 @@
+import AddProductBtn from '@/components/addProductBtn';
+import Btn from '@/components/btn';
 import CardImage from '@/components/cardImage';
 import SellerNavbar from '@/components/sellerNavbar';
 import Link from 'next/link';
@@ -27,33 +29,18 @@ export default function Store() {
                   You can always come back to this later from your dashboard.
                 </p>
               </div>
-              <Link href="/addproduct">
+              <Link href="/add-product">
                 <div className="mt-[3rem]">
-                  <button className="mx-auto flex items-center w-full md:w-[438px] justify-center h-[48px] rounded-[8px] bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100% text-white font-[600] jakarta text-[16px] leading-[120%]">
-                    <svg
-                      width="25"
-                      height="24"
-                      viewBox="0 0 25 24"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M12.5 5V19M5.5 12H19.5"
-                        stroke="white"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                    <h2>Add product now</h2>
-                  </button>
+                  <AddProductBtn className="h-[48px] md:w-[438px] mx-auto" type="button" />
                 </div>
               </Link>
 
               <div className="flex justify-center lg:pb-[5rem] xl:pb-0 mt-[10px]">
-                <button className="mx-auto flex items-center justify-center w-full md:w-[438px] h-[48px] rounded-[8px] bg-transparent border-[1px] border-(--primary-600) jakarta text-[16px] leading-[120%] text-(--primary-600)">
-                  View my store instead
-                </button>
+                <Btn
+                  text="View my store instead"
+                  type="button"
+                  className="border-[1px] mx-auto bg-transparent w-full md:w-[438px] border-(--primary-600) w-[209px] h-[48px] rounded-[8px] jakarta font-[600] text-[16px] leading-[120%] text-(--primary-600)"
+                />
               </div>
             </div>
           </div>

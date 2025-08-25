@@ -116,7 +116,7 @@ export default function Login() {
                     </label>
                   </div>
                 </div>
-                <Link href="/forgotpassword">
+                <Link href="/forgot-password">
                   <div className="flex justify-end hover:text-[#00000099] md:mx-10 mx-4 underline inter font-[400] text-[16px] leading-[24px]">
                     Forgot password?
                   </div>
@@ -133,7 +133,7 @@ export default function Login() {
                 </div>
                 <p className="text-[16px] bg- poppins font-[400] leading-[120%] pt-4 text-center text-[#00000099] ">
                   Don&apos;t have an account?{' '}
-                  <Link href="/signup">
+                  <Link href="/sign-up">
                     <span className="text-(--primary-500) font-[600] hover:text-(--primary-300)">
                       Sign Up
                     </span>
