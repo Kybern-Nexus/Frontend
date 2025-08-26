@@ -1,7 +1,4 @@
-'use client';
-import { useState } from 'react';
 import Image from 'next/image';
-import { MdArrowForwardIos } from 'react-icons/md';
 import {
   ShoppingCart,
   MoreHorizontal,
@@ -245,7 +242,16 @@ const TopSellingSection = () => (
           ))}
         </div>
         <button className="absolute top-1/2 right-0 transform -translate-y-1/2 translate-x-1/2 bg-white rounded-full p-2 shadow-md">
-          <MdArrowForwardIos className="w-6 h-6" />
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+            stroke="currentColor"
+            className="w-6 h-6"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+          </svg>
         </button>
       </div>
     </div>
@@ -253,65 +259,26 @@ const TopSellingSection = () => (
 );
 
 export default function Homepage() {
-  const [currentStoreIndex, setCurrentStoreIndex] = useState(0);
-  const storesPerView = 2; // Show 2 stores at a time
-
-  const nextStore = () => {
-    setCurrentStoreIndex((prevIndex) => (prevIndex + storesPerView) % stores.length);
-  };
-
-  const prevStore = () => {
-    setCurrentStoreIndex(
-      (prevIndex) => (prevIndex - storesPerView + stores.length) % stores.length
-    );
-  };
-
-  // Get the current stores to display
-  const getCurrentStores = () => {
-    const currentStores = [];
-    for (let i = 0; i < storesPerView; i++) {
-      const index = (currentStoreIndex + i) % stores.length;
-      currentStores.push(stores[index]);
-    }
-    return currentStores;
-  };
-
   return (
     <div className="bg-gray-100">
       {/* Top Selling Stores */}
       <div className="w-full px-4 py-6 flex flex-col items-center bg-gray-100">
         <h2 className="text-lg font-semibold mb-4 text-left">Top Selling Stores</h2>
-        <div className="relative flex items-center justify-center w-full max-w-4xl">
-          <button
-            onClick={prevStore}
-            className="absolute left-0 bg-orange-500 text-white rounded-full p-2 shadow-md z-10 hover:bg-orange-600"
-          >
-            <MdArrowForwardIos className="w-6 h-6 rotate-180" />
-          </button>
-
-          <div className="flex gap-6 overflow-x-auto no-scrollbar justify-center w-full max-w-4xl">
-            {getCurrentStores().map((store) => (
-              <div key={store.id} className="flex flex-col items-center min-w-[80px]">
-                <div className="w-16 h-16 rounded-full border-2 border-orange-400 p-1 flex items-center justify-center">
-                  <Image
-                    src={store.logo}
-                    alt={store.name}
-                    width={56}
-                    height={56}
-                    className="rounded-full object-contain"
-                  />
-                </div>
-                <span className="text-xs text-center mt-2 truncate w-16">{store.name}</span>
+        <div className="flex gap-6 overflow-x-auto no-scrollbar justify-center w-full max-w-4xl">
+          {stores.map((store) => (
+            <div key={store.id} className="flex flex-col items-center min-w-[80px]">
+              <div className="w-16 h-16 rounded-full border-2 border-orange-400 p-1 flex items-center justify-center">
+                <Image
+                  src={store.logo}
+                  alt={store.name}
+                  width={56}
+                  height={56}
+                  className="rounded-full object-contain"
+                />
               </div>
-            ))}
-          </div>
-
-          <button
-            onClick={nextStore}
-            className="absolute right-0 bg-orange-500 text-white rounded-full p-2 shadow-md z-10 hover:bg-orange-600"
-          >
-            <MdArrowForwardIos className="w-6 h-6" />
-          </button>
+              <span className="text-xs text-center mt-2 truncate w-16">{store.name}</span>
+            </div>
+          ))}
         </div>
       </div>
 
