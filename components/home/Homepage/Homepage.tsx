@@ -295,7 +295,7 @@ export default function Homepage() {
         <div className="relative flex items-center justify-center w-full max-w-4xl">
           <button
             onClick={prevStore}
-            className="absolute left-0 bg-orange-500 text-white rounded-full p-2 shadow-md z-10 hover:bg-orange-600"
+            className="absolute left-35 bg-gray-100 text-center text-orange-400 rounded-full p-2 shadow-md z-10 hover:text-yellow-500"
           >
             <MdArrowForwardIos className="w-6 h-6 rotate-180" />
           </button>
@@ -328,7 +328,7 @@ export default function Homepage() {
 
           <button
             onClick={nextStore}
-            className="absolute right-0 bg-orange-500 text-white rounded-full p-2 shadow-md z-10 hover:bg-orange-600"
+            className="absolute right-35 bg-gray-100 text-center text-orange-400 rounded-full p-2 shadow-md z-10 hover:text-yellow-500"
           >
             <MdArrowForwardIos className="w-6 h-6" />
           </button>
