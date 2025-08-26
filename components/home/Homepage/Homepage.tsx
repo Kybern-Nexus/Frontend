@@ -182,16 +182,18 @@ const ProductCard = ({ product }: { product: Product }) => (
           More details <ChevronRight className="w-4 h-4 ml-1" />
         </a>
 
-        <div className="flex space-x-2 mt-4">
-          <button className="bg-gradient-to-r from-orange-500 to-[#acae08] text-white px-6 py-3 rounded-lg hover:opacity-80 flex-grow">
+        <div className="flex justify-between items-center space-x-2 mt-4">
+          <button className="bg-gradient-to-r w-[40%] from-orange-500 to-[#acae08] text-white px-6 py-3 rounded-lg hover:opacity-80">
             Buy Now
           </button>
-          <button className="border border-[#acae08] text-[#acae08] p-3 rounded-lg hover:bg-[#acae08] hover:text-white">
-            <ShoppingCart />
-          </button>
-          <button className="border border-[#acae08] text-[#acae08] px-4 py-3 rounded-lg hover:bg-[#acae08] hover:text-white">
-            Make an Offer
-          </button>
+          <div className="flex items-center space-x-2">
+            <button className="border border-[#acae08] text-[#acae08] p-3 px-6 rounded-lg hover:bg-[#acae08] hover:text-white">
+              <ShoppingCart />
+            </button>
+            <button className="border border-[#acae08] text-[#acae08] px-4 py-3 rounded-lg hover:bg-[#acae08] hover:text-white">
+              Make an Offer
+            </button>
+          </div>
         </div>
       </div>
     </div>
