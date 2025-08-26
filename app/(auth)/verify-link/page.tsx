@@ -1,3 +1,4 @@
+'use client';
 import AuthLogo from '@/components/authLogo';
 import VerifyEmailIcon from '@/components/verifyEmailIcon';
 export default function VerifyLink() {
@@ -7,7 +8,7 @@ export default function VerifyLink() {
         <div className="flex justify-center py-[3rem]">
           <AuthLogo />
         </div>
-        <div className="lg:pb-[25rem] md:pb-[38rem] pb-[27rem] flex justify-center">
+        <div className="pb-[10rem] md:pb-[5rem] flex justify-center">
           <div className="h-[327px] w-full md:w-[610px] mx-4 bg-(--white) border-[0.5px] rounded-[24px] border-(--primary-300)">
             <div className="flex justify-center md:pt-14 pt-10">
               <VerifyEmailIcon />

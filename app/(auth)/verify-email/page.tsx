@@ -9,7 +9,7 @@ export default function VerifyEmail() {
         <div className="flex justify-center py-[3rem]">
           <AuthLogo />
         </div>
-        <div className="lg:pb-[16rem] md:pb-[28rem] pb-[18rem] flex justify-center">
+        <div className="pb-[5rem] flex justify-center">
           <div className="h-[468px] md:w-[610px] w-full mx-4 md:mx-0 bg-(--white) border-[0.5px] rounded-[24px] border-(--primary-300)">
             <div className="flex justify-center md:pt-14 pt-6">
               <VerifyEmailIcon />

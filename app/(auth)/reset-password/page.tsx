@@ -90,7 +90,7 @@ export default function ResetPassword() {
         <div className="flex justify-center py-[3rem]">
           <AuthLogo />
         </div>
-        <div className="lg:pb-[16rem] pb-[18rem] md:pb-[24rem] flex justify-center">
+        <div className="pb-[5rem] flex justify-center">
           <div className="h-[566px] md:w-[610px] w-full mx-4 bg-(--white) border-[0.5px] rounded-[24px] border-(--primary-300)">
             <div className="flex justify-center pt-14">
               <ForgotIcon />

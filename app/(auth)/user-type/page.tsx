@@ -68,7 +68,7 @@ export default function UserType() {
         <div className="flex justify-center py-[3rem]">
           <AuthLogo />
         </div>
-        <div className="lg:pb-[5rem] pb-[20rem] flex justify-center">
+        <div className="pb-[5rem] flex justify-center">
           <div className="bg-(--white) border-[0.5px] lg:w-[795px] w-full border-(--primary-300) md:h-[661px] rounded-[24px]">
             <div className="text-center">
               <h2 className="jakarta font-[700] md:text-[24px] text-[20px] leading-[120%] text-(--gray-800) pt-[3rem]">

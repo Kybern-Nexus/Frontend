@@ -38,7 +38,7 @@ export default function ForgotPassword() {
         <div className="flex justify-center py-[3rem]">
           <AuthLogo />
         </div>
-        <div className="lg:pb-[16rem] pb-[20rem] md:pb-[28rem] flex justify-center">
+        <div className="pb-[5rem] flex justify-center">
           <div className="h-[468px] bg-(--white) md:w-[610px] mx-4 w-full md:mx-0 border-[0.5px] rounded-[24px] border-(--primary-300)">
             <div className="flex justify-center pt-14">
               <ForgotIcon />
