@@ -10,8 +10,9 @@ interface InventoryProps {
 export default function Inventory({ goNext }: InventoryProps) {
   const [quantity, setQuantity] = useState<string>('');
   const [sku, setSku] = useState<string>('');
+  const [hasVariation, setHasVariation] = useState<boolean>(false);
 
-  const isFormValid: boolean = quantity.trim() !== '' && sku.trim() !== '';
+  const isFormValid: boolean = quantity.trim() !== '' && sku.trim() !== '' && hasVariation;
 
   return (
     <div className="lg:border-[1px] border-0 lg:border md:my-8 my-0 md:p-6 p-2 border-(--gray-50) rounded-[16px]">
@@ -45,7 +46,7 @@ export default function Inventory({ goNext }: InventoryProps) {
       </div>
 
       {/* Variation section */}
-      <Variations />
+      <Variations onVariationChange={(hasValues: boolean) => setHasVariation(hasValues)} />
 
       {/* Next Button */}
       <Button

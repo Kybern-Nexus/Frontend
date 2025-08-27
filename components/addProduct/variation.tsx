@@ -1,19 +1,29 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface Variation {
   name: string;
   values: string[];
 }
 
-export default function Variations() {
-  const [showVariations, setShowVariations] = useState(false);
+interface VariationsProps {
+  onVariationChange?: (hasValues: boolean) => void;
+}
 
-  // explicitly typed
+export default function Variations({ onVariationChange }: VariationsProps) {
+  const [showVariations, setShowVariations] = useState(false);
   const [variations, setVariations] = useState<Variation[]>([
     { name: 'Size', values: [] },
     { name: 'Colour', values: [] },
   ]);
+
+  //variations change
+  useEffect(() => {
+    const hasValues = variations.some((v) => v.values.length > 0);
+    if (onVariationChange) {
+      onVariationChange(hasValues);
+    }
+  }, [variations, onVariationChange]);
 
   const handleAddValue = (index: number, e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
