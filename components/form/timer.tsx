@@ -20,7 +20,7 @@ const Timer = ({ initialTime = 60 }: TimerProps) => {
     if (timer === 0) {
       try {
         await resendEmail();
-        setTimer(initialTime)
+        setTimer(initialTime);
       } catch (e) {
         console.error(e);
       }

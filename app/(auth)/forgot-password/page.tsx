@@ -1,11 +1,11 @@
 'use client';
 import { useState, FormEvent, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import Button from '@/components/button';
-import ForgotIcon from '@/components/forgotIcon';
-import InputEmail from '@/components/inputEmail';
-import Label from '@/components/label';
-import AuthLogo from '@/components/authLogo';
+import Button from '@/components/button/button';
+import ForgotIcon from '@/components/icon/forgotIcon';
+import InputEmail from '@/components/form/inputEmail';
+import Label from '@/components/form/label';
+import AuthLogo from '@/components/icon/authLogo';
 
 export default function ForgotPassword() {
   const { forgotPassword } = useAuth();

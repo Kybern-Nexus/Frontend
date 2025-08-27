@@ -1,0 +1,60 @@
+'use client';
+import { useState, ChangeEvent } from 'react';
+import Label from '@/components/form/label';
+import Variations from '@/components/addProduct/variation';
+import Button from '@/components/button/button';
+
+interface InventoryProps {
+  goNext?: () => void;
+}
+export default function Inventory({ goNext }: InventoryProps) {
+  const [quantity, setQuantity] = useState<string>('');
+  const [sku, setSku] = useState<string>('');
+
+  const isFormValid: boolean = quantity.trim() !== '' && sku.trim() !== '';
+
+  return (
+    <div className="lg:border-[1px] border-0 lg:border md:my-8 my-0 md:p-6 p-2 border-(--gray-50) rounded-[16px]">
+      <h2 className="text-[18px] hidden lg:flex jakarta font-[600] leading-[120%] text-(--gray-800)">
+        Inventory
+      </h2>
+
+      <div className="flex flex-col md:flex-row gap-[10px] lg:pt-6 pt-4">
+        {/* Quantity */}
+        <div className="w-full">
+          <Label text="Quantity" hideIcon={false} />
+          <input
+            className="h-[37px] mt-[5px] w-full rounded-[4px] focus:border-(--secondary-600) text-[14px] jakarta text-[#1E1E1E] border-[1px] outline-none px-4 border-(--gray-300)"
+            type="number"
+            inputMode="numeric"
+            value={quantity}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => setQuantity(e.target.value)}
+          />
+        </div>
+
+        {/* SKU */}
+        <div className="w-full">
+          <Label text="SKU (optional)" hideIcon={true} />
+          <input
+            className="h-[37px] px-4 mt-[5px] w-full text-[14px] focus:border-(--secondary-600) outline-none jakarta text-[#1E1E1E] rounded-[4px] border-[1px] border-(--gray-300)"
+            placeholder="e.g SKU-000-111-222"
+            value={sku}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => setSku(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {/* Variation section */}
+      <Variations />
+
+      {/* Next Button */}
+      <Button
+        text="Next"
+        className="h-[48px] w-[191px] mt-6 mb-10 lg:hidden flex justify-center"
+        type="button"
+        isActive={isFormValid}
+        onClick={goNext}
+      />
+    </div>
+  );
+}

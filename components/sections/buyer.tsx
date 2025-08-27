@@ -1,4 +1,4 @@
-import BuyerIcon from './buyerIcon';
+import BuyerIcon from '../icon/buyerIcon';
 import BuyerList from './buyerList';
 
 type BuyerProps = {

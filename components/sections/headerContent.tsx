@@ -1,5 +1,5 @@
 import Badge from './badge';
-import SelectTag from './SelectTag';
+import SelectTag from '../form/SelectTag';
 export default function HeaderContent() {
   return (
     <>

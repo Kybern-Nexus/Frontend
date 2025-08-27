@@ -1,87 +1,131 @@
-import React from 'react';
-import Navbar from '../Navbar';
+'use client';
 
-const Hero: React.FC = () => {
+import Image from 'next/image';
+import { ChevronRight, ChevronLeft } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+
+const categories = [
+  'Appliances',
+  'Phones & Tablets',
+  'Electronics',
+  'Fashion',
+  'Computer & Accessories',
+  'Home & Office',
+  'Groceries & Drinks',
+  'Baby, Kids & Toys',
+  'Beauty & Health',
+  'Other Categories',
+];
+
+const carouselImages = [
+  '/assets/advert_card.jpg',
+  '/assets/advertcard1.jpg',
+  '/assets/advertcard2.jpg',
+];
+
+const Carousel = ({ images }: { images: string[] }) => {
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  const prevSlide = useCallback(() => {
+    const isFirstSlide = currentIndex === 0;
+    const newIndex = isFirstSlide ? images.length - 1 : currentIndex - 1;
+    setCurrentIndex(newIndex);
+  }, [currentIndex, images.length]);
+
+  const nextSlide = useCallback(() => {
+    const isLastSlide = currentIndex === images.length - 1;
+    const newIndex = isLastSlide ? 0 : currentIndex + 1;
+    setCurrentIndex(newIndex);
+  }, [currentIndex, images.length]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      nextSlide();
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [nextSlide]);
+
   return (
-    <section className="w-full bg-gray-100">
-      <Navbar />
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-4">
-        {/* Categories Sidebar */}
-        <aside className="hidden md:block w-1/4 bg-white rounded-md shadow p-4">
-          <h2 className="font-semibold mb-4">Categories</h2>
-          <ul className="space-y-3 text-gray-700">
-            {[
-              'Appliances',
-              'Phones & Tablets',
-              'Electronics',
-              'Fashion',
-              'Computer & Accessories',
-              'Home & Office',
-              'Groceries & Drinks',
-              'Baby, Kids & Toys',
-              'Beauty & Health',
-              'Other Categories',
-            ].map((category) => (
-              <li
-                key={category}
-                className="flex justify-between items-center cursor-pointer hover:text-orange-500"
-              >
-                {category}
-                <span>{'>'}</span>
-              </li>
-            ))}
-          </ul>
-        </aside>
+    <div className="relative w-full h-full">
+      <div
+        style={{ backgroundImage: `url(${images[currentIndex]})` }}
+        className="w-full h-full rounded-2xl bg-center bg-cover duration-500"
+      ></div>
+      {/* Left Arrow */}
+      <div className="absolute top-1/2 -translate-y-1/2 left-5 text-2xl rounded-full p-2 bg-black/20 text-white cursor-pointer">
+        <ChevronLeft onClick={prevSlide} size={30} />
+      </div>
+      {/* Right Arrow */}
+      <div className="absolute top-1/2 -translate-y-1/2 right-5 text-2xl rounded-full p-2 bg-black/20 text-white cursor-pointer">
+        <ChevronRight onClick={nextSlide} size={30} />
+      </div>
+      <div className="absolute bottom-4 right-0 left-0 flex justify-center space-x-2">
+        {images.map((_, index) => (
+          <div
+            key={index}
+            onClick={() => setCurrentIndex(index)}
+            className={`w-2 h-2 rounded-full cursor-pointer ${
+              currentIndex === index ? 'bg-white' : 'bg-white/50'
+            }`}
+          ></div>
+        ))}
+      </div>
+    </div>
+  );
+};
 
-        {/* Main Hero Content */}
-        <div className="flex-1 flex flex-col gap-4">
-          {/* Large Banner */}
-          <div className="relative bg-orange-400 rounded-lg flex items-center p-6 text-white overflow-hidden">
-            <div className="z-10 max-w-md">
-              <h3 className="text-3xl font-bold mb-2">Last Price?</h3>
-              <p className="mb-4">Get the best prices on the things you love</p>
-              <div className="inline-block bg-white text-orange-500 font-semibold px-4 py-2 rounded-full">
-                Up to <span className="text-2xl">30%</span> discount
-              </div>
-            </div>
-            {/* Placeholder for image */}
-            <div className="absolute right-0 top-0 bottom-0 w-1/2 bg-[url('/assets/Hero.png')] bg-cover bg-center rounded-r-lg opacity-90" />
-            {/* Carousel dots */}
-            <div className="absolute bottom-4 left-6 flex space-x-2 z-20">
-              {[0, 1, 2, 3].map((dot) => (
-                <span
-                  key={dot}
-                  className={`w-3 h-3 rounded-full ${
-                    dot === 0 ? 'bg-white' : 'bg-white/50'
-                  } cursor-pointer`}
-                />
+export default function Hero() {
+  return (
+    <section className="w-full bg-gray-100 pt-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-start mb-4">
+          <a href="#" className="text-[#d96c06] hover:text-[#acae08] font-medium text-sm">
+            Sell on MartsPlaza
+          </a>
+        </div>
+        <div className="flex flex-col md:flex-row gap-4 items-stretch">
+          {/* Categories Sidebar */}
+          <aside className="hidden md:block w-1/4 bg-white rounded-md shadow p-4">
+            <h2 className="font-semibold mb-4 text-lg">Categories</h2>
+            <ul className="space-y-3 text-gray-700">
+              {categories.map((category) => (
+                <li
+                  key={category}
+                  className="flex justify-between items-center cursor-pointer hover:text-orange-500"
+                >
+                  {category}
+                  <ChevronRight className="w-5 h-5" />
+                </li>
               ))}
-            </div>
+            </ul>
+          </aside>
+
+          {/* Main Hero Content */}
+          <div className="w-full md:w-1/2">
+            <Carousel images={carouselImages} />
           </div>
 
-          {/* Smaller Banners */}
-          <div className="flex gap-4">
-            {[0, 1].map((_, idx) => (
-              <div
-                key={idx}
-                className="relative flex-1 bg-lime-400 rounded-lg p-4 text-white overflow-hidden"
-              >
-                <div className="z-10">
-                  <h4 className="font-semibold mb-1">Last Price?</h4>
-                  <p className="mb-2 text-sm">Get the best prices on the things you love</p>
-                  <div className="inline-block bg-white text-lime-700 font-semibold px-3 py-1 rounded-full text-xs">
-                    Up to 30% discount
-                  </div>
-                </div>
-                {/* Placeholder for image */}
-                <div className="absolute right-0 top-0 bottom-0 w-1/2 bg-[url('/assets/Hero.png')] bg-cover bg-center rounded-r-lg opacity-90" />
-              </div>
-            ))}
+          {/* Right Banners */}
+          <div className="hidden md:flex flex-col gap-4 w-1/4">
+            <Image
+              src="/assets/advertcard1.jpg"
+              alt="Advert Card Small 1"
+              className="w-full h-1/2 rounded-md object-cover"
+              width={300}
+              height={200}
+              unoptimized
+            />
+            <Image
+              src="/assets/advertcard2.jpg"
+              alt="Advert Card Small 2"
+              className="w-full h-1/2 rounded-md object-cover"
+              width={300}
+              height={200}
+              unoptimized
+            />
           </div>
         </div>
       </div>
     </section>
   );
-};
-
-export default Hero;
+}

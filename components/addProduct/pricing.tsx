@@ -1,15 +1,20 @@
-import { useState } from 'react';
-import Label from './label';
-import ToggleSwitch from './toggleSwitch';
+import { ChangeEvent, useState } from 'react';
+import Label from '../form/label';
+import ToggleSwitch from '../switch/toggleSwitch';
+import Button from '@/components/button/button';
 
 export default function Pricing() {
-  // state to track if "Negotiable" is enabled
   const [isNegotiable, setIsNegotiable] = useState(false);
+  const [sellingPrice, setSellingPrice] = useState<string>('');
+
+  const isFormValid: boolean = sellingPrice.trim() !== '';
 
   return (
     <>
-      <div className="border-[1px] my-8 p-6 border-(--gray-50) rounded-[16px]">
-        <h2 className="text-[18px] jakarta font-[600] leading-[120%] text-(--gray-800)">Pricing</h2>
+      <div className="lg:border-[1px] lg:border border-0 md:my-8 my-0 md:p-6 p-2 border-(--gray-50) rounded-[16px]">
+        <h2 className="text-[18px] jakarta font-[600] leading-[120%] hidden lg:flex text-(--gray-800)">
+          Pricing
+        </h2>
 
         {/* Selling Price */}
         <div className="mt-6">
@@ -20,7 +25,9 @@ export default function Pricing() {
             </div>
             <input
               type="text"
-              className="outline-none h-[44px] w-full pl-10 "
+              value={sellingPrice}
+              className="outline-none h-[44px] w-full pl-10"
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setSellingPrice(e.target.value)}
               placeholder="e.g 10,000"
             />
           </div>
@@ -64,6 +71,12 @@ export default function Pricing() {
             </div>
           </div>
         )}
+        <Button
+          text="Next"
+          isActive={isFormValid}
+          className="h-[48px] w-[191px] mt-6 mb-10 lg:hidden flex justify-center"
+          type="button"
+        />
       </div>
     </>
   );

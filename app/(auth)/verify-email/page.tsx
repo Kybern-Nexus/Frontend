@@ -1,6 +1,6 @@
-import AuthLogo from '@/components/authLogo';
-import Timer from '@/components/timer';
-import VerifyEmailIcon from '@/components/verifyEmailIcon';
+import AuthLogo from '@/components/icon/authLogo';
+import Timer from '@/components/form/timer';
+import VerifyEmailIcon from '@/components/icon/verifyEmailIcon';
 
 export default function VerifyEmail() {
   return (

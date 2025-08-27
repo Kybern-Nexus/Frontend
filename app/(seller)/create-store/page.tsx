@@ -1,11 +1,11 @@
 'use client';
-import Button from '@/components/button';
-import CardImage from '@/components/cardImage';
-import Input from '@/components/input';
-import Label from '@/components/label';
-import SelectTag from '@/components/SelectTag';
-import SellerNavbar from '@/components/sellerNavbar';
-import TextArea from '@/components/textarea';
+import Button from '@/components/button/button';
+import CardImage from '@/components/sections/cardImage';
+import Input from '@/components/form/input';
+import Label from '@/components/form/label';
+import SelectTag from '@/components/form/SelectTag';
+import SellerNavbar from '@/components/sections/sellerNavbar';
+import TextArea from '@/components/form/textarea';
 
 export default function CreateStore() {
   return (
@@ -58,7 +58,7 @@ export default function CreateStore() {
                   <div className="w-full">
                     <Label text="Select LGA" />
                     <SelectTag
-                      options={['Apapa',]}
+                      options={['Apapa']}
                       placeholder="Select One"
                       onChange={(values) => console.log('Selected skills:', values)}
                     />

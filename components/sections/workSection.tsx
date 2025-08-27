@@ -1,7 +1,7 @@
 import work from '@/assets/work.png';
 import Image from 'next/image';
 import Stepper from './stepper';
-import ShopButton from './shopButton';
+import ShopButton from '../button/shopButton';
 export default function WorkSection() {
   return (
     <>

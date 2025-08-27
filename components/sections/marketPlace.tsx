@@ -1,4 +1,4 @@
-import ShopButton from './shopButton';
+import ShopButton from '../button/shopButton';
 
 export default function MarketPlace() {
   return (

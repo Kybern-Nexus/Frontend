@@ -1,6 +1,6 @@
-import Btn from './btn';
-import FooterLogo from './footerLogo';
-import InputEmail from './inputEmail';
+import Btn from '../button/btn';
+import FooterLogo from '../icon/footerLogo';
+import InputEmail from '../form/inputEmail';
 
 export default function SellerFooter() {
   return (

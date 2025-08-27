@@ -52,7 +52,7 @@ export default function SelectTag({
   };
 
   return (
-    <FormControl sx={{ m: 1, width: '100%', mt: 3 }}>
+    <FormControl sx={{ width: '100%', mt: 3 }}>
       <Select
         value={selected}
         onChange={handleChange}
@@ -69,7 +69,7 @@ export default function SelectTag({
                 fontWeight: 300,
               },
               '& .MuiOutlinedInput-notchedOutline': {
-                borderColor: '#d0d5dd'
+                borderColor: '#d0d5dd',
               },
               '&:hover .MuiOutlinedInput-notchedOutline': {
                 borderColor: '#d0d5dd',

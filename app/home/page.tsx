@@ -3,7 +3,7 @@ import { RoutesHomepage } from '@/components/home/routes';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'HOME | MartsPlaza',
+  title: 'Home | MartsPlaza',
   description: 'MartsPlaza Home',
 };
 

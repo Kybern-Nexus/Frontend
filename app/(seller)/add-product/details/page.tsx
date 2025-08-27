@@ -1,5 +1,5 @@
-import AddProductHeader from '@/components/addProductHeader';
-import SellerNavbar from '@/components/sellerNavbar';
+import AddProductHeader from '@/components/addProduct/addProductHeader';
+import SellerNavbar from '@/components/sections/sellerNavbar';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -9,8 +9,8 @@ import TableRow from '@mui/material/TableRow';
 import Paper from '@mui/material/Paper';
 import productImage from '@/assets/Image_fx (46) 1.png';
 import Image from 'next/image';
-import AddProductBtn from '@/components/addProductBtn';
-import Btn from '@/components/btn';
+import AddProductBtn from '@/components/addProduct/addProductBtn';
+import Btn from '@/components/button/btn';
 
 export default function Details() {
   return (
@@ -172,7 +172,7 @@ export default function Details() {
                               <h6 className="">
                                 Crafted from soft, breathable cotton, this classic crewneck tee
                                 delivers all-day comfort and a clean, modern look. With a regular
-                                fit and subtle ribbed collar, it's
+                                fit and subtle ribbed collar, it&apos;s
                               </h6>
                             </div>
                           </div>

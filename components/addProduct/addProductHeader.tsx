@@ -1,4 +1,4 @@
-import Btn from './btn';
+import Btn from '../button/btn';
 
 interface AddProductHeaderProps {
   showSkip?: boolean;
@@ -8,10 +8,9 @@ export default function AddProductHeader({ showSkip }: AddProductHeaderProps) {
   return (
     <>
       <div className="flex justify-between">
-        <div className="flex items-center gap-[8px]">
+        <div className="flex items-center gap-[8px] p-2">
           <svg
-            width="42"
-            height="42"
+            className="md:h-[42px] md:w-[42px] h-[33px] w-[33px]"
             viewBox="0 0 42 42"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
@@ -22,11 +21,11 @@ export default function AddProductHeader({ showSkip }: AddProductHeaderProps) {
               fill="#D96C06"
             />
           </svg>
-          <h2 className="text-[24px] jakarta font-[600] leading-[120%] text-(--gray-900)">
+          <h2 className="md:text-[24px] text-[20px] jakarta font-[600] leading-[120%] text-(--gray-900)">
             Add New Product
           </h2>
         </div>
-        <div className="flex items-center gap-[24px]">
+        <div className="flex items-center gap-[24px] hidden lg:flex">
           {showSkip && (
             <Btn
               text="Skip for later"

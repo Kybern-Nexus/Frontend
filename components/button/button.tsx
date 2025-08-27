@@ -1,4 +1,4 @@
-import { ButtonProps } from '@/components/btn';
+import { ButtonProps } from '@/components/button/btn';
 
 interface BtnProps extends ButtonProps {
   isActive?: boolean;

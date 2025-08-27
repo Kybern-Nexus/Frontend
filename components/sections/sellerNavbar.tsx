@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import Btn from './btn';
-import HeaderLogo from './headerLogo';
+import Btn from '../button/btn';
+import HeaderLogo from '../icon/headerLogo';
 import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
 

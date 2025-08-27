@@ -1,13 +1,15 @@
-'use client';
-import Image from 'next/image';
 import { useState, ChangeEvent } from 'react';
+import Button from '@/components/button/button';
 
 interface ImageFile {
   id: string;
   file: File;
 }
+interface ProductImageProps {
+  goNext?: () => void;
+}
 
-export default function ProductImage() {
+export default function ProductImage({ goNext }: ProductImageProps) {
   const [images, setImages] = useState<ImageFile[]>([]);
 
   // Handle file upload
@@ -21,23 +23,26 @@ export default function ProductImage() {
     }));
 
     setImages((prev) => [...prev, ...newImages]);
+    e.target.value = '';
   };
 
   // Remove image
   const removeImage = (id: string) => {
     setImages((prev) => prev.filter((img) => img.id !== id));
   };
+  // Form validation
+  const isFormValid = images.length > 0;
 
   return (
-    <div className="border-[1px] p-6 border-(--gray-50) rounded-[16px]">
-      <h2 className="text-[16px] inter font-[500] leading-[20px] text-(--gray-800)">
+    <div className="lg:border-[1px] p-2 lg:border border-0 md:p-6 border-(--gray-50) rounded-[16px]">
+      <h2 className="text-[16px] hidden lg:flex inter font-[500] leading-[20px] text-(--gray-800)">
         Product image
       </h2>
 
       {/* Upload box */}
       <label
         htmlFor="fileInput"
-        className="cursor-pointer h-[108px] mt-4 bg-[#FDF7F2] border-dashed border-2 rounded-[14px] border-(--gray-300) flex flex-col items-center justify-center"
+        className="cursor-pointer h-[108px] md:mt-4 mt-6 bg-[#FDF7F2] border-dashed border-2 rounded-[14px] border-(--gray-300) flex flex-col items-center justify-center"
       >
         {/* Upload SVG */}
         <svg
@@ -82,7 +87,7 @@ export default function ProductImage() {
           <div key={img.id} className="relative">
             {/* Image box */}
             <div className="w-[80px] h-[80px] rounded-[10px] bg-[#ededed] overflow-hidden border-[1px] border-(--gray-300)">
-              <Image src={img.id} alt="preview" className="w-full h-full object-cover" />
+              <img src={img.id} alt="preview" className="w-full h-full object-cover" />
             </div>
 
             {/* Remove button */}
@@ -111,6 +116,13 @@ export default function ProductImage() {
           </div>
         ))}
       </div>
+      <Button
+        text="Next"
+        className="h-[48px] w-[191px] mt-6 mb-10 lg:hidden flex justify-center"
+        type="button"
+        isActive={isFormValid}
+        onClick={goNext}
+      />
     </div>
   );
 }

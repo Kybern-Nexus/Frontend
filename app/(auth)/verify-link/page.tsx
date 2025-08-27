@@ -1,6 +1,6 @@
 'use client';
-import AuthLogo from '@/components/authLogo';
-import VerifyEmailIcon from '@/components/verifyEmailIcon';
+import AuthLogo from '@/components/icon/authLogo';
+import VerifyEmailIcon from '@/components/icon/verifyEmailIcon';
 export default function VerifyLink() {
   return (
     <>

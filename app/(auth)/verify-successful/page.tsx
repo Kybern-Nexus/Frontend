@@ -1,6 +1,6 @@
 'use client';
-import AuthLogo from '@/components/authLogo';
-import VerifySuccessIcon from '@/components/verifySuccessIcon';
+import AuthLogo from '@/components/icon/authLogo';
+import VerifySuccessIcon from '@/components/icon/verifySuccessIcon';
 
 export default function VerifySuccessful() {
   return (

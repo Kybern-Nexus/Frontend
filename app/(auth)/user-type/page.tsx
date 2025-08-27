@@ -1,10 +1,10 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import Button from '@/components/button';
-import Buyer from '@/components/buyer';
-import AuthLogo from '@/components/authLogo';
-import Seller from '@/components/seller';
+import Button from '@/components/button/button';
+import Buyer from '@/components/sections/buyer';
+import AuthLogo from '@/components/icon/authLogo';
+import Seller from '@/components/sections/seller';
 import { useAuth } from '@/hooks/useAuth';
 import { useRegistration } from '@/context/registrationContext';
 

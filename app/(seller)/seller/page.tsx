@@ -1,10 +1,10 @@
-import ImageSection from '@/components/ImageSection';
-import MarketPlace from '@/components/marketPlace';
-import SellerFooter from '@/components/sellerFooter';
-import SellerNavbar from '@/components/sellerNavbar';
-import ShopButton from '@/components/shopButton';
-import WhyUs from '@/components/whyUs';
-import WorkSection from '@/components/workSection';
+import ImageSection from '@/components/sections/ImageSection';
+import MarketPlace from '@/components/sections/marketPlace';
+import SellerFooter from '@/components/sections/sellerFooter';
+import SellerNavbar from '@/components/sections/sellerNavbar';
+import ShopButton from '@/components/button/shopButton';
+import WhyUs from '@/components/sections/whyUs';
+import WorkSection from '@/components/sections/workSection';
 
 export default function Seller() {
   return (
@@ -29,8 +29,8 @@ export default function Seller() {
                 </h2>
                 <h6 className="jakata font-[300] md:text-[22px] text-[14px] leading-[160%] pt-8">
                   Ready to reach millions of buyers across Nigeria? Set <br /> up your store on
-                  <span className="text-(--secondary-800) jakarta"> Martsplaza</span> and start selling with
-                  ease!
+                  <span className="text-(--secondary-800) jakarta"> Martsplaza</span> and start
+                  selling with ease!
                 </h6>
               </div>
               <div className="flex items-center xl:pt-5 pb-10 md:pb-0 gap-[16px]">

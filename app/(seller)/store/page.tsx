@@ -1,7 +1,7 @@
-import AddProductBtn from '@/components/addProductBtn';
-import Btn from '@/components/btn';
-import CardImage from '@/components/cardImage';
-import SellerNavbar from '@/components/sellerNavbar';
+import AddProductBtn from '@/components/addProduct/addProductBtn';
+import Btn from '@/components/button/btn';
+import CardImage from '@/components/sections/cardImage';
+import SellerNavbar from '@/components/sections/sellerNavbar';
 import Link from 'next/link';
 
 export default function Store() {
