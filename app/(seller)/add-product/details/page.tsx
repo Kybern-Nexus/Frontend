@@ -11,6 +11,7 @@ import productImage from '@/assets/Image_fx (46) 1.png';
 import Image from 'next/image';
 import AddProductBtn from '@/components/addProduct/addProductBtn';
 import Btn from '@/components/button/btn';
+import Link from 'next/link';
 
 export default function Details() {
   return (
@@ -18,7 +19,7 @@ export default function Details() {
       <SellerNavbar />
       <div className="background">
         <div className="lg:px-[4rem] xl:px-[7rem] py-[7rem]">
-          <div className="p-10 bg-white rounded-[24px] h-[431px]">
+          <div className="md:p-10 px-4 bg-white rounded-[24px] h-[431px]">
             <div>
               <AddProductHeader showSkip={false} />
               <div className="">
@@ -82,6 +83,7 @@ export default function Details() {
                           sx={{
                             textAlign: 'center',
                             fontSize: '16px',
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           Product name
@@ -155,6 +157,7 @@ export default function Details() {
                           align="center"
                           sx={{
                             textAlign: 'center',
+                            width: '100%',
                           }}
                         >
                           <div className="flex items-center">
@@ -251,11 +254,14 @@ export default function Details() {
                 </TableContainer>
               </div>
               <div className="flex items-center justify-end gap-[21px] pt-6">
-                <AddProductBtn className="h-[56px] md:w-[240px]" type="button" />
+                <Link href="/add-product">
+                  <AddProductBtn className="h-[56px] md:w-[240px] w-full" type="button" />
+                </Link>
+
                 <Btn
                   text="Continue to my store"
                   type="button"
-                  className="border-[1px] bg-transparent border-(--primary-600) w-[209px] h-[56px] rounded-[8px] jakarta font-[600] text-[16px] leading-[120%] text-(--primary-600)"
+                  className="border-[1px] bg-transparent border-(--primary-600) md:w-[209px] h-[56px] rounded-[8px] jakarta font-[600] text-[16px] leading-[120%] text-(--primary-600)"
                 />
               </div>
             </div>

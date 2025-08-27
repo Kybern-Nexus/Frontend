@@ -8,8 +8,17 @@ import ProductImage from '@/components/addProduct/productImage';
 import SellerNavbar from '@/components/sections/sellerNavbar';
 
 type Tab = 'general' | 'inventory' | 'image' | 'pricing';
+
 export default function AddProduct() {
   const [activeTab, setActiveTab] = useState<Tab>('general');
+
+  // Track form validity
+  const [formStatus, setFormStatus] = useState<Record<Tab, boolean>>({
+    general: false,
+    inventory: false,
+    image: false,
+    pricing: false,
+  });
 
   const tabs: Tab[] = ['general', 'inventory', 'image', 'pricing'];
 
@@ -18,6 +27,13 @@ export default function AddProduct() {
     if (currentIndex < tabs.length - 1) {
       setActiveTab(tabs[currentIndex + 1]);
     }
+  };
+
+  // Check if a tab is unlocked
+  const isTabEnabled = (tab: Tab, index: number) => {
+    if (index === 0) return true; 
+    const prevTab = tabs[index - 1];
+    return formStatus[prevTab]; 
   };
 
   return (
@@ -39,48 +55,68 @@ export default function AddProduct() {
                     </h6>
                   </div>
 
-                  {/* ---------- SMALL SCREEN (TABS) ---------- */}
+                  {/* ---------- SMALL SCREEN (TABS + FORMS) ---------- */}
                   <div className="block lg:hidden pt-4">
-                    <div className="flex justify-between items-center ">
-                      <button
-                        onClick={() => setActiveTab('general')}
-                        type="button"
-                        className={`text-[12px] font-[500] inter whitespace-nowrap pb-[5px] ${activeTab === 'general' ? 'border-b-[1px] border-(--primary-500) text-(--gray-800)' : 'text-(--gray-600)'}`}
-                      >
-                        General Information
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('inventory')}
-                        type="button"
-                        className={`text-[12px] font-[500] inter whitespace-nowrap pb-[5px] ${activeTab === 'inventory' ? 'border-b-[1px] border-(--primary-500) text-(--gray-800)' : 'text-(--gray-600)'}`}
-                      >
-                        Inventory
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('image')}
-                        type="button"
-                        className={`text-[12px] font-[500] inter whitespace-nowrap pb-[5px] ${activeTab === 'image' ? 'border-b-[1px] border-(--primary-500) text-(--gray-800)' : 'text-(--gray-600)'}`}
-                      >
-                        Product Image
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('pricing')}
-                        type="button"
-                        className={`text-[12px] font-[500] inter pb-[5px] ${
-                          activeTab === 'pricing'
-                            ? 'border-b-[1px] border-(--primary-500) text-(--gray-800)'
-                            : 'text-(--gray-600)'
-                        }`}
-                      >
-                        Pricing
-                      </button>
+                    {/* Tabs */}
+                    <div className="flex justify-between items-center">
+                      {tabs.map((tab, index) => (
+                        <button
+                          key={tab}
+                          type="button"
+                          disabled={!isTabEnabled(tab, index)}
+                          onClick={() => setActiveTab(tab)}
+                          className={`text-[12px] font-[500] inter whitespace-nowrap pb-[5px] 
+                            ${
+                              activeTab === tab
+                                ? 'border-b-[1px] border-(--primary-500) text-(--gray-800)'
+                                : 'text-(--gray-600)'
+                            }
+                            ${!isTabEnabled(tab, index) ? 'cursor-not-allowed' : ''}`}
+                        >
+                          {tab === 'general'
+                            ? 'General Information'
+                            : tab === 'inventory'
+                              ? 'Inventory'
+                              : tab === 'image'
+                                ? 'Product Image'
+                                : 'Pricing'}
+                        </button>
+                      ))}
                     </div>
 
+                    {/* Forms */}
                     <div>
-                      {activeTab === 'general' && <GeneralInformation goNext={goNext} />}
-                      {activeTab === 'inventory' && <Inventory goNext={goNext} />}
-                      {activeTab === 'image' && <ProductImage goNext={goNext} />}
-                      {activeTab === 'pricing' && <Pricing />}
+                      {activeTab === 'general' && (
+                        <GeneralInformation
+                          goNext={goNext}
+                          onValidityChange={(isValid) =>
+                            setFormStatus((prev) => ({ ...prev, general: isValid }))
+                          }
+                        />
+                      )}
+                      {activeTab === 'inventory' && (
+                        <Inventory
+                          goNext={goNext}
+                          onValidityChange={(isValid) =>
+                            setFormStatus((prev) => ({ ...prev, inventory: isValid }))
+                          }
+                        />
+                      )}
+                      {activeTab === 'image' && (
+                        <ProductImage
+                          goNext={goNext}
+                          onValidityChange={(isValid) =>
+                            setFormStatus((prev) => ({ ...prev, image: isValid }))
+                          }
+                        />
+                      )}
+                      {activeTab === 'pricing' && (
+                        <Pricing
+                          onValidityChange={(isValid) =>
+                            setFormStatus((prev) => ({ ...prev, pricing: isValid }))
+                          }
+                        />
+                      )}
                     </div>
                   </div>
 

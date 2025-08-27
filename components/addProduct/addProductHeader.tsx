@@ -8,7 +8,7 @@ export default function AddProductHeader({ showSkip }: AddProductHeaderProps) {
   return (
     <>
       <div className="flex justify-between">
-        <div className="flex items-center gap-[8px] p-2">
+        <div className="flex items-center gap-[8px] pt-6 px-2">
           <svg
             className="md:h-[42px] md:w-[42px] h-[33px] w-[33px]"
             viewBox="0 0 42 42"

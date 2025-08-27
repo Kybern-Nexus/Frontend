@@ -1,4 +1,4 @@
-import { useState, ChangeEvent } from 'react';
+import { useState, ChangeEvent, useEffect } from 'react';
 import Button from '@/components/button/button';
 
 interface ImageFile {
@@ -7,9 +7,11 @@ interface ImageFile {
 }
 interface ProductImageProps {
   goNext?: () => void;
+  onValidityChange?: (isValid: boolean) => void;
 }
 
-export default function ProductImage({ goNext }: ProductImageProps) {
+export default function ProductImage({ goNext, onValidityChange }: ProductImageProps) {
+  
   const [images, setImages] = useState<ImageFile[]>([]);
 
   // Handle file upload
@@ -32,6 +34,9 @@ export default function ProductImage({ goNext }: ProductImageProps) {
   };
   // Form validation
   const isFormValid = images.length > 0;
+  useEffect(() => {
+    if (onValidityChange) onValidityChange(isFormValid);
+  }, [isFormValid]);
 
   return (
     <div className="lg:border-[1px] p-2 lg:border border-0 md:p-6 border-(--gray-50) rounded-[16px]">
@@ -121,7 +126,7 @@ export default function ProductImage({ goNext }: ProductImageProps) {
         className="h-[48px] w-[191px] mt-6 mb-10 lg:hidden flex justify-center"
         type="button"
         isActive={isFormValid}
-        onClick={goNext}
+        onClick={isFormValid ? goNext : undefined}
       />
     </div>
   );

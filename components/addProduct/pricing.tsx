@@ -1,13 +1,21 @@
-import { ChangeEvent, useState } from 'react';
+import { ChangeEvent, useEffect, useState } from 'react';
 import Label from '../form/label';
 import ToggleSwitch from '../switch/toggleSwitch';
 import Button from '@/components/button/button';
 
-export default function Pricing() {
+
+interface PricingProps {
+  goNext?: () => void;
+  onValidityChange?: (isValid: boolean) => void;
+}
+export default function Pricing({ goNext, onValidityChange }: PricingProps) {
   const [isNegotiable, setIsNegotiable] = useState(false);
   const [sellingPrice, setSellingPrice] = useState<string>('');
 
   const isFormValid: boolean = sellingPrice.trim() !== '';
+  useEffect(() => {
+      if (onValidityChange) onValidityChange(isFormValid);
+    }, [isFormValid]);
 
   return (
     <>
@@ -74,6 +82,7 @@ export default function Pricing() {
         <Button
           text="Next"
           isActive={isFormValid}
+          onClick={isFormValid ? goNext : undefined}
           className="h-[48px] w-[191px] mt-6 mb-10 lg:hidden flex justify-center"
           type="button"
         />

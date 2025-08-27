@@ -6,8 +6,9 @@ import Button from '@/components/button/button';
 
 interface InventoryProps {
   goNext?: () => void;
+  onValidityChange?: (isValid: boolean) => void;
 }
-export default function Inventory({ goNext }: InventoryProps) {
+export default function Inventory({ goNext, onValidityChange }: InventoryProps) {
   const [quantity, setQuantity] = useState<string>('');
   const [sku, setSku] = useState<string>('');
   const [hasVariation, setHasVariation] = useState<boolean>(false);
@@ -54,7 +55,7 @@ export default function Inventory({ goNext }: InventoryProps) {
         className="h-[48px] w-[191px] mt-6 mb-10 lg:hidden flex justify-center"
         type="button"
         isActive={isFormValid}
-        onClick={goNext}
+        onClick={isFormValid ? goNext : undefined}
       />
     </div>
   );

@@ -1,5 +1,5 @@
 'use client';
-import { useState, ChangeEvent } from 'react';
+import { useState, ChangeEvent, useEffect } from 'react';
 import Input from '@/components/form/input';
 import Label from '@/components/form/label';
 import SelectTag from '@/components/form/SelectTag';
@@ -8,9 +8,10 @@ import Button from '@/components/button/button';
 
 interface GeneralInformationProps {
   goNext?: () => void;
+  onValidityChange?: (isValid: boolean) => void;
 }
 
-export default function GeneralInformation({ goNext }: GeneralInformationProps) {
+export default function GeneralInformation({ goNext, onValidityChange }: GeneralInformationProps) {
   const [productName, setProductName] = useState<string>('');
   const [description, setDescription] = useState<string>('');
   const [category, setCategory] = useState<string>('');
@@ -18,6 +19,10 @@ export default function GeneralInformation({ goNext }: GeneralInformationProps) 
   // Validation check
   const isFormValid: boolean =
     productName.trim() !== '' && description.trim() !== '' && category.trim() !== '';
+
+  useEffect(() => {
+    if (onValidityChange) onValidityChange(isFormValid);
+  }, [isFormValid]);
 
   return (
     <div className="lg:border-[1px] lg:border border-0 md:p-6 p-2 border-(--gray-50) rounded-[16px]">
@@ -66,7 +71,7 @@ export default function GeneralInformation({ goNext }: GeneralInformationProps) 
         className="h-[48px] w-[191px] mt-6 mb-10 lg:hidden flex justify-center"
         type="button"
         isActive={isFormValid}
-        onClick={goNext}
+        onClick={isFormValid ? goNext : undefined}
       />
     </div>
   );
