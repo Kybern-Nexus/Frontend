@@ -1,5 +1,5 @@
-'use client';
-import { useState, ChangeEvent } from 'react';
+import { ChangeEvent, useEffect, useState } from 'react';
+import { Variation } from '@/components/addProduct/variation';
 import Label from '@/components/form/label';
 import Variations from '@/components/addProduct/variation';
 import Button from '@/components/button/button';
@@ -7,13 +7,36 @@ import Button from '@/components/button/button';
 interface InventoryProps {
   goNext?: () => void;
   onValidityChange?: (isValid: boolean) => void;
+  formData: {
+    quantity: string;
+    sku: string;
+    variations: Variation[];
+  };
+  setFormData: React.Dispatch<
+    React.SetStateAction<{
+      quantity: string;
+      sku: string;
+      variations: Variation[];
+    }>
+  >;
 }
-export default function Inventory({ goNext, onValidityChange }: InventoryProps) {
-  const [quantity, setQuantity] = useState<string>('');
-  const [sku, setSku] = useState<string>('');
-  const [hasVariation, setHasVariation] = useState<boolean>(false);
 
-  const isFormValid: boolean = quantity.trim() !== '' && sku.trim() !== '' && hasVariation;
+export default function Inventory({
+  goNext,
+  onValidityChange,
+  formData,
+  setFormData,
+}: InventoryProps) {
+  const [showVariations, setShowVariations] = useState(false);
+  const updateForm = (field: string, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const isFormValid: boolean = formData.quantity.trim() !== '';
+
+  useEffect(() => {
+    if (onValidityChange) onValidityChange(isFormValid);
+  }, [isFormValid, onValidityChange]);
 
   return (
     <div className="lg:border-[1px] border-0 lg:border md:my-8 my-0 md:p-6 p-2 border-(--gray-50) rounded-[16px]">
@@ -29,8 +52,9 @@ export default function Inventory({ goNext, onValidityChange }: InventoryProps) 
             className="h-[37px] mt-[5px] w-full rounded-[4px] focus:border-(--secondary-600) text-[14px] jakarta text-[#1E1E1E] border-[1px] outline-none px-4 border-(--gray-300)"
             type="number"
             inputMode="numeric"
-            value={quantity}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setQuantity(e.target.value)}
+            placeholder="Enter a number"
+            value={formData.quantity}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => updateForm('quantity', e.target.value)}
           />
         </div>
 
@@ -40,14 +64,21 @@ export default function Inventory({ goNext, onValidityChange }: InventoryProps) 
           <input
             className="h-[37px] px-4 mt-[5px] w-full text-[14px] focus:border-(--secondary-600) outline-none jakarta text-[#1E1E1E] rounded-[4px] border-[1px] border-(--gray-300)"
             placeholder="e.g SKU-000-111-222"
-            value={sku}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setSku(e.target.value)}
+            value={formData.sku}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => updateForm('sku', e.target.value)}
           />
         </div>
       </div>
 
       {/* Variation section */}
-      <Variations onVariationChange={(hasValues: boolean) => setHasVariation(hasValues)} />
+      <Variations
+        variations={formData.variations}
+        setVariations={(newVariations) =>
+          setFormData((prev) => ({ ...prev, variations: newVariations }))
+        }
+        showVariations={showVariations}
+        setShowVariations={setShowVariations}
+      />
 
       {/* Next Button */}
       <Button

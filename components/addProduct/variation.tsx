@@ -1,21 +1,21 @@
-'use client';
 import React, { useEffect, useState } from 'react';
 
-interface Variation {
+export interface Variation {
   name: string;
   values: string[];
 }
 
 interface VariationsProps {
   onVariationChange?: (hasValues: boolean) => void;
+  variations: Variation[];
+  setVariations: (newVariations: Variation[]) => void;
+  showVariations: boolean;
+  setShowVariations: (show: boolean) => void;
 }
 
-export default function Variations({ onVariationChange }: VariationsProps) {
+export default function Variations({ onVariationChange, variations, setVariations }: VariationsProps) {
   const [showVariations, setShowVariations] = useState(false);
-  const [variations, setVariations] = useState<Variation[]>([
-    { name: 'Size', values: [] },
-    { name: 'Colour', values: [] },
-  ]);
+
 
   //variations change
   useEffect(() => {
@@ -24,6 +24,7 @@ export default function Variations({ onVariationChange }: VariationsProps) {
       onVariationChange(hasValues);
     }
   }, [variations, onVariationChange]);
+  
 
   const handleAddValue = (index: number, e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -61,7 +62,22 @@ export default function Variations({ onVariationChange }: VariationsProps) {
       {/* Header */}
       <div className="flex items-center justify-between pt-6">
         <h2 className="text-[16px] font-[500] leading-[20px] text-gray-800">Variations</h2>
-        <span onClick={() => setShowVariations(!showVariations)} className="cursor-pointer">
+        <span
+          onClick={() => {
+            if (!showVariations) {
+              setShowVariations(true);
+              if (variations.length === 0) {
+                setVariations([
+                  { name: 'Size', values: [] },
+                  { name: 'Color', values: [] },
+                ]);
+              }
+            } else {
+              setShowVariations(false);
+            }
+          }}
+          className="cursor-pointer"
+        >
           <svg
             width="25"
             height="24"

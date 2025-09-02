@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { Variation } from '@/components/addProduct/variation';
 import AddProductHeader from '@/components/addProduct/addProductHeader';
 import GeneralInformation from '@/components/addProduct/general-info';
 import Inventory from '@/components/addProduct/inventory';
@@ -11,29 +12,55 @@ type Tab = 'general' | 'inventory' | 'image' | 'pricing';
 
 export default function AddProduct() {
   const [activeTab, setActiveTab] = useState<Tab>('general');
+  const [maxStepReached, setMaxStepReached] = useState(0);
+  const tabs: Tab[] = ['general', 'inventory', 'image', 'pricing'];
+  const [generalFormData, setGeneralFormData] = useState({
+    productName: '',
+    description: '',
+    category: '',
+  });
+  const [images, setImages] = useState<{ id: string; file: File }[]>([]);
 
-  // Track form validity
-  const [formStatus, setFormStatus] = useState<Record<Tab, boolean>>({
-    general: false,
-    inventory: false,
-    image: false,
-    pricing: false,
+  const [inventoryFormData, setInventoryFormData] = useState({
+    quantity: '',
+    sku: '',
+    variations: [] as Variation[],
   });
 
-  const tabs: Tab[] = ['general', 'inventory', 'image', 'pricing'];
+  const [pricingFormData, setPricingFormData] = useState({
+    price: '',
+    negotiable: false,
+  });
 
   const goNext = () => {
     const currentIndex = tabs.indexOf(activeTab);
     if (currentIndex < tabs.length - 1) {
-      setActiveTab(tabs[currentIndex + 1]);
+      const nextIndex = currentIndex + 1;
+      setActiveTab(tabs[nextIndex]);
+      setMaxStepReached((prev) => Math.max(prev, nextIndex));
     }
   };
 
-  // Check if a tab is unlocked
-  const isTabEnabled = (tab: Tab, index: number) => {
-    if (index === 0) return true; 
-    const prevTab = tabs[index - 1];
-    return formStatus[prevTab]; 
+  const isTabEnabled = (_: Tab, index: number) => index <= maxStepReached;
+
+  // Handle submission
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = {
+      ...generalFormData,
+      ...inventoryFormData,
+      ...pricingFormData,
+      images,
+    };
+    console.log('Final Submitted Data:', payload);
+
+    // clear all forms after submit
+    setGeneralFormData({ productName: '', description: '', category: '' });
+    setInventoryFormData({ quantity: '', sku: '', variations: [] });
+    setPricingFormData({ price: '', negotiable: false });
+    setImages([]);
+    setActiveTab('general');
+    setMaxStepReached(0);
   };
 
   return (
@@ -43,7 +70,7 @@ export default function AddProduct() {
         <div className="background">
           <div className="lg:px-[4rem] xl:px-[7rem] py-[7rem] ">
             <div className="md:p-10 p-2 bg-white lg:rounded-[24px]">
-              <form action="">
+              <form onSubmit={handleSubmit}>
                 <AddProductHeader showSkip={true} />
                 <div className="lg:border-[1px] border-0 lg:border mt-6 border-(--gray-50) rounded-[16px]">
                   <div className="md:p-6 p-2">
@@ -55,7 +82,7 @@ export default function AddProduct() {
                     </h6>
                   </div>
 
-                  {/* ---------- SMALL SCREEN (TABS + FORMS) ---------- */}
+                  {/* SMALL SCREEN */}
                   <div className="block lg:hidden pt-4">
                     {/* Tabs */}
                     <div className="flex justify-between items-center">
@@ -89,48 +116,56 @@ export default function AddProduct() {
                       {activeTab === 'general' && (
                         <GeneralInformation
                           goNext={goNext}
-                          onValidityChange={(isValid) =>
-                            setFormStatus((prev) => ({ ...prev, general: isValid }))
-                          }
+                          formData={generalFormData}
+                          setFormData={setGeneralFormData}
                         />
                       )}
                       {activeTab === 'inventory' && (
                         <Inventory
                           goNext={goNext}
-                          onValidityChange={(isValid) =>
-                            setFormStatus((prev) => ({ ...prev, inventory: isValid }))
-                          }
+                          formData={inventoryFormData}
+                          setFormData={setInventoryFormData}
                         />
                       )}
                       {activeTab === 'image' && (
                         <ProductImage
                           goNext={goNext}
-                          onValidityChange={(isValid) =>
-                            setFormStatus((prev) => ({ ...prev, image: isValid }))
-                          }
+                          images={images}
+                          setImages={setImages}
                         />
                       )}
                       {activeTab === 'pricing' && (
                         <Pricing
-                          onValidityChange={(isValid) =>
-                            setFormStatus((prev) => ({ ...prev, pricing: isValid }))
-                          }
+                          formData={pricingFormData}
+                          setFormData={setPricingFormData}
                         />
                       )}
                     </div>
                   </div>
 
-                  {/* ---------- LARGE SCREEN  ---------- */}
+                  {/*LARGE SCREEN */}
                   <div className="hidden lg:flex mx-6 gap-[24px]">
                     <div className="w-full">
-                      <GeneralInformation />
-                      <Inventory />
+                      <GeneralInformation
+                        formData={generalFormData}
+                        setFormData={setGeneralFormData}
+                      />
+                      <Inventory formData={inventoryFormData} setFormData={setInventoryFormData} />
                     </div>
                     <div className="w-full">
-                      <ProductImage />
-                      <Pricing />
+                      <ProductImage images={images} setImages={setImages} />
+                      <Pricing formData={pricingFormData} setFormData={setPricingFormData} />
                     </div>
                   </div>
+
+                  {/* <div className="hidden lg:flex justify-end mt-6">
+                    <button
+                      type="submit"
+                      className="bg-(--primary-500) text-white px-6 py-2 rounded-[8px] font-medium"
+                    >
+                      Submit Product
+                    </button>
+                  </div> */}
                 </div>
               </form>
             </div>
