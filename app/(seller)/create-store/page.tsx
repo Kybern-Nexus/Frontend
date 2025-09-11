@@ -10,8 +10,8 @@ import { useLiveLocation } from '@/hooks/useLiveLocation';
 import { useState } from 'react';
 
 export default function CreateStore() {
-  const { states, cities, selectedState, setSelectedState } = useLiveLocation();
-   const [selectedCity, setSelectedCity] = useState('');
+  const { states, Lga, selectedState, setSelectedState } = useLiveLocation();
+  const [selectedCity, setSelectedCity] = useState('');
 
   return (
     <>
@@ -74,7 +74,7 @@ export default function CreateStore() {
                   <div className="w-full">
                     <Label text="Select LGA" />
                     <SelectTag
-                      options={cities}
+                      options={Lga}
                       placeholder="Select LGA"
                       value={selectedCity}
                       onChange={(value) => setSelectedCity(value)}
