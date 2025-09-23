@@ -128,17 +128,10 @@ export default function AddProduct() {
                         />
                       )}
                       {activeTab === 'image' && (
-                        <ProductImage
-                          goNext={goNext}
-                          images={images}
-                          setImages={setImages}
-                        />
+                        <ProductImage goNext={goNext} images={images} setImages={setImages} />
                       )}
                       {activeTab === 'pricing' && (
-                        <Pricing
-                          formData={pricingFormData}
-                          setFormData={setPricingFormData}
-                        />
+                        <Pricing formData={pricingFormData} setFormData={setPricingFormData} />
                       )}
                     </div>
                   </div>
