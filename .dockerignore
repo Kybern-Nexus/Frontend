@@ -1,3 +1,10 @@
 .gitignore
 readme.md
 sonar-project.properties
+node_modules
+.next
+Dockerfile
+npm-debug.log
+yarn-error.log
+yarn-debug.log
+.DS_Store
