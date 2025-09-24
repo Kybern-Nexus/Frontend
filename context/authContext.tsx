@@ -65,7 +65,7 @@ function useSocialLoginRedirect() {
             access_token: session.access_token,
           });
 
-          router.push('/dashboard');
+          // router.push('/dashboard');
         } catch (error: any) {
           toast.error(error.response?.data?.detail);
         }
