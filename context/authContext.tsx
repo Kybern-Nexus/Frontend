@@ -120,11 +120,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return response.data;
     },
     onSuccess: (data) => {
-      toast.success(data.message);
+      if (data?.token) {
+        localStorage.setItem('token', data.token);
+      }
+
+      toast.success(data.message || 'Login successful');
       router.push('/dashboard');
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.detail);
+      toast.error(error.response?.data?.detail || 'Login failed');
     },
   });
 
