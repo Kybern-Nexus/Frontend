@@ -6,7 +6,7 @@ import GeneralInformation from '@/components/addProduct/general-info';
 import Inventory from '@/components/addProduct/inventory';
 import Pricing from '@/components/addProduct/pricing';
 import ProductImage from '@/components/addProduct/productImage';
-import SellerNavbar from '@/components/sections/sellerNavbar';
+import SellerNavbar from '@/components/seller/sellerNavbar';
 
 type Tab = 'general' | 'inventory' | 'image' | 'pricing';
 

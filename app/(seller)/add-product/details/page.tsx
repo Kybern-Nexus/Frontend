@@ -1,5 +1,6 @@
+'use client';
 import AddProductHeader from '@/components/addProduct/addProductHeader';
-import SellerNavbar from '@/components/sections/sellerNavbar';
+import SellerNavbar from '@/components/seller/sellerNavbar';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -12,16 +13,58 @@ import Image from 'next/image';
 import AddProductBtn from '@/components/addProduct/addProductBtn';
 import Btn from '@/components/button/btn';
 import Link from 'next/link';
+import Checkbox from '@/components/form/checkBox';
 
 export default function Details() {
   return (
     <>
       <SellerNavbar />
       <div className="background">
-        <div className="lg:px-[4rem] xl:px-[7rem] py-[7rem]">
+        <div className="lg:px-[2rem] xl:px-[7rem] py-[7rem]">
           <div className="md:p-10 px-4 bg-white rounded-[24px] h-[431px]">
             <div>
-              <AddProductHeader showSkip={false} />
+              {/* product header */}
+              <div className="flex items-center justify-between">
+                <AddProductHeader showSkip={false} />
+                <div className="flex items-center justify-end gap-[21px] pt-6">
+                  <Link href="/add-product">
+                    <AddProductBtn className="h-[56px] md:w-[240px] w-full" type="button" />
+                  </Link>
+
+                  <Btn
+                    text="Continue to my store"
+                    type="button"
+                    className="border-[1px] bg-transparent border-(--primary-600) md:w-[209px] h-[56px] rounded-[8px] jakarta font-[600] text-[16px] leading-[120%] text-(--primary-600)"
+                  />
+                </div>
+              </div>
+
+              {/* upload button */}
+              <div className="flex items-center gap-[24px] mt-8">
+                <button className="jakarta font-[600] text-[16px] flex items-center justify-center gap-[6px] leading-[120%] w-[193px] h-[46px] rounded-[8px] text-white bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100%">
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 22 22"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M20 14V18C20 18.5304 19.7893 19.0391 19.4142 19.4142C19.0391 19.7893 18.5304 20 18 20H4C3.46957 20 2.96086 19.7893 2.58579 19.4142C2.21071 19.0391 2 18.5304 2 18V14M16 7L11 2M11 2L6 7M11 2V14"
+                      stroke="white"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <h5>Upload Product</h5>
+                </button>
+                <Btn
+                  text="Discard"
+                  type="button"
+                  className="border-[1px] bg-transparent border-(--primary-600) w-[130px] h-[46px] rounded-[8px] jakarta font-[600] text-[16px] leading-[120%] text-(--primary-600)"
+                />
+              </div>
               <div className="">
                 <TableContainer
                   component={Paper}
@@ -78,6 +121,19 @@ export default function Details() {
                           borderRadius: '8px',
                         }}
                       >
+                        <TableCell
+                          align="center"
+                          sx={{
+                            textAlign: 'center',
+                            fontSize: '16px',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          <Checkbox
+                            checkedClassName="text-(--gray-400)"
+                            uncheckedClassName="text-(--gray-400)"
+                          />
+                        </TableCell>
                         <TableCell
                           align="center"
                           sx={{
@@ -153,6 +209,19 @@ export default function Details() {
                           paddingBottom: '30px',
                         }}
                       >
+                        <TableCell
+                          align="center"
+                          sx={{
+                            textAlign: 'center',
+                            fontSize: '16px',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          <Checkbox
+                            checkedClassName="text-(--gray-400)"
+                            uncheckedClassName="text-(--gray-400)"
+                          />
+                        </TableCell>
                         <TableCell
                           align="center"
                           sx={{
@@ -252,17 +321,6 @@ export default function Details() {
                     </TableBody>
                   </Table>
                 </TableContainer>
-              </div>
-              <div className="flex items-center justify-end gap-[21px] pt-6">
-                <Link href="/add-product">
-                  <AddProductBtn className="h-[56px] md:w-[240px] w-full" type="button" />
-                </Link>
-
-                <Btn
-                  text="Continue to my store"
-                  type="button"
-                  className="border-[1px] bg-transparent border-(--primary-600) md:w-[209px] h-[56px] rounded-[8px] jakarta font-[600] text-[16px] leading-[120%] text-(--primary-600)"
-                />
               </div>
             </div>
           </div>

@@ -2,8 +2,7 @@ import { ButtonProps } from '@/components/button/btn';
 
 interface BtnProps extends ButtonProps {
   isActive?: boolean;
-  onClick?: () => void;
-  hideIcon?: boolean;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void | Promise<void>;
 }
 
 export default function Button({ text, className, isActive, type, onClick, hideIcon }: BtnProps) {
@@ -11,7 +10,7 @@ export default function Button({ text, className, isActive, type, onClick, hideI
     <button
       type={type}
       onClick={onClick}
-      className={` text-[16px]  cursor-pointer jakarta font-[600] rounded-[8px] text-(--white) leading-[120%] ${
+      className={`text-[16px] cursor-pointer jakarta font-[600] rounded-[8px] text-(--white) leading-[120%] ${
         isActive
           ? 'bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100%'
           : 'bg-(--primary-200)'

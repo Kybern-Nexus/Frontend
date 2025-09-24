@@ -5,6 +5,7 @@ import { AuthProviderWithQueryClient } from '../context/authContext';
 import { RegistrationProvider } from '../context/registrationContext';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import { StoreProviderWithQueryClient } from '@/context/storeContext';
 
 const jakarta = Plus_Jakarta_Sans({
   weight: ['200', '300', '400', '500', '600', '700', '800'],
@@ -55,22 +56,24 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="manifest" href="/site.webmanifest" />
       </head>
       <body>
-        <RegistrationProvider>
-          <AuthProviderWithQueryClient>
-            {children}
-            <ToastContainer
-              limit={1}
-              position="top-right"
-              autoClose={3000}
-              hideProgressBar={false}
-              newestOnTop={true}
-              closeOnClick
-              pauseOnFocusLoss
-              draggable
-              pauseOnHover
-            />
-          </AuthProviderWithQueryClient>
-        </RegistrationProvider>
+        <StoreProviderWithQueryClient>
+          <RegistrationProvider>
+            <AuthProviderWithQueryClient>
+              {children}
+              <ToastContainer
+                limit={1}
+                position="top-right"
+                autoClose={3000}
+                hideProgressBar={false}
+                newestOnTop={true}
+                closeOnClick
+                pauseOnFocusLoss
+                draggable
+                pauseOnHover
+              />
+            </AuthProviderWithQueryClient>
+          </RegistrationProvider>
+        </StoreProviderWithQueryClient>
       </body>
     </html>
   );

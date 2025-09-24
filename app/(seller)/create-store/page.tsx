@@ -1,17 +1,37 @@
 'use client';
+import { useLiveLocation } from '@/hooks/useLiveLocation';
+import { useEffect, useState, FormEvent } from 'react';
+import { useStore } from '@/hooks/useStore';
+import { useRouter } from 'next/navigation';
 import Button from '@/components/button/button';
 import CardImage from '@/components/sections/cardImage';
 import Input from '@/components/form/input';
 import Label from '@/components/form/label';
 import SelectTag from '@/components/form/SelectTag';
-import SellerNavbar from '@/components/sections/sellerNavbar';
+import SellerNavbar from '@/components/seller/sellerNavbar';
 import TextArea from '@/components/form/textarea';
-import { useLiveLocation } from '@/hooks/useLiveLocation';
-import { useState } from 'react';
 
 export default function CreateStore() {
+  const { formData, setFormData } = useStore();
+  const router = useRouter();
   const { states, Lga, selectedState, setSelectedState } = useLiveLocation();
   const [selectedCity, setSelectedCity] = useState('');
+  const [isFormFilled, setIsFormFilled] = useState(false);
+
+  useEffect(() => {
+    const isFilled: boolean =
+      formData.store_name.trim() !== '' &&
+      formData.description.trim() !== '' &&
+      formData.location.address.trim() !== '' &&
+      formData.location.state.trim() !== '' &&
+      formData.location.lga.trim() !== '';
+    setIsFormFilled(isFilled);
+  }, [formData]);
+
+  const handleStore = (e: FormEvent) => {
+    e.preventDefault();
+    router.push('/store-logo');
+  };
 
   return (
     <>
@@ -36,8 +56,16 @@ export default function CreateStore() {
                 <div className="my-[10px]">
                   <Label text="Store Name" />
                   <Input
+                    value={formData.store_name}
+                    name="store_name"
                     placeholder="Enter your online store name"
                     type="text"
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        [e.target.name]: e.target.value,
+                      })
+                    }
                     className="leading-[120%] font-[300]"
                   />
                 </div>
@@ -45,15 +73,32 @@ export default function CreateStore() {
                 {/* Description */}
                 <div>
                   <Label text="Description" />
-                  <TextArea placeholder="Give a brief description of your store" />
+                  <TextArea
+                    placeholder="Give a brief description of your store"
+                    value={formData.description}
+                    name="description"
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        [e.target.name]: e.target.value,
+                      })
+                    }
+                  />
                 </div>
 
                 {/* Store Address */}
                 <div className="my-[10px]">
                   <Label text="Store Address" />
                   <Input
+                    value={formData.location.address}
                     placeholder="Enter your address"
                     type="text"
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        location: { ...formData.location, address: e.target.value },
+                      })
+                    }
                     className="leading-[120%] font-[300]"
                   />
                 </div>
@@ -66,7 +111,13 @@ export default function CreateStore() {
                       options={states}
                       placeholder="Select State"
                       value={selectedState}
-                      onChange={(value) => setSelectedState(value)}
+                      onChange={(value) => {
+                        setSelectedState(value);
+                        setFormData({
+                          ...formData,
+                          location: { ...formData.location, state: value },
+                        });
+                      }}
                     />
                   </div>
 
@@ -77,7 +128,13 @@ export default function CreateStore() {
                       options={Lga}
                       placeholder="Select LGA"
                       value={selectedCity}
-                      onChange={(value) => setSelectedCity(value)}
+                      onChange={(value) => {
+                        setSelectedCity(value);
+                        setFormData({
+                          ...formData,
+                          location: { ...formData.location, lga: value },
+                        });
+                      }}
                     />
                   </div>
                 </div>
@@ -86,18 +143,29 @@ export default function CreateStore() {
                 <div>
                   <Label text="City" hideIcon={true} />
                   <Input
+                    value={formData.location.city}
                     placeholder="Enter your city/town"
                     type="text"
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        location: { ...formData.location, city: e.target.value },
+                      })
+                    }
                     className="leading-[120%] font-[300]"
                   />
                 </div>
 
                 {/* Submit */}
-                <Button
-                  text="Save & continue"
-                  className="h-[48px] w-full mt-6 mb-10"
-                  type="submit"
-                />
+                <div className="">
+                  <Button
+                    onClick={handleStore}
+                    text="Save & continue"
+                    className="h-[48px] w-full mt-6 mb-10"
+                    isActive={isFormFilled}
+                    type="button"
+                  />
+                </div>
               </form>
             </div>
           </div>

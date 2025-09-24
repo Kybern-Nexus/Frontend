@@ -110,7 +110,10 @@ export default function Login() {
 
                 <div className="mb-6 flex items-center justify-between pt-[10px] md:mx-10 mx-4">
                   <div className="flex items-center">
-                    <Checkbox />
+                    <Checkbox
+                      checkedClassName="text-(--primary-400)"
+                      uncheckedClassName="text-(--primary-400)"
+                    />
                     <label className="ml-2 inter cursor-pointer text-[16px] font-[400] leading-[24px] text-[#373737]">
                       Remember me
                     </label>
