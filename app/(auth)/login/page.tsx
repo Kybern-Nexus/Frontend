@@ -1,15 +1,15 @@
 'use client';
 import { useState, FormEvent, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import AuthLogo from '@/components/authLogo';
-import Cover from '@/components/cover';
-import GoogleAuth from '@/components/googleAuth';
-import Line from '@/components/line';
-import Label from '@/components/label';
-import Input from '@/components/input';
-import Button from '@/components/button';
-import Checkbox from '@/components/checkBox';
-import InputPassword from '@/components/inputPassword';
+import AuthLogo from '@/components/icon/authLogo';
+import Cover from '@/components/sections/cover';
+import GoogleAuth from '@/components/sections/googleAuth';
+import Line from '@/components/sections/line';
+import Label from '@/components/form/label';
+import Input from '@/components/form/input';
+import Button from '@/components/button/button';
+import Checkbox from '@/components/form/checkBox';
+import InputPassword from '@/components/form/inputPassword';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -33,14 +33,6 @@ export default function Login() {
     setIsLoading(true);
     try {
       await loginUser(formData);
-      const role = localStorage.getItem('userRole');
-      if (role === 'buyer') {
-        router.push('/buyer');
-      } else if (role === 'merchant') {
-        router.push('/seller');
-      } else {
-        router.push('/');
-      }
     } catch (error) {
       console.error('Login failed:', error);
     } finally {
@@ -50,7 +42,7 @@ export default function Login() {
   return (
     <>
       <div className="background">
-        <div className="grid lg:grid-cols-2 grid-cols-1 py-14 pb-[10rem] lg:gap-[32px] lg:mx-10 mx-4">
+        <div className="grid lg:grid-cols-2 grid-cols-1 py-14 lg:gap-[32px] lg:mx-10 mx-4">
           {/* cover */}
           <div className="">
             <div className="px-6 lg:ml-6">
@@ -110,7 +102,10 @@ export default function Login() {
 
                 <div className="mb-6 flex items-center justify-between pt-[10px] md:mx-10 mx-4">
                   <div className="flex items-center">
-                    <Checkbox />
+                    <Checkbox
+                      checkedClassName="text-(--primary-400)"
+                      uncheckedClassName="text-(--primary-400)"
+                    />
                     <label className="ml-2 inter cursor-pointer text-[16px] font-[400] leading-[24px] text-[#373737]">
                       Remember me
                     </label>

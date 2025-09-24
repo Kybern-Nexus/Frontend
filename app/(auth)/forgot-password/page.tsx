@@ -1,11 +1,11 @@
 'use client';
 import { useState, FormEvent, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import Button from '@/components/button';
-import ForgotIcon from '@/components/forgotIcon';
-import InputEmail from '@/components/inputEmail';
-import Label from '@/components/label';
-import AuthLogo from '@/components/authLogo';
+import Button from '@/components/button/button';
+import ForgotIcon from '@/components/icon/forgotIcon';
+import InputEmail from '@/components/form/inputEmail';
+import Label from '@/components/form/label';
+import AuthLogo from '@/components/icon/authLogo';
 
 export default function ForgotPassword() {
   const { forgotPassword } = useAuth();
@@ -38,7 +38,7 @@ export default function ForgotPassword() {
         <div className="flex justify-center py-[3rem]">
           <AuthLogo />
         </div>
-        <div className="lg:pb-[16rem] pb-[20rem] md:pb-[28rem] flex justify-center">
+        <div className="pb-[5rem] flex justify-center">
           <div className="h-[468px] bg-(--white) md:w-[610px] mx-4 w-full md:mx-0 border-[0.5px] rounded-[24px] border-(--primary-300)">
             <div className="flex justify-center pt-14">
               <ForgotIcon />

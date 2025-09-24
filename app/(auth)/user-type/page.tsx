@@ -1,10 +1,10 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import Button from '@/components/button';
-import Buyer from '@/components/buyer';
-import AuthLogo from '@/components/authLogo';
-import Seller from '@/components/seller';
+import Button from '@/components/button/button';
+import Buyer from '@/components/sections/buyer';
+import AuthLogo from '@/components/icon/authLogo';
+import Seller from '@/components/seller/seller';
 import { useAuth } from '@/hooks/useAuth';
 import { useRegistration } from '@/context/registrationContext';
 
@@ -68,7 +68,7 @@ export default function UserType() {
         <div className="flex justify-center py-[3rem]">
           <AuthLogo />
         </div>
-        <div className="lg:pb-[5rem] pb-[20rem] flex justify-center">
+        <div className="pb-[5rem] flex justify-center">
           <div className="bg-(--white) border-[0.5px] lg:w-[795px] w-full border-(--primary-300) md:h-[661px] rounded-[24px]">
             <div className="text-center">
               <h2 className="jakarta font-[700] md:text-[24px] text-[20px] leading-[120%] text-(--gray-800) pt-[3rem]">

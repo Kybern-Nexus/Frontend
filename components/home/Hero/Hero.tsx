@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { ChevronRight, ChevronLeft } from 'lucide-react';
 import { useState, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const categories = [
   'Appliances',
@@ -25,14 +26,17 @@ const carouselImages = [
 
 const Carousel = ({ images }: { images: string[] }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [direction, setDirection] = useState(0); // 0: right, 1: left
 
   const prevSlide = useCallback(() => {
+    setDirection(1);
     const isFirstSlide = currentIndex === 0;
     const newIndex = isFirstSlide ? images.length - 1 : currentIndex - 1;
     setCurrentIndex(newIndex);
   }, [currentIndex, images.length]);
 
   const nextSlide = useCallback(() => {
+    setDirection(0);
     const isLastSlide = currentIndex === images.length - 1;
     const newIndex = isLastSlide ? 0 : currentIndex + 1;
     setCurrentIndex(newIndex);
@@ -45,29 +49,76 @@ const Carousel = ({ images }: { images: string[] }) => {
     return () => clearInterval(interval);
   }, [nextSlide]);
 
+  const slideVariants = {
+    enter: (direction: number) => ({
+      x: direction === 0 ? 300 : -300,
+      opacity: 0,
+      scale: 0.95,
+    }),
+    center: {
+      x: 0,
+      opacity: 1,
+      scale: 1,
+    },
+    exit: (direction: number) => ({
+      x: direction === 0 ? -300 : 300,
+      opacity: 0,
+      scale: 0.95,
+    }),
+  };
+
+  const slideTransition = {
+    type: 'spring' as const,
+    stiffness: 300,
+    damping: 30,
+    duration: 0.4,
+  };
+
   return (
-    <div className="relative w-full h-full">
-      <div
-        style={{ backgroundImage: `url(${images[currentIndex]})` }}
-        className="w-full h-full rounded-2xl bg-center bg-cover duration-500"
-      ></div>
+    <div className="relative w-full h-full overflow-hidden rounded-2xl">
+      <AnimatePresence initial={false} custom={direction} mode="popLayout">
+        <motion.div
+          key={currentIndex}
+          custom={direction}
+          variants={slideVariants}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          transition={slideTransition}
+          className="absolute w-full h-full"
+        >
+          <Image
+            src={images[currentIndex]}
+            alt={`Carousel image ${currentIndex + 1}`}
+            fill
+            className="object-cover rounded-2xl"
+            unoptimized
+          />
+        </motion.div>
+      </AnimatePresence>
+
       {/* Left Arrow */}
-      <div className="absolute top-1/2 -translate-y-1/2 left-5 text-2xl rounded-full p-2 bg-black/20 text-white cursor-pointer">
+      <div className="absolute top-1/2 -translate-y-1/2 left-5 text-2xl rounded-full p-2 bg-black/20 text-white cursor-pointer z-10">
         <ChevronLeft onClick={prevSlide} size={30} />
       </div>
+
       {/* Right Arrow */}
-      <div className="absolute top-1/2 -translate-y-1/2 right-5 text-2xl rounded-full p-2 bg-black/20 text-white cursor-pointer">
+      <div className="absolute top-1/2 -translate-y-1/2 right-5 text-2xl rounded-full p-2 bg-black/20 text-white cursor-pointer z-10">
         <ChevronRight onClick={nextSlide} size={30} />
       </div>
-      <div className="absolute bottom-4 right-0 left-0 flex justify-center space-x-2">
+
+      <div className="absolute bottom-4 right-0 left-0 flex justify-center space-x-2 z-10">
         {images.map((_, index) => (
-          <div
+          <motion.div
             key={index}
-            onClick={() => setCurrentIndex(index)}
+            onClick={() => {
+              setDirection(index > currentIndex ? 0 : 1);
+              setCurrentIndex(index);
+            }}
             className={`w-2 h-2 rounded-full cursor-pointer ${
               currentIndex === index ? 'bg-white' : 'bg-white/50'
             }`}
-          ></div>
+          ></motion.div>
         ))}
       </div>
     </div>

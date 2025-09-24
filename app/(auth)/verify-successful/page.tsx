@@ -1,5 +1,6 @@
-import AuthLogo from '@/components/authLogo';
-import VerifySuccessIcon from '@/components/verifySuccessIcon';
+'use client';
+import AuthLogo from '@/components/icon/authLogo';
+import VerifySuccessIcon from '@/components/icon/verifySuccessIcon';
 
 export default function VerifySuccessful() {
   return (
@@ -8,7 +9,7 @@ export default function VerifySuccessful() {
         <div className="flex justify-center py-[3rem]">
           <AuthLogo />
         </div>
-        <div className="lg:pb-[15rem] pb-[16rem] md:pb-[28rem] flex justify-center">
+        <div className="pb-[5rem] flex justify-center">
           <div className="h-[468px] bg-(--white) md:w-[610px] w-full mx-4 md:mx-0 border-[0.5px] rounded-[24px] border-(--primary-300)">
             <div className="text-center">
               <h2 className="jakarta font-[700] md:text-[32px] text-[24px] leading-[120%] text-(--gray-900) pt-14">
