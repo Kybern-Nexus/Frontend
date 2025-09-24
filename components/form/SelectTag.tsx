@@ -8,7 +8,7 @@ import Select, { SelectChangeEvent } from '@mui/material/Select';
 interface SingleSelectProps {
   options: string[];
   placeholder?: string;
-  value: string; // controlled by parent
+  value: string;
   required?: boolean;
   onChange: (value: string) => void;
 }
@@ -49,13 +49,13 @@ export default function SelectTag({
 
   const handleChange = (event: SelectChangeEvent<string>) => {
     const newValue = event.target.value;
-    onChange(newValue); 
+    onChange(newValue);
   };
 
   return (
     <FormControl sx={{ width: '100%', mt: '5px' }}>
       <Select
-        value={value || ''} // use parent's value directly
+        value={value || ''}
         required={required}
         onChange={handleChange}
         displayEmpty

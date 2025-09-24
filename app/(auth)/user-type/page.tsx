@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Button from '@/components/button/button';
 import Buyer from '@/components/sections/buyer';
 import AuthLogo from '@/components/icon/authLogo';
-import Seller from '@/components/sections/seller';
+import Seller from '@/components/seller/seller';
 import { useAuth } from '@/hooks/useAuth';
 import { useRegistration } from '@/context/registrationContext';
 

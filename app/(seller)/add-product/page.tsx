@@ -6,7 +6,7 @@ import GeneralInformation from '@/components/addProduct/general-info';
 import Inventory from '@/components/addProduct/inventory';
 import Pricing from '@/components/addProduct/pricing';
 import ProductImage from '@/components/addProduct/productImage';
-import SellerNavbar from '@/components/sections/sellerNavbar';
+import SellerNavbar from '@/components/seller/sellerNavbar';
 
 type Tab = 'general' | 'inventory' | 'image' | 'pricing';
 
@@ -128,17 +128,10 @@ export default function AddProduct() {
                         />
                       )}
                       {activeTab === 'image' && (
-                        <ProductImage
-                          goNext={goNext}
-                          images={images}
-                          setImages={setImages}
-                        />
+                        <ProductImage goNext={goNext} images={images} setImages={setImages} />
                       )}
                       {activeTab === 'pricing' && (
-                        <Pricing
-                          formData={pricingFormData}
-                          setFormData={setPricingFormData}
-                        />
+                        <Pricing formData={pricingFormData} setFormData={setPricingFormData} />
                       )}
                     </div>
                   </div>

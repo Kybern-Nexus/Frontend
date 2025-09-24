@@ -1,15 +1,16 @@
 interface TextareaProps {
   placeholder?: string;
   value?: string;
+  name?: string;
   required?: boolean;
-  onChange?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void; 
+  onChange?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
 }
 
-export default function TextArea({ placeholder, value, onChange, required }: TextareaProps) {
+export default function TextArea({ placeholder, value, onChange, required, name }: TextareaProps) {
   return (
     <>
       <textarea
-        name="message"
+        name={name}
         id="message"
         rows={6}
         placeholder={placeholder}

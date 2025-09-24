@@ -1,5 +1,4 @@
 'use client';
-
 import apiClient from '../config/axiosConfig';
 import { supabase } from '../lib/supabase';
 import React, { createContext, ReactNode, useEffect, useState } from 'react';
