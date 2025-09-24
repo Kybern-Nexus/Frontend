@@ -10,8 +10,9 @@ import Label from '@/components/form/label';
 import SelectTag from '@/components/form/SelectTag';
 import SellerNavbar from '@/components/seller/sellerNavbar';
 import TextArea from '@/components/form/textarea';
+import { withMerchantAuth } from '@/components/auth/withAuth';
 
-export default function CreateStore() {
+function CreateStore() {
   const { formData, setFormData } = useStore();
   const router = useRouter();
   const { states, Lga, selectedState, setSelectedState } = useLiveLocation();
@@ -174,3 +175,6 @@ export default function CreateStore() {
     </>
   );
 }
+
+// Export the protected component
+export default withMerchantAuth(CreateStore);

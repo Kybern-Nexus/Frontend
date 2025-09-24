@@ -4,6 +4,7 @@ import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-q
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import apiClient from '../config/axiosConfig';
+import { isLoggedIn, isMerchant, getAuthToken } from '../utils/auth';
 
 export interface CreateStoreData {
   store_name: string;
@@ -46,21 +47,67 @@ export function StoreProvider({ children }: StoreProviderProps) {
     store_status: 'active',
   });
 
-  // creating a store
+  // creating a store with authentication checks
   const createStoreMutation = useMutation({
     mutationFn: async (data: CreateStoreData) => {
-      const response = await apiClient.post('/api/v1/store/create', data);
+      // Check if user is logged in and is a merchant
+      if (!isLoggedIn()) {
+        throw new Error('You must be logged in to create a store');
+      }
+
+      if (!isMerchant()) {
+        throw new Error('Only merchants can create stores');
+      }
+
+      const token = getAuthToken();
+      const locationString = `${data.location.address}, ${data.location.lga}, ${data.location.city}, ${data.location.state}`;
+      const payload = {
+        ...data,
+        location: locationString,
+      };
+
+      const response = await apiClient.post('/api/v1/store/create', payload, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
       return response.data;
     },
     onSuccess: (data) => {
-      toast.success(data.message);
+      toast.success(data.message || 'Store created successfully!');
       router.push('/store');
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.detail);
+      const errorMessage =
+        error.response?.data?.detail || error.message || 'Failed to create store';
+      toast.error(errorMessage);
+
+      // If unauthorized, redirect to login
+      if (error.response?.status === 401) {
+        router.push('/login');
+      }
+      // If forbidden (wrong role), redirect to appropriate page
+      else if (error.response?.status === 403) {
+        toast.error('You do not have permission to create a store');
+        router.push('/unauthorized');
+      }
     },
   });
   const createStore = async (data?: CreateStoreData) => {
+    // Pre-flight checks before attempting to create store
+    if (!isLoggedIn()) {
+      toast.error('Please log in to create a store');
+      router.push('/login');
+      return;
+    }
+
+    if (!isMerchant()) {
+      toast.error('Only merchants can create stores');
+      router.push('/unauthorized');
+      return;
+    }
+
     return await createStoreMutation.mutateAsync(data ?? formData);
   };
 

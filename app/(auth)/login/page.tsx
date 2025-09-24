@@ -33,14 +33,6 @@ export default function Login() {
     setIsLoading(true);
     try {
       await loginUser(formData);
-      const role = localStorage.getItem('userRole');
-      if (role === 'buyer') {
-        router.push('/buyer');
-      } else if (role === 'merchant') {
-        router.push('/seller');
-      } else {
-        router.push('/');
-      }
     } catch (error) {
       console.error('Login failed:', error);
     } finally {

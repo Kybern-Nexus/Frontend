@@ -1,5 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { getAuthToken } from '@/utils/auth';
 
 interface SellerLogoProps {
   onUpload?: (logoUrl: string) => void;
@@ -7,16 +9,47 @@ interface SellerLogoProps {
 
 export default function SellerLogo({ onUpload }: SellerLogoProps) {
   const [preview, setPreview] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Handle file upload
-  // Handle file upload
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const url = URL.createObjectURL(file);
-      setPreview(url);
-      onUpload?.(url); // send to parent
+      setUploading(true);
+      try {
+        const token = getAuthToken();
+        if (!token) {
+          throw new Error('User is not authenticated');
+        }
+
+        // Set the session for the Supabase client
+        await supabase.auth.setSession({
+          access_token: token,
+          refresh_token: '',
+        });
+
+        const fileName = `${Date.now()}_${file.name}`;
+        const { data, error } = await supabase.storage.from('store-logos').upload(fileName, file);
+
+        if (error) {
+          throw error;
+        }
+
+        const { data: publicUrlData } = supabase.storage.from('store-logos').getPublicUrl(fileName);
+
+        if (!publicUrlData) {
+          throw new Error('Failed to get public URL');
+        }
+
+        const publicUrl = publicUrlData.publicUrl;
+        setPreview(publicUrl);
+        onUpload?.(publicUrl); // send to parent
+      } catch (error) {
+        console.error('Error uploading file:', error);
+      } finally {
+        setUploading(false);
+      }
     }
   };
 
@@ -36,7 +69,9 @@ export default function SellerLogo({ onUpload }: SellerLogoProps) {
           className={`h-[200px] w-[200px] border-[0.6px] border-dashed flex items-center justify-center rounded-full overflow-hidden 
           ${preview ? '' : 'bg-gray-50'}`}
         >
-          {preview ? (
+          {uploading ? (
+            <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary-500"></div>
+          ) : preview ? (
             <img
               src={preview}
               alt="Store logo"
@@ -73,7 +108,7 @@ export default function SellerLogo({ onUpload }: SellerLogoProps) {
                 />
               </g>
               <defs>
-                <clipPath id="clip0_6553_9687">
+                <clipPath id="clip0_6553_9687)">
                   <rect width="60" height="60" fill="white" />{' '}
                 </clipPath>
               </defs>
@@ -112,24 +147,31 @@ export default function SellerLogo({ onUpload }: SellerLogoProps) {
         <button
           className="md:w-[205px] w-full h-[40px] text-white bg-(--secondary-500) flex items-center justify-center gap-[6px] rounded-[8px] border-[1px] border-(--secondary-600)"
           onClick={() => fileInputRef.current?.click()}
+          disabled={uploading}
         >
-          <svg
-            className="md:w-[16px] md:h-[16px] h-[12px] w-[12px]"
-            viewBox="0 0 16 16"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M8 1V15M1 8H15"
-              stroke="white"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <h2 className="font-[600] jakarta leading-[120%] md:text-[16px] text-[11px]">
-            Add store image
-          </h2>
+          {uploading ? (
+            'Uploading...'
+          ) : (
+            <>
+              <svg
+                className="md:w-[16px] md:h-[16px] h-[12px] w-[12px]"
+                viewBox="0 0 16 16"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M8 1V15M1 8H15"
+                  stroke="white"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <h2 className="font-[600] jakarta leading-[120%] md:text-[16px] text-[11px]">
+                Add store image
+              </h2>
+            </>
+          )}
         </button>
 
         {/* Hidden file input */}
