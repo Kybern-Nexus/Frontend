@@ -1,6 +1,11 @@
 import Badge from './badge';
 import SelectTag from '../form/SelectTag';
+import { useState } from 'react';
+
 export default function HeaderContent() {
+  const [accountValue, setAccountValue] = useState('');
+  const [helpValue, setHelpValue] = useState('');
+
   return (
     <>
       <div className="flex items-center justify-center gap-[10px]">
@@ -25,7 +30,8 @@ export default function HeaderContent() {
           <SelectTag
             options={['Electronics']}
             placeholder="Account"
-            onChange={(values) => console.log('Selected skills:', values)}
+            value={accountValue}
+            onChange={(value) => setAccountValue(value)}
           />
         </div>
         <div className="relative flex h-[40px] items-center">
@@ -49,7 +55,8 @@ export default function HeaderContent() {
           <SelectTag
             options={['Electronics']}
             placeholder="Help"
-            onChange={(values) => console.log('Selected skills:', values)}
+            value={helpValue}
+            onChange={(value) => setHelpValue(value)}
           />
         </div>
         <div className="border-[1px] border-(--secondary-500) rounded-[10px] flex items-center gap-[14px] h-[48px] justify-center px-[7px]">

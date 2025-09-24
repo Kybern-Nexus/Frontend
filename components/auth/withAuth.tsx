@@ -58,7 +58,7 @@ export function withAuth<P extends object>(
       };
 
       checkAuth();
-    }, [router, requireAuth, requiredRole, redirectTo]);
+    }, [router]);
 
     // Show loading while checking authentication
     if (isChecking) {

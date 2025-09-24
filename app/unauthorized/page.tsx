@@ -57,7 +57,7 @@ export default function Unauthorized() {
 
           {/* Message */}
           <p className="mt-2 text-sm text-gray-500">
-            You don't have permission to access this page.
+            You don&apos;t have permission to access this page.
             {userData.isAuthenticated
               ? ` This page is only available to ${userData.role === 'merchant' ? 'buyers' : 'merchants'}.`
               : ' Please log in to continue.'}

@@ -27,7 +27,6 @@ export default function Inventory({
   formData,
   setFormData,
 }: InventoryProps) {
-  const [showVariations, setShowVariations] = useState(false);
   const updateForm = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
@@ -76,8 +75,6 @@ export default function Inventory({
         setVariations={(newVariations) =>
           setFormData((prev) => ({ ...prev, variations: newVariations }))
         }
-        showVariations={showVariations}
-        setShowVariations={setShowVariations}
       />
 
       {/* Next Button */}

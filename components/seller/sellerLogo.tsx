@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { getAuthToken } from '@/utils/auth';
+import Image from 'next/image';
 
 interface SellerLogoProps {
   onUpload?: (logoUrl: string) => void;
@@ -72,10 +73,12 @@ export default function SellerLogo({ onUpload }: SellerLogoProps) {
           {uploading ? (
             <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary-500"></div>
           ) : preview ? (
-            <img
+            <Image
               src={preview}
               alt="Store logo"
               className="h-full w-full object-cover rounded-full"
+              width={200}
+              height={200}
             />
           ) : (
             <svg
