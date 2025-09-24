@@ -55,7 +55,35 @@ export default function SellerLogo({ onUpload }: SellerLogoProps) {
   };
 
   // Remove uploaded image
-  const handleRemove = () => {
+  const handleRemove = async () => {
+    if (preview) {
+      try {
+        const urlParts = preview.split('/public/store-logos/');
+        const fileName = urlParts[1];
+        console.log('Attempting to delete file:', fileName);
+
+        const token = getAuthToken();
+        if (!token) {
+          throw new Error('User is not authenticated');
+        }
+
+        // Set the session for the Supabase client
+        await supabase.auth.setSession({
+          access_token: token,
+          refresh_token: '',
+        });
+
+        const { error } = await supabase.storage.from('store-logos').remove([fileName]);
+
+        if (error) {
+          console.error('Supabase deletion error:', error);
+          throw error;
+        }
+        console.log('Image deleted from Supabase');
+      } catch (error) {
+        console.error('Error deleting image from Supabase:', error);
+      }
+    }
     setPreview(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
