@@ -2,14 +2,14 @@
 import { useState, ChangeEvent, FormEvent, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useRegistration } from '@/context/registrationContext';
-import InputPassword from '@/components/inputPassword';
-import AuthLogo from '@/components/authLogo';
-import Cover from '@/components/cover';
-import GoogleAuth from '@/components/googleAuth';
-import Line from '@/components/line';
-import Label from '@/components/label';
-import Input from '@/components/input';
-import Button from '@/components/button';
+import InputPassword from '@/components/form/inputPassword';
+import AuthLogo from '@/components/icon/authLogo';
+import Cover from '@/components/sections/cover';
+import GoogleAuth from '@/components/sections/googleAuth';
+import Line from '@/components/sections/line';
+import Label from '@/components/form/label';
+import Input from '@/components/form/input';
+import Button from '@/components/button/button';
 import Link from 'next/link';
 export default function SignUp() {
   const router = useRouter();

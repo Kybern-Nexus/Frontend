@@ -1,12 +1,12 @@
 'use client';
 import { useState, useEffect, FormEvent } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import Button from '@/components/button';
-import ForgotIcon from '@/components/forgotIcon';
-import InputPassword from '@/components/inputPassword';
-import Label from '@/components/label';
-import AuthLogo from '@/components/authLogo';
-import Checkbox from '@/components/checkBox';
+import Button from '@/components/button/button';
+import ForgotIcon from '@/components/icon/forgotIcon';
+import InputPassword from '@/components/form/inputPassword';
+import Label from '@/components/form/label';
+import AuthLogo from '@/components/icon/authLogo';
+import Checkbox from '@/components/form/checkBox';
 
 export default function ResetPassword() {
   const { resetPassword } = useAuth();
@@ -90,7 +90,7 @@ export default function ResetPassword() {
         <div className="flex justify-center py-[3rem]">
           <AuthLogo />
         </div>
-        <div className="lg:pb-[16rem] pb-[18rem] md:pb-[24rem] flex justify-center">
+        <div className="pb-[5rem] flex justify-center">
           <div className="h-[566px] md:w-[610px] w-full mx-4 bg-(--white) border-[0.5px] rounded-[24px] border-(--primary-300)">
             <div className="flex justify-center pt-14">
               <ForgotIcon />
@@ -149,8 +149,10 @@ export default function ResetPassword() {
               </div>
               <div className="mb-6 flex items-center justify-between pt-[10px] md:mx-14 mx-4">
                 <div className="flex items-center">
-                  <Checkbox />
-
+                  <Checkbox
+                    checkedClassName="text-(--primary-400)"
+                    uncheckedClassName="text-(--primary-400)"
+                  />
                   <label className="ml-2 inter cursor-pointer text-[16px] font-[400] leading-[24px] text-[#373737]">
                     Remember me
                   </label>

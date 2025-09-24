@@ -1,4 +1,3 @@
-'use client';
 import * as React from 'react';
 import { Theme, useTheme } from '@mui/material/styles';
 import OutlinedInput from '@mui/material/OutlinedInput';
@@ -9,7 +8,9 @@ import Select, { SelectChangeEvent } from '@mui/material/Select';
 interface SingleSelectProps {
   options: string[];
   placeholder?: string;
-  onChange?: (value: string) => void;
+  value: string;
+  required?: boolean;
+  onChange: (value: string) => void;
 }
 
 const ITEM_HEIGHT = 44;
@@ -41,26 +42,28 @@ export default function SelectTag({
   options,
   placeholder = 'Select...',
   onChange,
+  value,
+  required,
 }: SingleSelectProps) {
   const theme = useTheme();
-  const [selected, setSelected] = React.useState<string>('');
 
   const handleChange = (event: SelectChangeEvent<string>) => {
     const newValue = event.target.value;
-    setSelected(newValue);
-    if (onChange) onChange(newValue);
+    onChange(newValue);
   };
 
   return (
-    <FormControl sx={{ m: 1, width: '100%', mt: 3 }}>
+    <FormControl sx={{ width: '100%', mt: '5px' }}>
       <Select
-        value={selected}
+        value={value || ''}
+        required={required}
         onChange={handleChange}
         displayEmpty
         input={
           <OutlinedInput
             sx={{
               height: '44px',
+              borderRadius: '8px',
               fontFamily: `'Plus Jakarta Sans', sans-serif`,
               fontSize: '14px',
               '& em': {
@@ -81,11 +84,11 @@ export default function SelectTag({
             }}
           />
         }
-        renderValue={(value) => {
-          if (!value) {
+        renderValue={(selectedValue) => {
+          if (!selectedValue) {
             return <em style={{ fontWeight: 300 }}>{placeholder}</em>;
           }
-          return value;
+          return selectedValue;
         }}
         MenuProps={MenuProps}
         inputProps={{ 'aria-label': 'Without label' }}
@@ -102,7 +105,11 @@ export default function SelectTag({
           <em style={{ fontStyle: 'normal' }}>{placeholder}</em>
         </MenuItem>
         {options.map((name) => (
-          <MenuItem key={name} value={name} style={getStyles(name, selected, theme)}>
+          <MenuItem
+            key={name}
+            value={name}
+            style={getStyles(name, value, theme)} // use parent's value
+          >
             {name}
           </MenuItem>
         ))}

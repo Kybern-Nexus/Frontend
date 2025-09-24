@@ -1,13 +1,39 @@
 'use client';
-import Button from '@/components/button';
-import CardImage from '@/components/cardImage';
-import Input from '@/components/input';
-import Label from '@/components/label';
-import SelectTag from '@/components/SelectTag';
-import SellerNavbar from '@/components/sellerNavbar';
-import TextArea from '@/components/textarea';
+import { useLiveLocation } from '@/hooks/useLiveLocation';
+import { useEffect, useState, FormEvent } from 'react';
+import { useStore } from '@/hooks/useStore';
+import { useRouter } from 'next/navigation';
+import Button from '@/components/button/button';
+import CardImage from '@/components/sections/cardImage';
+import Input from '@/components/form/input';
+import Label from '@/components/form/label';
+import SelectTag from '@/components/form/SelectTag';
+import SellerNavbar from '@/components/seller/sellerNavbar';
+import TextArea from '@/components/form/textarea';
+import { withMerchantAuth } from '@/components/auth/withAuth';
 
-export default function CreateStore() {
+function CreateStore() {
+  const { formData, setFormData } = useStore();
+  const router = useRouter();
+  const { states, Lga, selectedState, setSelectedState } = useLiveLocation();
+  const [selectedCity, setSelectedCity] = useState('');
+  const [isFormFilled, setIsFormFilled] = useState(false);
+
+  useEffect(() => {
+    const isFilled: boolean =
+      formData.store_name.trim() !== '' &&
+      formData.description.trim() !== '' &&
+      formData.location.address.trim() !== '' &&
+      formData.location.state.trim() !== '' &&
+      formData.location.lga.trim() !== '';
+    setIsFormFilled(isFilled);
+  }, [formData]);
+
+  const handleStore = (e: FormEvent) => {
+    e.preventDefault();
+    router.push('/store-logo');
+  };
+
   return (
     <>
       <SellerNavbar />
@@ -25,58 +51,122 @@ export default function CreateStore() {
               <h5 className="text-center pt-[10px] text-(--gray-600) font-[400] jakarta leading-[140%] text-[16px]">
                 Start selling on MartsPlaza today
               </h5>
+
               <form action="">
+                {/* Store Name */}
                 <div className="my-[10px]">
                   <Label text="Store Name" />
                   <Input
+                    value={formData.store_name}
+                    name="store_name"
                     placeholder="Enter your online store name"
                     type="text"
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        [e.target.name]: e.target.value,
+                      })
+                    }
                     className="leading-[120%] font-[300]"
                   />
                 </div>
-                <div className="">
+
+                {/* Description */}
+                <div>
                   <Label text="Description" />
-                  <TextArea placeholder="Give a brief description of your store" />
+                  <TextArea
+                    placeholder="Give a brief description of your store"
+                    value={formData.description}
+                    name="description"
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        [e.target.name]: e.target.value,
+                      })
+                    }
+                  />
                 </div>
+
+                {/* Store Address */}
                 <div className="my-[10px]">
                   <Label text="Store Address" />
                   <Input
-                    placeholder="Enter you address"
+                    value={formData.location.address}
+                    placeholder="Enter your address"
                     type="text"
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        location: { ...formData.location, address: e.target.value },
+                      })
+                    }
                     className="leading-[120%] font-[300]"
                   />
                 </div>
+
+                {/* State */}
                 <div className="flex gap-[10px] items-center my-[10px]">
                   <div className="w-full">
                     <Label text="Select State" />
                     <SelectTag
-                      options={['Abia', 'lagos', 'kebbi']}
+                      options={states}
                       placeholder="Select State"
-                      onChange={(values) => console.log('Selected skills:', values)}
+                      value={selectedState}
+                      onChange={(value) => {
+                        setSelectedState(value);
+                        setFormData({
+                          ...formData,
+                          location: { ...formData.location, state: value },
+                        });
+                      }}
                     />
                   </div>
+
+                  {/* LGA */}
                   <div className="w-full">
                     <Label text="Select LGA" />
                     <SelectTag
-                      options={['Apapa']}
-                      placeholder="Select One"
-                      onChange={(values) => console.log('Selected skills:', values)}
+                      options={Lga}
+                      placeholder="Select LGA"
+                      value={selectedCity}
+                      onChange={(value) => {
+                        setSelectedCity(value);
+                        setFormData({
+                          ...formData,
+                          location: { ...formData.location, lga: value },
+                        });
+                      }}
                     />
                   </div>
                 </div>
-                <div className="">
+
+                {/* City Input */}
+                <div>
                   <Label text="City" hideIcon={true} />
                   <Input
+                    value={formData.location.city}
                     placeholder="Enter your city/town"
                     type="text"
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        location: { ...formData.location, city: e.target.value },
+                      })
+                    }
                     className="leading-[120%] font-[300]"
                   />
                 </div>
-                <Button
-                  text="Save & continue"
-                  className="h-[48px] w-full mt-6 mb-10"
-                  type="submit"
-                />
+
+                {/* Submit */}
+                <div className="">
+                  <Button
+                    onClick={handleStore}
+                    text="Save & continue"
+                    className="h-[48px] w-full mt-6 mb-10"
+                    isActive={isFormFilled}
+                    type="button"
+                  />
+                </div>
               </form>
             </div>
           </div>
@@ -85,3 +175,6 @@ export default function CreateStore() {
     </>
   );
 }
+
+// Export the protected component
+export default withMerchantAuth(CreateStore);
