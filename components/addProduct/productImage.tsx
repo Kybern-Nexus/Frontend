@@ -1,10 +1,14 @@
-import { ChangeEvent, useEffect } from 'react';
+import { ChangeEvent, useEffect, useState } from 'react';
 import Button from '@/components/button/button';
+import { supabase } from '@/lib/supabase';
+import { getAuthToken } from '@/utils/auth';
+import { toast } from 'react-toastify';
 
 interface ImageFile {
   id: string;
-  file: File;
+  fileName: string;
 }
+
 interface ProductImageProps {
   goNext?: () => void;
   onValidityChange?: (isValid: boolean) => void;
@@ -18,28 +22,88 @@ export default function ProductImage({
   images,
   setImages,
 }: ProductImageProps) {
-  
-  // Handle file upload
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+  const [isUploading, setIsUploading] = useState(false);
+
+  // Handle file upload with Supabase
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
 
     const files = Array.from(e.target.files);
-    const newImages: ImageFile[] = files.map((file) => ({
-      id: URL.createObjectURL(file),
-      file,
-    }));
+    setIsUploading(true); // start uploading
 
-    setImages((prev) => [...prev, ...newImages]);
-    e.target.value = '';
+    try {
+      const token = getAuthToken();
+      if (!token) throw new Error('User is not authenticated');
+
+      await supabase.auth.setSession({
+        access_token: token,
+        refresh_token: '',
+      });
+
+      for (const file of files) {
+        // Generate local preview
+        const localPreview = URL.createObjectURL(file);
+        const tempId = `${Date.now()}-${file.name}`;
+        setImages((prev) => [...prev, { id: localPreview, fileName: tempId }]);
+
+        const fileName = `${Date.now()}_${file.name}`;
+        const { error: uploadError } = await supabase.storage
+          .from('product_images')
+          .upload(fileName, file);
+
+        if (uploadError) throw uploadError;
+
+        const { data: publicUrlData } = supabase.storage
+          .from('product_images')
+          .getPublicUrl(fileName);
+
+        if (!publicUrlData) throw new Error('Failed to get public URL');
+        const publicUrl = publicUrlData.publicUrl;
+
+        // Replace temp preview with real URL
+        setImages((prev) =>
+          prev.map((img) => (img.fileName === tempId ? { id: publicUrl, fileName } : img))
+        );
+
+        URL.revokeObjectURL(localPreview);
+      }
+
+      toast.success('Images uploaded successfully');
+    } catch (error: any) {
+      console.error('Error uploading to Supabase:', error);
+      toast.error(error.message);
+    } finally {
+      setIsUploading(false);
+      e.target.value = '';
+    }
   };
 
-  // Remove image
-  const removeImage = (id: string) => {
-    setImages((prev) => prev.filter((img) => img.id !== id));
+  // Remove image from Supabase + state
+  const removeImage = async (fileName: string) => {
+    try {
+      const token = getAuthToken();
+      if (!token) throw new Error('User is not authenticated');
+
+      await supabase.auth.setSession({
+        access_token: token,
+        refresh_token: '',
+      });
+
+      const { error } = await supabase.storage.from('product_images').remove([fileName]);
+
+      if (error) throw error;
+
+      // Update state
+      setImages((prev) => prev.filter((img) => img.fileName !== fileName));
+
+      toast.success('Image removed successfully');
+    } catch (error: any) {
+      console.error('Error deleting from Supabase:', error);
+      toast.error(error.message);
+    }
   };
 
-  // Form validation
-  const isFormValid = true;
+  const isFormValid = images.length > 0;
   useEffect(() => {
     if (onValidityChange) onValidityChange(isFormValid);
   }, [isFormValid, onValidityChange]);
@@ -55,7 +119,6 @@ export default function ProductImage({
         htmlFor="fileInput"
         className="cursor-pointer h-[108px] md:mt-4 mt-6 bg-[#FDF7F2] border-dashed border-2 rounded-[14px] border-(--gray-300) flex flex-col items-center justify-center"
       >
-        {/* Upload SVG */}
         <svg
           width="33"
           height="32"
@@ -75,10 +138,10 @@ export default function ProductImage({
         </svg>
 
         <div className="text-center pt-2">
-          <h3 className="text-[12px] jakarta font-[500] leading-[20px] text-(--gray-800)">
+          <h3 className="text-[12px] font-[500] text-(--gray-800)">
             Click to upload or drag and drop image
           </h3>
-          <h6 className="text-[10px] jakarta font-[400] leading-[20px] text-(--gray-300)">
+          <h6 className="text-[10px] font-[400] text-(--gray-300)">
             Max 10mb file size, only PNG and JPEG files.
           </h6>
         </div>
@@ -93,19 +156,21 @@ export default function ProductImage({
         onChange={handleFileChange}
       />
 
+      {/* Uploading state */}
+      {isUploading && <p className="text-[12px] mt-2 text-(--gray-400)">Uploading...</p>}
+
       {/* Image previews */}
       <div className="flex gap-[16px] mt-4 flex-wrap">
         {images.map((img) => (
           <div key={img.id} className="relative">
-            {/* Image box */}
-            <div className="w-[80px] h-[80px] rounded-[10px] bg-[#ededed] overflow-hidden border-[1px] border-(--gray-300)">
+            <div className="w-[80px] h-[80px] rounded-[10px] overflow-hidden border-[1px] border-(--gray-300)">
               <img src={img.id} alt="preview" className="w-full h-full object-cover" />
             </div>
 
             {/* Remove button */}
             <button
               type="button"
-              onClick={() => removeImage(img.id)}
+              onClick={() => removeImage(img.fileName)}
               className="absolute -top-2 -right-2 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-md"
             >
               <svg
@@ -115,7 +180,6 @@ export default function ProductImage({
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
               >
-                {' '}
                 <rect x="0.5" width="24" height="24" rx="12" fill="#FCE7EB" />{' '}
                 <path
                   d="M10.1211 14.243L12.7426 11.6215L15.3641 14.243M15.3641 9L12.7421 11.6215L10.1211 9"
@@ -123,7 +187,7 @@ export default function ProductImage({
                   strokeWidth="1.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                />{' '}
+                />
               </svg>
             </button>
           </div>

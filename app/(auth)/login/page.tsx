@@ -12,6 +12,7 @@ import Checkbox from '@/components/form/checkBox';
 import InputPassword from '@/components/form/inputPassword';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { getUserRole } from '@/utils/auth';
 
 export default function Login() {
   const { loginUser } = useAuth();
@@ -33,7 +34,7 @@ export default function Login() {
     setIsLoading(true);
     try {
       await loginUser(formData);
-      const role = localStorage.getItem('userRole');
+      const role = getUserRole();
       if (role === 'buyer') {
         router.push('/buyer');
       } else if (role === 'merchant') {

@@ -9,13 +9,13 @@ interface GeneralInformationProps {
   goNext?: () => void;
   onValidityChange?: (isValid: boolean) => void;
   formData: {
-    productName: string;
+    name: string;
     description: string;
     category: string;
   };
   setFormData: React.Dispatch<
     React.SetStateAction<{
-      productName: string;
+      name: string;
       description: string;
       category: string;
     }>
@@ -33,7 +33,7 @@ export default function GeneralInformation({
   };
 
   const isFormValid =
-    formData.productName.trim() !== '' &&
+    formData.name.trim() !== '' &&
     formData.description.trim() !== '' &&
     formData.category.trim() !== '';
 
@@ -56,9 +56,9 @@ export default function GeneralInformation({
             required
             placeholder="Enter your product’s name"
             className="font-[300]"
-            value={formData.productName}
+            value={formData.name}
             onChange={(e: ChangeEvent<HTMLInputElement>) =>
-              updateForm('productName', e.target.value)
+              updateForm('name', e.target.value)
             }
           />
         </div>

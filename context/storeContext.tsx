@@ -1,9 +1,10 @@
 'use client';
-import React, { createContext, ReactNode, useState } from 'react';
+import React, { createContext, ReactNode, useState, useEffect } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import apiClient from '../config/axiosConfig';
+import { getUserRole } from '@/utils/auth';
 
 export interface CreateStoreData {
   store_name: string;
@@ -17,6 +18,7 @@ export interface CreateStoreData {
   };
   store_status: 'active';
 }
+
 interface StoreContextType {
   formData: CreateStoreData;
   setFormData: React.Dispatch<React.SetStateAction<CreateStoreData>>;
@@ -46,10 +48,18 @@ export function StoreProvider({ children }: StoreProviderProps) {
     store_status: 'active',
   });
 
-  // creating a store
+  
+  // ✅ Mutation for creating a store
   const createStoreMutation = useMutation({
     mutationFn: async (data: CreateStoreData) => {
-      const response = await apiClient.post('/api/v1/store/create', data);
+      const locationString = `${data.location.address}, ${data.location.lga}, ${data.location.city}, ${data.location.state}`;
+
+      const payload = {
+        ...data,
+        location: locationString,
+      };
+
+      const response = await apiClient.post('/api/v1/store/create', payload);
       return response.data;
     },
     onSuccess: (data) => {
@@ -57,10 +67,25 @@ export function StoreProvider({ children }: StoreProviderProps) {
       router.push('/store');
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.detail);
+      toast.error(error.response?.data?.detail || 'Something went wrong');
     },
   });
+
+  // unauthenticated users
   const createStore = async (data?: CreateStoreData) => {
+const role = getUserRole();
+    if (!role) {
+      toast.error('You must be a merchant to create a store');
+      router.push('/sign-up');
+      return;
+    }
+
+    if (role !== 'merchant') {
+      toast.error('Only merchants can create a store');
+      router.push('/');
+      return;
+    }
+
     return await createStoreMutation.mutateAsync(data ?? formData);
   };
 

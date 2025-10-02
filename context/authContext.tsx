@@ -99,9 +99,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     },
     onSuccess: (data, variables) => {
       toast.success(data.message);
+      // Store email
       if (variables?.email) {
         setUserEmail(variables.email);
       }
+       if (data?.user_data?.role) {
+         localStorage.setItem('role', data.user_data.role);
+       }
       router.push('/verify-email');
     },
     onError: (error: any) => {
@@ -120,6 +124,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return response.data;
     },
     onSuccess: (data) => {
+
       toast.success(data.message);
       router.push('/dashboard');
     },

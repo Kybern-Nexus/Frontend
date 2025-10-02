@@ -1,15 +1,34 @@
 'use client';
-import { FormEvent, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from '@/hooks/useStore';
+import { useRouter } from 'next/navigation';
+import { toast } from 'react-toastify';
 import Button from '@/components/button/button';
 import CardImage from '@/components/sections/cardImage';
 import SellerLogo from '@/components/seller/sellerLogo';
 import SellerNavbar from '@/components/seller/sellerNavbar';
+import { getUserRole } from '@/utils/auth';
 
 export default function StoreLogo() {
+  const router = useRouter();
   const { formData, setFormData, createStore } = useStore();
   const [isFormFilled, setIsFormFilled] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    const role = getUserRole();
+
+    if (!role) {
+      toast.error('You must be a merchant before you can upload a store logo');
+      router.push('/sign-up');
+      return;
+    }
+
+    if (role !== 'merchant') {
+      toast.error('Only merchants can upload a store logo');
+      router.push('/');
+    }
+  }, [router]);
 
   useEffect(() => {
     const isFilled = formData.logo_url.trim() !== '';
@@ -21,6 +40,18 @@ export default function StoreLogo() {
     setIsLoading(true);
     try {
       await createStore(formData);
+      setFormData({
+        store_name: '',
+        description: '',
+        logo_url: '',
+        location: {
+          address: '',
+          state: '',
+          lga: '',
+          city: '',
+        },
+        store_status: 'active',
+      });
     } catch (error) {
       console.error('Store creation failed', error);
     } finally {

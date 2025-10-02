@@ -3,6 +3,7 @@ import { useLiveLocation } from '@/hooks/useLiveLocation';
 import { useEffect, useState, FormEvent } from 'react';
 import { useStore } from '@/hooks/useStore';
 import { useRouter } from 'next/navigation';
+import { toast } from 'react-toastify';
 import Button from '@/components/button/button';
 import CardImage from '@/components/sections/cardImage';
 import Input from '@/components/form/input';
@@ -10,6 +11,7 @@ import Label from '@/components/form/label';
 import SelectTag from '@/components/form/SelectTag';
 import SellerNavbar from '@/components/seller/sellerNavbar';
 import TextArea from '@/components/form/textarea';
+import { getUserRole } from '@/utils/auth';
 
 export default function CreateStore() {
   const { formData, setFormData } = useStore();
@@ -17,6 +19,21 @@ export default function CreateStore() {
   const { states, Lga, selectedState, setSelectedState } = useLiveLocation();
   const [selectedCity, setSelectedCity] = useState('');
   const [isFormFilled, setIsFormFilled] = useState(false);
+
+  useEffect(() => {
+    const role = getUserRole();
+
+    if (!role) {
+      toast.error('You must be a merchant to create a store');
+      router.push('/sign-up');
+      return;
+    }
+
+    if (role !== 'merchant') {
+      toast.error('Only merchants can create a store');
+      router.push('/');
+    }
+  }, [router]);
 
   useEffect(() => {
     const isFilled: boolean =
@@ -29,7 +46,7 @@ export default function CreateStore() {
   }, [formData]);
 
   const handleStore = (e: FormEvent) => {
-    e.preventDefault();
+    e.preventDefault()
     router.push('/store-logo');
   };
 
