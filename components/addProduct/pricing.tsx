@@ -2,18 +2,22 @@ import { ChangeEvent, useEffect } from 'react';
 import Label from '../form/label';
 import ToggleSwitch from '../switch/toggleSwitch';
 import Button from '@/components/button/button';
+import NumberInput from '../numberFormat';
+import NumberFormat from '../numberFormat';
 
 interface PricingProps {
   goNext?: () => void;
   onValidityChange?: (isValid: boolean) => void;
   formData: {
-    price: string;
+    price: number;
     negotiable: boolean;
+    least_accepted_price: number;
   };
   setFormData: React.Dispatch<
     React.SetStateAction<{
-      price: string;
+      price: number;
       negotiable: boolean;
+      least_accepted_price: number;
     }>
   >;
 }
@@ -42,11 +46,10 @@ export default function Pricing({ goNext, onValidityChange, formData, setFormDat
           <div className="absolute inset-y-0 left-0 w-[32px] justify-center bg-(--gray-50) flex items-center pointer-events-none">
             <span className=" text-(--gray-500)">&#8358;</span>
           </div>
-          <input
-            type="text"
+          <NumberFormat
             value={formData.price}
             className="outline-none h-[44px] w-full pl-10"
-            onChange={(e: ChangeEvent<HTMLInputElement>) => updateForm('price', e.target.value)}
+            onChange={(val) => updateForm('price', val)}
             placeholder="e.g 10,000"
           />
         </div>
@@ -71,9 +74,10 @@ export default function Pricing({ goNext, onValidityChange, formData, setFormDat
             <div className="absolute inset-y-0 left-0 w-[32px] justify-center bg-(--gray-50) flex items-center pointer-events-none">
               <span className=" text-(--gray-500)">&#8358;</span>
             </div>
-            <input
-              type="text"
+            <NumberFormat
+              value={formData.least_accepted_price}
               className="outline-none h-[44px] w-full pl-10"
+              onChange={(val) => updateForm('least_accepted_price', val)}
               placeholder="e.g 8,000"
             />
           </div>

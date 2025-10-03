@@ -1,10 +1,10 @@
 'use client';
-import React, { createContext, ReactNode, useState } from 'react';
+import React, { createContext, ReactNode, useState, useEffect } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import apiClient from '../config/axiosConfig';
-import { isLoggedIn, isMerchant, getAuthToken } from '../utils/auth';
+import { getUserRole } from '@/utils/auth';
 
 export interface CreateStoreData {
   store_name: string;
@@ -18,6 +18,7 @@ export interface CreateStoreData {
   };
   store_status: 'active';
 }
+
 interface StoreContextType {
   formData: CreateStoreData;
   setFormData: React.Dispatch<React.SetStateAction<CreateStoreData>>;
@@ -47,31 +48,17 @@ export function StoreProvider({ children }: StoreProviderProps) {
     store_status: 'active',
   });
 
-  // creating a store with authentication checks
+  //  Mutation for creating a store
   const createStoreMutation = useMutation({
     mutationFn: async (data: CreateStoreData) => {
-      // Check if user is logged in and is a merchant
-      if (!isLoggedIn()) {
-        throw new Error('You must be logged in to create a store');
-      }
-
-      if (!isMerchant()) {
-        throw new Error('Only merchants can create stores');
-      }
-
-      const token = getAuthToken();
       const locationString = `${data.location.address}, ${data.location.lga}, ${data.location.city}, ${data.location.state}`;
+
       const payload = {
         ...data,
         location: locationString,
       };
 
-      const response = await apiClient.post('/api/v1/store/create', payload, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
+      const response = await apiClient.post('/api/v1/store/create', payload);
       return response.data;
     },
     onSuccess: (data) => {
@@ -79,32 +66,22 @@ export function StoreProvider({ children }: StoreProviderProps) {
       router.push('/store');
     },
     onError: (error: any) => {
-      const errorMessage =
-        error.response?.data?.detail || error.message || 'Failed to create store';
-      toast.error(errorMessage);
-
-      // If unauthorized, redirect to login
-      if (error.response?.status === 401) {
-        router.push('/login');
-      }
-      // If forbidden (wrong role), redirect to appropriate page
-      else if (error.response?.status === 403) {
-        toast.error('You do not have permission to create a store');
-        router.push('/unauthorized');
-      }
+      toast.error(error.response?.data?.detail || 'Something went wrong');
     },
   });
+
+  // unauthenticated users
   const createStore = async (data?: CreateStoreData) => {
-    // Pre-flight checks before attempting to create store
-    if (!isLoggedIn()) {
-      toast.error('Please log in to create a store');
-      router.push('/login');
+    const role = getUserRole();
+    if (!role) {
+      toast.error('You must be a merchant to create a store');
+      router.push('/sign-up');
       return;
     }
 
-    if (!isMerchant()) {
-      toast.error('Only merchants can create stores');
-      router.push('/unauthorized');
+    if (role !== 'merchant') {
+      toast.error('Only merchants can create a store');
+      router.push('/');
       return;
     }
 

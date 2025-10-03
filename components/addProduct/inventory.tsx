@@ -8,13 +8,13 @@ interface InventoryProps {
   goNext?: () => void;
   onValidityChange?: (isValid: boolean) => void;
   formData: {
-    quantity: string;
+    stock: number;
     sku: string;
     variations: Variation[];
   };
   setFormData: React.Dispatch<
     React.SetStateAction<{
-      quantity: string;
+      stock: number;
       sku: string;
       variations: Variation[];
     }>
@@ -31,7 +31,7 @@ export default function Inventory({
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const isFormValid: boolean = formData.quantity.trim() !== '';
+  const isFormValid: boolean = formData.stock > 0;
 
   useEffect(() => {
     if (onValidityChange) onValidityChange(isFormValid);
@@ -52,8 +52,8 @@ export default function Inventory({
             type="number"
             inputMode="numeric"
             placeholder="Enter a number"
-            value={formData.quantity}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => updateForm('quantity', e.target.value)}
+            value={formData.stock}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => updateForm('stock', e.target.value)}
           />
         </div>
 

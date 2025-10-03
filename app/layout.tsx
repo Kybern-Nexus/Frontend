@@ -6,6 +6,7 @@ import { RegistrationProvider } from '../context/registrationContext';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { StoreProviderWithQueryClient } from '@/context/storeContext';
+import { AddProductProviderWithQueryClient } from '@/context/addProductContext';
 
 const jakarta = Plus_Jakarta_Sans({
   weight: ['200', '300', '400', '500', '600', '700', '800'],
@@ -43,7 +44,6 @@ export const metadata: Metadata = {
       },
     ],
   },
-  manifest: '/site.webmanifest',
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -53,27 +53,28 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="icon" type="image/png" href="/favicon.png" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-        <link rel="manifest" href="/site.webmanifest" />
       </head>
       <body>
-        <StoreProviderWithQueryClient>
-          <RegistrationProvider>
-            <AuthProviderWithQueryClient>
-              {children}
-              <ToastContainer
-                limit={1}
-                position="top-right"
-                autoClose={3000}
-                hideProgressBar={false}
-                newestOnTop={true}
-                closeOnClick
-                pauseOnFocusLoss
-                draggable
-                pauseOnHover
-              />
-            </AuthProviderWithQueryClient>
-          </RegistrationProvider>
-        </StoreProviderWithQueryClient>
+        <AddProductProviderWithQueryClient>
+          <StoreProviderWithQueryClient>
+            <RegistrationProvider>
+              <AuthProviderWithQueryClient>
+                {children}
+                <ToastContainer
+                  limit={1}
+                  position="top-right"
+                  autoClose={3000}
+                  hideProgressBar={false}
+                  newestOnTop={true}
+                  closeOnClick
+                  pauseOnFocusLoss
+                  draggable
+                  pauseOnHover
+                />
+              </AuthProviderWithQueryClient>
+            </RegistrationProvider>
+          </StoreProviderWithQueryClient>
+        </AddProductProviderWithQueryClient>
       </body>
     </html>
   );

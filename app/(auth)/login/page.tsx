@@ -12,6 +12,7 @@ import Checkbox from '@/components/form/checkBox';
 import InputPassword from '@/components/form/inputPassword';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { getUserRole } from '@/utils/auth';
 
 export default function Login() {
   const { loginUser } = useAuth();
