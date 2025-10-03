@@ -2,8 +2,8 @@ import { ChangeEvent, useEffect } from 'react';
 import Label from '../form/label';
 import ToggleSwitch from '../switch/toggleSwitch';
 import Button from '@/components/button/button';
-import NumberInput from '../NumberInput';
-import NumberFormat from '../NumberInput';
+import NumberInput from '../numberFormat';
+import NumberFormat from '../numberFormat';
 
 interface PricingProps {
   goNext?: () => void;
