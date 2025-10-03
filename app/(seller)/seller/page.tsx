@@ -10,7 +10,7 @@ import ProtectedRoute from '@/components/protectedRoute';
 export default function Seller() {
   return (
     <>
-      <ProtectedRoute requiredRole="seller">
+      <ProtectedRoute>
         <div className="bg-[#ebebeb] min-h-screen overflow-hidden">
           <SellerNavbar />
           <div className="bg-white md:h-[73px] h-[32px] md:py-5 py-2 md:px-10 px-4 md:text-[20px] text-[11px] lg:mt-[5.6rem] mt-[5rem] font-[700] leading-[120%] jakarta text-(--primary-400)">

@@ -48,8 +48,7 @@ export function StoreProvider({ children }: StoreProviderProps) {
     store_status: 'active',
   });
 
-  
-  // ✅ Mutation for creating a store
+  //  Mutation for creating a store
   const createStoreMutation = useMutation({
     mutationFn: async (data: CreateStoreData) => {
       const locationString = `${data.location.address}, ${data.location.lga}, ${data.location.city}, ${data.location.state}`;
@@ -73,7 +72,7 @@ export function StoreProvider({ children }: StoreProviderProps) {
 
   // unauthenticated users
   const createStore = async (data?: CreateStoreData) => {
-const role = getUserRole();
+    const role = getUserRole();
     if (!role) {
       toast.error('You must be a merchant to create a store');
       router.push('/sign-up');

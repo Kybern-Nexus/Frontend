@@ -92,7 +92,7 @@ export default function AddProduct() {
   
   return (
     <>
-      <ProtectedRoute requiredRole="seller">
+      <ProtectedRoute>
         <SellerNavbar />
         <div className="">
           <div className="background">

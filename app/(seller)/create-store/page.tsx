@@ -36,7 +36,7 @@ export default function CreateStore() {
 
   return (
     <>
-      <ProtectedRoute requiredRole="seller">
+      <ProtectedRoute>
         <SellerNavbar />
         <div className="background">
           <div className="lg:px-[4rem] xl:px-[7rem] px-4 py-[9rem]">

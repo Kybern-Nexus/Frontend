@@ -5,6 +5,7 @@ import React, { createContext, ReactNode, useEffect, useState } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
+import { getUserRole, setAuthToken} from '@/utils/auth';
 
 export type UserType = 'buyer' | 'merchant' | null;
 
@@ -103,9 +104,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (variables?.email) {
         setUserEmail(variables.email);
       }
-       if (data?.user_data?.role) {
-         localStorage.setItem('role', data.user_data.role);
-       }
       router.push('/verify-email');
     },
     onError: (error: any) => {
@@ -124,14 +122,24 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return response.data;
     },
     onSuccess: (data) => {
-
+      const role = data?.user_data?.user_metadata?.role;
+      setAuthToken(data.session.access_token, role);
       toast.success(data.message);
-      router.push('/dashboard');
+
+      // Redirect based on role
+      if (role === 'merchant') {
+        router.push('/seller');
+      } else if (role === 'buyer') {
+        router.push('/buyer');
+      } else {
+        router.push('/');
+      }
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.detail);
+      toast.error(error.response?.data?.detail || 'Login failed');
     },
   });
+
 
   const loginUser = async (credentials: LoginData) => {
     await loginMutation.mutateAsync(credentials);

@@ -8,7 +8,7 @@ import Link from 'next/link';
 export default function Store() {
   return (
     <>
-      <ProtectedRoute requiredRole="seller">
+      <ProtectedRoute>
         <SellerNavbar />
         <div className="background">
           <div className="lg:px-[4rem] xl:px-[7rem] px-4 pt-[9rem] pb-14">

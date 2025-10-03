@@ -47,7 +47,7 @@ export default function Details() {
   };
   return (
     <>
-      <ProtectedRoute requiredRole="seller">
+      <ProtectedRoute>
       <SellerNavbar />
       <div className="background">
         <div className="lg:px-[2rem] xl:px-[7rem] py-[7rem]">
