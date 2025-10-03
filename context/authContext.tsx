@@ -1,13 +1,19 @@
 'use client';
 import apiClient from '../config/axiosConfig';
 import { supabase } from '../lib/supabase';
-import React, { createContext, ReactNode, useEffect, useState } from 'react';
+import React, { createContext, ReactNode, useEffect, useState, useCallback } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { getUserRole, setAuthToken} from '@/utils/auth';
 
 export type UserType = 'buyer' | 'merchant' | null;
+
+export interface UserData {
+  email: string | null;
+  role: UserType;
+  isAuthenticated: boolean;
+}
 
 export interface RegisterData {
   first_name: string;
@@ -35,8 +41,11 @@ interface AuthContextType {
   forgotPassword: (details: { email: string }) => Promise<void>;
   resendEmail: () => Promise<void>;
   socialLogin: (provider: 'google' | 'facebook') => Promise<void>;
+  logout: () => void;
   userEmail: string;
   setUserEmail: (email: string) => void;
+  userData: UserData;
+  refreshUserData: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -56,7 +65,7 @@ function useSocialLoginRedirect() {
             access_token: session.access_token,
           });
 
-          router.push('/dashboard');
+          // router.push('/dashboard');
         } catch (error: any) {
           toast.error(error.response?.data?.detail);
         }
@@ -76,7 +85,48 @@ const queryClient = new QueryClient();
 export function AuthProvider({ children }: AuthProviderProps) {
   const router = useRouter();
   const [userEmail, setUserEmail] = useState<string>('');
+  const [userData, setUserData] = useState<UserData>({
+    email: null,
+    role: null,
+    isAuthenticated: false,
+  });
   useSocialLoginRedirect();
+
+  // Function to refresh user data from token
+  const refreshUserData = useCallback(() => {
+    const isAuth = isLoggedIn();
+    const role = getUserRole();
+    const email = getUserEmail();
+
+    setUserData((prev) => {
+      // Only update if data has actually changed to prevent infinite loops
+      if (prev.isAuthenticated !== isAuth || prev.role !== role || prev.email !== email) {
+        return {
+          email,
+          role,
+          isAuthenticated: isAuth,
+        };
+      }
+      return prev;
+    });
+  }, []);
+
+  // Initialize user data on mount
+  useEffect(() => {
+    refreshUserData();
+  }, []);
+
+  // Logout function
+  const logout = () => {
+    clearAuth();
+    setUserData({
+      email: null,
+      role: null,
+      isAuthenticated: false,
+    });
+    toast.success('Logged out successfully');
+    router.push('/login');
+  };
 
   // Social Logins
   const socialLogin = async (provider: 'google' | 'facebook') => {
@@ -211,9 +261,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     resetPassword,
     forgotPassword,
     socialLogin,
+    logout,
     resendEmail,
     userEmail,
     setUserEmail,
+    userData,
+    refreshUserData,
   };
 
   return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;

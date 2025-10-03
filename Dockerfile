@@ -7,7 +7,7 @@ RUN npm install
 COPY . .
 
 RUN npm run build && \
-		npm prune --production
+	npm prune --production
 
 FROM node:22-alpine 
 
@@ -15,10 +15,10 @@ RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
 WORKDIR /app
 
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder --chown=appuser:appgroup /app/.next/standalone ./
+COPY --from=builder --chown=appuser:appgroup /app/.next/static ./.next/static
 
-RUN chown -R appuser:appgroup /app
+# RUN chown -R appuser:appgroup /app
 
 USER appuser
 

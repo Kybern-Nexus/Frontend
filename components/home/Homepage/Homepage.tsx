@@ -1,4 +1,8 @@
+'use client';
+import { useState } from 'react';
 import Image from 'next/image';
+import { MdArrowForwardIos } from 'react-icons/md';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   ShoppingCart,
   MoreHorizontal,
@@ -21,6 +25,8 @@ const stores: Store[] = [
   { id: 4, name: 'ShopRite', logo: '/stores/shoprite.png' },
   { id: 5, name: 'Kroger', logo: '/stores/kroger.png' },
   { id: 6, name: 'Safeway', logo: '/stores/shoprite.png' },
+  { id: 7, name: 'Justrite Superstore', logo: '/stores/justrite.png' },
+  { id: 8, name: 'Jane Clothing', logo: '/stores/jane.png' },
 ];
 
 type Product = {
@@ -182,16 +188,18 @@ const ProductCard = ({ product }: { product: Product }) => (
           More details <ChevronRight className="w-4 h-4 ml-1" />
         </a>
 
-        <div className="flex space-x-2 mt-4">
-          <button className="bg-gradient-to-r from-orange-500 to-[#acae08] text-white px-6 py-3 rounded-lg hover:opacity-80 flex-grow">
+        <div className="flex justify-between items-center space-x-2 mt-4">
+          <button className="bg-gradient-to-r w-[40%] from-orange-500 to-[#acae08] text-white px-6 py-3 rounded-lg hover:opacity-80">
             Buy Now
           </button>
-          <button className="border border-[#acae08] text-[#acae08] p-3 rounded-lg hover:bg-[#acae08] hover:text-white">
-            <ShoppingCart />
-          </button>
-          <button className="border border-[#acae08] text-[#acae08] px-4 py-3 rounded-lg hover:bg-[#acae08] hover:text-white">
-            Make an Offer
-          </button>
+          <div className="flex items-center space-x-2">
+            <button className="border border-[#acae08] text-[#acae08] p-3 px-6 rounded-lg hover:bg-[#acae08] hover:text-white">
+              <ShoppingCart />
+            </button>
+            <button className="border border-[#acae08] text-[#acae08] px-4 py-3 rounded-lg hover:bg-[#acae08] hover:text-white">
+              Make an Offer
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -257,26 +265,73 @@ const TopSellingSection = () => (
 );
 
 export default function Homepage() {
+  const [currentStoreIndex, setCurrentStoreIndex] = useState(0);
+  const storesPerView = 5; // Number of stores to show at once
+
+  const nextStore = () => {
+    setCurrentStoreIndex((prevIndex) => (prevIndex + storesPerView) % stores.length);
+  };
+
+  const prevStore = () => {
+    setCurrentStoreIndex(
+      (prevIndex) => (prevIndex - storesPerView + stores.length) % stores.length
+    );
+  };
+
+  const getCurrentStores = () => {
+    const currentStores = [];
+    for (let i = 0; i < storesPerView; i++) {
+      const index = (currentStoreIndex + i) % stores.length;
+      currentStores.push(stores[index]);
+    }
+    return currentStores;
+  };
+
   return (
     <div className="bg-gray-100">
       {/* Top Selling Stores */}
       <div className="w-full px-4 py-6 flex flex-col items-center bg-gray-100">
         <h2 className="text-lg font-semibold mb-4 text-left">Top Selling Stores</h2>
-        <div className="flex gap-6 overflow-x-auto no-scrollbar justify-center w-full max-w-4xl">
-          {stores.map((store) => (
-            <div key={store.id} className="flex flex-col items-center min-w-[80px]">
-              <div className="w-16 h-16 rounded-full border-2 border-orange-400 p-1 flex items-center justify-center">
-                <Image
-                  src={store.logo}
-                  alt={store.name}
-                  width={56}
-                  height={56}
-                  className="rounded-full object-contain"
-                />
-              </div>
-              <span className="text-xs text-center mt-2 truncate w-16">{store.name}</span>
+        <div className="relative flex items-center justify-center w-full max-w-4xl">
+          <button
+            onClick={prevStore}
+            className="absolute left-35 bg-gray-100 text-center text-orange-400 rounded-full p-2 shadow-md z-10 hover:text-yellow-500"
+          >
+            <MdArrowForwardIos className="w-6 h-6 rotate-180" />
+          </button>
+
+          <AnimatePresence mode="wait">
+            <div className="flex gap-6 overflow-x-auto no-scrollbar justify-center w-full max-w-4xl">
+              {getCurrentStores().map((store) => (
+                <motion.div
+                  key={store.id}
+                  className="flex flex-col items-center min-w-[80px]"
+                  initial={{ opacity: 0, x: -50 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 50 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <div className="w-16 h-16 rounded-full border-2 border-orange-400 p-1 flex items-center justify-center">
+                    <Image
+                      src={store.logo}
+                      alt={store.name}
+                      width={56}
+                      height={56}
+                      className="rounded-full object-contain"
+                    />
+                  </div>
+                  <span className="text-xs text-center mt-2 truncate w-16">{store.name}</span>
+                </motion.div>
+              ))}
             </div>
-          ))}
+          </AnimatePresence>
+
+          <button
+            onClick={nextStore}
+            className="absolute right-35 bg-gray-100 text-center text-orange-400 rounded-full p-2 shadow-md z-10 hover:text-yellow-500"
+          >
+            <MdArrowForwardIos className="w-6 h-6" />
+          </button>
         </div>
       </div>
 

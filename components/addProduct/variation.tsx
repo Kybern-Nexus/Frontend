@@ -9,13 +9,14 @@ interface VariationsProps {
   onVariationChange?: (hasValues: boolean) => void;
   variations: Variation[];
   setVariations: (newVariations: Variation[]) => void;
-  showVariations: boolean;
-  setShowVariations: (show: boolean) => void;
 }
 
-export default function Variations({ onVariationChange, variations, setVariations }: VariationsProps) {
+export default function Variations({
+  onVariationChange,
+  variations,
+  setVariations,
+}: VariationsProps) {
   const [showVariations, setShowVariations] = useState(false);
-
 
   //variations change
   useEffect(() => {
@@ -24,7 +25,6 @@ export default function Variations({ onVariationChange, variations, setVariation
       onVariationChange(hasValues);
     }
   }, [variations, onVariationChange]);
-  
 
   const handleAddValue = (index: number, e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {

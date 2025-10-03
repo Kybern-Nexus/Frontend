@@ -62,7 +62,7 @@ export function StoreProvider({ children }: StoreProviderProps) {
       return response.data;
     },
     onSuccess: (data) => {
-      toast.success(data.message);
+      toast.success(data.message || 'Store created successfully!');
       router.push('/store');
     },
     onError: (error: any) => {

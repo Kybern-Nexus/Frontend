@@ -94,7 +94,7 @@ const card = [
         xmlns="http://www.w3.org/2000/svg"
         href="http://www.w3.org/1999/xlink"
       >
-        <g clip-path="url(#clip0_4575_7271)">
+        <g clipPath="url(#clip0_4575_7271)">
           <rect x="0.800781" y="0.799805" width="316" height="201.6" rx="10" fill="#F0F0F0" />
           <rect x="-17.916" y="5" width="353.833" height="193" fill="url(#pattern0_4575_7271)" />
         </g>
@@ -138,7 +138,7 @@ const list = [
         xmlns="http://www.w3.org/2000/svg"
         href="http://www.w3.org/1999/xlink"
       >
-        <g clip-path="url(#clip0_4575_7288)">
+        <g clipPath="url(#clip0_4575_7288)">
           <rect x="0.300781" y="0.799805" width="316" height="201.6" rx="10" fill="#F0F0F0" />
           <rect x="0.5" y="16" width="315" height="172" fill="url(#pattern0_4575_7288)" />
         </g>
@@ -180,7 +180,7 @@ const list = [
         xmlns="http://www.w3.org/2000/svg"
         href="http://www.w3.org/1999/xlink"
       >
-        <g clip-path="url(#clip0_4575_7293)">
+        <g clipPath="url(#clip0_4575_7293)">
           <rect x="0.300781" y="0.799805" width="316" height="201.6" rx="10" fill="#F0F0F0" />
           <rect x="0.833984" y="16" width="315.333" height="172" fill="url(#pattern0_4575_7293)" />
         </g>
@@ -222,7 +222,7 @@ const list = [
         xmlns="http://www.w3.org/2000/svg"
         href="http://www.w3.org/1999/xlink"
       >
-        <g clip-path="url(#clip0_5638_7645)">
+        <g clipPath="url(#clip0_5638_7645)">
           <rect width="316" height="193" rx="10" fill="#F0F0F0" fill-opacity="0.6" />
           <rect
             x="-3.13281"
