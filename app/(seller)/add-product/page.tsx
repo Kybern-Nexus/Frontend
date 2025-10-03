@@ -89,6 +89,7 @@ export default function AddProduct() {
     setFormComplete(complete);
   }, [generalFormData, inventoryFormData]);
 
+  
   return (
     <>
       <ProtectedRoute requiredRole="seller">
