@@ -3,7 +3,7 @@ import Image from 'next/image';
 export default function ImageSection() {
   return (
     <>
-      <div className="relative w-full h-full lg:h-[411px] p-2 md:p-4 lg:p-2">
+      <div className="relative w-full h-full p-2 md:p-4 lg:p-2">
         <Image
           src={hero}
           alt=""

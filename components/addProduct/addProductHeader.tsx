@@ -1,16 +1,14 @@
 import Btn from '../button/btn';
 
-
 interface AddProductHeaderProps {
   showSkip?: boolean;
-  isFormComplete?: boolean; 
 }
 
-export default function AddProductHeader({ showSkip, isFormComplete }: AddProductHeaderProps) {
+export default function AddProductHeader({ showSkip }: AddProductHeaderProps) {
   return (
     <>
-      <div className="flex justify-between flex-col lg:flex-row items-center">
-        <div className="flex items-center gap-[8px] px-2">
+      <div className="flex justify-between items-center">
+        <div className="flex items-center gap-[8px]  px-2">
           <svg
             className="md:h-[42px] md:w-[42px] h-[33px] w-[33px]"
             viewBox="0 0 42 42"
@@ -29,30 +27,18 @@ export default function AddProductHeader({ showSkip, isFormComplete }: AddProduc
         </div>
         <div>
           {showSkip && (
-            <div
-              className="flex items-center flex-col md:flex-row pt-6 lg:pt-0 
-            gap-[24px]"
-            >
-              <div className=''>
-                <Btn
-                  text="Skip for later"
-                  type="button"
-                  className="border-[1px] bg-transparent border-(--primary-600) md:w-[167px] h-[46px] rounded-[8px] jakarta font-[600] md:text-[16px] text-[12px] leading-[120%] text-(--primary-600)"
-                />
-              </div>
-
+            <div className="flex items-center gap-[24px] hidden lg:flex">
+              <Btn
+                text="Skip for later"
+                type="button"
+                className="border-[1px] bg-transparent border-(--primary-600) w-[167px] h-[46px] rounded-[8px] jakarta font-[600] text-[16px] leading-[120%] text-(--primary-600)"
+              />
               <Btn
                 text="Discard"
                 type="button"
-                className="border-[1px] bg-transparent border-(--primary-600) md:w-[130px] h-[46px] w-full rounded-[8px] jakarta font-[600] md:text-[16px] text-[12px] leading-[120%] text-(--primary-600)"
+                className="border-[1px] bg-transparent border-(--primary-600) w-[130px] h-[46px] rounded-[8px] jakarta font-[600] text-[16px] leading-[120%] text-(--primary-600)"
               />
-              <button
-                type="submit"
-                disabled={!isFormComplete}
-                className={`jakarta font-[600] md:text-[16px] text-[12px] flex items-center justify-center gap-[6px] leading-[120%] md:w-[193px] h-[46px] w-full  rounded-[8px] border-[1px] cursor-pointer 
-                ${isFormComplete ? 'bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100% text-white' : 'bg-transparent border-(--primary-600) text-(--primary-600) cursor-not-allowed'}
-              `}
-              >
+              <button className="jakarta font-[600] text-[16px] flex items-center justify-center gap-[6px] leading-[120%] w-[193px] h-[46px] rounded-[8px] text-white bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100%">
                 <svg
                   width="22"
                   height="22"
@@ -62,7 +48,7 @@ export default function AddProductHeader({ showSkip, isFormComplete }: AddProduc
                 >
                   <path
                     d="M20 14V18C20 18.5304 19.7893 19.0391 19.4142 19.4142C19.0391 19.7893 18.5304 20 18 20H4C3.46957 20 2.96086 19.7893 2.58579 19.4142C2.21071 19.0391 2 18.5304 2 18V14M16 7L11 2M11 2L6 7M11 2V14"
-                    stroke={isFormComplete ? '#fff' : '#c56205'}
+                    stroke="white"
                     strokeWidth="2.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"

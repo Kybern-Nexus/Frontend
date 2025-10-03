@@ -5,7 +5,7 @@ import React, { createContext, ReactNode, useEffect, useState, useCallback } fro
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
-import { getUserRole, setAuthToken} from '@/utils/auth';
+import { isLoggedIn, getUserRole, getUserEmail, clearAuth, getAuthToken } from '../utils/auth';
 
 export type UserType = 'buyer' | 'merchant' | null;
 
@@ -150,7 +150,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     },
     onSuccess: (data, variables) => {
       toast.success(data.message);
-      // Store email
       if (variables?.email) {
         setUserEmail(variables.email);
       }
@@ -172,24 +171,34 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return response.data;
     },
     onSuccess: (data) => {
-      const role = data?.user_data?.user_metadata?.role;
-      setAuthToken(data.session.access_token, role);
-      toast.success(data.message);
+      if (data?.session?.access_token) {
+        localStorage.setItem('token', data.session.access_token);
+      }
 
-      // Redirect based on role
+      // Store user role if provided
+      if (data?.user_data?.user_metadata?.role) {
+        localStorage.setItem('userRole', data.user_data.user_metadata.role);
+      }
+
+      // Refresh user data after successful login
+      refreshUserData();
+
+      toast.success(data.message || 'Login successful');
+
+      // Navigate based on user role
+      const role = getUserRole();
       if (role === 'merchant') {
         router.push('/seller');
       } else if (role === 'buyer') {
         router.push('/buyer');
       } else {
-        router.push('/');
+        router.push('/dashboard');
       }
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.detail || 'Login failed');
     },
   });
-
 
   const loginUser = async (credentials: LoginData) => {
     await loginMutation.mutateAsync(credentials);
