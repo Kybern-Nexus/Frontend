@@ -8,6 +8,7 @@ import CardImage from '@/components/sections/cardImage';
 import SellerLogo from '@/components/seller/sellerLogo';
 import SellerNavbar from '@/components/seller/sellerNavbar';
 import { getUserRole } from '@/utils/auth';
+import { useCheckRole } from '@/hooks/useCheckRole';
 
 export default function StoreLogo() {
   const router = useRouter();
@@ -15,20 +16,12 @@ export default function StoreLogo() {
   const [isFormFilled, setIsFormFilled] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    const role = getUserRole();
-
-    if (!role) {
-      toast.error('You must be a merchant before you can upload a store logo');
-      router.push('/sign-up');
-      return;
-    }
-
-    if (role !== 'merchant') {
-      toast.error('Only merchants can upload a store logo');
-      router.push('/');
-    }
-  }, [router]);
+  // role check
+  useCheckRole(
+    'merchant',
+    'You must be a merchant before you can upload a store logo',
+    'Only merchants can upload a store logo'
+  );
 
   useEffect(() => {
     const isFilled = formData.logo_url.trim() !== '';

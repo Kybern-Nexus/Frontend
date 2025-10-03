@@ -11,6 +11,7 @@ import Inventory from '@/components/addProduct/inventory';
 import Pricing from '@/components/addProduct/pricing';
 import ProductImage from '@/components/addProduct/productImage';
 import SellerNavbar from '@/components/seller/sellerNavbar';
+import { useCheckRole } from '@/hooks/useCheckRole';
 
 type Tab = 'general' | 'inventory' | 'image' | 'pricing';
 
@@ -49,22 +50,12 @@ export default function AddProduct() {
     }
   };
   const isTabEnabled = (_: Tab, index: number) => index <= maxStepReached;
-
-  // role validation
-  useEffect(() => {
-    const role = getUserRole();
-
-    if (!role) {
-      toast.error('You must be a merchant to create a store');
-      router.push('/sign-up');
-      return;
-    }
-
-    if (role !== 'merchant') {
-      toast.error('Only merchants can create a store');
-      router.push('/');
-    }
-  }, [router]);
+  // role check
+  useCheckRole(
+    'merchant',
+    'You must be a merchant to add product to your store',
+    'Only merchants can add products to their a store'
+  );
 
   // Handle submission
   const handleSubmit = async (e: React.FormEvent) => {

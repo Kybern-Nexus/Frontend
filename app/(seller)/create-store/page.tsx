@@ -12,6 +12,7 @@ import SelectTag from '@/components/form/SelectTag';
 import SellerNavbar from '@/components/seller/sellerNavbar';
 import TextArea from '@/components/form/textarea';
 import { getUserRole } from '@/utils/auth';
+import { useCheckRole } from '@/hooks/useCheckRole';
 
 export default function CreateStore() {
   const { formData, setFormData } = useStore();
@@ -20,20 +21,12 @@ export default function CreateStore() {
   const [selectedCity, setSelectedCity] = useState('');
   const [isFormFilled, setIsFormFilled] = useState(false);
 
-  useEffect(() => {
-    const role = getUserRole();
-
-    if (!role) {
-      toast.error('You must be a merchant to create a store');
-      router.push('/sign-up');
-      return;
-    }
-
-    if (role !== 'merchant') {
-      toast.error('Only merchants can create a store');
-      router.push('/');
-    }
-  }, [router]);
+  // role check
+  useCheckRole(
+    'merchant',
+    'You must be a merchant to create a store',
+    'Only merchants can create a store'
+  );
 
   useEffect(() => {
     const isFilled: boolean =
