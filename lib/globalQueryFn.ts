@@ -1,5 +1,5 @@
 import { QueryClient, QueryFunctionContext } from '@tanstack/react-query';
-import apiClient from '@/config/axiosConfig'; 
+import apiClient from '@/config/axiosConfig';
 
 export const globalQueryFn = async <T>({ queryKey }: QueryFunctionContext): Promise<T> => {
   const [url, params] = queryKey as [string, Record<string, any>?];

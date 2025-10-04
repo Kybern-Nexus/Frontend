@@ -1,9 +1,8 @@
 import Btn from '../button/btn';
 
-
 interface AddProductHeaderProps {
   showSkip?: boolean;
-  isFormComplete?: boolean; 
+  isFormComplete?: boolean;
 }
 
 export default function AddProductHeader({ showSkip, isFormComplete }: AddProductHeaderProps) {
@@ -33,7 +32,7 @@ export default function AddProductHeader({ showSkip, isFormComplete }: AddProduc
               className="flex items-center flex-col md:flex-row pt-6 lg:pt-0 
             gap-[24px]"
             >
-              <div className=''>
+              <div className="">
                 <Btn
                   text="Skip for later"
                   type="button"

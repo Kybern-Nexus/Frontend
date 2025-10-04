@@ -22,6 +22,7 @@ export default function SellerFooter() {
             <div className="flex items-center gap-[13px]">
               <InputEmail placeholder="Email address" className="h-[48px] bg-white" type="email" />
               <Btn
+                hideIcon={true}
                 type="submit"
                 className="bg-(--secondary-500) w-[127px] text-white"
                 text="Subscribe"

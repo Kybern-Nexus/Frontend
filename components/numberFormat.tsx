@@ -1,13 +1,13 @@
 import { ChangeEvent } from 'react';
 
 interface NumberInputProps {
-  value: number | null; 
-  onChange: (value: number | null) => void; 
+  value: number | null;
+  onChange: (value: number | null) => void;
   placeholder?: string;
   className?: string;
 }
 
-export default function  NumberFormat({
+export default function NumberFormat({
   value,
   onChange,
   placeholder = '',
@@ -20,7 +20,7 @@ export default function  NumberFormat({
   };
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const rawValue = e.target.value.replace(/,/g, ''); 
+    const rawValue = e.target.value.replace(/,/g, '');
 
     if (rawValue === '') {
       onChange(null);
@@ -33,7 +33,7 @@ export default function  NumberFormat({
 
   return (
     <input
-      type="text" 
+      type="text"
       inputMode="numeric"
       value={formatNumber(value)}
       className={`outline-none h-[44px] w-full pl-10 ${className}`}
@@ -41,6 +41,4 @@ export default function  NumberFormat({
       placeholder={placeholder}
     />
   );
-};
-
-
+}

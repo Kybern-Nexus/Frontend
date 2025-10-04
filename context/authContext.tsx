@@ -5,7 +5,7 @@ import React, { createContext, ReactNode, useEffect, useState } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
-import { getUserRole, setAuthToken} from '@/utils/auth';
+import { getUserRole, setAuthToken } from '@/utils/auth';
 
 export type UserType = 'buyer' | 'merchant' | null;
 
@@ -139,7 +139,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       toast.error(error.response?.data?.detail || 'Login failed');
     },
   });
-
 
   const loginUser = async (credentials: LoginData) => {
     await loginMutation.mutateAsync(credentials);

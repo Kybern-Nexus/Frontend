@@ -28,7 +28,6 @@ export const setAuthToken = (token: string, userRole?: UserType): void => {
   }
 };
 
-
 /**
  * Gets the current user's role
  */
@@ -51,7 +50,6 @@ export const getUserRole = (): UserType | null => {
     return null;
   }
 };
-
 
 /**
  * Checks if user is logged in by verifying token existence and validity
@@ -116,31 +114,29 @@ export const clearAuth = (): void => {
 };
 // Decode JWT payload without verifying
 const decodeJWT = (token: string): DecodedToken => {
-  if (!token || typeof token !== "string" || !token.includes(".")) {
-    throw new Error("Invalid JWT format");
+  if (!token || typeof token !== 'string' || !token.includes('.')) {
+    throw new Error('Invalid JWT format');
   }
 
   try {
-    const base64Url = token.split(".")[1];
-    if (!base64Url) throw new Error("Invalid JWT: missing payload");
+    const base64Url = token.split('.')[1];
+    if (!base64Url) throw new Error('Invalid JWT: missing payload');
 
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
     const jsonPayload = decodeURIComponent(
       window
         .atob(base64)
-        .split("")
-        .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-        .join("")
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
     );
 
     return JSON.parse(jsonPayload);
   } catch (error) {
-    console.error("Failed to decode JWT:", error);
-    throw new Error("Could not decode JWT");
+    console.error('Failed to decode JWT:', error);
+    throw new Error('Could not decode JWT');
   }
 };
-
-
 
 const isTokenExpired = (decodedToken: DecodedToken): boolean => {
   const currentTime = Date.now() / 1000;

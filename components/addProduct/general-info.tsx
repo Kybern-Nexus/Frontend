@@ -57,9 +57,7 @@ export default function GeneralInformation({
             placeholder="Enter your product’s name"
             className="font-[300]"
             value={formData.name}
-            onChange={(e: ChangeEvent<HTMLInputElement>) =>
-              updateForm('name', e.target.value)
-            }
+            onChange={(e: ChangeEvent<HTMLInputElement>) => updateForm('name', e.target.value)}
           />
         </div>
 
