@@ -6,7 +6,7 @@ export default function AddProductBtn({ className }: AddProductBtn) {
   return (
     <>
       <button
-        className={`flex items-center w-full justify-center h-[48px] rounded-[8px] bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100% text-white font-[600] jakarta text-[16px] leading-[120%] ${className}`}
+        className={`flex items-center w-full justify-center rounded-[8px] bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100% text-white font-[600] jakarta text-[16px] leading-[120%] cursor-pointer ${className}`}
       >
         <svg
           width="25"

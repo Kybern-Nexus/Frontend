@@ -1,14 +1,43 @@
+'use client';
+import Link from 'next/link';
 import Btn from '../button/btn';
 
 interface AddProductHeaderProps {
   showSkip?: boolean;
   isFormComplete?: boolean;
+  onDiscard?: () => void;
 }
 
-export default function AddProductHeader({ showSkip, isFormComplete }: AddProductHeaderProps) {
+export default function AddProductHeader({
+  showSkip,
+  isFormComplete,
+  onDiscard,
+}: AddProductHeaderProps) {
+  const handleContinue = () => {
+    const savedDraft = localStorage.getItem('addProductDraft');
+    if (savedDraft) {
+      const parsed = JSON.parse(savedDraft);
+
+      const newProduct = {
+        id: Date.now().toString(),
+        name: parsed.generalFormData?.name || '',
+        description: parsed.generalFormData?.description || '',
+        category: parsed.generalFormData?.category || '',
+        price: Number(parsed.pricingFormData?.price || 0),
+        stock: Number(parsed.inventoryFormData?.stock || 0),
+        sku: parsed.inventoryFormData?.sku || '',
+        image_url: parsed.images?.length > 0 ? parsed.images[0].id : '/placeholder.png',
+      };
+
+      // Save to localProducts
+      const stored = JSON.parse(localStorage.getItem('localProducts') || '[]');
+      localStorage.setItem('localProducts', JSON.stringify([...stored, newProduct]));
+    }
+  };
+
   return (
     <>
-      <div className="flex justify-between flex-col lg:flex-row items-center">
+      <div className="flex justify-between flex-col md:flex-row items-center pt-6 lg:pt-0">
         <div className="flex items-center gap-[8px] px-2">
           <svg
             className="md:h-[42px] md:w-[42px] h-[33px] w-[33px]"
@@ -22,56 +51,47 @@ export default function AddProductHeader({ showSkip, isFormComplete }: AddProduc
               fill="#D96C06"
             />
           </svg>
-          <h2 className="md:text-[24px] text-[20px] jakarta font-[600] leading-[120%] text-(--gray-900)">
+          <h2 className="lg:text-[24px] text-[20px] jakarta font-[600] leading-[120%] text-(--gray-900) whitespace-nowrap">
             Add New Product
           </h2>
         </div>
-        <div>
-          {showSkip && (
-            <div
-              className="flex items-center flex-col md:flex-row pt-6 lg:pt-0 
-            gap-[24px]"
-            >
-              <div className="">
-                <Btn
-                  text="Skip for later"
-                  type="button"
-                  className="border-[1px] bg-transparent border-(--primary-600) md:w-[167px] h-[46px] rounded-[8px] jakarta font-[600] md:text-[16px] text-[12px] leading-[120%] text-(--primary-600)"
-                />
-              </div>
+        {showSkip && (
+          <div className="flex flex-col md:flex-row items-center justify-end gap-4 w-full px-2 pt-4 md:pt-0">
+            <Link href="/dashboard" className="w-full md:w-auto">
+              <Btn
+                text="Skip for later"
+                type="button"
+                className="w-full md:w-[167px] h-[46px] rounded-[8px] jakarta font-[600] text-[16px] leading-[120%] border border-[var(--primary-600)] bg-transparent text-[var(--primary-600)]"
+              />
+            </Link>
 
+            <div className="w-full md:w-auto">
               <Btn
                 text="Discard"
+                onClick={onDiscard}
                 type="button"
-                className="border-[1px] bg-transparent border-(--primary-600) md:w-[130px] h-[46px] w-full rounded-[8px] jakarta font-[600] md:text-[16px] text-[12px] leading-[120%] text-(--primary-600)"
+                className="w-full md:w-[130px] h-[46px] rounded-[8px] jakarta font-[600] text-[16px] leading-[120%] border border-[var(--primary-600)] bg-transparent text-[var(--primary-600)]"
               />
-              <button
-                type="submit"
-                disabled={!isFormComplete}
-                className={`jakarta font-[600] md:text-[16px] text-[12px] flex items-center justify-center gap-[6px] leading-[120%] md:w-[193px] h-[46px] w-full  rounded-[8px] border-[1px] cursor-pointer 
-                ${isFormComplete ? 'bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100% text-white' : 'bg-transparent border-(--primary-600) text-(--primary-600) cursor-not-allowed'}
-              `}
-              >
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 22 22"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M20 14V18C20 18.5304 19.7893 19.0391 19.4142 19.4142C19.0391 19.7893 18.5304 20 18 20H4C3.46957 20 2.96086 19.7893 2.58579 19.4142C2.21071 19.0391 2 18.5304 2 18V14M16 7L11 2M11 2L6 7M11 2V14"
-                    stroke={isFormComplete ? '#fff' : '#c56205'}
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <h5>Upload Product</h5>
-              </button>
             </div>
-          )}
-        </div>
+
+            <Link href="/add-product/details" className="w-full md:w-auto">
+              <button
+                type="button"
+                disabled={!isFormComplete}
+                onClick={handleContinue}
+                className={`w-full md:w-[130px] h-[46px] rounded-[8px] jakarta font-[600] text-[16px] flex items-center justify-center gap-[6px] leading-[120%] border cursor-pointer
+                  ${
+                    isFormComplete
+                      ? 'bg-gradient-to-r from-[#D96C06] via-[#D96C06] to-[#BDBF09] text-white border-transparent'
+                      : 'bg-transparent border border-[var(--primary-600)] text-[var(--primary-600)] cursor-not-allowed'
+                  }
+                `}
+              >
+                Continue
+              </button>
+            </Link>
+          </div>
+        )}
       </div>
     </>
   );

@@ -1,14 +1,35 @@
+import { useEffect, useRef } from 'react';
+
 interface ProductActionModalProps {
-  onEdit: () => void;
-  onRemove: () => void;
   onClose: () => void;
+  productId: string;
 }
 
-export default function ProductModal({ onEdit, onRemove, onClose }: ProductActionModalProps) {
+export default function ProductModal({ onClose, productId }: ProductActionModalProps) {
+  const modalRef = useRef<HTMLDivElement | null>(null);
+
+  // click outside modal
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (modalRef.current && !modalRef.current.contains(event.target as Node)) {
+        onClose();
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [onClose]);
+
   return (
-    <div className="absolute right-[7rem] mt-6 w-[109px] h-[58px] bg-white border-[1px] border-(--gray-200) rounded-[6px] ">
+    <div
+      ref={modalRef}
+      className="absolute right-[7rem] mt-6 w-[109px] h-[58px] bg-white border border-(--gray-200) rounded-[6px] shadow-lg"
+    >
       <ul className="flex flex-col text-[14px] font-[400] leading-[140%] jakarta px-2">
-        <div className="flex items-center gap-[10px] text-(--gray-800) pt-[5px]">
+        {/* --- Edit --- */}
+        <div className="flex items-center gap-[10px] text-(--gray-800) pt-[5px] cursor-pointer">
           <span>
             <svg
               width="18"
@@ -43,16 +64,11 @@ export default function ProductModal({ onEdit, onRemove, onClose }: ProductActio
               />
             </svg>
           </span>
-          <li
-            onClick={() => {
-              onEdit();
-              onClose();
-            }}
-          >
-            Edit
-          </li>
+          <li>Edit</li>
         </div>
-        <div className="flex items-center py-[5px] gap-[10px] text-[#CF0A32]">
+
+        {/* --- Remove --- */}
+        <div className="flex items-center py-[5px] gap-[10px] text-[#CF0A32] cursor-pointer">
           <span>
             <svg
               width="18"
@@ -98,14 +114,7 @@ export default function ProductModal({ onEdit, onRemove, onClose }: ProductActio
               />
             </svg>
           </span>
-          <li
-            onClick={() => {
-              onRemove();
-              onClose();
-            }}
-          >
-            Remove
-          </li>
+          <li>Remove</li>
         </div>
       </ul>
     </div>

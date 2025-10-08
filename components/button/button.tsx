@@ -2,7 +2,7 @@ import { ButtonProps } from '@/components/button/btn';
 
 interface BtnProps extends ButtonProps {
   isActive?: boolean;
-  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void | Promise<void>;
+  
 }
 
 export default function Button({ text, className, isActive, type, onClick, hideIcon }: BtnProps) {

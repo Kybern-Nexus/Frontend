@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { getAuthToken } from '@/utils/auth';
 import { toast } from 'react-toastify';
 import Button from '@/components/button/button';
-import Image from 'next/image';
+
 
 interface ImageFile {
   id: string;
@@ -165,7 +165,7 @@ export default function ProductImage({
         {images.map((img) => (
           <div key={img.id} className="relative">
             <div className="w-[80px] h-[80px] rounded-[10px] overflow-hidden border-[1px] border-(--gray-300)">
-              <Image src={img.id} alt="preview" className="w-full h-full object-cover" />
+              <img src={img.id} alt="preview" className="w-full h-full object-cover" />
             </div>
 
             {/* Remove button */}
@@ -197,7 +197,7 @@ export default function ProductImage({
 
       <Button
         text="Next"
-        className="h-[48px] w-[191px] mt-6 mb-10 lg:hidden flex justify-center"
+        className="h-[48px] w-[191px] items-center mt-6 mb-10 lg:hidden flex justify-center"
         type="button"
         isActive={isFormValid}
         onClick={isFormValid ? goNext : undefined}

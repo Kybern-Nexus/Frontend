@@ -1,19 +1,23 @@
-import { useState } from 'react';
 import { BiSquareRounded } from 'react-icons/bi';
 import { PiCheckSquareFill } from 'react-icons/pi';
 
 interface CheckboxProps {
+  checked?: boolean;
+  onChange?: () => void;
   checkedClassName?: string;
   uncheckedClassName?: string;
 }
 
-const Checkbox = ({ checkedClassName, uncheckedClassName }: CheckboxProps) => {
-  const [isChecked, setIsChecked] = useState(false);
-
+const Checkbox = ({
+  checked = false,
+  onChange,
+  checkedClassName,
+  uncheckedClassName,
+}: CheckboxProps) => {
   return (
-    <div onClick={() => setIsChecked(!isChecked)} className="text-xl cursor-pointer">
-      {isChecked ? (
-        <PiCheckSquareFill className={`h-[20px] w-[20px] ${checkedClassName}`} />
+    <div onClick={onChange}>
+      {checked ? (
+        <PiCheckSquareFill className={`h-[20px] w-[20px] ${checkedClassName}`} /> 
       ) : (
         <BiSquareRounded className={`h-[20px] w-[20px] ${uncheckedClassName}`} />
       )}

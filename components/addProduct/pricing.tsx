@@ -1,8 +1,7 @@
-import { ChangeEvent, useEffect } from 'react';
+import { useEffect } from 'react';
 import Label from '../form/label';
 import ToggleSwitch from '../switch/toggleSwitch';
 import Button from '@/components/button/button';
-import NumberInput from '../numberFormat';
 import NumberFormat from '../numberFormat';
 
 interface PricingProps {
@@ -89,7 +88,7 @@ export default function Pricing({ goNext, onValidityChange, formData, setFormDat
         text="Next"
         isActive={isFormValid}
         onClick={isFormValid ? goNext : undefined}
-        className="h-[48px] w-[191px] mt-6 mb-10 lg:hidden flex justify-center"
+        className="h-[48px] w-[191px] mt-6 mb-10 lg:hidden flex items-center justify-center"
         type="button"
       />
     </div>

@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Variation } from '@/components/addProduct/variation';
-import { useAddProduct } from '@/hooks/useAddProduct';
 import AddProductHeader from '@/components/addProduct/addProductHeader';
 import GeneralInformation from '@/components/addProduct/general-info';
 import Inventory from '@/components/addProduct/inventory';
@@ -10,20 +9,22 @@ import ProductImage from '@/components/addProduct/productImage';
 import SellerNavbar from '@/components/seller/sellerNavbar';
 import ProtectedRoute from '@/components/protectedRoute';
 
+
 type Tab = 'general' | 'inventory' | 'image' | 'pricing';
 
 export default function AddProduct() {
-  const { addProduct } = useAddProduct();
   const [activeTab, setActiveTab] = useState<Tab>('general');
   const [maxStepReached, setMaxStepReached] = useState(0);
   const tabs: Tab[] = ['general', 'inventory', 'image', 'pricing'];
   const [formComplete, setFormComplete] = useState(false);
+  const [isDiscarding, setIsDiscarding] = useState(false);
+  const [formResetKey, setFormResetKey] = useState(0);
+
   const [generalFormData, setGeneralFormData] = useState({
     name: '',
     description: '',
     category: '',
   });
-  const [images, setImages] = useState<{ id: string; fileName: string }[]>([]);
 
   const [inventoryFormData, setInventoryFormData] = useState({
     stock: 0,
@@ -37,6 +38,32 @@ export default function AddProduct() {
     least_accepted_price: 0,
   });
 
+  const [images, setImages] = useState<{ id: string; fileName: string }[]>([]);
+
+  // Load from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem('addProductDraft');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      setGeneralFormData(parsed.generalFormData || {});
+      setInventoryFormData(parsed.inventoryFormData || {});
+      setPricingFormData(parsed.pricingFormData || {});
+      setImages(parsed.images || []);
+    }
+  }, []);
+
+  // Save form draft automatically
+  useEffect(() => {
+    const dataToSave = {
+      generalFormData,
+      inventoryFormData,
+      pricingFormData,
+      images,
+    };
+    localStorage.setItem('addProductDraft', JSON.stringify(dataToSave));
+  }, [generalFormData, inventoryFormData, pricingFormData, images]);
+
+  // Step control
   const goNext = () => {
     const currentIndex = tabs.indexOf(activeTab);
     if (currentIndex < tabs.length - 1) {
@@ -47,10 +74,19 @@ export default function AddProduct() {
   };
   const isTabEnabled = (_: Tab, index: number) => index <= maxStepReached;
 
-  // Handle submission
+  // Form validation state
+  useEffect(() => {
+    const complete =
+      generalFormData.name.trim() !== '' &&
+      generalFormData.description.trim() !== '' &&
+      generalFormData.category.trim() !== '' &&
+      inventoryFormData.stock > 0;
+    setFormComplete(complete);
+  }, [generalFormData, inventoryFormData]);
+
+  // Handle submit
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     const payload = {
       name: generalFormData.name,
       description: generalFormData.description,
@@ -67,27 +103,40 @@ export default function AddProduct() {
     };
 
     try {
-      await addProduct(payload);
-      // Reset forms
-      setGeneralFormData({ name: '', description: '', category: '' });
-      setInventoryFormData({ stock: 0, sku: '', variations: [] });
-      setPricingFormData({ price: 0, negotiable: false, least_accepted_price: 0 });
-      setImages([]);
-      setActiveTab('general');
-      setMaxStepReached(0);
+      const existing = JSON.parse(localStorage.getItem('localProducts') || '[]');
+      existing.push(payload);
+      localStorage.setItem('localProducts', JSON.stringify(existing));
+
+      // Clear form fields
+      handleDiscard();
     } catch (error) {
-      console.error('Add product failed:', error);
+      console.error('Save draft failed:', error);
+      alert('Failed to save product as draft.');
     }
   };
   useEffect(() => {
-    const complete =
-      generalFormData.name.trim() !== '' &&
-      generalFormData.description.trim() !== '' &&
-      generalFormData.category.trim() !== '' &&
-      inventoryFormData.stock > 0;
+    if (isDiscarding) return;
+    const dataToSave = {
+      generalFormData,
+      inventoryFormData,
+      pricingFormData,
+      images,
+    };
+    localStorage.setItem('addProductDraft', JSON.stringify(dataToSave));
+  }, [generalFormData, inventoryFormData, pricingFormData, images, isDiscarding]);
 
-    setFormComplete(complete);
-  }, [generalFormData, inventoryFormData]);
+  // Handle Discard
+  const handleDiscard = () => {
+    setIsDiscarding(true);
+    setGeneralFormData({ name: '', description: '', category: '' });
+    setInventoryFormData({ stock: 0, sku: '', variations: [] });
+    setPricingFormData({ price: 0, negotiable: false, least_accepted_price: 0 });
+    setImages([]);
+    setActiveTab('general');
+    setMaxStepReached(0);
+    setFormResetKey((prev) => prev + 1);
+    setTimeout(() => setIsDiscarding(false), 500);
+  };
 
   return (
     <>
@@ -97,8 +146,12 @@ export default function AddProduct() {
           <div className="background">
             <div className="lg:px-[4rem] xl:px-[7rem] py-[7rem] ">
               <div className="lg:p-10 md:p-4 p-2 bg-white lg:rounded-[24px]">
-                <form onSubmit={handleSubmit}>
-                  <AddProductHeader showSkip={true} isFormComplete={formComplete} />
+                <form key={formResetKey} onSubmit={handleSubmit}>
+                  <AddProductHeader
+                    showSkip={true}
+                    isFormComplete={formComplete}
+                    onDiscard={handleDiscard}
+                  />
                   <div className="lg:border-[1px] border-0 lg:border mt-6 border-(--gray-50) rounded-[16px]">
                     <div className="md:p-6 p-2">
                       <h2 className="md:text-[20px] text-[16px] jakarta font-[600] leading-[120%] text-(--gray-800)">
@@ -111,7 +164,7 @@ export default function AddProduct() {
                     {/* SMALL SCREEN */}
                     <div className="block lg:hidden pt-4">
                       {/* Tabs */}
-                      <div className="flex justify-between items-center">
+                      <div className="flex justify-between items-center md:px-6 px-4">
                         {tabs.map((tab, index) => (
                           <button
                             key={tab}

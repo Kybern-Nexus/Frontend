@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, Poppins, Inter } from 'next/font/google';
-import './globals.css';
+import { PrimeReactProvider} from 'primereact/api';
 import { AuthProviderWithQueryClient } from '../context/authContext';
 import { RegistrationProvider } from '../context/registrationContext';
 import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
 import { StoreProviderWithQueryClient } from '@/context/storeContext';
 import { AddProductProviderWithQueryClient } from '@/context/addProductContext';
+import 'react-toastify/dist/ReactToastify.css';
+import './globals.css';
+
 
 const jakarta = Plus_Jakarta_Sans({
   weight: ['200', '300', '400', '500', '600', '700', '800'],
@@ -55,26 +57,28 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
       </head>
       <body>
-        <AddProductProviderWithQueryClient>
-          <StoreProviderWithQueryClient>
-            <RegistrationProvider>
-              <AuthProviderWithQueryClient>
-                {children}
-                <ToastContainer
-                  limit={1}
-                  position="top-right"
-                  autoClose={3000}
-                  hideProgressBar={false}
-                  newestOnTop={true}
-                  closeOnClick
-                  pauseOnFocusLoss
-                  draggable
-                  pauseOnHover
-                />
-              </AuthProviderWithQueryClient>
-            </RegistrationProvider>
-          </StoreProviderWithQueryClient>
-        </AddProductProviderWithQueryClient>
+        <PrimeReactProvider>
+          <AddProductProviderWithQueryClient>
+            <StoreProviderWithQueryClient>
+              <RegistrationProvider>
+                <AuthProviderWithQueryClient>
+                  {children}
+                  <ToastContainer
+                    limit={1}
+                    position="top-right"
+                    autoClose={3000}
+                    hideProgressBar={false}
+                    newestOnTop={true}
+                    closeOnClick
+                    pauseOnFocusLoss
+                    draggable
+                    pauseOnHover
+                  />
+                </AuthProviderWithQueryClient>
+              </RegistrationProvider>
+            </StoreProviderWithQueryClient>
+          </AddProductProviderWithQueryClient>
+        </PrimeReactProvider>
       </body>
     </html>
   );
