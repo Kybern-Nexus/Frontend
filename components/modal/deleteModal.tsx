@@ -1,44 +1,40 @@
+import React from 'react';
+import { LocalProduct } from '@/app/(seller)/add-product/details/page';
+import Btn from '../button/btn';
 
 interface DeleteModalProps {
   open: boolean;
   onClose: () => void;
-  onConfirm: (productId: string) => void; // ✅ Pass the product ID to delete
-  productId: string;
-  productName: string;
+  onConfirm: () => void;
+  product?: LocalProduct | null;
 }
 
-export default function DeleteModal({
-  open,
-  onClose,
-  onConfirm,
-  productId,
-  productName,
-}: DeleteModalProps) {
+export default function DeleteModal({ open, onClose, onConfirm, product }: DeleteModalProps) {
   if (!open) return null;
 
-  const handleDelete = () => {
-    onConfirm(productId); // ✅ Call parent delete function with the product ID
-    onClose(); // ✅ Close modal afterward
-  };
-
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div className="bg-white p-6 rounded-xl w-[350px] text-center shadow-lg">
-        <h2 className="text-lg font-semibold text-gray-800">Delete Product</h2>
-        <p className="text-gray-500 mt-2">
-          Are you sure you want to delete <strong className="text-gray-700">{productName}</strong>?
+    <div className="fixed inset-0 flex justify-center items-center bg-black/40 jakarta bg-opacity-40 z-50">
+      <div className="bg-white p-6 w-[450px] rounded-xl w-[400px] shadow-lg">
+        <h2 className="text-[20px] font-[600] mb-2 text-center">Delete Product</h2>
+        <p className="text-[15px] text-(--gray-600) text-center mb-6">
+          Are you sure you want to delete{' '}
+          <span className="font-[500] text-(--primary-600)">{product?.name || 'this product'}</span>
+          ?
         </p>
 
-        <div className="flex justify-center gap-4 mt-6">
-          <button onClick={onClose} className="bg-gray-200 px-4 py-2 rounded-md hover:bg-gray-300">
-            Cancel
-          </button>
-          <button
-            onClick={handleDelete}
-            className="bg-red-500 text-white px-4 py-2 rounded-md hover:bg-red-600"
-          >
-            Delete
-          </button>
+        <div className="flex justify-center gap-4">
+          <Btn
+            text="Cancel"
+            onClick={onClose}
+            hideIcon={true}
+            className="border-[1px] border-(--primary-600) hover:text-(--primary-500) py-2 text-(--primary-600) px-6"
+          />
+          <Btn
+            text="Delete"
+            onClick={onConfirm}
+            hideIcon={true}
+            className="bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] py-2 to-100% text-white px-6"
+          />
         </div>
       </div>
     </div>

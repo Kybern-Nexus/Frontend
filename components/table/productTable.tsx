@@ -9,6 +9,8 @@ import TableRow from '@mui/material/TableRow';
 import Paper from '@mui/material/Paper';
 import Checkbox from '@/components/form/checkBox';
 import ProductModal from '../modal/productModal';
+import DeleteModal from '../modal/deleteModal';
+import Image from 'next/image';
 
 interface ProductTableProps {
   products: LocalProduct[];
@@ -22,14 +24,48 @@ export default function ProductTable({
   onDeleteProduct,
   onEditProduct,
 }: ProductTableProps) {
-  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<LocalProduct | null>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [selectAllChecked, setSelectAllChecked] = useState<boolean>(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [productToDelete, setProductToDelete] = useState<LocalProduct | null>(null);
+  const [localProducts, setLocalProducts] = useState<LocalProduct[]>([]);
+
+  useEffect(() => {
+    const stored = JSON.parse(localStorage.getItem('localProducts') || '[]');
+    setLocalProducts(stored);
+  }, []);
+
+  // Product Modal
+  const handleOpenModal = (product: LocalProduct) => {
+    setSelectedProduct(product);
+    setShowModal(true);
+  };
 
   const handleCloseModal = () => {
-    setSelectedProductId(null);
     setShowModal(false);
+    setSelectedProduct(null);
+  };
+
+  // Delete Modal
+  const handleOpenDeleteModal = (product: LocalProduct) => {
+    setProductToDelete(product);
+    setDeleteModalOpen(true);
+  };
+
+  const handleCloseDeleteModal = () => {
+    setDeleteModalOpen(false);
+    setProductToDelete(null);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!productToDelete) return;
+    const updated = localProducts.filter((p) => p.id !== productToDelete.id);
+    localStorage.setItem('localProducts', JSON.stringify(updated));
+    setLocalProducts(updated);
+    onDeleteProduct(productToDelete.id);
+    handleCloseDeleteModal();
   };
 
   const handleSelectAll = (): void => {
@@ -135,7 +171,7 @@ export default function ProductTable({
                 </TableCell>
                 <TableCell
                   sx={{
-                    fontSize: '16px',
+                    fontSize: { xs: '14px', md: '16px' },
                     whiteSpace: 'nowrap',
                   }}
                 >
@@ -145,7 +181,7 @@ export default function ProductTable({
                   align="center"
                   sx={{
                     textAlign: 'center',
-                    fontSize: '16px',
+                    fontSize: { xs: '14px', md: '16px' },
                     fontWeight: '400',
                     fontFamily: `'Plus Jakarta Sans', sans-serif`,
                   }}
@@ -156,7 +192,7 @@ export default function ProductTable({
                   align="center"
                   sx={{
                     textAlign: 'center',
-                    fontSize: '16px',
+                    fontSize: { xs: '14px', md: '16px' },
                     fontWeight: '400',
                     fontFamily: `'Plus Jakarta Sans', sans-serif`,
                   }}
@@ -167,7 +203,7 @@ export default function ProductTable({
                   align="center"
                   sx={{
                     textAlign: 'center',
-                    fontSize: '16px',
+                    fontSize: { xs: '14px', md: '16px' },
                     fontWeight: '400',
                     fontFamily: `'Plus Jakarta Sans', sans-serif`,
                   }}
@@ -178,7 +214,7 @@ export default function ProductTable({
                   align="center"
                   sx={{
                     textAlign: 'center',
-                    fontSize: '16px',
+                    fontSize: { xs: '14px', md: '16px' },
                     fontWeight: '400',
                     whiteSpace: 'nowrap',
                     fontFamily: `'Plus Jakarta Sans', sans-serif`,
@@ -188,7 +224,7 @@ export default function ProductTable({
                 </TableCell>
                 <TableCell
                   sx={{
-                    fontSize: '16px',
+                    fontSize: { xs: '14px', md: '16px' },
                     fontWeight: '400',
 
                     fontFamily: `'Plus Jakarta Sans', sans-serif`,
@@ -212,6 +248,7 @@ export default function ProductTable({
                   sx={{
                     borderBottom: '1px solid #D1D1D1',
                     backgroundColor: 'white',
+                    padding:'30px',
                     transition: 'background-color 0.2s ease-in-out',
                     '&:hover': {
                       backgroundColor: '#F9F9F9',
@@ -239,12 +276,12 @@ export default function ProductTable({
                       textAlign: 'center',
                     }}
                   >
-                    <div className="flex items-center gap-[20px]">
+                    <div className="grid grid-cols-2 items-center gap-[20px]">
                       <div className="">
-                        <img
+                        <Image
                           src={product.image_url}
                           alt=""
-                          className="md:w-[80px] md:h-[80px] h-[40px] w-[40px] object-cover border-[1px] border-(--gray-300) rounded-[6px] bg-[#ededed]"
+                          className="lg:w-[80px] lg:h-[80px] h-[40px] w-[40px] object-cover border-[1px] border-(--gray-300) rounded-[6px] bg-[#ededed]"
                         />
                       </div>
                       <div className="text-left">
@@ -321,13 +358,7 @@ export default function ProductTable({
                       textAlign: 'center',
                     }}
                   >
-                    <div
-                      className=""
-                      onClick={() => {
-                        setSelectedProductId(product.id);
-                        setShowModal(true);
-                      }}
-                    >
+                    <div className="" onClick={() => handleOpenModal(product)}>
                       <div className="md:w-[26px] md:h-[6px] w-[15px] h-[4px]">
                         <svg viewBox="0 0 26 6" fill="none" xmlns="http://www.w3.org/2000/svg">
                           <rect width="6" height="6" rx="3" fill="#696969" />
@@ -337,13 +368,14 @@ export default function ProductTable({
                       </div>
                     </div>
                   </TableCell>
-                  {showModal && selectedProductId === product.id && (
+                  {showModal && selectedProduct?.id === product.id && (
                     <ProductModal
                       open={showModal}
+                      product={selectedProduct}
+                      productId={product.id}
                       onClose={handleCloseModal}
-                      product={products.find((p) => p.id === selectedProductId)!}
                       onEdit={onEditProduct}
-                      onDelete={onDeleteProduct}
+                      onDelete={() => handleOpenDeleteModal(product)}
                     />
                   )}
                 </TableRow>
@@ -352,6 +384,15 @@ export default function ProductTable({
           </Table>
         </TableContainer>
       </div>
+
+      {deleteModalOpen && productToDelete && (
+        <DeleteModal
+          open={deleteModalOpen}
+          onClose={handleCloseDeleteModal}
+          onConfirm={handleConfirmDelete}
+          product={productToDelete}
+        />
+      )}
     </>
   );
 }
