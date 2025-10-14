@@ -1,30 +1,23 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useAddProduct } from '@/hooks/useAddProduct';
+import { AddProductData } from '@/context/addProductContext';
+import { toast } from 'react-toastify';
 import AddProductHeader from '@/components/addProduct/addProductHeader';
 import SellerNavbar from '@/components/seller/sellerNavbar';
-import AddProductBtn from '@/components/addProduct/addProductBtn';
+import AddProductBtn from '@/components/button/addProductBtn';
 import Btn from '@/components/button/btn';
 import Link from 'next/link';
 import ProtectedRoute from '@/components/protectedRoute';
 import ProductTable from '@/components/table/productTable';
-import { toast } from 'react-toastify';
 
-interface Product {
+export interface LocalProduct extends AddProductData {
   id: string;
-  name: string;
-  image_url: string;
-  price: number;
-  description: string;
-  category: string;
-  stock: number;
-  sku: string;
 }
-
 export default function Details() {
   const { addProduct } = useAddProduct();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<LocalProduct[]>([]);
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
@@ -47,8 +40,6 @@ export default function Details() {
   }, []);
 
   if (!isClient) return null;
-
-  // final form submission
   const handleUpload = async () => {
     try {
       const stored = localStorage.getItem('localProducts');
@@ -64,7 +55,6 @@ export default function Details() {
       for (const product of parsed) {
         await addProduct(product);
       }
-      // Clear storage
       localStorage.removeItem('localProducts');
       localStorage.removeItem('addProductDraft');
       setProducts([]);
@@ -72,8 +62,21 @@ export default function Details() {
       console.error('Upload failed:', error);
     }
   };
+
   const handleSelectionChange = (ids: string[]) => {
     setSelectedIds(ids);
+  };
+
+  const handleDeleteProduct = (id: string) => {
+    const updated = products.filter((p) => p.id !== id);
+    setProducts(updated);
+    localStorage.setItem('localProducts', JSON.stringify(updated));
+    toast.success('Product Deleted Successfully');
+  };
+
+  const handleEditProduct = (product: AddProductData) => {
+    localStorage.setItem('editProduct', JSON.stringify(product));
+    window.location.href = '/add-product';
   };
 
   return (
@@ -137,7 +140,12 @@ export default function Details() {
                   />
                 </div>
                 {/* product Table */}
-                <ProductTable products={products} onSelectionChange={handleSelectionChange} />
+                <ProductTable
+                  products={products}
+                  onSelectionChange={handleSelectionChange}
+                  onDeleteProduct={handleDeleteProduct}
+                  onEditProduct={handleEditProduct}
+                />
               </div>
             </div>
           </div>

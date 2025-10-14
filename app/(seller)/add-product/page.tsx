@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Variation } from '@/components/addProduct/variation';
+import { LocalProduct } from '@/app/(seller)/add-product/details/page';
 import AddProductHeader from '@/components/addProduct/addProductHeader';
 import GeneralInformation from '@/components/addProduct/general-info';
 import Inventory from '@/components/addProduct/inventory';
@@ -8,7 +9,6 @@ import Pricing from '@/components/addProduct/pricing';
 import ProductImage from '@/components/addProduct/productImage';
 import SellerNavbar from '@/components/seller/sellerNavbar';
 import ProtectedRoute from '@/components/protectedRoute';
-
 
 type Tab = 'general' | 'inventory' | 'image' | 'pricing';
 
@@ -51,9 +51,42 @@ export default function AddProduct() {
       setImages(parsed.images || []);
     }
   }, []);
+useEffect(() => {
+  const editingProduct = localStorage.getItem('editProduct');
+  if (editingProduct) {
+    const parsed = JSON.parse(editingProduct);
+    setGeneralFormData({
+      name: parsed.name || '',
+      description: parsed.description || '',
+      category: parsed.category || '',
+    });
+    setInventoryFormData({
+      stock: parsed.stock || 0,
+      sku: parsed.sku || '',
+      variations: [],
+    });
+    setPricingFormData({
+      price: parsed.price || 0,
+      negotiable: parsed.negotiable || false,
+      least_accepted_price: parsed.least_accepted_price || 0,
+    });
+
+
+    if (parsed.image_url && parsed.image_url.trim() !== '') {
+      setImages([{ id: parsed.image_url, fileName: parsed.name }]);
+    } else {
+      setImages([]); 
+    }
+  }
+}, []);
+
+ 
 
   // Save form draft automatically
   useEffect(() => {
+    const editingProduct = localStorage.getItem('editProduct');
+    if (editingProduct) return;
+
     const dataToSave = {
       generalFormData,
       inventoryFormData,
@@ -87,33 +120,67 @@ export default function AddProduct() {
   // Handle submit
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const payload = {
-      name: generalFormData.name,
-      description: generalFormData.description,
-      category: generalFormData.category,
-      price: Number(pricingFormData.price),
-      negotiable: pricingFormData.negotiable,
-      stock: Number(inventoryFormData.stock),
-      sku: inventoryFormData.sku,
-      product_status: 'available' as const,
-      least_accepted_price: Number(pricingFormData.least_accepted_price),
-      auto_counter_enabled: true,
-      counter_strategy: 'conservative' as const,
-      image_url: images.length > 0 ? images[0].id : '',
-    };
+    const existingProducts = JSON.parse(localStorage.getItem('localProducts') || '[]');
+    const editingProduct = localStorage.getItem('editProduct');
+    let payload: LocalProduct;
 
-    try {
-      const existing = JSON.parse(localStorage.getItem('localProducts') || '[]');
-      existing.push(payload);
-      localStorage.setItem('localProducts', JSON.stringify(existing));
+    if (editingProduct) {
+      const parsed = JSON.parse(editingProduct);
 
-      // Clear form fields
-      handleDiscard();
-    } catch (error) {
-      console.error('Save draft failed:', error);
-      alert('Failed to save product as draft.');
+      payload = {
+        ...parsed,
+        name: generalFormData.name,
+        description: generalFormData.description,
+        category: generalFormData.category,
+        price: Number(pricingFormData.price),
+        negotiable: pricingFormData.negotiable,
+        stock: Number(inventoryFormData.stock),
+        sku: inventoryFormData.sku,
+        product_status: 'available',
+        least_accepted_price: Number(pricingFormData.least_accepted_price),
+        auto_counter_enabled: true,
+        counter_strategy: 'conservative',
+        image_url: images.length > 0 ? images[0].id : parsed.image_url,
+      };
+      // find product by id
+      const updatedList = existingProducts.map((p: LocalProduct) =>
+        String(p.id) === String(parsed.id) ? payload : p
+      );
+      // product not found
+      const found = existingProducts.some((p: LocalProduct) => String(p.id) === String(parsed.id));
+      if (!found) {
+        updatedList.push(payload);
+      }
+      localStorage.setItem('localProducts', JSON.stringify(updatedList));
+      localStorage.removeItem('editProduct');
+    } else {
+      const draft = JSON.parse(localStorage.getItem('addProductDraft') || '{}');
+      const generatedId = draft.id || `${generalFormData.name || 'product'}-${Date.now()}`;
+
+      payload = {
+        id: generatedId,
+        name: generalFormData.name,
+        description: generalFormData.description,
+        category: generalFormData.category,
+        price: Number(pricingFormData.price),
+        negotiable: pricingFormData.negotiable,
+        stock: Number(inventoryFormData.stock),
+        sku: inventoryFormData.sku,
+        product_status: 'available',
+        least_accepted_price: Number(pricingFormData.least_accepted_price),
+        auto_counter_enabled: true,
+        counter_strategy: 'conservative',
+        image_url: images.length > 0 ? images[0].id : '',
+      };
+
+      existingProducts.push(payload);
+      localStorage.setItem('localProducts', JSON.stringify(existingProducts));
+      existingProducts.push(payload);
+      localStorage.setItem('localProducts', JSON.stringify(existingProducts));
     }
+    handleDiscard();
   };
+
   useEffect(() => {
     if (isDiscarding) return;
     const dataToSave = {
