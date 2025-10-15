@@ -24,7 +24,7 @@ export default function SellerFooter() {
               <Btn
                 hideIcon={true}
                 type="submit"
-                className="bg-(--secondary-500) w-[127px] text-white"
+                className="bg-(--secondary-500) w-[127px] h-[48px] text-white"
                 text="Subscribe"
               />
             </div>

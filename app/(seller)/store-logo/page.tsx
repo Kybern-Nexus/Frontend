@@ -7,6 +7,7 @@ import CardImage from '@/components/sections/cardImage';
 import SellerLogo from '@/components/seller/sellerLogo';
 import SellerNavbar from '@/components/seller/sellerNavbar';
 import ProtectedRoute from '@/components/protectedRoute';
+import Link from 'next/link';
 
 export default function StoreLogo() {
   const router = useRouter();
@@ -84,9 +85,11 @@ export default function StoreLogo() {
                     type="button"
                   />
                 </div>
-                <p className="font-[600] text-(--primary-600) pt-4 mb-10 text-center jakarta leading-[120%] md:text-[16px] text-[13px]">
-                  Skip for later
-                </p>
+                <Link href="/store">
+                  <p className="font-[600] text-(--primary-600) hover:text-(--primary-500) pt-4 mb-10 text-center jakarta leading-[120%] md:text-[16px] text-[13px]">
+                    Skip for later
+                  </p>
+                </Link>
               </div>
             </div>
           </div>

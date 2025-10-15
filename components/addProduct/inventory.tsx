@@ -83,7 +83,7 @@ export default function Inventory({
       {/* Next Button */}
       <Button
         text="Next"
-        className="h-[48px] w-[191px] mt-6 mb-10 lg:hidden flex justify-center"
+        className="h-[48px] w-[191px] mt-6 mb-10 lg:hidden flex items-center justify-center"
         type="button"
         isActive={isFormValid}
         onClick={isFormValid ? goNext : undefined}

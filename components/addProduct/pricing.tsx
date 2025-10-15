@@ -1,12 +1,11 @@
-import { ChangeEvent, useEffect } from 'react';
+import { useEffect } from 'react';
 import Label from '../form/label';
 import ToggleSwitch from '../switch/toggleSwitch';
-import Button from '@/components/button/button';
-import NumberInput from '../numberFormat';
+// import Button from '@/components/button/button';
 import NumberFormat from '../numberFormat';
 
 interface PricingProps {
-  goNext?: () => void;
+  // goNext?: () => void;
   onValidityChange?: (isValid: boolean) => void;
   formData: {
     price: number;
@@ -22,7 +21,7 @@ interface PricingProps {
   >;
 }
 
-export default function Pricing({ goNext, onValidityChange, formData, setFormData }: PricingProps) {
+export default function Pricing({ onValidityChange, formData, setFormData }: PricingProps) {
   const updateForm = (field: string, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
@@ -85,13 +84,13 @@ export default function Pricing({ goNext, onValidityChange, formData, setFormDat
       )}
 
       {/* Next Button */}
-      <Button
+      {/* <Button
         text="Next"
         isActive={isFormValid}
         onClick={isFormValid ? goNext : undefined}
-        className="h-[48px] w-[191px] mt-6 mb-10 lg:hidden flex justify-center"
+        className="h-[48px] w-[191px] mt-6 mb-10 lg:hidden flex items-center justify-center"
         type="button"
-      />
+      /> */}
     </div>
   );
 }

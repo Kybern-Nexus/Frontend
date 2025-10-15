@@ -29,14 +29,14 @@ export default function SellerNavbar() {
             <div className="flex items-center gap-[8px]">
               <Btn
                 type="button"
-                className="border-[1px] w-[129px] cursor-pointer border-(--secondary-300) text-(--secondary-300)"
+                className="border-[1px] w-[129px] h-[48px] cursor-pointer border-(--secondary-300) text-(--secondary-300)"
                 text="Sign in"
               />
               <Link href="/create-store">
                 <Btn
                   type="button"
                   hideIcon={true}
-                  className="bg-(--secondary-500) w-[106px] cursor-pointer text-white"
+                  className="bg-(--secondary-500) w-[106px] h-[48px] cursor-pointer text-white"
                   text="Sign up"
                 />
               </Link>

@@ -1,4 +1,4 @@
-import AddProductBtn from '@/components/addProduct/addProductBtn';
+import AddProductBtn from '@/components/button/addProductBtn';
 import Btn from '@/components/button/btn';
 import ProtectedRoute from '@/components/protectedRoute';
 import CardImage from '@/components/sections/cardImage';

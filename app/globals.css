@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'primereact/resources/themes/lara-light-cyan/theme.css';
 
 @font-face {
   font-family: 'marlos-wyxn9';

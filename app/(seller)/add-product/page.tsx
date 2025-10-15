@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Variation } from '@/components/addProduct/variation';
-import { useAddProduct } from '@/hooks/useAddProduct';
+import { LocalProduct } from '@/app/(seller)/add-product/details/page';
 import AddProductHeader from '@/components/addProduct/addProductHeader';
 import GeneralInformation from '@/components/addProduct/general-info';
 import Inventory from '@/components/addProduct/inventory';
@@ -13,17 +13,18 @@ import ProtectedRoute from '@/components/protectedRoute';
 type Tab = 'general' | 'inventory' | 'image' | 'pricing';
 
 export default function AddProduct() {
-  const { addProduct } = useAddProduct();
   const [activeTab, setActiveTab] = useState<Tab>('general');
   const [maxStepReached, setMaxStepReached] = useState(0);
   const tabs: Tab[] = ['general', 'inventory', 'image', 'pricing'];
   const [formComplete, setFormComplete] = useState(false);
+  const [isDiscarding, setIsDiscarding] = useState(false);
+  const [formResetKey, setFormResetKey] = useState(0);
+
   const [generalFormData, setGeneralFormData] = useState({
     name: '',
     description: '',
     category: '',
   });
-  const [images, setImages] = useState<{ id: string; fileName: string }[]>([]);
 
   const [inventoryFormData, setInventoryFormData] = useState({
     stock: 0,
@@ -37,6 +38,52 @@ export default function AddProduct() {
     least_accepted_price: 0,
   });
 
+  const [images, setImages] = useState<{ id: string; fileName: string }[]>([]);
+
+  // Load from localStorage
+  useEffect(() => {
+    const editingProduct = localStorage.getItem('editProduct');
+    if (editingProduct) {
+      const parsed = JSON.parse(editingProduct);
+      setGeneralFormData({
+        name: parsed.name || '',
+        description: parsed.description || '',
+        category: parsed.category || '',
+      });
+      setInventoryFormData({
+        stock: parsed.stock || 0,
+        sku: parsed.sku || '',
+        variations: [],
+      });
+      setPricingFormData({
+        price: parsed.price || 0,
+        negotiable: parsed.negotiable || false,
+        least_accepted_price: parsed.least_accepted_price || 0,
+      });
+
+      if (parsed.image_url && parsed.image_url.trim() !== '') {
+        setImages([{ id: parsed.image_url, fileName: parsed.name }]);
+      } else {
+        setImages([]);
+      }
+    }
+  }, []);
+
+  // Save form draft automatically
+  useEffect(() => {
+    const editingProduct = localStorage.getItem('editProduct');
+    if (editingProduct) return;
+
+    const dataToSave = {
+      generalFormData,
+      inventoryFormData,
+      pricingFormData,
+      images,
+    };
+    localStorage.setItem('addProductDraft', JSON.stringify(dataToSave));
+  }, [generalFormData, inventoryFormData, pricingFormData, images]);
+
+  // Step control
   const goNext = () => {
     const currentIndex = tabs.indexOf(activeTab);
     if (currentIndex < tabs.length - 1) {
@@ -47,47 +94,103 @@ export default function AddProduct() {
   };
   const isTabEnabled = (_: Tab, index: number) => index <= maxStepReached;
 
-  // Handle submission
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    const payload = {
-      name: generalFormData.name,
-      description: generalFormData.description,
-      category: generalFormData.category,
-      price: Number(pricingFormData.price),
-      negotiable: pricingFormData.negotiable,
-      stock: Number(inventoryFormData.stock),
-      sku: inventoryFormData.sku,
-      product_status: 'available' as const,
-      least_accepted_price: Number(pricingFormData.least_accepted_price),
-      auto_counter_enabled: true,
-      counter_strategy: 'conservative' as const,
-      image_url: images.length > 0 ? images[0].id : '',
-    };
-
-    try {
-      await addProduct(payload);
-      // Reset forms
-      setGeneralFormData({ name: '', description: '', category: '' });
-      setInventoryFormData({ stock: 0, sku: '', variations: [] });
-      setPricingFormData({ price: 0, negotiable: false, least_accepted_price: 0 });
-      setImages([]);
-      setActiveTab('general');
-      setMaxStepReached(0);
-    } catch (error) {
-      console.error('Add product failed:', error);
-    }
-  };
+  // Form validation state
   useEffect(() => {
     const complete =
       generalFormData.name.trim() !== '' &&
       generalFormData.description.trim() !== '' &&
       generalFormData.category.trim() !== '' &&
       inventoryFormData.stock > 0;
-
     setFormComplete(complete);
   }, [generalFormData, inventoryFormData]);
+
+  // Handle submit
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const existingProducts = JSON.parse(localStorage.getItem('localProducts') || '[]');
+    const editingProduct = localStorage.getItem('editProduct');
+    let payload: LocalProduct;
+
+    if (editingProduct) {
+      const parsed = JSON.parse(editingProduct);
+
+      payload = {
+        ...parsed,
+        name: generalFormData.name,
+        description: generalFormData.description,
+        category: generalFormData.category,
+        price: Number(pricingFormData.price),
+        negotiable: pricingFormData.negotiable,
+        stock: Number(inventoryFormData.stock),
+        sku: inventoryFormData.sku,
+        product_status: 'available',
+        least_accepted_price: Number(pricingFormData.least_accepted_price),
+        auto_counter_enabled: true,
+        counter_strategy: 'conservative',
+        image_url: images.length > 0 ? images[0].id : parsed.image_url,
+      };
+      // find product by id
+      const updatedList = existingProducts.map((p: LocalProduct) =>
+        String(p.id) === String(parsed.id) ? payload : p
+      );
+      // product not found
+      const found = existingProducts.some((p: LocalProduct) => String(p.id) === String(parsed.id));
+      if (!found) {
+        updatedList.push(payload);
+      }
+      localStorage.setItem('localProducts', JSON.stringify(updatedList));
+      localStorage.removeItem('editProduct');
+    } else {
+      const draft = JSON.parse(localStorage.getItem('addProductDraft') || '{}');
+      const generatedId = draft.id || `${generalFormData.name || 'product'}-${Date.now()}`;
+
+      payload = {
+        id: generatedId,
+        name: generalFormData.name,
+        description: generalFormData.description,
+        category: generalFormData.category,
+        price: Number(pricingFormData.price),
+        negotiable: pricingFormData.negotiable,
+        stock: Number(inventoryFormData.stock),
+        sku: inventoryFormData.sku,
+        product_status: 'available',
+        least_accepted_price: Number(pricingFormData.least_accepted_price),
+        auto_counter_enabled: true,
+        counter_strategy: 'conservative',
+        image_url: images.length > 0 ? images[0].id : '',
+      };
+
+      existingProducts.push(payload);
+      localStorage.setItem('localProducts', JSON.stringify(existingProducts));
+      existingProducts.push(payload);
+      localStorage.setItem('localProducts', JSON.stringify(existingProducts));
+    }
+    handleDiscard();
+  };
+
+  useEffect(() => {
+    if (isDiscarding) return;
+    const dataToSave = {
+      generalFormData,
+      inventoryFormData,
+      pricingFormData,
+      images,
+    };
+    localStorage.setItem('addProductDraft', JSON.stringify(dataToSave));
+  }, [generalFormData, inventoryFormData, pricingFormData, images, isDiscarding]);
+
+  // Handle Discard
+  const handleDiscard = () => {
+    setIsDiscarding(true);
+    setGeneralFormData({ name: '', description: '', category: '' });
+    setInventoryFormData({ stock: 0, sku: '', variations: [] });
+    setPricingFormData({ price: 0, negotiable: false, least_accepted_price: 0 });
+    setImages([]);
+    setActiveTab('general');
+    setMaxStepReached(0);
+    setFormResetKey((prev) => prev + 1);
+    setTimeout(() => setIsDiscarding(false), 500);
+  };
 
   return (
     <>
@@ -97,8 +200,12 @@ export default function AddProduct() {
           <div className="background">
             <div className="lg:px-[4rem] xl:px-[7rem] py-[7rem] ">
               <div className="lg:p-10 md:p-4 p-2 bg-white lg:rounded-[24px]">
-                <form onSubmit={handleSubmit}>
-                  <AddProductHeader showSkip={true} isFormComplete={formComplete} />
+                <form key={formResetKey} onSubmit={handleSubmit}>
+                  <AddProductHeader
+                    showSkip={true}
+                    isFormComplete={formComplete}
+                    onDiscard={handleDiscard}
+                  />
                   <div className="lg:border-[1px] border-0 lg:border mt-6 border-(--gray-50) rounded-[16px]">
                     <div className="md:p-6 p-2">
                       <h2 className="md:text-[20px] text-[16px] jakarta font-[600] leading-[120%] text-(--gray-800)">
@@ -111,7 +218,7 @@ export default function AddProduct() {
                     {/* SMALL SCREEN */}
                     <div className="block lg:hidden pt-4">
                       {/* Tabs */}
-                      <div className="flex justify-between items-center">
+                      <div className="flex justify-between items-center md:px-6 px-4">
                         {tabs.map((tab, index) => (
                           <button
                             key={tab}
