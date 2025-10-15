@@ -112,7 +112,7 @@ export default function ProductTable({
   useEffect(() => {
     const selectedProducts = products.filter((p) => selected.includes(p.id));
     onSelectionChange(selectedProducts);
-  }, [selected, products, onSelectionChange]);
+  }, [selected, products]);
 
   return (
     <>
