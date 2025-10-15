@@ -2,7 +2,6 @@ import { ButtonProps } from '@/components/button/btn';
 
 interface BtnProps extends ButtonProps {
   isActive?: boolean;
-  
 }
 
 export default function Button({ text, className, isActive, type, onClick, hideIcon }: BtnProps) {

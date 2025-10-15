@@ -18,7 +18,7 @@ export default function AddProductHeader({
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    setIsClient(true); 
+    setIsClient(true);
   }, []);
 
   const handleContinue = () => {

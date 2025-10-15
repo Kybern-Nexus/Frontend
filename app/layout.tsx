@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, Poppins, Inter } from 'next/font/google';
-import { PrimeReactProvider} from 'primereact/api';
+import { PrimeReactProvider } from 'primereact/api';
 import { AuthProviderWithQueryClient } from '../context/authContext';
 import { RegistrationProvider } from '../context/registrationContext';
 import { ToastContainer } from 'react-toastify';
@@ -8,7 +8,6 @@ import { StoreProviderWithQueryClient } from '@/context/storeContext';
 import { AddProductProviderWithQueryClient } from '@/context/addProductContext';
 import 'react-toastify/dist/ReactToastify.css';
 import './globals.css';
-
 
 const jakarta = Plus_Jakarta_Sans({
   weight: ['200', '300', '400', '500', '600', '700', '800'],

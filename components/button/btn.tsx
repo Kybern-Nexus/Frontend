@@ -10,7 +10,15 @@ export interface ButtonProps {
   onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void | Promise<void>;
 }
 
-export default function Btn({ text, className, type, iconColor, hideIcon, disabled, onClick }: ButtonProps) {
+export default function Btn({
+  text,
+  className,
+  type,
+  iconColor,
+  hideIcon,
+  disabled,
+  onClick,
+}: ButtonProps) {
   return (
     <button
       type={type}

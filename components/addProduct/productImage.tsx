@@ -4,7 +4,6 @@ import { getAuthToken } from '@/utils/auth';
 import { toast } from 'react-toastify';
 import Button from '@/components/button/button';
 
-
 interface ImageFile {
   id: string;
   fileName: string;
