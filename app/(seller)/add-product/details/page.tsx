@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useAddProduct } from '@/hooks/useAddProduct';
 import { AddProductData } from '@/context/addProductContext';
 import { toast } from 'react-toastify';
@@ -68,9 +68,9 @@ export default function Details() {
     }
   };
 
-  const handleSelectionChange = (selected: LocalProduct[]) => {
+  const handleSelectionChange = useCallback((selected: LocalProduct[]) => {
     setSelectedProducts(selected);
-  };
+  }, []);
 
   const handleSelectAllChange = (isSelected: boolean) => {
     setIsAllSelected(isSelected);
