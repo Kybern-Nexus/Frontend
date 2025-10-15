@@ -14,15 +14,19 @@ import Image from 'next/image';
 
 interface ProductTableProps {
   products: LocalProduct[];
-  onSelectionChange: (selectedIds: string[]) => void;
+  onSelectionChange: (selectedProducts: LocalProduct[]) => void;
   onDeleteProduct: (id: string) => void;
   onEditProduct: (product: LocalProduct) => void;
+  onSelectAllChange: (isAllSelected: boolean) => void;
+  resetSelection?: boolean;
 }
 export default function ProductTable({
   products,
   onSelectionChange,
   onDeleteProduct,
+  onSelectAllChange,
   onEditProduct,
+  resetSelection,
 }: ProductTableProps) {
   const [selectedProduct, setSelectedProduct] = useState<LocalProduct | null>(null);
   const [showModal, setShowModal] = useState<boolean>(false);
@@ -36,6 +40,14 @@ export default function ProductTable({
     const stored = JSON.parse(localStorage.getItem('localProducts') || '[]');
     setLocalProducts(stored);
   }, []);
+
+  // reset checkbox
+  useEffect(() => {
+    if (resetSelection) {
+      setSelected([]);
+      setSelectAllChecked(false);
+    }
+  }, [resetSelection]);
 
   // Product Modal
   const handleOpenModal = (product: LocalProduct) => {
@@ -67,14 +79,15 @@ export default function ProductTable({
     onDeleteProduct(productToDelete.id);
     handleCloseDeleteModal();
   };
-
   const handleSelectAll = (): void => {
     if (selectAllChecked) {
       setSelected([]);
       setSelectAllChecked(false);
+      onSelectAllChange(false);
     } else {
       setSelected(products.map((p) => p.id));
       setSelectAllChecked(true);
+      onSelectAllChange(true);
     }
   };
 
@@ -86,15 +99,20 @@ export default function ProductTable({
         : [...prevSelected, id];
       if (newSelected.length !== products.length) {
         setSelectAllChecked(false);
+        onSelectAllChange(false);
       }
-
+      if (newSelected.length === products.length) {
+        setSelectAllChecked(true);
+        onSelectAllChange(true);
+      }
       return newSelected;
     });
   };
 
   useEffect(() => {
-    onSelectionChange(selected);
-  }, [selected, onSelectionChange]);
+    const selectedProducts = products.filter((p) => selected.includes(p.id));
+    onSelectionChange(selectedProducts);
+  }, [selected, products, onSelectionChange]);
 
   return (
     <>
@@ -238,7 +256,7 @@ export default function ProductTable({
               {products.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} align="center">
-                    No products stored locally.
+                    No products available.
                   </TableCell>
                 </TableRow>
               )}
@@ -248,7 +266,7 @@ export default function ProductTable({
                   sx={{
                     borderBottom: '1px solid #D1D1D1',
                     backgroundColor: 'white',
-                    padding:'30px',
+                    padding: '30px',
                     transition: 'background-color 0.2s ease-in-out',
                     '&:hover': {
                       backgroundColor: '#F9F9F9',
@@ -280,7 +298,9 @@ export default function ProductTable({
                       <div className="">
                         <Image
                           src={product.image_url}
-                          alt=""
+                          alt="image"
+                          width={80}
+                          height={80}
                           className="lg:w-[80px] lg:h-[80px] h-[40px] w-[40px] object-cover border-[1px] border-(--gray-300) rounded-[6px] bg-[#ededed]"
                         />
                       </div>

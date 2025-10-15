@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import Btn from '../button/btn';
 import { toast } from 'react-toastify';
+import { useEffect, useState } from 'react';
 
 interface AddProductHeaderProps {
   showSkip?: boolean;
@@ -14,8 +15,14 @@ export default function AddProductHeader({
   isFormComplete,
   onDiscard,
 }: AddProductHeaderProps) {
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true); 
+  }, []);
 
   const handleContinue = () => {
+    if (!isClient) return;
     const savedDraft = localStorage.getItem('addProductDraft');
     const editingProduct = localStorage.getItem('editProduct');
     const stored = JSON.parse(localStorage.getItem('localProducts') || '[]');
@@ -91,7 +98,7 @@ export default function AddProductHeader({
       localStorage.setItem('addProductDraft', JSON.stringify(parsed));
     }
   };
-
+  if (!isClient) return null;
   return (
     <div className="flex justify-between flex-col md:flex-row items-center pt-6 lg:pt-0">
       <div className="flex items-center gap-[8px] px-2">
@@ -128,7 +135,7 @@ export default function AddProductHeader({
             type="button"
             className="w-full md:w-[130px] h-[46px] rounded-[8px] jakarta font-[600] text-[16px] border border-[var(--primary-600)] bg-transparent text-[var(--primary-600)]"
           />
-          <Link href="/add-product/details">
+          <Link href="/add-product/details" className="w-full md:w-auto">
             <button
               type="button"
               disabled={!isFormComplete}
@@ -138,8 +145,7 @@ export default function AddProductHeader({
                 isFormComplete
                   ? 'bg-gradient-to-r from-[#D96C06] via-[#D96C06] to-[#BDBF09] text-white border-transparent'
                   : 'bg-transparent border border-[var(--primary-600)] text-[var(--primary-600)] cursor-not-allowed'
-              }
-            `}
+              }`}
             >
               {localStorage.getItem('editProduct') ? 'Update' : 'Continue'}
             </button>

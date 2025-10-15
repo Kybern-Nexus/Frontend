@@ -42,45 +42,32 @@ export default function AddProduct() {
 
   // Load from localStorage
   useEffect(() => {
-    const saved = localStorage.getItem('addProductDraft');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      setGeneralFormData(parsed.generalFormData || {});
-      setInventoryFormData(parsed.inventoryFormData || {});
-      setPricingFormData(parsed.pricingFormData || {});
-      setImages(parsed.images || []);
+    const editingProduct = localStorage.getItem('editProduct');
+    if (editingProduct) {
+      const parsed = JSON.parse(editingProduct);
+      setGeneralFormData({
+        name: parsed.name || '',
+        description: parsed.description || '',
+        category: parsed.category || '',
+      });
+      setInventoryFormData({
+        stock: parsed.stock || 0,
+        sku: parsed.sku || '',
+        variations: [],
+      });
+      setPricingFormData({
+        price: parsed.price || 0,
+        negotiable: parsed.negotiable || false,
+        least_accepted_price: parsed.least_accepted_price || 0,
+      });
+
+      if (parsed.image_url && parsed.image_url.trim() !== '') {
+        setImages([{ id: parsed.image_url, fileName: parsed.name }]);
+      } else {
+        setImages([]);
+      }
     }
   }, []);
-useEffect(() => {
-  const editingProduct = localStorage.getItem('editProduct');
-  if (editingProduct) {
-    const parsed = JSON.parse(editingProduct);
-    setGeneralFormData({
-      name: parsed.name || '',
-      description: parsed.description || '',
-      category: parsed.category || '',
-    });
-    setInventoryFormData({
-      stock: parsed.stock || 0,
-      sku: parsed.sku || '',
-      variations: [],
-    });
-    setPricingFormData({
-      price: parsed.price || 0,
-      negotiable: parsed.negotiable || false,
-      least_accepted_price: parsed.least_accepted_price || 0,
-    });
-
-
-    if (parsed.image_url && parsed.image_url.trim() !== '') {
-      setImages([{ id: parsed.image_url, fileName: parsed.name }]);
-    } else {
-      setImages([]); 
-    }
-  }
-}, []);
-
- 
 
   // Save form draft automatically
   useEffect(() => {

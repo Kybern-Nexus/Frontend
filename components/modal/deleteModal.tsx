@@ -18,10 +18,13 @@ export default function DeleteModal({ open, onClose, onConfirm, product }: Delet
         <h2 className="text-[20px] font-[600] mb-2 text-center">Delete Product</h2>
         <p className="text-[15px] text-(--gray-600) text-center mb-6">
           Are you sure you want to delete{' '}
-          <span className="font-[500] text-(--primary-600)">{product?.name || 'this product'}</span>
+          {product ? (
+            <span className="font-[500] text-(--primary-600)">{product.name}</span>
+          ) : (
+            'these products'
+          )}
           ?
         </p>
-
         <div className="flex justify-center gap-4">
           <Btn
             text="Cancel"
