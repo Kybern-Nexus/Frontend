@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useAddProduct } from '@/hooks/useAddProduct';
 import { AddProductData } from '@/context/addProductContext';
 import { toast } from 'react-toastify';
@@ -68,21 +68,23 @@ export default function Details() {
     }
   };
 
-  const handleSelectionChange = (selected: LocalProduct[]) => {
+  const handleSelectionChange = useCallback((selected: LocalProduct[]) => {
     setSelectedProducts(selected);
-  };
+  }, []);
 
-  const handleSelectAllChange = (isSelected: boolean) => {
+  const handleSelectAllChange = useCallback((isSelected: boolean) => {
     setIsAllSelected(isSelected);
-  };
+  }, []);
 
-  // Delete a single product
-  const handleDeleteProduct = (id: string) => {
-    setProductToDelete(products.find((p) => p.id === id) || null);
-    setBulkDelete(false);
-    setDeleteModalOpen(true);
-  };
-
+  // single delete
+  const handleDeleteProduct = useCallback(
+    (id: string) => {
+      setProductToDelete(products.find((p) => p.id === id) || null);
+      setBulkDelete(false);
+      setDeleteModalOpen(true);
+    },
+    [products]
+  );
   // Bulk delete triggered
   const handleDiscardClick = () => {
     if (selectedProducts.length === 0) return alert('No products selected.');
@@ -90,7 +92,7 @@ export default function Details() {
     setDeleteModalOpen(true);
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = useCallback(() => {
     if (bulkDelete) {
       const remaining = products.filter((p) => !selectedProducts.some((sp) => sp.id === p.id));
       setProducts(remaining);
@@ -108,7 +110,7 @@ export default function Details() {
     setDeleteModalOpen(false);
     setProductToDelete(null);
     setBulkDelete(false);
-  };
+  }, [bulkDelete, products, selectedProducts, productToDelete]);
 
   const handleEditProduct = (product: AddProductData) => {
     localStorage.setItem('editProduct', JSON.stringify(product));

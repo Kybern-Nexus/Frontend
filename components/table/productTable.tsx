@@ -49,6 +49,11 @@ export default function ProductTable({
     }
   }, [resetSelection]);
 
+  useEffect(() => {
+    const selectedProducts = products.filter((p) => selected.includes(p.id));
+    onSelectionChange(selectedProducts);
+  }, [selected, products, onSelectionChange]);
+
   // Product Modal
   const handleOpenModal = (product: LocalProduct) => {
     setSelectedProduct(product);
@@ -108,11 +113,6 @@ export default function ProductTable({
       return newSelected;
     });
   };
-
-  useEffect(() => {
-    const selectedProducts = products.filter((p) => selected.includes(p.id));
-    onSelectionChange(selectedProducts);
-  }, [selected, products, onSelectionChange]);
 
   return (
     <>
