@@ -19,7 +19,7 @@ export default function Homepage() {
         <HomeNavbar />
         {/* sell on martplaza */}
         <Sell className="h-[33px] font-[500] px-4  underline text-[14px] cursor-pointer mt-[6rem]" />
-        <div className="flex items-start m-4 gap-[10px]">
+        <div className="flex items-start m-4 gap-[20px]">
           {/* sidebar */}
           <Sidebar />
           {/* heroImage */}
