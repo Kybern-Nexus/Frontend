@@ -9,7 +9,6 @@ import { AddProductProviderWithQueryClient } from '@/context/addProductContext';
 import 'react-toastify/dist/ReactToastify.css';
 import './globals.css';
 
-
 const jakarta = Plus_Jakarta_Sans({
   weight: ['200', '300', '400', '500', '600', '700', '800'],
   subsets: ['latin'],
@@ -35,6 +34,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${jakarta.variable} ${poppins.variable} ${inter.variable}`}>
+      <head>
+        <link rel="icon" type="image/png" href="/favicon.png" />
+      </head>
       <body>
         <PrimeReactProvider>
           <AddProductProviderWithQueryClient>
