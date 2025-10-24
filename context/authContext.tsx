@@ -5,7 +5,7 @@ import React, { createContext, ReactNode, useEffect, useState } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
-import { getUserRole, setAuthToken } from '@/utils/auth';
+import { setAuthToken } from '@/utils/auth';
 
 export type UserType = 'buyer' | 'merchant' | null;
 

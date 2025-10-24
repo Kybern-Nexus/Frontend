@@ -6,6 +6,7 @@ import ShopButton from '@/components/button/shopButton';
 import WhyUs from '@/components/sections/whyUs';
 import WorkSection from '@/components/sections/workSection';
 import ProtectedRoute from '@/components/protectedRoute';
+import Sell from '@/components/seller/sell';
 
 export default function Seller() {
   return (
@@ -13,9 +14,8 @@ export default function Seller() {
       <ProtectedRoute>
         <div className="bg-[#ebebeb] min-h-screen overflow-hidden">
           <SellerNavbar />
-          <div className="bg-white md:h-[73px] h-[32px] md:py-5 py-2 md:px-10 px-4 md:text-[20px] text-[11px] lg:mt-[5.6rem] mt-[5rem] font-[700] leading-[120%] jakarta text-(--primary-400)">
-            Sell on MartsPlaza
-          </div>
+          {/* sell on martplaza */}
+          <Sell className="md:h-[73px] h-[32px] md:text-[20px] mt-[5rem] md:px-10 px-4 md:py-5 text-[11px] lg:mt-[5.6rem] mt-[5rem] font-[700] py-2" />
           {/* hero section */}
           <div className="bg-white lg:my-[5px] my-4 lg:mx-10 mx-4 lg:rounded-[35px] rounded-[20px] lg:h-[433px] h-full">
             <div className="grid lg:grid-cols-2 grid-cols-1">

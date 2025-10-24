@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useStore } from '@/hooks/useStore';
-import { useRouter } from 'next/navigation';
 import Button from '@/components/button/button';
 import CardImage from '@/components/sections/cardImage';
 import SellerLogo from '@/components/seller/sellerLogo';
@@ -10,7 +9,6 @@ import ProtectedRoute from '@/components/protectedRoute';
 import Link from 'next/link';
 
 export default function StoreLogo() {
-  const router = useRouter();
   const { formData, setFormData, createStore } = useStore();
   const [isFormFilled, setIsFormFilled] = useState(false);
   const [isLoading, setIsLoading] = useState(false);

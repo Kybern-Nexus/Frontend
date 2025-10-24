@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 @import 'primereact/resources/themes/lara-light-cyan/theme.css';
 
-@font-face {
+/* @font-face {
   font-family: 'marlos-wyxn9';
   src:
     url('../assets/fonts/marlos-wyxn9.otf') format('otf'),
@@ -14,7 +14,7 @@
 
 .marlos {
   font-family: 'marlos-wyxn9', serif;
-}
+} */
 
 .jakarta {
   font-family: var(--font-jakarta);
@@ -37,6 +37,7 @@
   --secondary-500: #bdbf09;
   --secondary-700: #868806;
   --secondary-800: #686905;
+  --primary-50: #FBF0E6;
   --primary-200: #eebb8c;
   --primary-300: #e69d58;
   --primary-400: #e18938;
@@ -126,3 +127,42 @@
 .animate-check .check-icon {
   stroke-dashoffset: 0;
 }
+
+/* swiper slide*/
+.swiper-pagination {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  position: absolute !important; 
+  bottom: 15px !important; 
+  left: 0;
+  width: 100%;
+}
+
+.swiper-pagination .swiper-pagination-bullet {
+  background-color: var(--bullet-color)!important;
+  opacity: 0.6 !important;
+  width: 8px !important;
+  height: 8px !important;
+  margin: 0 5px !important;
+  transition: all 0.3s ease;
+}
+
+.swiper-pagination .swiper-pagination-bullet-active {
+  background-color: var(--active-bullet-color) !important;
+  opacity: 1 !important;
+  transform: scale(1.3);
+  border-radius: 24px;
+}
+
+.swiper-button-next,
+.swiper-button-prev {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.swiper-button-disabled {
+  opacity: 0.5 !important;
+  pointer-events: auto !important;
+}
+
+
