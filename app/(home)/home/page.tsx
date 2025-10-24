@@ -48,7 +48,7 @@ export default function Homepage() {
         <Stores
           navClass="swiper-next"
           images={Array.from({ length: 3 }).map(() => dura.src)}
-          title="Duravolt 4in1 Solar Rechargeable Pack For Fans 12V4.5Ah Battery"
+          title="Duravolt 4in1 Solar Rechargeable Pack For Fans 12"
           price="44,900.00"
           description="Stay cool in style with the BreezeMate 360 Standing Fan—a sleek and powerful addition to any room. Designed for quiet, energy-efficient airflow, this modern fan features adjustable height, 3-speed settings, and smooth oscillation for full-room coverage. Its minimalist design blends effortlessly into home interiors, making it perfect for bedrooms, living rooms, or home offices."
         />

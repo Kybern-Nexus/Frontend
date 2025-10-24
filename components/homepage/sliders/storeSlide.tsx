@@ -89,7 +89,7 @@ export default function StoreSlides({
       {/* text */}
       <div className="flex items-center justify-between pt-6">
         <div className="leading-[120%]">
-          <h2 className="text-[20px] font-[400] text-(--gray-800) truncate w-[90%]">{title}</h2>
+          <h2 className="text-[20px] font-[400] text-(--gray-800)">{title}</h2>
           <h4 className="text-[24px] font-[600] text-(--secondary-800) pt-3">&#8358;{price}</h4>
         </div>
         {/* negotaible */}
