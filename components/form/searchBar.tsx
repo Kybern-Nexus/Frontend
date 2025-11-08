@@ -6,7 +6,7 @@ export default function SearchBar({ placeholder, className }: SearchProps) {
   return (
     <>
       <div className="relative overflow-hidden rounded-[10px] border-[1px] border-[#9B9B9B] bg-white">
-        <span className="left-3 top-1/2 text-neutral-500 absolute -translate-y-1/2">
+        <span className="left-3 top-1/2 absolute -translate-y-1/2">
           <svg
             width="19"
             height="19"
@@ -24,7 +24,7 @@ export default function SearchBar({ placeholder, className }: SearchProps) {
         <input
           type="text"
           placeholder={placeholder}
-          className={`py-2 pl-10 pr-4 leading-[120%] text-[14px] bg-transparent text-[#9B9B9B] outline-none jakarta font-[400] ${className}`}
+          className={`py-2 pl-10 leading-[120%] text-[14px] bg-transparent text-[#9B9B9B] outline-none jakarta font-[400] ${className}`}
         />
       </div>
     </>

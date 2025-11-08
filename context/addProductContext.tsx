@@ -43,10 +43,10 @@ export function AddProductProvider({ children }: AddProductProviderProps) {
     },
     onSuccess: (data) => {
       toast.success(data.message);
-      router.push('/add-product/details');
+      // router.push('/add-product/details');
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.detail || 'Something went wrong');
+      toast.error(error.response?.data?.detail);
     },
   });
 

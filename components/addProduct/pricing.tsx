@@ -55,7 +55,7 @@ export default function Pricing({ onValidityChange, formData, setFormData }: Pri
       </div>
 
       {/* Negotiable Toggle */}
-      <div className="pt-8 flex items-center justify-between">
+      <div className="pt-8 flex items-center justify-between pb-4 lg:pb-0">
         <h2 className="text-[16px] inter font-[500] leading-[20px] text-(--gray-800)">
           Negotiable
         </h2>
@@ -67,7 +67,7 @@ export default function Pricing({ onValidityChange, formData, setFormData }: Pri
 
       {/* Minimum section */}
       {formData.negotiable && (
-        <div className="mt-6">
+        <div className="mt-6 pb-14 lg:pb-0">
           <Label text="Minimum Acceptable Price" hideIcon={true} />
           <div className="relative mt-[5px] overflow-hidden border-[1px] focus-within:border-(--secondary-600) border-(--gray-300) rounded-[8px]">
             <div className="absolute inset-y-0 left-0 w-[32px] justify-center bg-(--gray-50) flex items-center pointer-events-none">

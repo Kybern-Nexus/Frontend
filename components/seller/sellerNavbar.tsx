@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Btn from '../button/btn';
 import HeaderLogo from '../icon/headerLogo';
 import Link from 'next/link';
-import { Menu, X } from 'lucide-react';
+import { Menu } from 'lucide-react';
 
 export default function SellerNavbar() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -12,12 +12,11 @@ export default function SellerNavbar() {
   return (
     <div className="relative">
       {/* Navbar */}
-      <div className="fixed top-0 left-0 w-full z-50 bg-(--primary-500) lg:h-[88px] h-[72px] shadow-md">
+      <div className="fixed top-0 left-0 w-full z-50 bg-(--primary-500) lg:h-[88px] h-[72px]">
         <div className="flex items-center justify-between lg:pt-4 pt-6 lg:px-10 px-4">
           <div>
             <HeaderLogo />
           </div>
-
           {/* Desktop view */}
           <div className="lg:flex hidden items-center gap-[24px]">
             <h2 className="text-white text-[16px] font-[500] leading-[120%] jakarta">

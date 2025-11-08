@@ -56,14 +56,14 @@ export default function Details() {
         const { id, ...productWithoutId } = product;
         await addProduct(productWithoutId);
       }
-
       const remaining = products.filter((p) => !selectedProducts.some((sp) => sp.id === p.id));
       localStorage.setItem('localProducts', JSON.stringify(remaining));
       setProducts(remaining);
       setSelectedProducts([]);
-      toast.success('Products Uploaded Successfully!');
+      setResetSelection((prev) => !prev);
+      setIsAllSelected(false);
     } catch (error) {
-      console.error('Bulk upload failed:', error);
+      console.error('Bulk Upload Failed:', error);
       toast.error('Failed to Upload Products.');
     }
   };
@@ -72,25 +72,27 @@ export default function Details() {
     setSelectedProducts(selected);
   }, []);
 
-  const handleSelectAllChange = (isSelected: boolean) => {
+  const handleSelectAllChange = useCallback((isSelected: boolean) => {
     setIsAllSelected(isSelected);
-  };
+  }, []);
 
-  // Delete a single product
-  const handleDeleteProduct = (id: string) => {
-    setProductToDelete(products.find((p) => p.id === id) || null);
-    setBulkDelete(false);
-    setDeleteModalOpen(true);
-  };
-
-  // Bulk delete triggered
+  // single delete
+  const handleDeleteProduct = useCallback(
+    (id: string) => {
+      setProductToDelete(products.find((p) => p.id === id) || null);
+      setBulkDelete(false);
+      setDeleteModalOpen(true);
+    },
+    [products]
+  );
+  // Bulk delete
   const handleDiscardClick = () => {
     if (selectedProducts.length === 0) return alert('No products selected.');
     setBulkDelete(true);
     setDeleteModalOpen(true);
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = useCallback(() => {
     if (bulkDelete) {
       const remaining = products.filter((p) => !selectedProducts.some((sp) => sp.id === p.id));
       setProducts(remaining);
@@ -108,7 +110,7 @@ export default function Details() {
     setDeleteModalOpen(false);
     setProductToDelete(null);
     setBulkDelete(false);
-  };
+  }, [bulkDelete, products, selectedProducts, productToDelete]);
 
   const handleEditProduct = (product: AddProductData) => {
     localStorage.setItem('editProduct', JSON.stringify(product));
@@ -154,6 +156,22 @@ export default function Details() {
                     }`}
                     disabled={!isAnySelected}
                   >
+                    <svg
+                      width="22"
+                      height="22"
+                      viewBox="0 0 22 22"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      {' '}
+                      <path
+                        d="M20 14V18C20 18.5304 19.7893 19.0391 19.4142 19.4142C19.0391 19.7893 18.5304 20 18 20H4C3.46957 20 2.96086 19.7893 2.58579 19.4142C2.21071 19.0391 2 18.5304 2 18V14M16 7L11 2M11 2L6 7M11 2V14"
+                        stroke={isAnySelected ? '#fff' : '#c56205'}
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
                     Upload Product
                   </button>
 

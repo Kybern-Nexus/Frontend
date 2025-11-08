@@ -1,5 +1,6 @@
 'use client';
 import { useState, FormEvent, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import AuthLogo from '@/components/icon/authLogo';
 import Cover from '@/components/sections/cover';
@@ -11,12 +12,9 @@ import Button from '@/components/button/button';
 import Checkbox from '@/components/form/checkBox';
 import InputPassword from '@/components/form/inputPassword';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { getUserRole } from '@/utils/auth';
 
 export default function Login() {
   const { loginUser } = useAuth();
-  const router = useRouter();
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isFormFilled, setIsFormFilled] = useState(false);

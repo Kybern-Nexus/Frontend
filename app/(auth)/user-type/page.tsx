@@ -2,9 +2,9 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Button from '@/components/button/button';
-import Buyer from '@/components/sections/buyer';
+import Buyer from '@/components/userType/buyer';
 import AuthLogo from '@/components/icon/authLogo';
-import Seller from '@/components/seller/seller';
+import Seller from '@/components/userType/seller';
 import { useAuth } from '@/hooks/useAuth';
 import { useRegistration } from '@/context/registrationContext';
 
