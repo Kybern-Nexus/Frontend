@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import Btn from '../button/btn';
 import SearchBar from '../form/searchBar';
 import Profile from './profile';
@@ -5,10 +6,10 @@ import Profile from './profile';
 export default function HomeNavbar() {
   return (
     <>
-      <div className="bg-(--primary-500) h-[88px] p-4 fixed top-0 left-0 w-full z-50">
+      <div className="bg-(--primary-500) h-[88px] py-4 px-4 xl:px-10 fixed top-0 left-0 w-full z-50">
         <div className="flex items-center justify-between">
           {/* logo */}
-          <div>
+          <Link href="/">
             <svg
               width="147"
               height="40"
@@ -43,7 +44,7 @@ export default function HomeNavbar() {
                 />
               </defs>
             </svg>
-          </div>
+          </Link>
 
           <div className="flex items-center gap-[14px]">
             <SearchBar

@@ -65,6 +65,7 @@ export default function GeneralInformation({
         <div className="pt-[10px]">
           <Label text="Description" hideIcon={false} />
           <TextArea
+            rows={6}
             placeholder="Give a brief description about your product"
             value={formData.description}
             required

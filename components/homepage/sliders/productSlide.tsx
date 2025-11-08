@@ -4,40 +4,46 @@ import CustomSwiper from './customSwiper';
 import Negotiable from '@/components/negotiable';
 import Btn from '@/components/button/btn';
 import ShoppingCart from '@/components/cartItems/shoppingCart';
+import Link from 'next/link';
 
 interface StoreSlidesProps {
+  id: number;
   images: (string | StaticImageData)[];
   title: string;
   price: string;
   description: string;
   navClass?: string;
+  handleOpenModal: () => void;
 }
 
-export default function StoreSlides({
+export default function ProductSlides({
+  id,
   images,
   title,
   price,
   description,
   navClass,
+  handleOpenModal,
 }: StoreSlidesProps) {
-  const nextButton = 'my-next-btn';
   return (
     <div className="jakarta">
-      <div className="relative">
-        <CustomSwiper
-          images={images}
-          bulletColor="#F0F0F0"
-          width="601px"
-          height="480px"
-          slidesPerView={1}
-          borderRadius="24px"
-          autoplay={false}
-          activeBulletColor="#BABABA"
-          showPagination={true}
-          showNavigation={true}
-          navClass={navClass}
-        />
-      </div>
+      <Link href={`/product/${id}`}>
+        <div className="relative">
+          <CustomSwiper
+            images={images}
+            bulletColor="#F0F0F0"
+            width="601px"
+            height="480px"
+            slidesPerView={1}
+            borderRadius="24px"
+            autoplay={false}
+            activeBulletColor="#BABABA"
+            showPagination={true}
+            showNavigation={true}
+            navClass={navClass}
+          />
+        </div>
+      </Link>
       {/* icons */}
       <div className="flex items-center gap-[20px] pt-4">
         <svg
@@ -116,6 +122,7 @@ export default function StoreSlides({
         <div className="flex items-center gap-[16px]">
           <ShoppingCart />
           <Btn
+            onClick={handleOpenModal}
             text="Make an Offer"
             className="w-[160px] h-[48px] border-[1px] border-(--secondary-600) text-(--secondary-600)"
             hideIcon={false}

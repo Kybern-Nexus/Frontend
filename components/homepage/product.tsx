@@ -1,17 +1,24 @@
 'use client';
+import { useState } from 'react';
 import { StaticImageData } from 'next/image';
 import Image from 'next/image';
 import store from '@/assets/Group 1000001893.png';
-import StoreSlides from './sliders/storeSlide';
+import MakeOfferModal from '../modal/makeOfferModal';
+import ProductSlides from './sliders/productSlide';
 
 interface StoreProps {
+  id: number;
   images: (string | StaticImageData)[];
   title: string;
   price: string;
   description: string;
   navClass?: string;
 };
-export default function Stores({images,title, price, description, navClass}: StoreProps) {
+export default function Product({id, images, title, price, description, navClass }: StoreProps) {
+  const [showModal, setShowModal] = useState(false);
+
+  const handleOpenModal = () => setShowModal(true);
+  const handleCloseModal = () => setShowModal(false);
   return (
     <div className="mt-10 w-[651px] bg-white rounded-[20px] border-[0.6px] border-(--gray-200) mx-auto px-6">
       <div className="flex items-center justify-between py-4">
@@ -36,7 +43,16 @@ export default function Stores({images,title, price, description, navClass}: Sto
           </svg>
         </div>
       </div>
-      <StoreSlides images={images} title={title} price={price} description={description} navClass={navClass}  />
+      <ProductSlides
+        id={id}
+        images={images}
+        title={title}
+        price={price}
+        description={description}
+        navClass={navClass}
+        handleOpenModal={handleOpenModal}
+      />
+      {showModal && <MakeOfferModal closeModal={handleCloseModal} />}
     </div>
   );
 }

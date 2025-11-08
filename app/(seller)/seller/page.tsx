@@ -1,10 +1,10 @@
-import ImageSection from '@/components/sections/ImageSection';
-import MarketPlace from '@/components/sections/marketPlace';
+import ImageSection from '@/components/seller/ImageSection';
+import MarketPlace from '@/components/seller/marketPlace';
 import SellerFooter from '@/components/seller/sellerFooter';
 import SellerNavbar from '@/components/seller/sellerNavbar';
 import ShopButton from '@/components/button/shopButton';
-import WhyUs from '@/components/sections/whyUs';
-import WorkSection from '@/components/sections/workSection';
+import WhyUs from '@/components/seller/whyUs';
+import WorkSection from '@/components/seller/workSection';
 import ProtectedRoute from '@/components/protectedRoute';
 import Sell from '@/components/seller/sell';
 
@@ -60,7 +60,7 @@ export default function Seller() {
           <MarketPlace />
           {/* footer */}
           <SellerFooter />
-          <div className="bg-(--gray-900) h-[200px] "></div>
+         
         </div>
       </ProtectedRoute>
     </>

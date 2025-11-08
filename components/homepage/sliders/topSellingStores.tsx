@@ -20,8 +20,8 @@ export default function TopSellingStores() {
   ];
 
   return (
-    <div className="w-full max-w-[651px] mx-auto py-6 relative jakarta">
-      <h2 className="text-[20px] font-[600] mb-4 text-(--gray-800) leading-[120%]">
+    <div className="w-full max-w-[645px] mx-auto py-6 relative jakarta">
+      <h2 className="text-[20px] font-[600] mx-6 mb-4 text-(--gray-800) leading-[120%]">
         Top Selling Stores
       </h2>
 

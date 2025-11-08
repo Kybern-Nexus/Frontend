@@ -53,10 +53,12 @@ const products: Product[] = [
 ];
 
 export default function TopSellingProducts() {
-  const nextButon = 'button';
+  const nextButton = 'button';
   return (
     <div className="bg-white rounded-[20px] w-[651px] jakarta mx-auto mt-10 leading-[120%]">
-      <h2 className="text-[20px] font-[600] mb-4 text-(--gray-800) pt-4 px-4">Top Selling</h2>
+      <h2 className="text-[20px] font-[600] mb-4 text-(--gray-800) pt-4 px-4 border-b-[1px] border-(--gray-200)">
+        Top Selling
+      </h2>
 
       <CustomSwiper
         images={products.map((p) => p.productImage)}
@@ -67,11 +69,11 @@ export default function TopSellingProducts() {
         width="201px"
         rounded="rounded-[16px]"
         hideText={true}
-        navClass={nextButon}
+        navClass={nextButton}
       >
         {/* Each Slide: */}
         {products.map((product) => (
-          <div className='pb-6 pt-2'>
+          <div className="pb-6 pt-2">
             <div
               key={product.id}
               className="border-[0.5px] border-(--gray-100) h-[271px] rounded-[16px] mx-2 px-2"
