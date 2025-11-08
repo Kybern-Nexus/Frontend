@@ -1,7 +1,9 @@
 export default function SharedProduct() {
   return (
     <>
-      <h3 className="text-[12px] leading-[130%] text-(--gray-500) font-[400]">Share this product</h3>
+      <h3 className="text-[12px] leading-[130%] text-(--gray-500) font-[400]">
+        Share this product
+      </h3>
       <div className="flex items-center gap-[16px] pt-[5px]">
         {/* twitter */}
         <svg

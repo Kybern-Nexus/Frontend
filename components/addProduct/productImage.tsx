@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { getAuthToken } from '@/utils/auth';
 import { toast } from 'react-toastify';
 import Button from '@/components/button/button';
+import Image from 'next/image';
 
 interface ImageFile {
   id: string;
@@ -164,7 +165,13 @@ export default function ProductImage({
         {images.map((img) => (
           <div key={img.id} className="relative">
             <div className="w-[80px] h-[80px] rounded-[10px] overflow-hidden border-[1px] border-(--gray-300)">
-              <img src={img.id} alt="preview" className="w-full h-full object-cover" />
+              <Image
+                src={img.id}
+                alt="preview"
+                width={80}
+                height={80}
+                className="w-full h-full object-cover"
+              />
             </div>
 
             {/* Remove button */}

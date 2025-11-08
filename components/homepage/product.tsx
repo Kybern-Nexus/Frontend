@@ -13,8 +13,8 @@ interface StoreProps {
   price: string;
   description: string;
   navClass?: string;
-};
-export default function Product({id, images, title, price, description, navClass }: StoreProps) {
+}
+export default function Product({ id, images, title, price, description, navClass }: StoreProps) {
   const [showModal, setShowModal] = useState(false);
 
   const handleOpenModal = () => setShowModal(true);

@@ -6,7 +6,6 @@ import store3 from '@/assets/Group 1000001895.png';
 import store4 from '@/assets/Group 1000001896.png';
 import store5 from '@/assets/Group 1000001897.png';
 
-
 export default function TopSellingStores() {
   const navClassName = 'next-btn';
   const stores = [

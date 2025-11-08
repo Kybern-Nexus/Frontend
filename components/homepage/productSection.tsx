@@ -12,7 +12,7 @@ export default function ProductSection() {
   const [selectedImage, setSelectedImage] = useState(images[0]);
   return (
     <>
-      <div className='w-full'>
+      <div className="w-full">
         <div className="bg-white p-8 rounded-[16px] w-full border-[1px] border-(--gray-200)">
           <div className="flex flex-col md:flex-row gap-8 items-start">
             {/* LEFT: Images */}

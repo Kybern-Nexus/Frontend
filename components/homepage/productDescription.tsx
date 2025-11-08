@@ -17,9 +17,10 @@ export default function ProductDescription() {
             the widest online range of first-rate clothing and accessories at the best prices.Have
             you been searching for a Store with the best creative, inspirational & soul lifting
             fashion outfit & shirt designs. Just stop by at Berrykey-sea-cod monthly.Thank you for
-            your cooperation！<br /> What are you waiting for? Order your fashion needs today from our
-            Store and you can be sure of getting your money's worth.This Polo is made with superior
-            quality fabric for lasting comfort and a way to stay ahead of the crowd, style-wisely.
+            your cooperation！
+            <br /> What are you waiting for? Order your fashion needs today from our Store and you
+            can be sure of getting your money&apos;s worth.This Polo is made with superior quality
+            fabric for lasting comfort and a way to stay ahead of the crowd, style-wisely.
             Comfortable soft, high quality fabric, with good scalability, good elasticity, no
             deformation. Creative design, full of fashion sense, show personality attitudeWell
             structured and designed Polos always score style points in any wardrobe, setting the
@@ -28,9 +29,9 @@ export default function ProductDescription() {
             with a dash of simplicity.Fashion on Jumia never gets old. Shop the widest online range
             of first-rate clothing and accessories at the best prices.Have you been searching for a
             Store with the best creative, inspirational & soul lifting fashion outfit & shirt
-            designs. Just stop by at Berrykey-sea-cod monthly.Thank you for your cooperation！<br /> What
-            are you waiting for? Order your fashion needs today from our Store and you can be sure
-            of getting your money's worth.
+            designs. Just stop by at Berrykey-sea-cod monthly.Thank you for your cooperation！
+            <br /> What are you waiting for? Order your fashion needs today from our Store and you
+            can be sure of getting your money&apos;s worth.
           </p>
         </div>
       </div>

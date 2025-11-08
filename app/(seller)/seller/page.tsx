@@ -60,7 +60,6 @@ export default function Seller() {
           <MarketPlace />
           {/* footer */}
           <SellerFooter />
-         
         </div>
       </ProtectedRoute>
     </>

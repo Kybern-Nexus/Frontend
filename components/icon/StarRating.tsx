@@ -1,18 +1,15 @@
+'use client';
 import { useState } from 'react';
 import { FaStar } from 'react-icons/fa6';
 
 interface StarRatingProps {
-  value?: number; 
-  onChange?: (rating: number) => void; 
-  size?: number; 
-  readOnly?: boolean; 
+  value?: number;
+  onChange?: (rating: number) => void;
+  size?: number;
+  readOnly?: boolean;
 }
 
-export default function StarRating({
-  value = 0,
-  onChange,
-  readOnly = false,
-}: StarRatingProps) {
+export default function StarRating({ value = 0, onChange, readOnly = false }: StarRatingProps) {
   const [hovered, setHovered] = useState<number | null>(null);
 
   return (

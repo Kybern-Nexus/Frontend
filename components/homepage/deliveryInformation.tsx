@@ -1,3 +1,4 @@
+'use client';
 import { useLiveLocation } from '@/hooks/useLiveLocation';
 import { useState } from 'react';
 import SelectTag from '../form/SelectTag';
@@ -98,8 +99,9 @@ export default function DeliveryInformation() {
               <h2 className="text-(--gray-900) leading-[120%] font-[500] text-[12px]">
                 Return Policy
               </h2>
-              <p className='text-[9px] font-[600] gray-(--gray-800) pt-2'>
-                Free <span className='font-[400]'>return within 7 days for</span> ALL eligible items.
+              <p className="text-[9px] font-[600] gray-(--gray-800) pt-2">
+                Free <span className="font-[400]">return within 7 days for</span> ALL eligible
+                items.
               </p>
               <h5 className="text-(--primary-500) underline text-[9px]">Details</h5>
             </div>

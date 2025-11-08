@@ -7,7 +7,14 @@ interface TextareaProps {
   onChange?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
 }
 
-export default function TextArea({ placeholder, value, onChange, required, name, rows }: TextareaProps) {
+export default function TextArea({
+  placeholder,
+  value,
+  onChange,
+  required,
+  name,
+  rows,
+}: TextareaProps) {
   return (
     <>
       <textarea

@@ -5,7 +5,6 @@ import { FaArrowUp, FaShoppingCart, FaBell, FaCommentDots } from 'react-icons/fa
 export default function FloatingActionBar() {
   const [isVisible, setIsVisible] = useState(false);
 
-
   useEffect(() => {
     const toggleVisibility = () => {
       if (window.scrollY > 200) setIsVisible(true);

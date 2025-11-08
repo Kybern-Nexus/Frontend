@@ -33,13 +33,13 @@
   --main: #1a1a1a;
   --color: #00000099;
   --white: #ffff;
-  --secondary-200: #E1E28E;
+  --secondary-200: #e1e28e;
   --secondary-300: #d3d45a;
   --secondary-600: #acae08;
   --secondary-500: #bdbf09;
   --secondary-700: #868806;
   --secondary-800: #686905;
-  --primary-50: #FBF0E6;
+  --primary-50: #fbf0e6;
   --primary-200: #eebb8c;
   --primary-300: #e69d58;
   --primary-400: #e18938;
@@ -135,14 +135,14 @@
   display: flex !important;
   justify-content: center !important;
   align-items: center !important;
-  position: absolute !important; 
-  bottom: 15px !important; 
+  position: absolute !important;
+  bottom: 15px !important;
   left: 0;
   width: 100%;
 }
 
 .swiper-pagination .swiper-pagination-bullet {
-  background-color: var(--bullet-color)!important;
+  background-color: var(--bullet-color) !important;
   opacity: 0.6 !important;
   width: 8px !important;
   height: 8px !important;
@@ -169,11 +169,9 @@
 
 /*custom progress bar */
 .progress.custom-progress::-webkit-progress-value {
-  background-color: #E18938 !important;
+  background-color: #e18938 !important;
 }
 
 .progress.custom-progress::-moz-progress-bar {
-  background-color: #E3E3E3 !important;
+  background-color: #e3e3e3 !important;
 }
-
-

@@ -17,7 +17,7 @@ export default function ProductItem() {
               </h3>
             </p>
           </div>
-          <div className='space-y-3 mt-3'>
+          <div className="space-y-3 mt-3">
             <Btn
               text="BuyNow"
               className="h-[48px] w-full bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100% text-white text-[16px]"

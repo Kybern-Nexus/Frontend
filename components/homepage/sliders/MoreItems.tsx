@@ -89,11 +89,8 @@ export default function MoreItems() {
         >
           {/* Each Slide: */}
           {products.map((product) => (
-            <div className="pb-6 pt-2">
-              <div
-                key={product.id}
-                className="border-[0.5px] border-(--gray-100) h-[271px] rounded-[16px] mx-2 px-2"
-              >
+            <div key={product.id} className="pb-6 pt-2">
+              <div className="border-[0.5px] border-(--gray-100) h-[271px] rounded-[16px] mx-2 px-2">
                 {/* Store Name & Logo */}
                 <div className="flex items-center gap-[10px] p-2">
                   <Image src={product.storeLogo} alt="logo" width={24} height={24} />

@@ -118,7 +118,7 @@ export default function ProductTable({
   useEffect(() => {
     const selectedProducts = products.filter((p) => selected.includes(p.id));
     onSelectionChange(selectedProducts);
-  }, [selected, products]);
+  }, [selected, products, onSelectionChange]);
 
   return (
     <>
@@ -347,7 +347,7 @@ export default function ProductTable({
                       <h2 className=""> &#8358;{product.price}</h2>
                       {product.negotiable && (
                         <p>
-                          <Negotiable/>
+                          <Negotiable />
                         </p>
                       )}
                     </div>

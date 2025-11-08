@@ -1,4 +1,3 @@
-'use client';
 import Sell from '@/components/seller/sell';
 import HomeNavbar from '@/components/homepage/homeNavbar';
 import DeliveryInformation from '@/components/homepage/deliveryInformation';
@@ -15,13 +14,8 @@ import SellerFooter from '@/components/seller/sellerFooter';
 import CustomerFeedBack from '@/components/homepage/customerFeedback';
 import BreadCrumbs from '@/components/breadCrumbs';
 
-// Define interface for the props
-interface ProductDetailsProps {
-  params: { id: string };
-}
-
-export default function ProductDetails({ params }: ProductDetailsProps) {
-  const { id } = params;
+export default function ProductDetails(props: any) {
+  const { id } = props.params ?? {};
 
   return (
     <div className="bg-[#ebebeb] min-h-screen">
@@ -30,7 +24,7 @@ export default function ProductDetails({ params }: ProductDetailsProps) {
       {/* sell on martplaza */}
       <Sell className="h-[33px] font-[500] px-4 xl:px-10 underline text-[14px] cursor-pointer mt-[6rem]" />
       {/* breadcrumbs */}
-      <BreadCrumbs/>
+      <BreadCrumbs />
       {/* image section */}
       <div className="xl:mx-10 mx-4">
         <div className="flex gap-[15px] mt-8">

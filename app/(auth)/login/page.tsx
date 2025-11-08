@@ -13,8 +13,6 @@ import Checkbox from '@/components/form/checkBox';
 import InputPassword from '@/components/form/inputPassword';
 import Link from 'next/link';
 
-
-
 export default function Login() {
   const { loginUser } = useAuth();
   const [passwordVisible, setPasswordVisible] = useState(false);
