@@ -18,7 +18,7 @@ export default function SellerInformation() {
             <Image src={store} alt="store-image" width={32} height={32} />
             <h2 className="text-(--gray-700) font-[600] text-[12px]">Jare Clothing</h2>
           </div>
-          <h5 className="text-(--primary-500) font-[600] text-[10px]">View merchant store</h5>
+          <h5 className="text-(--primary-500) font-[600] text-[10px]">View MERCHANT store</h5>
         </div>
         <div className="flex gap-[15px] px-3">
           <div className="space-y-2">

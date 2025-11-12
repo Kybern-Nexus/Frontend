@@ -1,9 +1,9 @@
 'use client';
 import { useRef, useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { getAuthToken } from '@/utils/auth';
+import { getAccessToken } from '@/utils/auth';
 import Image from 'next/image';
 import { toast } from 'react-toastify';
+import { supabase } from '@/lib/supabase';
 
 interface SellerLogoProps {
   onUpload?: (logoUrl: string) => void;
@@ -21,7 +21,7 @@ export default function SellerLogo({ onUpload }: SellerLogoProps) {
 
     setUploading(true);
     try {
-      const token = getAuthToken();
+      const token = getAccessToken();
       if (!token) throw new Error('User is not authenticated');
 
       await supabase.auth.setSession({
@@ -55,7 +55,7 @@ export default function SellerLogo({ onUpload }: SellerLogoProps) {
         const urlParts = preview.split('/public/store-logos/');
         const fileName = urlParts[1];
 
-        const token = getAuthToken();
+        const token = getAccessToken();
         if (!token) throw new Error('User is not authenticated');
 
         await supabase.auth.setSession({
@@ -117,7 +117,7 @@ export default function SellerLogo({ onUpload }: SellerLogoProps) {
                 />
               </g>
               <defs>
-                <clipPath id="clip0_6553_9687">
+                <clipPath id="clip0_6553_9687)">
                   <rect width="60" height="60" fill="white" />
                 </clipPath>
               </defs>

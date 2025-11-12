@@ -1,9 +1,9 @@
 import { ChangeEvent, useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { getAuthToken } from '@/utils/auth';
+import { getAccessToken } from '@/utils/auth';
 import { toast } from 'react-toastify';
 import Button from '@/components/button/button';
 import Image from 'next/image';
+import { supabase } from '@/lib/supabase';
 
 interface ImageFile {
   id: string;
@@ -33,7 +33,7 @@ export default function ProductImage({
     setIsUploading(true); // start uploading
 
     try {
-      const token = getAuthToken();
+      const token = getAccessToken();
       if (!token) throw new Error('User is not authenticated');
 
       await supabase.auth.setSession({
@@ -82,7 +82,7 @@ export default function ProductImage({
   // Remove image from Supabase + state
   const removeImage = async (fileName: string) => {
     try {
-      const token = getAuthToken();
+      const token = getAccessToken();
       if (!token) throw new Error('User is not authenticated');
 
       await supabase.auth.setSession({

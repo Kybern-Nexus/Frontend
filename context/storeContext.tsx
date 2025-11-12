@@ -79,7 +79,7 @@ export function StoreProvider({ children }: StoreProviderProps) {
       return;
     }
 
-    if (role !== 'merchant') {
+    if (role !== 'MERCHANT') {
       toast.error('Only merchants can create a store');
       router.push('/');
       return;

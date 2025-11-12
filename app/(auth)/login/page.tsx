@@ -20,10 +20,10 @@ export default function Login() {
   const [isFormFilled, setIsFormFilled] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
-    hashed_password: '',
+    password: '',
   });
   useEffect(() => {
-    const isFilled = formData.email.trim() !== '' && formData.hashed_password.trim() !== '';
+    const isFilled = formData.email.trim() !== '' && formData.password.trim() !== '';
     setIsFormFilled(isFilled);
   }, [formData]);
 
@@ -85,8 +85,8 @@ export default function Login() {
                   <InputPassword
                     id="password"
                     placeholder="Enter your Password"
-                    name="hashed_password"
-                    value={formData.hashed_password}
+                    name="password"
+                    value={formData.password}
                     hideIcon={true}
                     onChange={(e) =>
                       setFormData({

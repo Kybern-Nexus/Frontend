@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, FormEvent } from 'react';
+import { useState, useEffect, FormEvent, Suspense } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import Button from '@/components/button/button';
 import ForgotIcon from '@/components/icon/forgotIcon';
@@ -7,8 +7,9 @@ import InputPassword from '@/components/form/inputPassword';
 import Label from '@/components/form/label';
 import AuthLogo from '@/components/icon/authLogo';
 import Checkbox from '@/components/form/checkBox';
+import { useSearchParams } from 'next/navigation';
 
-export default function ResetPassword() {
+function ResetPasswordForm() {
   const { resetPassword } = useAuth();
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
@@ -19,9 +20,12 @@ export default function ResetPassword() {
   const [isFormFilled, setIsFormFilled] = useState(false);
   const [checkboxError, setCheckboxError] = useState('');
   const [formData, setFormData] = useState({
-    hashed_password: '',
+    password: '',
     confirm_password: '',
   });
+
+  const searchParams = useSearchParams();
+  const token = searchParams.get('token');
 
   const handleConfirmPasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -31,7 +35,7 @@ export default function ResetPassword() {
       confirm_password: value,
     }));
 
-    if (formData.hashed_password && value !== formData.hashed_password) {
+    if (formData.password && value !== formData.password) {
       setError('Passwords do not match');
     } else {
       setError('');
@@ -68,8 +72,7 @@ export default function ResetPassword() {
   };
 
   useEffect(() => {
-    const isFilled =
-      formData.hashed_password.trim() !== '' && formData.confirm_password.trim() !== '';
+    const isFilled = formData.password.trim() !== '' && formData.confirm_password.trim() !== '';
     setIsFormFilled(isFilled);
   }, [formData]);
 
@@ -77,7 +80,9 @@ export default function ResetPassword() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await resetPassword(formData);
+      if (token) {
+        await resetPassword(formData, token);
+      }
     } catch (error) {
       console.error('Login failed:', error);
     } finally {
@@ -105,7 +110,7 @@ export default function ResetPassword() {
                   id="password"
                   placeholder="Enter your Password"
                   name="hashed_password"
-                  value={formData.hashed_password}
+                  value={formData.password}
                   onChange={(e) => {
                     const value = e.target.value;
                     setFormData({
@@ -178,5 +183,13 @@ export default function ResetPassword() {
         </div>
       </div>
     </>
+  );
+}
+
+export default function ResetPassword() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ResetPasswordForm />
+    </Suspense>
   );
 }
