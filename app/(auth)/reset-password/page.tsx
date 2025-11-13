@@ -109,7 +109,7 @@ function ResetPasswordForm() {
                 <InputPassword
                   id="password"
                   placeholder="Enter your Password"
-                  name="hashed_password"
+                  name="password"
                   value={formData.password}
                   onChange={(e) => {
                     const value = e.target.value;

@@ -230,14 +230,24 @@
 // export { AuthContext };
 
 'use client';
-import apiClient from '../config/axiosConfig';
-import React, { createContext, ReactNode, useEffect, useState } from 'react';
-import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { toast } from 'react-toastify';
-import { setAuthToken, clearAuthTokens, getAccessToken } from '@/utils/auth';
 
-export type UserType = 'BUYER' | 'MERCHANT' | null;
+import React, { createContext, ReactNode, useState, useEffect } from 'react';
+import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import { toast } from 'react-toastify';
+import apiClient from '../config/axiosConfig';
+import { setAuthToken, clearAuthTokens, getAccessToken } from '@/utils/auth';
+import { getUserProfile } from '@/utils/api';
+
+export type UserType = 'BUYER' | 'MERCHANT' | 'UNSET';
+
+export interface User {
+  id: string;
+  email: string;
+  first_name?: string;
+  last_name?: string;
+  role?: 'BUYER' | 'MERCHANT' | 'UNSET';
+}
 
 export interface RegisterData {
   first_name: string;
@@ -258,12 +268,14 @@ export interface ResetPasswordData {
 }
 
 interface AuthContextType {
+  user: User | null;
+  setUser: (user: User | null) => void;
   loginUser: (credentials: LoginData) => Promise<void>;
   registerUser: (userData: RegisterData) => Promise<void>;
   resetPassword: (data: ResetPasswordData, token: string) => Promise<void>;
   forgotPassword: (details: { email: string }) => Promise<void>;
   resendEmail: () => Promise<void>;
-  googleLogin: (provider: 'google' | 'facebook') => void;
+  googleLogin: (provider: 'google' | 'facebook') => Promise<void>;
   logoutUser: () => Promise<void>;
   userEmail: string;
   setUserEmail: (email: string) => void;
@@ -277,74 +289,18 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
-// OAuth Callback Handler Component
-export function GoogleAuthCallback() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-
-  useEffect(() => {
-    const accessToken = searchParams.get('access_token');
-    const refreshToken = searchParams.get('refresh_token');
-    const tokenType = searchParams.get('token_type');
-
-    if (accessToken && refreshToken) {
-      try {
-        // Store tokens
-        setAuthToken(accessToken, refreshToken);
-
-        // Update API client headers
-        apiClient.defaults.headers.common['Authorization'] =
-          `${tokenType || 'Bearer'} ${accessToken}`;
-
-        toast.success('Successfully authenticated with Google!');
-
-        // Redirect to dashboard after a short delay
-        setTimeout(() => {
-          router.push('/dashboard');
-        }, 1000);
-      } catch (error: any) {
-        console.error('Auth callback error:', error);
-        toast.error('Authentication failed: ' + (error?.message || 'Unknown error'));
-        router.push('/login');
-      }
-    } else {
-      // Check for error in URL
-      const error = searchParams.get('error');
-      if (error) {
-        toast.error(`Authentication error: ${error}`);
-      }
-      router.push('/login');
-    }
-  }, [searchParams, router]);
-
-  return (
-    <div className="flex items-center justify-center min-h-screen bg-gradient-to-r from-blue-500 to-purple-600">
-      <div className="bg-white rounded-lg shadow-lg p-8 text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-        <h1 className="text-2xl font-bold mb-2">Completing Authentication...</h1>
-        <p className="text-gray-600">Please wait while we set up your session.</p>
-      </div>
-    </div>
-  );
-}
-
-// Create a client
 const queryClient = new QueryClient();
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
   const [userEmail, setUserEmail] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
 
-  // Google OAuth Login
-  const googleLogin = () => {
-    try {
-      const backendUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:8000';
-      window.location.href = `${backendUrl}/api/v1/auth/google/login`;
-    } catch (error: any) {
-      console.error('Google login error:', error);
-      toast.error('Failed to initiate Google login');
-    }
+  // Google OAuth login
+  const googleLogin = async (provider: 'google' | 'facebook') => {
+    const backendUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:8000';
+    window.location.href = `${backendUrl}/api/v1/auth/google/login`;
   };
 
   // Logout
@@ -356,39 +312,34 @@ export function AuthProvider({ children }: AuthProviderProps) {
     onSuccess: () => {
       clearAuthTokens();
       delete apiClient.defaults.headers.common['Authorization'];
+      setUser(null);
       toast.success('Logged out successfully');
       router.push('/login');
     },
     onError: (error: any) => {
-      // Clear tokens anyway, even if logout fails
       clearAuthTokens();
       delete apiClient.defaults.headers.common['Authorization'];
+      setUser(null);
       toast.error(error.response?.data?.detail || 'Logout failed');
       router.push('/login');
     },
   });
 
-  const logoutUser = async () => {
-    await logoutMutation.mutateAsync();
-  };
+  const logoutUser = async () => await logoutMutation.mutateAsync();
 
-  // Register mutation
+  // Register
   const registerMutation = useMutation({
-    mutationFn: async (userData: Partial<RegisterData>) => {
-      const response = await apiClient.post('/api/v1/auth/register', userData);
-      return response.data;
+    mutationFn: async (data: Partial<RegisterData>) => {
+      const res = await apiClient.post('/api/v1/auth/register', data);
+      return res.data;
     },
     onSuccess: (data, variables) => {
-      toast.success(data.message || 'Registration successful! Please verify your email.');
-      // Store email for verification step
-      if (variables?.email) {
-        setUserEmail(variables.email);
-      }
+      toast.success(data.message || 'Registration successful! Verify your email.');
+      if (variables?.email) setUserEmail(variables.email);
       router.push('/verify-email');
     },
     onError: (error: any) => {
-      const errorMessage = error.response?.data?.detail || error.message || 'Registration failed';
-      toast.error(errorMessage);
+      toast.error(error.response?.data?.detail || error.message || 'Registration failed');
     },
   });
 
@@ -401,37 +352,28 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
-  // Login mutation
+  // Login
   const loginMutation = useMutation({
     mutationFn: async (credentials: Partial<LoginData>) => {
-      const response = await apiClient.post('/api/v1/auth/login', credentials);
-      return response.data;
+      const res = await apiClient.post('/api/v1/auth/login', credentials);
+      return res.data;
     },
-    onSuccess: (data) => {
-      // Backend returns: { access_token, refresh_token, token_type, user_data }
+    onSuccess: async (data) => {
       const { access_token, refresh_token, user_data } = data;
+      if (!access_token || !refresh_token) throw new Error('No tokens received');
 
-      if (access_token && refresh_token) {
-        // Store tokens
-        setAuthToken(access_token, refresh_token);
+      setAuthToken(access_token, refresh_token);
+      apiClient.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
+      setUser(user_data);
 
-        // Update API client headers
-        apiClient.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
+      toast.success(data.message || 'Login successful!');
 
-        toast.success(data.message || 'Login successful!');
-
-        // Redirect based on user role
-        const role = user_data?.role;
-        if (role === 'MERCHANT') {
-          router.push('/seller');
-        } else router.push('/');
-      } else {
-        throw new Error('No tokens received from backend');
-      }
+      if (user_data.role === 'MERCHANT') router.push('/dashboard');
+      else if (user_data.role === 'BUYER') router.push('/');
+      else router.push('/user-type');
     },
     onError: (error: any) => {
-      const errorMessage = error.response?.data?.detail || error.message || 'Login failed';
-      toast.error(errorMessage);
+      toast.error(error.response?.data?.detail || error.message || 'Login failed');
     },
   });
 
@@ -444,51 +386,69 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
-  // Reset Password mutation
+  // Reset password
   const resetPasswordMutation = useMutation({
     mutationFn: async (data: { password: string; token: string }) => {
-      const response = await apiClient.post('/api/v1/auth/reset_password', {
+      const res = await apiClient.post('/api/v1/auth/reset_password', {
         new_password: data.password,
         token: data.token,
       });
-      return response.data;
+      return res.data;
     },
     onSuccess: (data) => {
       toast.success(data.message || 'Password reset successfully!');
       router.push('/login');
     },
     onError: (error: any) => {
-      const errorMessage = error.response?.data?.detail || 'Password reset failed';
-      toast.error(errorMessage);
+      toast.error(error.response?.data?.detail || 'Password reset failed');
     },
   });
 
   const resetPassword = async (data: ResetPasswordData, token: string) => {
     setIsLoading(true);
     try {
-      await resetPasswordMutation.mutateAsync({
-        password: data.password,
-        token,
-      });
+      await resetPasswordMutation.mutateAsync({ password: data.password, token });
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Resend Email verification mutation
+  // Forgot password
+  const forgotPasswordMutation = useMutation({
+    mutationFn: async (details: { email: string }) => {
+      const res = await apiClient.post('/api/v1/auth/forgot_password', details);
+      return res.data;
+    },
+    onSuccess: (data) => {
+      toast.success(data.message || 'Password reset email sent!');
+      setUserEmail('');
+      router.push('/reset-password');
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.detail || 'Failed to send reset email');
+    },
+  });
+
+  const forgotPassword = async (details: { email: string }) => {
+    setIsLoading(true);
+    try {
+      await forgotPasswordMutation.mutateAsync(details);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Resend email verification
   const resendEmailMutation = useMutation({
     mutationFn: async (email: string) => {
-      const response = await apiClient.post('/api/v1/auth/resend_verification_email', {
-        email,
-      });
-      return response.data;
+      const res = await apiClient.post('/api/v1/auth/resend_verification_email', { email });
+      return res.data;
     },
     onSuccess: (data) => {
       toast.success(data.message || 'Verification email sent!');
     },
     onError: (error: any) => {
-      const errorMessage = error.response?.data?.detail || 'Failed to resend verification email';
-      toast.error(errorMessage);
+      toast.error(error.response?.data?.detail || 'Failed to resend verification email');
     },
   });
 
@@ -505,47 +465,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
-  // Forgot Password mutation
-  const forgotPasswordMutation = useMutation({
-    mutationFn: async (details: { email: string }) => {
-      const response = await apiClient.post('/api/v1/auth/forgot_password', {
-        email: details.email,
-      });
-      return response.data;
-    },
-    onSuccess: (data) => {
-      toast.success(data.message || 'Password reset email sent!');
-      setUserEmail(''); // Clear stored email
-      router.push('/reset-password');
-    },
-    onError: (error: any) => {
-      const errorMessage = error.response?.data?.detail || 'Failed to send reset email';
-      toast.error(errorMessage);
-    },
-  });
-
-  const forgotPassword = async (details: { email: string }) => {
-    setIsLoading(true);
-    try {
-      await forgotPasswordMutation.mutateAsync(details);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Select UserType
+  // Select user type
   const selectUserTypeMutation = useMutation({
     mutationFn: async (data: { user_id: string; role: UserType }) => {
-      const response = await apiClient.patch('/api/v1/user/select_role', data);
-      return response.data;
+      const res = await apiClient.patch('/api/v1/user/select_role', data);
+      return res.data;
     },
     onSuccess: (data) => {
       toast.success(data.message || 'User type selected successfully!');
       router.push('/login');
     },
     onError: (error: any) => {
-      const errorMessage = error.response?.data?.detail || 'Failed to select user type';
-      toast.error(errorMessage);
+      toast.error(error.response?.data?.detail || 'Failed to select user type');
     },
   });
 
@@ -559,6 +490,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   };
 
   const contextValue: AuthContextType = {
+    user,
+    setUser,
     loginUser,
     registerUser,
     resetPassword,
@@ -575,7 +508,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
   return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 }
 
-// Create a wrapper component that provides the QueryClient
 export function AuthProviderWithQueryClient({ children }: AuthProviderProps) {
   return (
     <QueryClientProvider client={queryClient}>

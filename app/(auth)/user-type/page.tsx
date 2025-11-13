@@ -7,17 +7,18 @@ import Seller from '@/components/userType/seller';
 import AuthLogo from '@/components/icon/authLogo';
 import apiClient from '@/config/axiosConfig';
 import { toast } from 'react-toastify';
+import { access } from 'fs';
 
 export default function UserType() {
   const [selectedRole, setSelectedRole] = useState<'BUYER' | 'MERCHANT' | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  const jwt = typeof window !== 'undefined' ? localStorage.getItem('jwt') : null;
+  const access_token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
 
   useEffect(() => {
-    if (!jwt) router.replace('/login');
-  }, [jwt, router]);
+    if (!access_token) router.replace('/login');
+  }, [access_token, router]);
 
   const handleSelectRole = (role: 'BUYER' | 'MERCHANT') => {
     setSelectedRole(role);
@@ -33,7 +34,7 @@ export default function UserType() {
   };
 
   const handleSubmit = async () => {
-    if (!selectedRole || !jwt) {
+    if (!selectedRole || !access_token) {
       toast.error('Please select a role or login again.');
       return;
     }
@@ -46,19 +47,14 @@ export default function UserType() {
         { role: selectedRole },
         {
           headers: {
-            Authorization: `Bearer ${jwt}`,
+            Authorization: `Bearer ${access_token}`,
             'x-show-toast': 'true',
           },
         }
       );
 
       toast.success('Role selected successfully!');
-      localStorage.removeItem('selectedRole');
-
-      setTimeout(() => {
-        if (selectedRole === 'MERCHANT') router.push('/dashboard');
-        else router.push('/');
-      }, 1500);
+      router.push('/login');
     } catch (error: any) {
       console.error(error);
       toast.error(error.response?.data?.detail || 'Error selecting role');
