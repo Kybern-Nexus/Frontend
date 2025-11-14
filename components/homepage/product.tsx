@@ -4,7 +4,7 @@ import { StaticImageData } from 'next/image';
 import Image from 'next/image';
 import store from '@/assets/Group 1000001893.png';
 import MakeOfferModal from '../modal/makeOfferModal';
-import ProductSlides from './sliders/productSlide';
+import ProductSlides from '../sliders/productSlide';
 
 interface StoreProps {
   id: number;
@@ -13,8 +13,8 @@ interface StoreProps {
   price: string;
   description: string;
   navClass?: string;
-};
-export default function Product({id, images, title, price, description, navClass }: StoreProps) {
+}
+export default function Product({ id, images, title, price, description, navClass }: StoreProps) {
   const [showModal, setShowModal] = useState(false);
 
   const handleOpenModal = () => setShowModal(true);

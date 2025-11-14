@@ -6,7 +6,7 @@ export default function SellerFooter() {
   return (
     <>
       <div>
-        <div className="bg-(--gray-700) lg:h-[210px] lg:px-10 px-4 pt-10 flex justify-between lg:flex-row flex-col ">
+        <div className="bg-(--gray-700) lg:h-[210px] lg:px-10 px-6 pt-10 flex justify-between lg:flex-row flex-col ">
           <div>
             <FooterLogo />
           </div>

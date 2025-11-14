@@ -8,10 +8,10 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Paper from '@mui/material/Paper';
 import Checkbox from '@/components/form/checkBox';
-import ProductModal from '../modal/productModal';
+import ProductMenu from '../dropDownMenu/productMenu';
 import DeleteModal from '../modal/deleteModal';
 import Image from 'next/image';
-import Negotiable from '../negotiable';
+import Negotiable from '../icon/negotiable';
 
 interface ProductTableProps {
   products: LocalProduct[];
@@ -55,7 +55,7 @@ export default function ProductTable({
     onSelectionChange(selectedProducts);
   }, [selected, products, onSelectionChange]);
 
-  // Product Modal
+  // Product Menu
   const handleOpenModal = (product: LocalProduct) => {
     setSelectedProduct(product);
     setShowModal(true);
@@ -347,7 +347,7 @@ export default function ProductTable({
                       <h2 className=""> &#8358;{product.price}</h2>
                       {product.negotiable && (
                         <p>
-                          <Negotiable/>
+                          <Negotiable bgColor="#FBF0E6" textColor="#C56205" width={91} height={23} />
                         </p>
                       )}
                     </div>
@@ -382,7 +382,7 @@ export default function ProductTable({
                   </TableCell>
                   <TableCell>
                     {showModal && selectedProduct?.id === product.id && (
-                      <ProductModal
+                      <ProductMenu
                         open={showModal}
                         product={selectedProduct}
                         productId={product.id}

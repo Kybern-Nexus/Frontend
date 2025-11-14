@@ -6,7 +6,7 @@ import StarRating from '../icon/StarRating';
 export default function SellerInformation() {
   return (
     <>
-      <div className="w-full jakarta border-[1px] border-(--gray-100) rounded-[16px] bg-white leading-[120%]">
+      <div className="w-full jakarta border-[1px] border-(--gray-200) rounded-[16px] bg-white leading-[120%]">
         <div className="w-full">
           <div className="flex items-center justify-between border-b-[1px] border-(--gray-100) px-3 py-2">
             <h2 className="text-(--gray-900) text-[16px] font-[400]">SELLER INFORMATION</h2>

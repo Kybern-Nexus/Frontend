@@ -6,7 +6,7 @@ import Profile from './profile';
 export default function HomeNavbar() {
   return (
     <>
-      <div className="bg-(--primary-500) h-[88px] py-4 px-4 xl:px-10 fixed top-0 left-0 w-full z-50">
+      <div className="bg-(--primary-500) h-[88px] py-4 px-6 xl:px-10 fixed top-0 left-0 w-full z-50 overflow-hidden">
         <div className="flex items-center justify-between">
           {/* logo */}
           <Link href="/">

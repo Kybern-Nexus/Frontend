@@ -1,7 +1,7 @@
 export default function BreadCrumbs() {
     return (
       <>
-        <div className="breadcrumbs text-[8px] font-[400] leading-[120%] text-(--gray-600) mx-4 xl:mx-10 pt-4 jakarta">
+        <div className="breadcrumbs text-[8px] font-[400] leading-[120%] text-(--gray-600) mx-6 xl:mx-10 pt-4 jakarta">
           <ul>
             <li>
               <a>Home</a>

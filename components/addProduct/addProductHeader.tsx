@@ -135,21 +135,27 @@ export default function AddProductHeader({
             type="button"
             className="w-full md:w-[130px] h-[46px] rounded-[8px] jakarta font-[600] text-[16px] border border-[var(--primary-600)] bg-transparent text-[var(--primary-600)]"
           />
-          <Link href="/add-product/details" className="w-full md:w-auto">
+          {isFormComplete ? (
+            <Link href="/add-product/details" className="w-full md:w-auto">
+              <button
+                type="button"
+                onClick={handleContinue}
+                className="w-full md:w-[130px] h-[46px] rounded-[8px] jakarta font-[600] text-[16px] flex items-center justify-center gap-[6px] leading-[120%]
+                bg-gradient-to-r from-[#D96C06] via-[#D96C06] to-[#BDBF09] text-white border-transparent"
+              >
+                {localStorage.getItem('editProduct') ? 'Update' : 'Continue'}
+              </button>
+            </Link>
+          ) : (
             <button
               type="button"
-              disabled={!isFormComplete}
-              onClick={handleContinue}
-              className={`w-full md:w-[130px] h-[46px] rounded-[8px] jakarta font-[600] text-[16px] flex items-center justify-center gap-[6px] leading-[120%] border cursor-pointer
-              ${
-                isFormComplete
-                  ? 'bg-gradient-to-r from-[#D96C06] via-[#D96C06] to-[#BDBF09] text-white border-transparent'
-                  : 'bg-transparent border border-[var(--primary-600)] text-[var(--primary-600)] cursor-not-allowed'
-              }`}
+              disabled
+              className="w-full md:w-[130px] h-[46px] rounded-[8px] jakarta font-[600] text-[16px] flex items-center justify-center gap-[6px] leading-[120%]
+              bg-transparent border border-[var(--primary-600)] text-[var(--primary-600)] cursor-not-allowed"
             >
               {localStorage.getItem('editProduct') ? 'Update' : 'Continue'}
             </button>
-          </Link>
+          )}
         </div>
       )}
     </div>

@@ -46,7 +46,7 @@ export default function InputEmail({
           onChange={onChange}
           type={type}
           placeholder={placeholder}
-          className="w-full bg-transparent text-[#1E1E1E] jakarta outline-none px-4 text-[14px]"
+          className="w-full font-[500] bg-transparent text-[#1E1E1E] jakarta outline-none px-4 text-[14px]"
         />
       </div>
     </div>

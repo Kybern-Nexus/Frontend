@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { FaArrowUp, FaShoppingCart, FaBell, FaCommentDots } from 'react-icons/fa';
+
 
 export default function FloatingActionBar() {
   const [isVisible, setIsVisible] = useState(false);

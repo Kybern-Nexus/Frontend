@@ -1,5 +1,3 @@
-import { classNames } from 'primereact/utils';
-
 interface SellProps {
   className?: string;
 }

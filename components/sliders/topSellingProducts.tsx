@@ -1,7 +1,7 @@
 'use client';
-import CustomSwiper from '@/components/homepage/sliders/customSwiper';
+import CustomSwiper from '@/components/sliders/customSwiper';
 import Image, { StaticImageData } from 'next/image';
-import Negotiable from '@/components/negotiable';
+import Negotiable from '@/components/icon/negotiable';
 import storeLogo from '@/assets/Group 1000001895.png';
 import product1 from '@/assets/image 32.jpg';
 import product2 from '@/assets/image 33.jpg';
@@ -49,36 +49,19 @@ const products: Product[] = [
     title: 'Quality IPHONE 16 Promax Magsafe Transparent Case',
     price: '3,300',
   },
-  {
-    id: 5,
-    storeName: 'Syinix',
-    storeLogo: storeLogo,
-    productImage: product2,
-    title: 'Electric Kettle',
-    price: '3,300',
-  },
-  {
-    id: 6,
-    storeName: 'Leechester Tech',
-    storeLogo: storeLogo,
-    productImage: product1,
-    title: 'Quality IPHONE 16 Promax Magsafe Transparent Case',
-    price: '3,300',
-  },
 ];
 
-export default function SponsoredProducts() {
-  const nextButton = 'button-next';
+export default function TopSellingProducts() {
+  const nextButton = 'button';
   return (
-    <>
-      <div className="bg-white w-full rounded-[16px] jakarta leading-[120%] border-[1px] border-(--gray-200)">
-        <h2 className="text-[20px] font-[600] mb-4 text-(--gray-800) py-6 px-4 border-b-[1px] border-(--gray-200)">
-          Sponsored Products
-        </h2>
-
+    <div className="bg-white rounded-[20px] w-[651px] jakarta mx-auto mt-10 leading-[120%]">
+      <h2 className="text-[20px] font-[600] mb-4 text-(--gray-800) py-6 px-4 border-b-[1px] border-(--gray-200)">
+        Top Selling
+      </h2>
+      <div className='mx-4'>
         <CustomSwiper
           images={products.map((p) => p.productImage)}
-          slidesPerView={4}
+          slidesPerView={3}
           showNavigation={true}
           bulletColor="#E0E0E0"
           activeBulletColor="#BA764C"
@@ -92,7 +75,7 @@ export default function SponsoredProducts() {
             <div className="pb-6 pt-2">
               <div
                 key={product.id}
-                className="border-[0.5px] border-(--gray-100) h-[271px] rounded-[16px] mx-2 px-2"
+                className="border-[0.5px] border-(--gray-100) h-[280px] rounded-[16px] px-2"
               >
                 {/* Store Name & Logo */}
                 <div className="flex items-center gap-[10px] p-2">
@@ -101,7 +84,7 @@ export default function SponsoredProducts() {
                 </div>
 
                 {/* Product Image */}
-                <div className="flex justify-center">
+                <div className="flex w-full justify-center h-[163px]">
                   <Image
                     src={product.productImage}
                     alt={product.title}
@@ -119,13 +102,13 @@ export default function SponsoredProducts() {
                 {/* Price & Negotiable */}
                 <div className="flex items-center justify-between">
                   <h2 className="text-[20px] font-[600] text-(--secondary-800)">{product.price}</h2>
-                  <Negotiable />
+                  <Negotiable bgColor="#FBF0E6" textColor="#C56205" width={91} height={23} />
                 </div>
               </div>
             </div>
           ))}
         </CustomSwiper>
       </div>
-    </>
+    </div>
   );
 }

@@ -113,7 +113,7 @@ export default function Login() {
                   </div>
                 </div>
                 <Link href="/forgot-password">
-                  <div className="flex justify-end hover:text-[#00000099] md:mx-10 mx-4 underline inter font-[400] text-[16px] leading-[24px]">
+                  <div className="flex justify-end hover:text-[#00000099] text-[#373737  md:mx-10 mx-4 underline inter font-[400] text-[16px] leading-[24px]">
                     Forgot password?
                   </div>
                 </Link>

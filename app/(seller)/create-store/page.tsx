@@ -45,7 +45,7 @@ export default function CreateStore() {
                 <CardImage />
               </div>
               <div className="w-full lg:px-14 px-4">
-                <h2 className="text-center md:text-[32px] text-[24px] pt-14 font-[700] jakarta leading-[140%]">
+                <h2 className="text-center text-(--gray-900) md:text-[32px] text-[24px] pt-14 font-[700] jakarta leading-[140%]">
                   Ready to Sell? &nbsp;
                   <span className="text-(--primary-500)">Let’s Get You Started!</span>
                 </h2>

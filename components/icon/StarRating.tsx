@@ -11,7 +11,7 @@ interface StarRatingProps {
 export default function StarRating({
   value = 0,
   onChange,
-  readOnly = false,
+  readOnly = true,
 }: StarRatingProps) {
   const [hovered, setHovered] = useState<number | null>(null);
 

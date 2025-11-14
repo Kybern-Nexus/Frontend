@@ -36,7 +36,7 @@ export default function NumberFormat({
       type="text"
       inputMode="numeric"
       value={formatNumber(value)}
-      className={`outline-none h-[44px] w-full pl-10 ${className}`}
+      className={`outline-none text-[#1E1E1E] font-[500] h-[44px] w-full pl-10 ${className}`}
       onChange={handleChange}
       placeholder={placeholder}
     />

@@ -21,7 +21,7 @@ export default function Seller() {
             <div className="grid lg:grid-cols-2 grid-cols-1">
               <div className="xl:px-10 md:px-6 w-full px-4">
                 <div className="">
-                  <h2 className="jakarta xl:text-[45px] md:text-[40px] text-[32px] font-[400] leading-[120%] md:pt-14 pt-8">
+                  <h2 className="jakarta xl:text-[45px] text-(--gray-900) md:text-[40px] text-[32px] font-[400] leading-[120%] md:pt-14 pt-8">
                     <span className="font-[600]">Grow</span> Your
                     <span className="text-(--primary-500) marlos xl:text-[48px] md:text-[43px] text-[35px]">
                       &nbsp;Business
@@ -29,7 +29,7 @@ export default function Seller() {
                     <br />
                     Online
                   </h2>
-                  <h6 className="jakata font-[300] xl:text-[22px] md:text-[20px] text-[14px] leading-[160%] pt-8">
+                  <h6 className="jakarta font-[300] text-(--gray-700) xl:text-[22px] md:text-[20px] text-[14px] leading-[160%] pt-8">
                     Ready to reach millions of buyers across Nigeria? Set up your store on
                     <span className="text-(--secondary-800) jakarta"> Martsplaza</span> and start
                     selling with ease!
@@ -40,7 +40,7 @@ export default function Seller() {
                     <ShopButton className="xl:w-[280px] lg:w-[260px]" type="button" />
                   </div>
 
-                  <h2 className="text-[12px] lg:text-[15px]">
+                  <h2 className="text-[12px] lg:text-[15px] font-[300] leading-[130%] text-(--gray-700)">
                     Open <span className="font-[600]">your own store</span>
                     <br />
                     for <span className="font-[600]">free</span> today
@@ -60,7 +60,6 @@ export default function Seller() {
           <MarketPlace />
           {/* footer */}
           <SellerFooter />
-         
         </div>
       </ProtectedRoute>
     </>

@@ -4,18 +4,18 @@ import Btn from '../button/btn';
 export default function ProductItem() {
   return (
     <>
-      <div className="w-full jakarta border-[1px] border-(--gray-100) rounded-[16px] bg-white leading-[120%]">
+      <div className="w-full jakarta border-[1px] border-(--gray-200) rounded-[16px] bg-white leading-[120%]">
         <div className="w-full px-3 py-4">
           <div className="flex gap-[10px]">
             <Image src={productImage} alt="product-image" width={55} height={55} />
-            <p>
+            <div>
               <h2 className="text-(--gray-800) font-[400] text-[12px] leading-[120%]">
                 FeatherLike Tees
               </h2>
               <h3 className="text-[16px] font-[700] pt-2 text-(--secondary-800) leading-[120%]">
                 &#8358;3,750.00
               </h3>
-            </p>
+            </div>
           </div>
           <div className='space-y-3 mt-3'>
             <Btn

@@ -66,9 +66,10 @@ export default function SelectTag({
               borderRadius: '8px',
               fontFamily: `'Plus Jakarta Sans', sans-serif`,
               fontSize: '14px',
+              fontWeight: 500,
               '& em': {
                 fontStyle: 'normal',
-                color: 'gray',
+                color: '#1E1E1E',
                 fontWeight: 300,
               },
               '& .MuiOutlinedInput-notchedOutline': {
@@ -86,7 +87,7 @@ export default function SelectTag({
         }
         renderValue={(selectedValue) => {
           if (!selectedValue) {
-            return <em style={{ fontWeight: 300 }}>{placeholder}</em>;
+            return <em style={{ fontWeight: 500 }}>{placeholder}</em>;
           }
           return selectedValue;
         }}
@@ -99,7 +100,7 @@ export default function SelectTag({
           sx={{
             fontSize: '14px',
             color: '#1E1E1E',
-            fontWeight: 300,
+            fontWeight: 500,
           }}
         >
           <em style={{ fontStyle: 'normal' }}>{placeholder}</em>

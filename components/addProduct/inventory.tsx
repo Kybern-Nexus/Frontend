@@ -49,7 +49,7 @@ export default function Inventory({
         <div className="w-full">
           <Label text="Quantity" hideIcon={false} />
           <input
-            className="h-[37px] mt-[5px] w-full rounded-[4px] focus:border-(--secondary-600) text-[14px] jakarta text-[#1E1E1E] border-[1px] outline-none px-4 border-(--gray-300)"
+            className="h-[37px] mt-[5px] w-full rounded-[4px] focus:border-(--secondary-600) text-[14px] jakarta text-[#1E1E1E] font-[500] border-[1px] outline-none px-4 border-(--gray-300)"
             type="number"
             inputMode="numeric"
             placeholder="Enter a number"
@@ -62,7 +62,7 @@ export default function Inventory({
         <div className="w-full">
           <Label text="SKU (optional)" hideIcon={true} />
           <input
-            className="h-[37px] px-4 mt-[5px] w-full text-[14px] focus:border-(--secondary-600) outline-none jakarta text-[#1E1E1E] rounded-[4px] border-[1px] border-(--gray-300)"
+            className="h-[37px] px-4 mt-[5px] w-full text-[14px] font-[500] focus:border-(--secondary-600) outline-none jakarta text-[#1E1E1E] rounded-[4px] border-[1px] border-(--gray-300)"
             placeholder="e.g SKU-000-111-222"
             value={formData.sku}
             onChange={(e: ChangeEvent<HTMLInputElement>) => updateForm('sku', e.target.value)}

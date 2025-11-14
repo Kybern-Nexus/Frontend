@@ -1,8 +1,8 @@
-import HeroImage from '@/components/homepage/sliders/heroImage';
+import HeroImage from '@/components/sliders/heroImage';
 import HomeNavbar from '@/components/homepage/homeNavbar';
 import Sidebar from '@/components/homepage/sidebar';
-import TopSellingStores from '@/components/homepage/sliders/topSellingStores';
-import TopSellingProducts from '@/components/homepage/sliders/topSellingProducts';
+import TopSellingStores from '@/components/sliders/topSellingStores';
+import TopSellingProducts from '@/components/sliders/topSellingProducts';
 import Sell from '@/components/seller/sell';
 import man from '@/assets/man.jpg';
 import fan from '@/assets/fan.png';
@@ -14,12 +14,12 @@ import Product from '@/components/homepage/product';
 export default function Homepage() {
   return (
     <>
-      <div className="bg-[#ebebeb] h-full">
+      <div className="bg-[#f5f5f5] h-full">
         {/* navbar */}
         <HomeNavbar />
         {/* sell on martplaza */}
-        <Sell className="h-[33px] font-[500] px-4 xl:px-14 underline text-[14px] cursor-pointer mt-[6rem]" />
-        <div className="flex items-start my-4 mx-4 xl:mx-10 gap-[20px]">
+        <Sell className="h-[33px] font-[500] px-6 xl:px-10 underline text-[14px] cursor-pointer mt-[6rem]" />
+        <div className="flex items-start my-4 px-6 xl:px-10 gap-[20px]">
           {/* sidebar */}
           <Sidebar />
           {/* heroImage */}

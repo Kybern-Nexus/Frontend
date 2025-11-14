@@ -16,6 +16,7 @@ interface CustomSwiperProps {
   showNavigation?: boolean;
   showPagination?: boolean;
   slidesPerView?: number;
+  spaceBetween?: number;
   loop?: boolean;
   autoplay?: boolean;
   autoplayDelay?: number;
@@ -39,6 +40,7 @@ export default function CustomSwiper({
   loop = true,
   autoplay,
   autoplayDelay,
+  spaceBetween = 14,
   height,
   width,
   rounded,
@@ -74,6 +76,7 @@ export default function CustomSwiper({
         autoplay={autoplay ? { delay: autoplayDelay } : undefined}
         loop={loop}
         slidesPerView={slidesPerView}
+        spaceBetween={spaceBetween}
       >
         {children ? (
           Array.isArray(children) ? (

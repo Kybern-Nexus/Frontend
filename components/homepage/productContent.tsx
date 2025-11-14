@@ -1,7 +1,7 @@
 export default function ProductContent() {
     return (
       <>
-        <div className="w-full jakarta border-[1px] border-(--gray-100) rounded-[16px] bg-white leading-[120%] overflow-hidden">
+        <div className="w-full jakarta border-[1px] border-(--gray-200) rounded-[16px] bg-white leading-[120%] overflow-hidden">
           <div className="w-full">
             <div className="gap-[8px] flex items-center bg-(--gray-50) border-b-[1px] border-(--gray-100) p-3">
               <svg
@@ -97,7 +97,7 @@ export default function ProductContent() {
                 Specifications
               </h2>
             </div>
-            <div className="gap-[8px] flex items-center border-b-[1px] border-(--gray-100) p-3">
+            <div className="gap-[8px] flex items-center p-3">
               <svg
                 width="24"
                 height="24"

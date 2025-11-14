@@ -4,7 +4,7 @@ import { MdIndeterminateCheckBox } from 'react-icons/md';
 
 interface CheckboxProps {
   checked?: boolean;
-  indeterminate?: boolean; // ✅ Added this line
+  indeterminate?: boolean; 
   onChange?: (event: React.ChangeEvent<HTMLInputElement>) => void;
   checkedClassName?: string;
   uncheckedClassName?: string;
@@ -12,12 +12,12 @@ interface CheckboxProps {
 
 const Checkbox = ({
   checked = false,
-  indeterminate = false, // ✅ Added default value
+  indeterminate = false,
   onChange,
   checkedClassName,
   uncheckedClassName,
 }: CheckboxProps) => {
-  // ✅ Handle click manually (since this is a custom checkbox)
+  
   const handleClick = () => {
     const event = {
       target: { checked: !checked },

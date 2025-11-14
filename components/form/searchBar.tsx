@@ -24,7 +24,7 @@ export default function SearchBar({ placeholder, className }: SearchProps) {
         <input
           type="text"
           placeholder={placeholder}
-          className={`py-2 pl-10 leading-[120%] text-[14px] bg-transparent text-[#9B9B9B] outline-none jakarta font-[400] ${className}`}
+          className={`py-2 pl-10 leading-[120%] text-[14px] bg-transparent text-[#373737]  outline-none jakarta font-[400] ${className}`}
         />
       </div>
     </>

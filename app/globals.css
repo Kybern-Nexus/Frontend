@@ -1,8 +1,8 @@
 @import 'tailwindcss';
 @plugin "daisyui";
-/* @import 'primereact/resources/themes/lara-light-cyan/theme.css'; */
+@import 'primereact/resources/themes/lara-light-cyan/theme.css';
 
-/* @font-face {
+@font-face {
   font-family: 'marlos-wyxn9';
   src:
     url('../assets/fonts/marlos-wyxn9.otf') format('otf'),
@@ -13,9 +13,18 @@
   font-style: normal;
 }
 
+html{
+  scroll-behavior: smooth;
+}
+
+body{
+  background-color: #ffffff; 
+  color: #000000; 
+}
+
 .marlos {
   font-family: 'marlos-wyxn9', serif;
-} */
+}
 
 .jakarta {
   font-family: var(--font-jakarta);

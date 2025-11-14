@@ -9,7 +9,7 @@ export default function DeliveryInformation() {
   const [selectedCity, setSelectedCity] = useState('');
   return (
     <>
-      <div className="w-[100%] jakarta border-[1px] border-(--gray-100) rounded-[16px] bg-white">
+      <div className="w-[100%] jakarta border-[1px] border-(--gray-200) rounded-[16px] bg-white">
         <div className="w-full">
           <div>
             <h2 className="border-b-[1px] border-(--gray-100) text-(--gray-900) text-[16px] leading-[120%] font-[400] p-3">

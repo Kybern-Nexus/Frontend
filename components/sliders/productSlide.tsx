@@ -1,9 +1,9 @@
 import { GoChevronRight } from 'react-icons/go';
 import { StaticImageData } from 'next/image';
 import CustomSwiper from './customSwiper';
-import Negotiable from '@/components/negotiable';
+import Negotiable from '@/components/icon/negotiable';
 import Btn from '@/components/button/btn';
-import ShoppingCart from '@/components/cartItems/shoppingCart';
+import ShoppingCart from '@/components/cart/shoppingCart';
 import Link from 'next/link';
 
 interface StoreSlidesProps {
@@ -95,7 +95,7 @@ export default function ProductSlides({
       {/* text */}
       <div className="flex items-center justify-between pt-6">
         <div className="leading-[120%]">
-          <h2 className="text-[20px] font-[400] text-(--gray-800)">{title}</h2>
+          <h2 className="text-[20px] font-[400] text-(--gray-800) whitespace-nowrap">{title}</h2>
           <h4 className="text-[24px] font-[600] text-(--secondary-800) pt-3">&#8358;{price}</h4>
         </div>
         {/* negotaible */}

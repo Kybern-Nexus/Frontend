@@ -1,5 +1,5 @@
 import { LocalProduct } from '@/app/(seller)/add-product/details/page';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef} from 'react';
 
 interface ProductActionModalProps {
   open: boolean;
@@ -10,7 +10,7 @@ interface ProductActionModalProps {
   onEdit: (product: LocalProduct) => void;
 }
 
-export default function ProductModal({
+export default function ProductMenu({
   product,
   onClose,
   onDelete,
@@ -18,7 +18,6 @@ export default function ProductModal({
 }: ProductActionModalProps) {
   const modalRef = useRef<HTMLDivElement | null>(null);
 
-  // click outside modal
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (modalRef.current && !modalRef.current.contains(event.target as Node)) {

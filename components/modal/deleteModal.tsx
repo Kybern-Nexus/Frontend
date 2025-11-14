@@ -15,7 +15,7 @@ export default function DeleteModal({ open, onClose, onConfirm, product }: Delet
   return (
     <div className="fixed inset-0 flex justify-center items-center bg-black/40 backdrop-blur-[1px] jakarta bg-opacity-40 z-50">
       <div className="bg-white p-6 w-[450px] rounded-xl w-[400px] shadow-lg">
-        <h2 className="text-[20px] font-[600] mb-2 text-center">Delete Product</h2>
+        <h2 className="text-[20px] font-[600] text-(gray-900) mb-2 text-center">Delete Product</h2>
         <p className="text-[15px] text-(--gray-600) text-center mb-6">
           Are you sure you want to delete{' '}
           {product ? (
