@@ -1,5 +1,5 @@
 import HeroImage from '@/components/sliders/heroImage';
-import HomeNavbar from '@/components/homepage/homeNavbar';
+import HomeNavbar from '@/components/navbar/homeNavbar';
 import Sidebar from '@/components/homepage/sidebar';
 import TopSellingStores from '@/components/sliders/topSellingStores';
 import TopSellingProducts from '@/components/sliders/topSellingProducts';

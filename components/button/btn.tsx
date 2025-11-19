@@ -1,4 +1,3 @@
-import { IoMdArrowRoundForward } from 'react-icons/io';
 import { FaArrowRight } from 'react-icons/fa6';
 export interface ButtonProps {
   text?: string;

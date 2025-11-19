@@ -8,7 +8,7 @@ import CardImage from '@/components/sections/cardImage';
 import Input from '@/components/form/input';
 import Label from '@/components/form/label';
 import SelectTag from '@/components/form/SelectTag';
-import SellerNavbar from '@/components/seller/sellerNavbar';
+import SellerNavbar from '@/components/navbar/sellerNavbar';
 import TextArea from '@/components/form/textarea';
 import ProtectedRoute from '@/components/protectedRoute';
 

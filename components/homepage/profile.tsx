@@ -1,78 +1,15 @@
-import Link from "next/link";
+import Link from 'next/link';
+import ProfileMenu from '../dropDownMenu/AccountMenu';
 
 export default function Profile() {
   return (
     <>
-      <div className="flex items-center gap-[24px]">
+      <div className="flex items-center gap-[6px]">
         {/* profile */}
-        <div className="flex items-center gap-[8px]">
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M20 21V19C20 17.9391 19.5786 16.9217 18.8284 16.1716C18.0783 15.4214 17.0609 15 16 15H8C6.93913 15 5.92172 15.4214 5.17157 16.1716C4.42143 16.9217 4 17.9391 4 19V21M16 7C16 9.20914 14.2091 11 12 11C9.79086 11 8 9.20914 8 7C8 4.79086 9.79086 3 12 3C14.2091 3 16 4.79086 16 7Z"
-              stroke="white"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <h2 className="text-[16px] jakarta font-[600] leading-[120%] text-white">Account</h2>
-          <svg
-            width="14"
-            height="8"
-            viewBox="0 0 14 8"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M13 1L7 7L1 1"
-              stroke="white"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
+        <ProfileMenu title="Account" options={['john Doe']} hideIcon={true} />
         {/* help */}
-        <div className="flex items-center gap-[8px]">
-          <svg
-            width="25"
-            height="24"
-            viewBox="0 0 25 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M9.59 9C9.8251 8.33167 10.2892 7.76811 10.9 7.40913C11.5108 7.05016 12.2289 6.91894 12.9272 7.03871C13.6255 7.15849 14.2588 7.52152 14.7151 8.06353C15.1713 8.60553 15.4211 9.29152 15.42 10C15.42 12 12.42 13 12.42 13M12.5 17H12.51M22.5 12C22.5 17.5228 18.0228 22 12.5 22C6.97715 22 2.5 17.5228 2.5 12C2.5 6.47715 6.97715 2 12.5 2C18.0228 2 22.5 6.47715 22.5 12Z"
-              stroke="white"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+        <ProfileMenu title="Help" options={['john Doe']} icon={true} />
 
-          <h2 className="text-[16px] jakarta font-[600] leading-[120%] text-white">Help</h2>
-          <svg
-            width="14"
-            height="8"
-            viewBox="0 0 14 8"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M13 1L7 7L1 1"
-              stroke="white"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
         {/* cart */}
         <Link href="/cart">
           <div className="flex items-center justify-center gap-[14px] w-[152px] h-[48px] rounded-[10px] border-[1px] border-(--secondary-500) ">
@@ -92,7 +29,7 @@ export default function Profile() {
               />
             </svg>
             <h2 className="text-[16px] jakarta font-[600] leading-[120%] text-white">My Cart</h2>
-            <div className="h-[24px] w-[24px] bg-(--secondary-500) rounded-[4px] text-white jakarta flex justify-center">
+            <div className="h-[24px] w-[24px] bg-(--secondary-500) rounded-[4px] text-white jakarta flex items-center justify-center">
               0
             </div>
           </div>

@@ -1,9 +1,14 @@
+import AuthLogo from "../icon/authLogo";
+
 export default function Cover() {
   return (
     <>
-      <div className="">
+      <div className="fixed left-0 top-0 w-1/2 h-full">
+        <div className="pt-10 px-4">
+          <AuthLogo />
+        </div>
         <svg
-          className="w-[300px] h-[500px] lg:w-full lg:h-[908px] "
+          className=""
           viewBox="0 0 636 908"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"

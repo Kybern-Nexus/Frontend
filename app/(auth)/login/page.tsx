@@ -46,9 +46,6 @@ export default function Login() {
         <div className="grid lg:grid-cols-2 grid-cols-1 py-14 lg:gap-[32px] lg:mx-10 mx-4">
           {/* cover */}
           <div className="">
-            <div className="px-6 lg:ml-6">
-              <AuthLogo />
-            </div>
             <div className="lg:flex justify-center hidden">
               <Cover />
             </div>

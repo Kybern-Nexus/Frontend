@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import Btn from '../button/btn';
 import RecentlyViewed from '../sliders/recentlyViewed';
 
@@ -44,13 +45,15 @@ export default function CartSummary({ cartItems, subtotal, delivery, total }: Ca
           <span>Total</span>
           <span>₦{total.toLocaleString()}</span>
         </div>
-        <div className="my-6 mx-3">
-          <Btn
-            text={`Continue to checkout (₦${total.toLocaleString()})`}
-            className="h-[48px] w-full text-white text-[16px] bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100%"
-            hideIcon={true}
-          />
-        </div>
+        <Link href="/checkout">
+          <div className="my-6 mx-3">
+            <Btn
+              text={`Continue to checkout (₦${total.toLocaleString()})`}
+              className="h-[48px] w-full text-white text-[16px] bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100%"
+              hideIcon={true}
+            />
+          </div>
+        </Link>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@ import AddProductBtn from '@/components/button/addProductBtn';
 import Btn from '@/components/button/btn';
 import ProtectedRoute from '@/components/protectedRoute';
 import CardImage from '@/components/sections/cardImage';
-import SellerNavbar from '@/components/seller/sellerNavbar';
+import SellerNavbar from '@/components/navbar/sellerNavbar';
 import Link from 'next/link';
 
 export default function Store() {

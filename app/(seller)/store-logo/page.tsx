@@ -4,7 +4,7 @@ import { useStore } from '@/hooks/useStore';
 import Button from '@/components/button/button';
 import CardImage from '@/components/sections/cardImage';
 import SellerLogo from '@/components/seller/sellerLogo';
-import SellerNavbar from '@/components/seller/sellerNavbar';
+import SellerNavbar from '@/components/navbar/sellerNavbar';
 import ProtectedRoute from '@/components/protectedRoute';
 import Link from 'next/link';
 

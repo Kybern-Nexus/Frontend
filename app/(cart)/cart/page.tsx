@@ -3,7 +3,7 @@ import { useState } from 'react';
 import productImage from '@/assets/man.jpg';
 import CartItems from '@/components/cart/cartItems';
 import CartSummary from '@/components/cart/cartSummary';
-import HomeNavbar from '@/components/homepage/homeNavbar';
+import HomeNavbar from '@/components/navbar/homeNavbar';
 import RecentlyViewed from '@/components/sliders/recentlyViewed';
 import CustomerView from '@/components/sliders/customerViews';
 import SellerFooter from '@/components/seller/sellerFooter';
@@ -74,32 +74,32 @@ export default function Cart() {
       <div className="bg-[#f5f5f5]">
         <HomeNavbar />
         {/* <div className=""> */}
-          <div className="flex gap-8 pt-[8rem] px-6 xl:px-10">
-            {/* Cart Items Section */}
-            <CartItems
-              cartItems={cartItems}
-              handleQuantity={handleQuantity}
-              removeItem={removeItem}
-            />
+        <div className="flex gap-8 pt-[8rem] px-6 xl:px-10">
+          {/* Cart Items Section */}
+          <CartItems
+            cartItems={cartItems}
+            handleQuantity={handleQuantity}
+            removeItem={removeItem}
+          />
 
-            {/* Cart Summary Section */}
-            <CartSummary
-              cartItems={cartItems}
-              subtotal={subtotal}
-              delivery={delivery}
-              total={total}
-            />
-          </div>
-          <div className="px-6 xl:px-10 pt-6 space-y-6">
-            <WishList />
-            <RecentlyViewed />
-            <CustomerView />
-          </div>
-          <div className="mt-6">
-            <SellerFooter />
-          </div>
-          <FloatingActionBar />
+          {/* Cart Summary Section */}
+          <CartSummary
+            cartItems={cartItems}
+            subtotal={subtotal}
+            delivery={delivery}
+            total={total}
+          />
         </div>
+        <div className="px-6 xl:px-10 pt-6 space-y-6">
+          <WishList />
+          <RecentlyViewed />
+          <CustomerView />
+        </div>
+        <div className="mt-6">
+          <SellerFooter />
+        </div>
+        <FloatingActionBar />
+      </div>
       {/* </div> */}
     </>
   );

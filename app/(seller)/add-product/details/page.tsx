@@ -4,7 +4,7 @@ import { useAddProduct } from '@/hooks/useAddProduct';
 import { AddProductData } from '@/context/addProductContext';
 import { toast } from 'react-toastify';
 import AddProductHeader from '@/components/addProduct/addProductHeader';
-import SellerNavbar from '@/components/seller/sellerNavbar';
+import SellerNavbar from '@/components/navbar/sellerNavbar';
 import AddProductBtn from '@/components/button/addProductBtn';
 import Btn from '@/components/button/btn';
 import Link from 'next/link';

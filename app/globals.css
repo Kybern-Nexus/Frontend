@@ -71,8 +71,16 @@ body{
   height: 100%;
   width: 100%;
   background-image: url('../assets/bg.png');
-  background-size: contain;
+  background-size: cover;
   background-position: center;
+  background-attachment: fixed; 
+}
+
+/* border gradient */
+ .gradient-border {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  border-image: linear-gradient(to right, #D96C06, #D96C06 60%, #BDBF09) 1;
 }
 
 .image {

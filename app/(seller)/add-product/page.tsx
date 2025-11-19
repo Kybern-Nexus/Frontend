@@ -7,7 +7,7 @@ import GeneralInformation from '@/components/addProduct/general-info';
 import Inventory from '@/components/addProduct/inventory';
 import Pricing from '@/components/addProduct/pricing';
 import ProductImage from '@/components/addProduct/productImage';
-import SellerNavbar from '@/components/seller/sellerNavbar';
+import SellerNavbar from '@/components/navbar/sellerNavbar';
 import ProtectedRoute from '@/components/protectedRoute';
 
 type Tab = 'general' | 'inventory' | 'image' | 'pricing';

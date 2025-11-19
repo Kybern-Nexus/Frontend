@@ -1,6 +1,6 @@
 'use client';
 import Sell from '@/components/seller/sell';
-import HomeNavbar from '@/components/homepage/homeNavbar';
+import HomeNavbar from '@/components/navbar/homeNavbar';
 import DeliveryInformation from '@/components/homepage/deliveryInformation';
 import SponsoredProduct from '@/components/sliders/sponsoredProduct';
 import SellerInformation from '@/components/homepage/sellerInformation';
