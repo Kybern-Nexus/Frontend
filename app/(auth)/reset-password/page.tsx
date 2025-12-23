@@ -20,7 +20,7 @@ function ResetPasswordForm() {
   const [isFormFilled, setIsFormFilled] = useState(false);
   const [checkboxError, setCheckboxError] = useState('');
   const [formData, setFormData] = useState({
-    password: '',
+    hashed_password: '',
     confirm_password: '',
   });
 
@@ -35,7 +35,7 @@ function ResetPasswordForm() {
       confirm_password: value,
     }));
 
-    if (formData.password && value !== formData.password) {
+    if (formData.hashed_password && value !== formData.hashed_password) {
       setError('Passwords do not match');
     } else {
       setError('');
@@ -72,7 +72,8 @@ function ResetPasswordForm() {
   };
 
   useEffect(() => {
-    const isFilled = formData.password.trim() !== '' && formData.confirm_password.trim() !== '';
+    const isFilled =
+      formData.hashed_password.trim() !== '' && formData.confirm_password.trim() !== '';
     setIsFormFilled(isFilled);
   }, [formData]);
 
@@ -107,10 +108,10 @@ function ResetPasswordForm() {
               <div className="md:mx-14 mx-4">
                 <Label text="Enter new password" hideIcon={true} />
                 <InputPassword
-                  id="password"
+                  id="hashed-password"
                   placeholder="Enter your Password"
-                  name="password"
-                  value={formData.password}
+                  name="hashed_password"
+                  value={formData.hashed_password}
                   onChange={(e) => {
                     const value = e.target.value;
                     setFormData({

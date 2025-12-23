@@ -263,7 +263,7 @@ export interface LoginData {
 }
 
 export interface ResetPasswordData {
-  password: string;
+  hashed_password: string;
   confirm_password: string;
 }
 
@@ -388,10 +388,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Reset password
   const resetPasswordMutation = useMutation({
-    mutationFn: async (data: { password: string; token: string }) => {
+    mutationFn: async (params: { data: ResetPasswordData; token: string }) => {
       const res = await apiClient.post('/api/v1/auth/reset_password', {
-        new_password: data.password,
-        token: data.token,
+        hashed_password: params.data.hashed_password,
+        confirm_password: params.data.confirm_password,
+        token: params.token,
       });
       return res.data;
     },
@@ -407,7 +408,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const resetPassword = async (data: ResetPasswordData, token: string) => {
     setIsLoading(true);
     try {
-      await resetPasswordMutation.mutateAsync({ password: data.password, token });
+      await resetPasswordMutation.mutateAsync({ data, token });
     } finally {
       setIsLoading(false);
     }
