@@ -16,7 +16,7 @@ export interface CreateStoreData {
     lga: string;
     city: string;
   };
-  store_status: 'active';
+  store_status: 'ACTIVE';
 }
 
 interface StoreContextType {
@@ -45,7 +45,7 @@ export function StoreProvider({ children }: StoreProviderProps) {
       lga: '',
       city: '',
     },
-    store_status: 'active',
+    store_status: 'ACTIVE',
   });
 
   //  Mutation for creating a store
@@ -79,7 +79,7 @@ export function StoreProvider({ children }: StoreProviderProps) {
       return;
     }
 
-    if (role !== 'merchant') {
+    if (role !== 'MERCHANT') {
       toast.error('Only merchants can create a store');
       router.push('/');
       return;

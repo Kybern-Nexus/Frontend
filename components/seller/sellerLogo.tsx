@@ -1,18 +1,23 @@
 'use client';
-import { useRef, useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { getAuthToken } from '@/utils/auth';
+import { useRef, useState, useEffect } from 'react';
+import { getAccessToken } from '@/utils/auth';
 import Image from 'next/image';
 import { toast } from 'react-toastify';
+import { uploadFile, deleteFile } from '@/lib/storage';
 
 interface SellerLogoProps {
   onUpload?: (logoUrl: string) => void;
+  value?: string;
 }
 
-export default function SellerLogo({ onUpload }: SellerLogoProps) {
-  const [preview, setPreview] = useState<string | null>(null);
+export default function SellerLogo({ onUpload, value }: SellerLogoProps) {
+  const [preview, setPreview] = useState<string | null>(value || null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setPreview(value || null);
+  }, [value]);
 
   // Handle file upload
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -21,22 +26,10 @@ export default function SellerLogo({ onUpload }: SellerLogoProps) {
 
     setUploading(true);
     try {
-      const token = getAuthToken();
-      if (!token) throw new Error('User is not authenticated');
+      const uploadResponse = await uploadFile(file, { bucketType: 'logo' });
+      const publicUrl = uploadResponse.data.url;
+      const fileName = uploadResponse.data.file_name;
 
-      await supabase.auth.setSession({
-        access_token: token,
-        refresh_token: '',
-      });
-
-      const fileName = `${Date.now()}_${file.name}`;
-      const { error } = await supabase.storage.from('store-logos').upload(fileName, file);
-      if (error) throw error;
-
-      const { data: publicUrlData } = supabase.storage.from('store-logos').getPublicUrl(fileName);
-      if (!publicUrlData) throw new Error('Failed to get public URL');
-
-      const publicUrl = publicUrlData.publicUrl;
       setPreview(publicUrl);
       onUpload?.(publicUrl);
       toast.success('Image uploaded successfully');
@@ -52,19 +45,11 @@ export default function SellerLogo({ onUpload }: SellerLogoProps) {
   const handleRemove = async () => {
     if (preview) {
       try {
-        const urlParts = preview.split('/public/store-logos/');
-        const fileName = urlParts[1];
+        const fileName = preview.split('/').pop();
+        if (!fileName) throw new Error('Could not determine file name from preview URL');
 
-        const token = getAuthToken();
-        if (!token) throw new Error('User is not authenticated');
-
-        await supabase.auth.setSession({
-          access_token: token,
-          refresh_token: '',
-        });
-
-        const { error } = await supabase.storage.from('store-logos').remove([fileName]);
-        if (error) throw error;
+        const response = await deleteFile(fileName, { bucketType: 'logo' });
+        if (!response.message) throw new Error('Failed to delete image');
 
         toast.success('Image removed successfully');
       } catch (error) {
@@ -138,7 +123,10 @@ export default function SellerLogo({ onUpload }: SellerLogoProps) {
       <div className="flex items-center justify-center gap-[32px]">
         {/* Remove button */}
         <button
-          className="md:w-[193px] w-full h-[40px] text-(--secondary-600) flex items-center justify-center gap-[6px] rounded-[8px] border-[1px] border-(--secondary-600)"
+          type="button"
+          className={`md:w-[193px] w-full h-[40px] text-(--secondary-600) flex items-center justify-center gap-[6px] rounded-[8px] border-[1px] border-(--secondary-600) transition-all ${
+            preview ? 'cursor-pointer hover:bg-gray-50' : 'opacity-50 cursor-not-allowed'
+          }`}
           onClick={handleRemove}
           disabled={!preview}
         >
@@ -150,7 +138,7 @@ export default function SellerLogo({ onUpload }: SellerLogoProps) {
           >
             <path
               d="M3 6H5M5 6H21M5 6V20C5 20.5304 5.21071 21.0391 5.58579 21.4142C5.96086 21.7893 6.46957 22 7 22H17C17.5304 22 18.0391 21.7893 18.4142 21.4142C18.7893 21.0391 19 20.5304 19 20V6M8 6V4C8 3.46957 8.21071 2.96086 8.58579 2.58579C8.96086 2.21071 9.46957 2 10 2H14C14.5304 2 15.0391 2.21071 15.4142 2.58579C15.7893 2.96086 16 3.46957 16 4V6M10 11V17M14 11V17"
-              stroke="#ACAE08"
+              stroke="currentColor"
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -162,38 +150,69 @@ export default function SellerLogo({ onUpload }: SellerLogoProps) {
         </button>
 
         {/* Upload button */}
-        <button
-          className="md:w-[205px] w-full h-[40px] text-white bg-(--secondary-500) flex items-center justify-center gap-[6px] rounded-[8px]"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={uploading}
-        >
-          <svg
-            className="md:w-[16px] md:h-[16px] h-[12px] w-[12px]"
-            viewBox="0 0 16 16"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
+        <div className="md:w-[205px] w-full">
+          <label
+            className={`h-[40px] text-white bg-(--secondary-500) flex items-center justify-center gap-[6px] rounded-[8px] transition-all ${
+              uploading
+                ? 'opacity-70 cursor-not-allowed'
+                : 'cursor-pointer hover:bg-(--secondary-600)'
+            }`}
           >
-            <path
-              d="M8 1V15M1 8H15"
-              stroke="white"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+            {uploading ? (
+              <span className="flex items-center gap-2">
+                <svg
+                  className="animate-spin h-4 w-4 text-white"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  ></circle>
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
+                </svg>
+                Uploading...
+              </span>
+            ) : (
+              <>
+                <svg
+                  className="md:w-[16px] md:h-[16px] h-[12px] w-[12px]"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M8 1V15M1 8H15"
+                    stroke="white"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <h2 className="font-[600] jakarta leading-[120%] md:text-[16px] text-[12px]">
+                  Add store image
+                </h2>
+              </>
+            )}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="hidden"
+              disabled={uploading}
+              ref={fileInputRef}
             />
-          </svg>
-          <h2 className="font-[600] jakarta leading-[120%] md:text-[16px] text-[12px]">
-            {uploading ? 'Uploading...' : 'Add store image'}
-          </h2>
-        </button>
-
-        {/* Hidden input */}
-        <input
-          type="file"
-          accept="image/*"
-          ref={fileInputRef}
-          onChange={handleFileChange}
-          className="hidden"
-        />
+          </label>
+        </div>
       </div>
     </>
   );

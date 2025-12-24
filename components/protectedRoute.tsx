@@ -10,7 +10,7 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
   useEffect(() => {
     const role = getUserRole();
 
-    if (role !== 'merchant') {
+    if (role !== 'MERCHANT') {
       toast.error('Only merchants can access this page');
       router.push('/');
     }

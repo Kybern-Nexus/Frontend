@@ -1,9 +1,9 @@
 import { ChangeEvent, useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { getAuthToken } from '@/utils/auth';
+import { getAccessToken } from '@/utils/auth';
 import { toast } from 'react-toastify';
 import Button from '@/components/button/button';
 import Image from 'next/image';
+import { uploadFile, deleteFile } from '@/lib/storage';
 
 interface ImageFile {
   id: string;
@@ -33,33 +33,15 @@ export default function ProductImage({
     setIsUploading(true); // start uploading
 
     try {
-      const token = getAuthToken();
-      if (!token) throw new Error('User is not authenticated');
-
-      await supabase.auth.setSession({
-        access_token: token,
-        refresh_token: '',
-      });
-
       for (const file of files) {
         // Generate local preview
         const localPreview = URL.createObjectURL(file);
         const tempId = `${Date.now()}-${file.name}`;
         setImages((prev) => [...prev, { id: localPreview, fileName: tempId }]);
 
-        const fileName = `${Date.now()}_${file.name}`;
-        const { error: uploadError } = await supabase.storage
-          .from('product_images')
-          .upload(fileName, file);
-
-        if (uploadError) throw uploadError;
-
-        const { data: publicUrlData } = supabase.storage
-          .from('product_images')
-          .getPublicUrl(fileName);
-
-        if (!publicUrlData) throw new Error('Failed to get public URL');
-        const publicUrl = publicUrlData.publicUrl;
+        const uploadResponse = await uploadFile(file, { bucketType: 'product' });
+        const publicUrl = uploadResponse.data.url;
+        const fileName = uploadResponse.data.file_name;
 
         // Replace temp preview with real URL
         setImages((prev) =>
@@ -79,27 +61,18 @@ export default function ProductImage({
     }
   };
 
-  // Remove image from Supabase + state
+  // Remove image from backend + state
   const removeImage = async (fileName: string) => {
     try {
-      const token = getAuthToken();
-      if (!token) throw new Error('User is not authenticated');
-
-      await supabase.auth.setSession({
-        access_token: token,
-        refresh_token: '',
-      });
-
-      const { error } = await supabase.storage.from('product_images').remove([fileName]);
-
-      if (error) throw error;
+      const response = await deleteFile(fileName, { bucketType: 'product' });
+      if (!response.message) throw new Error('Failed to delete image');
 
       // Update state
       setImages((prev) => prev.filter((img) => img.fileName !== fileName));
 
       toast.success('Image removed successfully');
     } catch (error: any) {
-      console.error('Error deleting from Supabase:', error);
+      console.error('Error deleting from backend:', error);
       toast.error(error.message);
     }
   };

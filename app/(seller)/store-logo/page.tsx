@@ -33,7 +33,7 @@ export default function StoreLogo() {
           lga: '',
           city: '',
         },
-        store_status: 'active',
+        store_status: 'ACTIVE',
       });
     } catch (error) {
       console.error('Store creation failed', error);
@@ -71,6 +71,7 @@ export default function StoreLogo() {
                 </div>
                 {/* logo upload */}
                 <SellerLogo
+                  value={formData.logo_url}
                   onUpload={(logoUrl: string) => setFormData({ ...formData, logo_url: logoUrl })}
                 />
                 {/* Submit button */}

@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, FormEvent } from 'react';
+import { useState, useEffect, FormEvent, Suspense } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import Button from '@/components/button/button';
 import ForgotIcon from '@/components/icon/forgotIcon';
@@ -7,8 +7,9 @@ import InputPassword from '@/components/form/inputPassword';
 import Label from '@/components/form/label';
 import AuthLogo from '@/components/icon/authLogo';
 import Checkbox from '@/components/form/checkBox';
+import { useSearchParams } from 'next/navigation';
 
-export default function ResetPassword() {
+function ResetPasswordForm() {
   const { resetPassword } = useAuth();
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
@@ -22,6 +23,9 @@ export default function ResetPassword() {
     hashed_password: '',
     confirm_password: '',
   });
+
+  const searchParams = useSearchParams();
+  const token = searchParams.get('token');
 
   const handleConfirmPasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -77,7 +81,9 @@ export default function ResetPassword() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await resetPassword(formData);
+      if (token) {
+        await resetPassword(formData, token);
+      }
     } catch (error) {
       console.error('Login failed:', error);
     } finally {
@@ -102,7 +108,7 @@ export default function ResetPassword() {
               <div className="md:mx-14 mx-4">
                 <Label text="Enter new password" hideIcon={true} />
                 <InputPassword
-                  id="password"
+                  id="hashed-password"
                   placeholder="Enter your Password"
                   name="hashed_password"
                   value={formData.hashed_password}
@@ -178,5 +184,13 @@ export default function ResetPassword() {
         </div>
       </div>
     </>
+  );
+}
+
+export default function ResetPassword() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ResetPasswordForm />
+    </Suspense>
   );
 }

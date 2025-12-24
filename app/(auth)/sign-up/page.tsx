@@ -11,8 +11,10 @@ import Label from '@/components/form/label';
 import Input from '@/components/form/input';
 import Button from '@/components/button/button';
 import Link from 'next/link';
+import { useAuth } from '@/hooks/useAuth';
 export default function SignUp() {
   const router = useRouter();
+  const { registerUser } = useAuth();
   const { registrationData, setRegistrationData } = useRegistration();
   const [isFormValid, setIsFormValid] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState<boolean>(false);
@@ -21,10 +23,11 @@ export default function SignUp() {
   const [isPasswordValid, setIsPasswordValid] = useState<boolean>(false);
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string>('');
+  const [isLoading, setIsLoading] = useState(false);
   const handleConfirmPasswordChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setConfirmPassword(value);
-    if (registrationData.hashed_password && value !== registrationData.hashed_password) {
+    if (registrationData.password && value !== registrationData.password) {
       setError('Passwords do not match');
     } else {
       setError('');
@@ -50,8 +53,8 @@ export default function SignUp() {
     }
   };
   useEffect(() => {
-    const storedRole = localStorage.getItem('selectedRole') as 'buyer' | 'merchant' | null;
-    if (storedRole === 'buyer' || storedRole === 'merchant') {
+    const storedRole = localStorage.getItem('selectedRole') as 'BUYER' | 'MERCHANT' | null;
+    if (storedRole === 'BUYER' || storedRole === 'MERCHANT') {
       setRegistrationData((prev) => ({
         ...prev,
         role: storedRole,
@@ -63,23 +66,23 @@ export default function SignUp() {
     if (!isFormValid) {
       return;
     }
-    localStorage.setItem(
-      'signupFormData',
-      JSON.stringify({
-        ...registrationData,
-        confirmPassword,
-      })
-    );
-    router.push('/user-type');
+    try {
+      await registerUser(registrationData); // <-- sends request to backend
+      router.push('/verify-email'); // navigate after successful registration
+    } catch (err) {
+      console.error('Registration failed', err);
+    } finally {
+      setIsLoading(false);
+    }
   };
   useEffect(() => {
     const isValid =
       registrationData.first_name &&
       registrationData.last_name &&
       registrationData.email &&
-      registrationData.hashed_password &&
+      registrationData.password &&
       confirmPassword &&
-      registrationData.hashed_password === confirmPassword;
+      registrationData.password === confirmPassword;
 
     setIsFormValid(!!isValid);
   }, [registrationData, confirmPassword]);
@@ -180,12 +183,12 @@ export default function SignUp() {
                     id="password"
                     hideIcon={true}
                     placeholder="Create Password"
-                    value={registrationData.hashed_password}
+                    value={registrationData.password}
                     onChange={(e: ChangeEvent<HTMLInputElement>) => {
                       const value = e.target.value;
                       setRegistrationData({
                         ...registrationData,
-                        hashed_password: value,
+                        password: value,
                       });
                       validatePassword(value);
                     }}
