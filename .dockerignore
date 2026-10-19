@@ -1,3 +1,15 @@
 .gitignore
 readme.md
 sonar-project.properties
+
+# Credentials and local generated artifacts
+.env
+.env.*
+!.env.example
+!.env.development.example
+!.env.sample
+.git
+.venv
+node_modules
+.next
+.pytest_cache

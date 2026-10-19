@@ -1,15 +1,14 @@
-FROM node:22-alpine AS builder
+FROM node:24.22.0-alpine AS builder
 
 WORKDIR /app
 
 COPY package.json package-lock.json* ./
-RUN npm install
+RUN npm ci
 COPY . .
 
-RUN npm run build && \
-		npm prune --production
+RUN npm run build
 
-FROM node:22-alpine 
+FROM node:24.22.0-alpine
 
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
@@ -17,6 +16,7 @@ WORKDIR /app
 
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/public ./public
 
 RUN chown -R appuser:appgroup /app
 

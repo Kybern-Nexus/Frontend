@@ -25,7 +25,7 @@ export default function ProductImage({
 }: ProductImageProps) {
   const [isUploading, setIsUploading] = useState(false);
 
-  // Handle file upload with Supabase
+  // Handle file upload through the backend storage API
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
 
@@ -53,7 +53,7 @@ export default function ProductImage({
 
       toast.success('Images uploaded successfully');
     } catch (error: any) {
-      console.error('Error uploading to Supabase:', error);
+      console.error('Error uploading product image:', error);
       toast.error(error.message);
     } finally {
       setIsUploading(false);
