@@ -85,7 +85,7 @@ function ResetPasswordForm() {
         await resetPassword(formData, token);
       }
     } catch (error) {
-      console.error('Login failed:', error);
+      console.error('Account request failed');
     } finally {
       setIsLoading(false);
     }

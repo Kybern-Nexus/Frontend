@@ -1,6 +1,5 @@
 'use client';
 import { useRef, useState, useEffect } from 'react';
-import { getAccessToken } from '@/utils/auth';
 import Image from 'next/image';
 import { toast } from 'react-toastify';
 import { uploadFile, deleteFile } from '@/lib/storage';

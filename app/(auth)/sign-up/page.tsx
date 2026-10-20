@@ -70,7 +70,7 @@ export default function SignUp() {
       await registerUser(registrationData); // <-- sends request to backend
       router.push('/verify-email'); // navigate after successful registration
     } catch (err) {
-      console.error('Registration failed', err);
+      console.error('Account request failed');
     } finally {
       setIsLoading(false);
     }

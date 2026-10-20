@@ -1,10 +1,4 @@
-export async function getUserProfile(accessToken: string) {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/api/v1/user/me`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  if (!res.ok) throw new Error('Failed to fetch user profile');
-  return res.json();
+import apiClient from '@/config/axiosConfig';
+export async function getUserProfile() {
+  return (await apiClient.get('/api/v1/auth/session')).data.user_data;
 }

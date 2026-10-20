@@ -1,56 +1,109 @@
-import axios from 'axios';
+import axios, { InternalAxiosRequestConfig } from 'axios';
 import { toast } from 'react-toastify';
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
-
-const apiClient = axios.create({
-  baseURL: BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-  },
-});
-
-// Setup interceptors
-const setupInterceptors = () => {
-  // Request interceptor → attach token
-  apiClient.interceptors.request.use(
-    (config) => {
-      const token = localStorage.getItem('access_token');
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-      return config;
-    },
-    (error) => Promise.reject(error)
-  );
-
-  // Response interceptor for toasts handling
-  apiClient.interceptors.response.use(
-    (response) => {
-      const showToast = response.config.headers['x-show-toast'] === 'true';
-      if (showToast && response.data?.message) {
-        toast.dismiss();
-        toast.success(response.data.message);
-      }
-      return response;
-    },
-    (error) => {
-      const showToast = error.config?.headers?.['x-show-toast'] === 'true';
-      const errorMessage =
-        error.response?.data?.message || error.message || 'Network error occurred';
-
-      if (showToast) {
-        toast.dismiss();
-        toast.error(errorMessage);
-      }
-
-      return Promise.reject(error);
-    }
-  );
-
-  return apiClient;
+// Relative URL is deliberate: credentials only travel through our same-origin API.
+const transport = axios.create({ baseURL: '', withCredentials: true, timeout: 15000 });
+const apiClient = axios.create({ baseURL: '', withCredentials: true, timeout: 15000 });
+let csrf: string | null = null;
+let csrfPending: Promise<string> | null = null;
+let refreshPending: Promise<void> | null = null;
+type Retried = InternalAxiosRequestConfig & { sessionRetry?: boolean; csrfRetry?: boolean };
+const unsafe = (method?: string) =>
+  !['get', 'head', 'options'].includes((method ?? 'get').toLowerCase());
+export const invalidateCSRF = () => {
+  csrf = null;
+  csrfPending = null;
 };
 
-const configuredClient = setupInterceptors();
-export default configuredClient;
+export async function csrfToken(): Promise<string> {
+  if (csrf) return csrf;
+  if (!csrfPending) {
+    csrfPending = transport
+      .get('/api/v1/auth/csrf')
+      .then(({ data }) => {
+        csrf = data.csrf_token;
+        return data.csrf_token as string;
+      })
+      .finally(() => {
+        csrfPending = null;
+      });
+  }
+  return csrfPending;
+}
+
+async function refreshSession() {
+  if (!refreshPending) {
+    refreshPending = (async () => {
+      // Browser-wide exclusion prevents genuine parallel tabs replaying a token.
+      // Without Web Locks, fail to sign-in rather than weaken replay detection.
+      if (typeof navigator === 'undefined' || !navigator.locks)
+        throw new Error('Sign in again to continue');
+      await navigator.locks.request('martsplaza-session-refresh', async () => {
+        try {
+          await transport.get('/api/v1/auth/session');
+          return;
+        } catch (error) {
+          if (!axios.isAxiosError(error) || error.response?.status !== 401) throw error;
+        }
+        invalidateCSRF();
+        await transport.post(
+          '/api/v1/auth/refresh',
+          {},
+          { headers: { 'X-CSRF-Token': await csrfToken() } }
+        );
+        invalidateCSRF();
+      });
+    })().finally(() => {
+      refreshPending = null;
+    });
+  }
+  return refreshPending;
+}
+
+apiClient.interceptors.request.use(async (config) => {
+  if (!config.url?.startsWith('/api/v1/'))
+    throw new Error('Only same-origin API paths are permitted');
+  delete config.headers.Authorization;
+  if (unsafe(config.method)) config.headers.set('X-CSRF-Token', await csrfToken());
+  return config;
+});
+apiClient.interceptors.response.use(
+  (response) => {
+    if (unsafe(response.config.method) && response.config.url?.startsWith('/api/v1/auth/'))
+      invalidateCSRF();
+    if (response.config.headers['x-show-toast'] === 'true' && response.data?.message)
+      toast.success(response.data.message);
+    return response;
+  },
+  async (error) => {
+    const config = error.config as Retried | undefined;
+    if (!config) return Promise.reject(error);
+    if (
+      error.response?.status === 403 &&
+      error.response.data?.detail === 'Invalid request verification' &&
+      !config.csrfRetry
+    ) {
+      config.csrfRetry = true;
+      invalidateCSRF();
+      return apiClient(config);
+    }
+    const sessionRoute = config.url === '/api/v1/auth/session';
+    if (
+      error.response?.status === 401 &&
+      !config.sessionRetry &&
+      (sessionRoute || !config.url?.startsWith('/api/v1/auth/'))
+    ) {
+      config.sessionRetry = true;
+      try {
+        await refreshSession();
+        return apiClient(config);
+      } catch {
+        /* sign-in is required */
+      }
+    }
+    if (config.headers['x-show-toast'] === 'true')
+      toast.error(error.response?.data?.detail || 'Request failed');
+    return Promise.reject(error);
+  }
+);
+export default apiClient;

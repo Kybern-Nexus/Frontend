@@ -5,7 +5,13 @@ export const test = base.extend<{ isolatedNetwork: void }>({
     async ({ context }, use) => {
       await context.route('**/*', async (route) => {
         const url = new URL(route.request().url());
-        if (url.pathname.startsWith('/api/')) {
+        if (url.pathname === '/api/v1/auth/csrf') {
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ csrf_token: 'a'.repeat(64) }),
+          });
+        } else if (url.pathname.startsWith('/api/')) {
           await route.fulfill({
             status: 401,
             contentType: 'application/json',

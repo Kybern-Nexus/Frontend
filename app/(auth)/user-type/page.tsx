@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useContext } from 'react';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/button/button';
 import Buyer from '@/components/userType/buyer';
@@ -7,18 +7,17 @@ import Seller from '@/components/userType/seller';
 import AuthLogo from '@/components/icon/authLogo';
 import apiClient from '@/config/axiosConfig';
 import { toast } from 'react-toastify';
-import { access } from 'fs';
+import { AuthContext } from '@/context/authContext';
 
 export default function UserType() {
   const [selectedRole, setSelectedRole] = useState<'BUYER' | 'MERCHANT' | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  const access_token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
-
+  const auth = useContext(AuthContext);
   useEffect(() => {
-    if (!access_token) router.replace('/login');
-  }, [access_token, router]);
+    if (!auth?.isInitializing && !auth?.user) router.replace('/login');
+  }, [auth?.isInitializing, auth?.user, router]);
 
   const handleSelectRole = (role: 'BUYER' | 'MERCHANT') => {
     setSelectedRole(role);
@@ -34,7 +33,7 @@ export default function UserType() {
   };
 
   const handleSubmit = async () => {
-    if (!selectedRole || !access_token) {
+    if (!selectedRole || !auth?.user) {
       toast.error('Please select a role or login again.');
       return;
     }
@@ -42,21 +41,13 @@ export default function UserType() {
     setIsLoading(true);
 
     try {
-      await apiClient.post(
-        '/api/v1/auth/role/select',
-        { role: selectedRole },
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            'x-show-toast': 'true',
-          },
-        }
-      );
+      const { data } = await apiClient.post('/api/v1/auth/role/select', { role: selectedRole });
+      auth.setUser(data.user_data);
 
       toast.success('Role selected successfully!');
-      router.push('/login');
+      router.push(selectedRole === 'MERCHANT' ? '/create-store' : '/');
     } catch (error: any) {
-      console.error(error);
+      console.error('Account request failed');
       toast.error(error.response?.data?.detail || 'Error selecting role');
     } finally {
       setIsLoading(false);

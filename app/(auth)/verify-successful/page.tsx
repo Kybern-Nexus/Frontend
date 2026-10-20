@@ -57,17 +57,14 @@ function VerifySuccessfulContent() {
 
     const verifyEmail = async () => {
       try {
-        const res = await apiClient.get(`/api/v1/auth/verify_email`, {
-          params: { token },
-        });
+        const res = await apiClient.post('/api/v1/auth/verify_email', { token });
 
-        if (res.status === 200 && (res.data?.access_token || res.data?.email_verified)) {
-          localStorage.setItem('jwt', res.data.access_token);
+        if (res.status === 200 && res.data?.email_verified) {
           setStatus('success');
           toast.success(res.data?.message || 'Email verified successfully!');
 
           setTimeout(() => {
-            router.push('/user-type');
+            router.push('/login');
           }, 2000);
         } else {
           setStatus('error');
@@ -75,7 +72,7 @@ function VerifySuccessfulContent() {
           router.push('/verify-email');
         }
       } catch (err: any) {
-        console.error(err);
+        console.error('Account request failed');
         setStatus('error');
         toast.error(err.response?.data?.detail || 'Invalid or expired token');
         router.push('/login');

@@ -55,7 +55,7 @@ node .next/standalone/server.js
 - Full tooling audit still reports 24 development-only findings (5 high, 19 moderate),
   primarily inherited through ESLint/Jest dependency trees. No incompatible audit
   downgrades or forced peer installation flags were used.
-- ESLint currently reports 18 errors and 4 warnings. All 14 files with errors are
+- ESLint currently reports 18 errors and 2 warnings. All 14 files with errors are
   unchanged from the original checkout; newer rules expose existing React state,
   purity, and component-creation patterns. Checks remain enabled.
 - ESLint 9.39.5 is retained for the current Next plugin peer ranges; it carries an
@@ -63,8 +63,9 @@ node .next/standalone/server.js
 - TypeScript 6.0 is pinned within the parser's supported `<6.1` range. UI libraries
   are updated within their compatible major lines rather than rewritten for new
   major APIs during a runtime upgrade.
-- Jest runs, but there are no frontend tests yet. No complete checkout, live
-  payment, email, upload, or social-login flow was verified.
+- Jest has no component tests yet. Playwright covers the baseline and D-01
+  identity journeys below. Complete checkout and live provider flows remain
+  unverified.
 - The unused old database client/packages and obsolete commented auth code were
   removed. All database access should go through the MartsPlaza backend.
 
@@ -78,12 +79,16 @@ The backend repository is the canonical location for shared contracts. Start wit
 and the testing/security/launch-readiness contract. Frontend component/browser
 checks, authorization/privacy boundaries, accessible offer forms, performance/SEO
 and telemetry are part of each implementation slice. The existing lint findings
-and absent frontend tests are foundation backlog items, not accepted launch evidence.
+are tracked backlog items; browser coverage is described below and does not
+constitute launch evidence.
 
-Browser authentication must migrate from localStorage JWTs to the backend
-HTTP-only cookie/session contract, including CSRF, exact-origin requests, OAuth
-and logout/revocation. See `docs/security/browser-auth-v0.1.0.md` in the backend
-repository. This requirement is recorded; current runtime code is not yet migrated.
+Browser authentication uses HTTP-only access/refresh cookies through same-origin
+`/api/v1/` routes. Configure the upstream with server-only runtime
+`API_INTERNAL_URL`; no API host or credentials are baked into browser bundles.
+Merchant server rendering validates the session before supplying page content.
+CSRF, refresh rotation, cross-tab coordination and revocation are specified in
+`Backend/docs/security/browser-auth-v0.3.0.md`. Legacy token keys are removed,
+never read for authorization.
 
 Day-to-day implementation status is tracked centrally in the backend repository at
 `docs/implementation/status.md`, generated from `tracking/work-items.json` in that
@@ -94,3 +99,12 @@ Browser verification: install Chromium with `npx playwright install chromium`, r
 `npm run build`, then `npm run test:e2e`. The harness starts a local production
 frontend and mocks unauthorized API responses; it does not use live accounts.
 See `Backend/docs/implementation/testing.md` for isolation rules and limitations.
+
+D-01 real identity browser checks: run the backend isolated migrations first,
+then `MARTSPLAZA_BROWSER_INTEGRATION=1 npm run test:e2e`. This starts the real
+backend against `backend_verify` and Redis DB15, creates synthetic accounts and
+cleans up only those accounts. No real SMTP, payment or Google requests are
+allowed. System Chromium can be selected with
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium`. On this restricted cloud
+host use `npm run build -- --webpack` (Turbopack's internal socket is restricted).
+The normal Dockerfile still builds with Next's default builder.

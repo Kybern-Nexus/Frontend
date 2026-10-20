@@ -1,20 +1,12 @@
 'use client';
-import { useEffect } from 'react';
+import { useContext, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { toast } from 'react-toastify';
-import { getUserRole } from '@/utils/auth';
-
+import { AuthContext } from '@/context/authContext';
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const auth = useContext(AuthContext);
   const router = useRouter();
-
   useEffect(() => {
-    const role = getUserRole();
-
-    if (role !== 'MERCHANT') {
-      toast.error('Only merchants can access this page');
-      router.push('/');
-    }
-  }, [router]);
-
-  return <>{children}</>;
+    if (!auth?.isInitializing && auth?.user?.role !== 'MERCHANT') router.replace('/login');
+  }, [auth?.isInitializing, auth?.user?.role, router]);
+  return auth?.user?.role === 'MERCHANT' ? <>{children}</> : null;
 }

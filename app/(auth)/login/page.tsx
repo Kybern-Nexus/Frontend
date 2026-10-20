@@ -33,7 +33,7 @@ export default function Login() {
     try {
       await loginUser(formData);
     } catch (error) {
-      console.error('Login failed:', error);
+      // The provider presents a safe error; never log credential request objects.
     } finally {
       setIsLoading(false);
     }

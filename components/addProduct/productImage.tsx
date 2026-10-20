@@ -1,5 +1,4 @@
 import { ChangeEvent, useEffect, useState } from 'react';
-import { getAccessToken } from '@/utils/auth';
 import { toast } from 'react-toastify';
 import Button from '@/components/button/button';
 import Image from 'next/image';

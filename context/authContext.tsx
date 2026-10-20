@@ -1,11 +1,12 @@
 'use client';
 
-import React, { createContext, ReactNode, useState, useEffect } from 'react';
+import React, { createContext, ReactNode, useState, useEffect, useCallback, useRef } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import apiClient from '../config/axiosConfig';
-import { setAuthToken, clearAuthTokens, getAccessToken } from '@/utils/auth';
+import { setSessionUser, clearAuthTokens } from '@/utils/auth';
+import { invalidateCSRF } from '@/config/axiosConfig';
 import { getUserProfile } from '@/utils/api';
 
 export type UserType = 'BUYER' | 'MERCHANT' | 'UNSET';
@@ -49,6 +50,7 @@ interface AuthContextType {
   userEmail: string;
   setUserEmail: (email: string) => void;
   isLoading: boolean;
+  isInitializing: boolean;
   selectUserType: (user_id: string, role: UserType) => Promise<void>;
 }
 
@@ -62,35 +64,81 @@ const queryClient = new QueryClient();
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const generation = useRef(0);
+  const [user, setUserState] = useState<User | null>(null);
+  const [isInitializing, setInitializing] = useState(true);
+  const setUser = useCallback((value: User | null) => {
+    generation.current += 1;
+    setSessionUser(value);
+    setUserState(value);
+  }, []);
+  useEffect(() => {
+    clearAuthTokens();
+    let active = true;
+    const reload = () => {
+      const startedAt = generation.current;
+      return getUserProfile()
+        .then((value) => {
+          if (active && startedAt === generation.current) setUser(value);
+        })
+        .catch(() => {
+          if (active && startedAt === generation.current) setUser(null);
+        })
+        .finally(() => {
+          if (active) setInitializing(false);
+        });
+    };
+    void reload();
+    const channel =
+      typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('martsplaza-session');
+    if (channel)
+      channel.onmessage = () => {
+        invalidateCSRF();
+        queryClient.clear();
+        void reload();
+      };
+    return () => {
+      active = false;
+      channel?.close();
+    };
+  }, [setUser]);
+  const announce = () => {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const channel = new BroadcastChannel('martsplaza-session');
+      channel.postMessage('changed');
+      channel.close();
+    }
+  };
   const [userEmail, setUserEmail] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
 
   // Google OAuth login
   const googleLogin = async (provider: 'google' | 'facebook') => {
-    const backendUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:8000';
-    window.location.href = `${backendUrl}/api/v1/auth/google/login`;
+    if (provider !== 'google') {
+      toast.error('This sign-in provider is not available yet');
+      return;
+    }
+    const { data } = await apiClient.post('/api/v1/auth/google/start');
+    window.location.assign(data.authorization_url);
   };
 
   // Logout
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiClient.post('/api/v1/auth/sign_out');
+      const response = await apiClient.post('/api/v1/auth/logout');
       return response.data;
     },
     onSuccess: () => {
       clearAuthTokens();
-      delete apiClient.defaults.headers.common['Authorization'];
       setUser(null);
+      queryClient.clear();
+      invalidateCSRF();
+      announce();
       toast.success('Logged out successfully');
       router.push('/login');
     },
     onError: (error: any) => {
-      clearAuthTokens();
-      delete apiClient.defaults.headers.common['Authorization'];
-      setUser(null);
-      toast.error(error.response?.data?.detail || 'Logout failed');
-      router.push('/login');
+      toast.error(error.response?.data?.detail || 'Could not confirm sign-out. Please retry.');
     },
   });
 
@@ -128,16 +176,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return res.data;
     },
     onSuccess: async (data) => {
-      const { access_token, refresh_token, user_data } = data;
-      if (!access_token || !refresh_token) throw new Error('No tokens received');
-
-      setAuthToken(access_token, refresh_token);
-      apiClient.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
+      const { user_data } = data;
+      if (!user_data) throw new Error('Invalid sign-in response');
+      clearAuthTokens();
+      queryClient.clear();
+      invalidateCSRF();
+      announce();
       setUser(user_data);
 
       toast.success(data.message || 'Login successful!');
 
-      if (user_data.role === 'MERCHANT') router.push('/dashboard');
+      if (user_data.role === 'MERCHANT') router.push('/seller');
       else if (user_data.role === 'BUYER') router.push('/');
       else router.push('/user-type');
     },
@@ -238,7 +287,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Select user type
   const selectUserTypeMutation = useMutation({
     mutationFn: async (data: { user_id: string; role: UserType }) => {
-      const res = await apiClient.patch('/api/v1/user/select_role', data);
+      const res = await apiClient.post('/api/v1/auth/role/select', { role: data.role });
       return res.data;
     },
     onSuccess: (data) => {
@@ -272,6 +321,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     userEmail,
     setUserEmail,
     isLoading,
+    isInitializing,
     selectUserType,
   };
 
