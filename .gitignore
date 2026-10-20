@@ -129,3 +129,7 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+# Synthetic browser test output (never publish raw auth traces)
+/playwright-report/
+/test-results/

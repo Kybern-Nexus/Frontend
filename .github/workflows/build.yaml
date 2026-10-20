@@ -35,6 +35,8 @@ jobs:
       - run: npm run lint:baseline
       - run: npm run type-check
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
 
   sonarqube:
     name: SonarQube Scan

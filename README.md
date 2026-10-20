@@ -89,3 +89,8 @@ Day-to-day implementation status is tracked centrally in the backend repository 
 `docs/implementation/status.md`, generated from `tracking/work-items.json` in that
 directory. Update the same task/evidence register for frontend and backend work;
 follow roadmap v0.3.0 rather than maintaining a second conflicting progress list.
+
+Browser verification: install Chromium with `npx playwright install chromium`, run
+`npm run build`, then `npm run test:e2e`. The harness starts a local production
+frontend and mocks unauthorized API responses; it does not use live accounts.
+See `Backend/docs/implementation/testing.md` for isolation rules and limitations.

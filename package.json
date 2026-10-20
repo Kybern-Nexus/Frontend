@@ -11,7 +11,8 @@
     "prepare": "husky",
     "type-check": "next typegen && tsc --noEmit",
     "test": "jest",
-    "lint:baseline": "node scripts/check-lint-baseline.mjs"
+    "lint:baseline": "node scripts/check-lint-baseline.mjs",
+    "test:e2e": "playwright test"
   },
   "jest": {
     "passWithNoTests": true,
@@ -20,7 +21,8 @@
     ],
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/.next/"
+      "/.next/",
+      "/e2e/"
     ]
   },
   "dependencies": {
@@ -51,6 +53,7 @@
     "tailwindcss-animate": "^1.0.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.64.1",
     "@tailwindcss/postcss": "^4.1.4",
     "@types/node": "^24",
     "@types/react": "^19",

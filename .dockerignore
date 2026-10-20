@@ -13,3 +13,6 @@ sonar-project.properties
 node_modules
 .next
 .pytest_cache
+
+playwright-report/
+test-results/
