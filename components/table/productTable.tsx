@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LocalProduct } from '@/app/(seller)/add-product/details/page';
+import { LocalProduct } from '@/types/legacyProduct';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';

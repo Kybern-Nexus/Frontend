@@ -1,5 +1,5 @@
 import React from 'react';
-import { LocalProduct } from '@/app/(seller)/add-product/details/page';
+import { LocalProduct } from '@/types/legacyProduct';
 import Btn from '../button/btn';
 
 interface DeleteModalProps {

@@ -55,9 +55,10 @@ node .next/standalone/server.js
 - Full tooling audit still reports 24 development-only findings (5 high, 19 moderate),
   primarily inherited through ESLint/Jest dependency trees. No incompatible audit
   downgrades or forced peer installation flags were used.
-- ESLint currently reports 18 errors and 2 warnings. All 14 files with errors are
-  unchanged from the original checkout; newer rules expose existing React state,
-  purity, and component-creation patterns. Checks remain enabled.
+- Full ESLint still reports 13 errors and one warning. The exact baseline guard
+  passes without new allowances; D-02 removed five errors and one warning by
+  retiring the localStorage-only product entry pages. Remaining findings stay
+  tracked for their relevant modules.
 - ESLint 9.39.5 is retained for the current Next plugin peer ranges; it carries an
   upstream support warning. ESLint 10 needs coordinated plugin upgrades.
 - TypeScript 6.0 is pinned within the parser's supported `<6.1` range. UI libraries
@@ -108,3 +109,11 @@ allowed. System Chromium can be selected with
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium`. On this restricted cloud
 host use `npm run build -- --webpack` (Turbopack's internal socket is restricted).
 The normal Dockerfile still builds with Next's default builder.
+
+D-02 inventory is at `/inventory` inside the authenticated merchant layout. It
+uses the PostgreSQL catalog API for drafts, prices/minima, variants, merchant
+measures, publication and stock history. `/add-product` and its details route
+redirect there; old localStorage product drafts are not imported. A lost stock
+response can be retried with the same form details and command while this page
+stays open. After reload/navigation, check history before re-entering an uncertain
+change. Buyer discovery/storefront and checkout UI remain their later modules.

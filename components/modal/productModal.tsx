@@ -1,4 +1,4 @@
-import { LocalProduct } from '@/app/(seller)/add-product/details/page';
+import { LocalProduct } from '@/types/legacyProduct';
 import { useEffect, useRef, useState } from 'react';
 
 interface ProductActionModalProps {

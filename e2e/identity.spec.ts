@@ -134,3 +134,82 @@ test('sign-in budgets preserve Retry-After through the browser proxy', async ({ 
     if (attempt === 5) expect(Number(response.headers()['retry-after'])).toBeGreaterThan(0);
   }
 });
+
+test('merchant catalog shares exact bulk stock, protects floors and retries once', async ({
+  page,
+}) => {
+  await page.goto('/login');
+  await page.getByPlaceholder('Email address').fill(accounts.merchant.email);
+  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL(/\/seller$/);
+  const csrf = (await (await page.request.get('/api/v1/auth/csrf')).json()).csrf_token;
+  const created = await page.request.post('/api/v1/store/create', {
+    headers: { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': csrf },
+    data: { store_name: `Synthetic ${run}`, location: 'Synthetic Lagos' },
+  });
+  expect(created.status()).toBe(201);
+  await page.goto('/inventory');
+  await page.getByLabel('Product name', { exact: true }).fill('Synthetic rice');
+  await page.getByLabel('Category', { exact: true }).fill('Raw food');
+  await page.getByLabel('Stock type', { exact: true }).selectOption('measure');
+  await page.getByLabel('Base stock unit', { exact: true }).fill('kg');
+  await page.getByLabel('Asking price (₦)', { exact: true }).fill('1000');
+  await page.getByLabel('Private minimum price (₦)', { exact: true }).fill('800');
+  await page.getByLabel('Allow customers to negotiate').check();
+  await page.getByRole('button', { name: 'Create draft', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Synthetic rice', exact: true })).toBeVisible();
+  await page.getByLabel('SKU / variant name', { exact: true }).fill('Premium white');
+  await page.getByLabel('Minimum quantity (kg)', { exact: true }).fill('0.5');
+  await page.getByLabel('Allowed increment (kg)', { exact: true }).fill('0.5');
+  await page.getByRole('button', { name: 'Add variant', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Premium white', exact: true })).toBeVisible();
+  await page.getByLabel('Quantity', { exact: true }).fill('10');
+  await page.getByLabel('Reason / reference', { exact: true }).fill('Opening stock');
+  await page.getByRole('button', { name: 'Record change', exact: true }).click();
+  await expect(page.locator('strong').filter({ hasText: '10 kg' })).toBeVisible();
+  await page.getByRole('button', { name: 'Publish product', exact: true }).click();
+  await expect(page.getByText('published', { exact: true })).toBeVisible();
+  const items = (await (await page.request.get('/api/v1/catalog/products')).json()).items;
+  const product = items.find((p: { name: string }) => p.name === 'Synthetic rice');
+  expect(product).toBeTruthy();
+  expect(JSON.stringify(product)).not.toContain('private_minimum');
+  const variant = product.variants[0];
+  const unit = variant.units[0];
+  const path = `/api/v1/catalog/products/${product.id}/quote?variant_id=${variant.id}&unit_id=${unit.id}`;
+  const quote = await page.request.get(path + '&quantity=3.5');
+  expect(quote.status()).toBe(200);
+  expect((await quote.json()).total_minor).toBe(350000);
+  await page.getByLabel('Change type', { exact: true }).selectOption('external_sale');
+  await page.getByLabel('Quantity', { exact: true }).fill('3.5');
+  await page.getByLabel('Reason / reference', { exact: true }).fill('External synthetic sale');
+  await page.getByRole('button', { name: 'Record change', exact: true }).click();
+  await expect(page.locator('strong').filter({ hasText: '6.5 kg' })).toBeVisible();
+  expect((await page.request.get(path + '&quantity=7')).status()).toBe(409);
+  const commandIds: string[] = [];
+  let loseResponse = true;
+  await page.route('**/api/v1/catalog/merchant/variants/*/movements', async (route) => {
+    if (route.request().method() !== 'POST') {
+      await route.continue();
+      return;
+    }
+    commandIds.push(route.request().postDataJSON().command_id);
+    if (loseResponse) {
+      loseResponse = false;
+      const committed = await route.fetch();
+      expect(committed.status()).toBe(201);
+      await route.abort('failed');
+    } else await route.continue();
+  });
+  await page.getByLabel('Quantity', { exact: true }).fill('0.5');
+  await page.getByLabel('Reason / reference', { exact: true }).fill('Lost acknowledgement probe');
+  await page.getByRole('button', { name: 'Record change', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Could not confirm' })).toBeVisible();
+  await page.getByRole('button', { name: 'Refresh inventory', exact: true }).click();
+  await expect(page.locator('strong').filter({ hasText: '6 kg' })).toBeVisible();
+  await page.getByRole('button', { name: 'Record change', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
+  await expect(page.locator('strong').filter({ hasText: '6 kg' })).toBeVisible();
+  expect(commandIds).toHaveLength(2);
+  expect(commandIds[0]).toBe(commandIds[1]);
+});
