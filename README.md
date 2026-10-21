@@ -117,3 +117,12 @@ redirect there; old localStorage product drafts are not imported. A lost stock
 response can be retried with the same form details and command while this page
 stays open. After reload/navigation, check history before re-entering an uncertain
 change. Buyer discovery/storefront and checkout UI remain their later modules.
+
+D-03 adds product-photo upload to `/inventory` and a basic `/explore` review page
+with text, exact store UUID and category search. The backend indexer/search profile
+must run. Published product images use server-generated, metadata-stripped WebP
+sizes through the same-origin public media route; private APIs remain no-store.
+There is no hardcoded R2 image host allowlist. See the backend's
+`docs/search/projections-and-media-v0.1.0.md` for cache revocation limits and provider
+configuration. This is the discovery foundation; the planned complete feed,
+exclusive storefront and SEO acceptance remain E-01/E-06.

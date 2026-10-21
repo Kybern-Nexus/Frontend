@@ -5,6 +5,9 @@ export const dynamic = 'force-dynamic';
 type Context = { params: Promise<{ path: string[] }> };
 async function proxy(request: NextRequest, context: Context) {
   const { path } = await context.params;
+  const publicImage =
+    request.method === 'GET' &&
+    /^media\/public\/[0-9a-f-]{36}\/(320|768|1600)\.webp$/.test(path.join('/'));
   const headers = new Headers();
   for (const name of ['content-type', 'accept', 'origin', 'x-csrf-token']) {
     const value = request.headers.get(name);
@@ -15,7 +18,7 @@ async function proxy(request: NextRequest, context: Context) {
     .filter((value) => credentialNames.has(value.name))
     .map((value) => `${value.name}=${value.value}`)
     .join('; ');
-  if (cookie) headers.set('cookie', cookie);
+  if (cookie && !publicImage) headers.set('cookie', cookie);
   const referrer = request.headers.get('referer');
   if (referrer) {
     try {
@@ -47,7 +50,18 @@ async function proxy(request: NextRequest, context: Context) {
       const value = upstream.headers.get(name);
       if (value) outgoing.set(name, value);
     }
-    for (const value of upstream.headers.getSetCookie()) outgoing.append('set-cookie', value);
+    if (
+      publicImage &&
+      upstream.ok &&
+      upstream.headers.get('content-type') === 'image/webp' &&
+      /^public, max-age=\d+$/.test(upstream.headers.get('cache-control') ?? '')
+    ) {
+      outgoing.set('Cache-Control', upstream.headers.get('cache-control')!);
+      outgoing.delete('Vary');
+      outgoing.set('X-Content-Type-Options', 'nosniff');
+    } else {
+      for (const value of upstream.headers.getSetCookie()) outgoing.append('set-cookie', value);
+    }
     return new Response(upstream.body, { status: upstream.status, headers: outgoing });
   } catch {
     return Response.json(

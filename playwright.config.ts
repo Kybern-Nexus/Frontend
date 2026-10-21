@@ -1,4 +1,6 @@
 import { defineConfig } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+process.env.MARTSPLAZA_BROWSER_SEARCH_RUN ??= randomUUID();
 
 // Fixed local target: do not point synthetic tests at a real account/store.
 export default defineConfig({
@@ -28,6 +30,7 @@ export default defineConfig({
             url: 'http://127.0.0.1:8011/openapi.json',
             reuseExistingServer: false,
             timeout: 60000,
+            env: { MARTSPLAZA_BROWSER_SEARCH_RUN: process.env.MARTSPLAZA_BROWSER_SEARCH_RUN },
           },
         ]
       : []),

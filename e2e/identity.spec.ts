@@ -212,4 +212,24 @@ test('merchant catalog shares exact bulk stock, protects floors and retries once
   await expect(page.locator('strong').filter({ hasText: '6 kg' })).toBeVisible();
   expect(commandIds).toHaveLength(2);
   expect(commandIds[0]).toBe(commandIds[1]);
+  await page
+    .getByLabel('Product photo', { exact: false })
+    .setInputFiles(resolve(process.cwd(), 'e2e/fixtures/product.png'));
+  await page.getByRole('button', { name: 'Upload photo', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Synthetic rice', exact: true })).toBeVisible();
+  const uploaded = await (await page.request.get(`/api/v1/catalog/products/${product.id}`)).json();
+  const imagePath = new URL(uploaded.image_url).pathname;
+  const imageResponse = await page.request.get(imagePath);
+  expect(imageResponse.status()).toBe(200);
+  expect(imageResponse.headers()['cache-control']).toBe('public, max-age=300');
+  expect(imageResponse.headers()['set-cookie']).toBeUndefined();
+  fixture('project');
+  await page.goto('/explore');
+  await page.getByRole('textbox', { name: 'Search', exact: true }).fill('Synthetic rice');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Synthetic rice', exact: true })).toBeVisible();
+  await page.getByLabel('Store ID (optional)').fill(randomUUID());
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('No matching products');
 });

@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
+import ProductImage from '@/components/media/product-image';
 
 type Unit = {
   id: string;
@@ -29,6 +30,7 @@ type Variant = {
   units: Unit[];
 };
 type Product = {
+  image_url: string | null;
   id: string;
   name: string;
   category: string;
@@ -263,6 +265,31 @@ function ProductControls({ product: p, run }: { product: Product; run: Run }) {
     <div className="space-y-6">
       <section className={section}>
         <h2 className="text-xl font-semibold">{p.name}</h2>
+        {p.image_url && p.state === 'published' && (
+          <ProductImage source={p.image_url} name={p.name} />
+        )}
+        <form
+          onSubmit={(event) => {
+            const payload = data(event);
+            void run(async () => {
+              await api.post(`/api/v1/media/merchant/products/${p.id}`, payload);
+            });
+          }}
+          className="space-y-2"
+        >
+          <label className="block">
+            Product photo (JPEG, PNG or WebP; up to 8 MiB)
+            <input
+              className={field}
+              type="file"
+              name="file"
+              accept="image/jpeg,image/png,image/webp"
+              required
+            />
+          </label>
+          <button className={button}>Upload photo</button>
+          <p className="text-sm">Images become public when the product is published.</p>
+        </form>
         <p>
           Status: <strong>{p.state}</strong> · Prices are per {p.price_basis_quantity} {p.base_unit}
           .

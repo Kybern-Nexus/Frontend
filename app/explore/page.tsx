@@ -1,0 +1,85 @@
+'use client';
+import { FormEvent, useState } from 'react';
+import ProductImage from '@/components/media/product-image';
+
+type Product = {
+  id: string;
+  name: string;
+  image_url: string | null;
+  asking_price_minor: number;
+  price_basis_quantity: string;
+  base_unit: string;
+  store: { id: string; name: string };
+};
+export default function Explore() {
+  const [items, setItems] = useState<Product[]>([]);
+  const [message, setMessage] = useState('Search published products across the marketplace.');
+  const [busy, setBusy] = useState(false);
+  async function search(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const params = new URLSearchParams();
+    for (const key of ['q', 'store_id', 'category']) {
+      const value = String(data.get(key) ?? '').trim();
+      if (value) params.set(key, value);
+    }
+    setBusy(true);
+    setItems([]);
+    try {
+      const response = await fetch(`/api/v1/search/products?${params}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error('Search is unavailable. Please try again shortly.');
+      const result = await response.json();
+      setItems(result.items);
+      setMessage(
+        result.items.length
+          ? `Results in ${params.has('store_id') ? 'the selected store' : 'the marketplace'}.`
+          : 'No matching products yet. Recent changes may take a moment to appear.'
+      );
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Search failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <main className="mx-auto max-w-5xl space-y-6 p-6">
+      <h1 className="text-3xl font-semibold">Explore MartsPlaza</h1>
+      <form onSubmit={search} className="flex flex-wrap gap-4">
+        <label>
+          Search
+          <input className="block rounded border p-2" name="q" maxLength={100} />
+        </label>
+        <label>
+          Store ID (optional)
+          <input className="block rounded border p-2" name="store_id" />
+        </label>
+        <label>
+          Category (optional)
+          <input className="block rounded border p-2" name="category" maxLength={100} />
+        </label>
+        <button
+          className="rounded bg-emerald-800 px-5 text-white disabled:opacity-50"
+          disabled={busy}
+        >
+          {busy ? 'Searching…' : 'Search'}
+        </button>
+      </form>
+      <p role="status">{message}</p>
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((item) => (
+          <article className="space-y-3 rounded border p-4" key={item.id}>
+            {item.image_url && <ProductImage source={item.image_url} name={item.name} />}
+            <h2 className="text-xl font-semibold">{item.name}</h2>
+            <p>{item.store.name}</p>
+            <p>
+              {new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(
+                item.asking_price_minor / 100
+              )}{' '}
+              per {item.price_basis_quantity} {item.base_unit}
+            </p>
+          </article>
+        ))}
+      </div>
+    </main>
+  );
+}
