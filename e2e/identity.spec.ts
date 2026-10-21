@@ -12,7 +12,7 @@ function fixture(mode: string) {
     { cwd: backend, encoding: 'utf8' }
   );
 }
-let accounts: Record<'buyer' | 'merchant', { id: string; email: string }>;
+let accounts: Record<'buyer' | 'merchant' | 'returning', { id: string; email: string }>;
 test.beforeAll(() => {
   accounts = JSON.parse(fixture('seed').trim().split('\n').at(-1)!);
 });
@@ -232,4 +232,119 @@ test('merchant catalog shares exact bulk stock, protects floors and retries once
   await page.getByLabel('Store ID (optional)').fill(randomUUID());
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('No matching products');
+});
+
+test('store conversation survives separate negotiations and seller confirmation stays scoped', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(60000);
+  const sellerContext = await browser.newContext();
+  await sellerContext.route('**/*', (route) =>
+    new URL(route.request().url()).origin === 'http://127.0.0.1:3011'
+      ? route.continue()
+      : route.abort('blockedbyclient')
+  );
+  const seller = await sellerContext.newPage();
+  try {
+    await seller.goto('/login');
+    await seller.getByPlaceholder('Email address').fill(accounts.merchant.email);
+    await seller.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+    await seller.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(seller).toHaveURL('http://127.0.0.1:3011/seller');
+    const ownProducts = (
+      await (await seller.request.get('/api/v1/catalog/merchant/products')).json()
+    ).items;
+    const ownProduct = ownProducts.find((item: { name: string }) => item.name === 'Synthetic rice');
+    expect(ownProduct).toBeTruthy();
+    await page.goto('/login');
+    await page.getByPlaceholder('Email address').fill(accounts.returning.email);
+    await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(page).toHaveURL('http://127.0.0.1:3011/');
+    const product = await (
+      await page.request.get('/api/v1/catalog/products/' + ownProduct.id)
+    ).json();
+    expect(product).toBeTruthy();
+    await page.goto('/messages');
+    await page.getByPlaceholder('Store ID').fill(product.store.id);
+    await page.getByRole('button', { name: 'Open conversation', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: product.store.name, exact: true })
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Start negotiation', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Negotiation control', exact: true })
+    ).toBeVisible();
+    await page.getByLabel('Message', { exact: true }).fill('Can I buy this size again next time?');
+    await page.getByRole('button', { name: 'Send message', exact: true }).click();
+    await expect(
+      page.getByText('Can I buy this size again next time?', { exact: true })
+    ).toBeVisible();
+    await page.getByRole('checkbox', { name: 'I agree to wait', exact: false }).check();
+    await page.getByRole('button', { name: 'Request seller review', exact: true }).click();
+    await expect(page.getByText('Seller review: pending', { exact: true })).toBeVisible();
+    const thread = (await (await page.request.get('/api/v1/conversations')).json()).items.find(
+      (item: { store_id: string }) => item.store_id === product.store.id
+    );
+    expect(thread).toBeTruthy();
+    const detail = await (await page.request.get('/api/v1/conversations/' + thread.id)).json();
+    const first = detail.negotiations[0];
+    const sellerThreads = (await (await seller.request.get('/api/v1/conversations')).json()).items;
+    expect(sellerThreads.some((item: { id: string }) => item.id === thread.id)).toBe(true);
+    await seller.goto('/conversations');
+    await seller
+      .getByRole('combobox', { name: 'Conversation', exact: true })
+      .selectOption(thread.id);
+    await seller
+      .getByRole('combobox', { name: 'Negotiation session', exact: true })
+      .selectOption(first.id);
+    await seller.getByLabel('Total for this quantity (₦)', { exact: true }).fill('700');
+    await seller
+      .getByLabel('Conditions', { exact: true })
+      .fill('Only this buyer and selected quantity');
+    await seller
+      .getByRole('checkbox', { name: 'I approve these exact terms', exact: false })
+      .check();
+    await seller.getByRole('button', { name: 'Confirm scoped approval', exact: true }).click();
+    await expect(seller.getByText('Seller review: approved', { exact: true })).toBeVisible();
+    await seller.getByRole('button', { name: 'Keep manual control', exact: true }).click();
+    await expect(seller.getByText(/Controller: manual/)).toBeVisible();
+    await page.getByRole('button', { name: 'Refresh conversation', exact: true }).click();
+    await expect(page.getByText('Seller review: approved', { exact: true })).toBeVisible();
+    const result = await (await page.request.get('/api/v1/conversations/' + thread.id)).json();
+    expect(result.negotiations[0].reviews[0].reserves_stock).toBe(false);
+    expect(result.negotiations[0].reviews[0].creates_agreement).toBe(false);
+    await page.getByRole('button', { name: 'Close negotiation', exact: true }).click();
+    await page.getByRole('button', { name: 'Start negotiation', exact: true }).click();
+    await expect
+      .poll(
+        async () =>
+          (await (await page.request.get('/api/v1/conversations/' + thread.id)).json()).negotiations
+            .length
+      )
+      .toBe(2);
+    const final = await (await page.request.get('/api/v1/conversations/' + thread.id)).json();
+    expect(final.negotiations).toHaveLength(2);
+    expect(
+      final.negotiations.some(
+        (n: { id: string; state: string }) => n.id === first.id && n.state === 'closed'
+      )
+    ).toBe(true);
+    await expect(
+      page.getByText('Can I buy this size again next time?', { exact: true })
+    ).toBeVisible();
+    const privateCatalog = await (
+      await seller.request.get('/api/v1/catalog/merchant/products')
+    ).json();
+    expect(
+      privateCatalog.items.find((p: { id: string }) => p.id === product.id).private_minimum_minor
+    ).toBe(80000);
+    await seller.goto('/selling-preferences');
+    await seller.getByRole('checkbox', { name: 'Reward loyalty', exact: true }).check();
+    await seller.getByRole('button', { name: 'Save preferences', exact: true }).click();
+    await expect(seller.getByRole('status')).toContainText('Preferences saved.');
+  } finally {
+    await sellerContext.close();
+  }
 });

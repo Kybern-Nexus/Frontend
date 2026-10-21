@@ -265,6 +265,9 @@ function ProductControls({ product: p, run }: { product: Product; run: Run }) {
     <div className="space-y-6">
       <section className={section}>
         <h2 className="text-xl font-semibold">{p.name}</h2>
+        <Link href={`/selling-preferences?product_id=${p.id}`} className="underline">
+          Product selling preferences
+        </Link>
         {p.image_url && p.state === 'published' && (
           <ProductImage source={p.image_url} name={p.name} />
         )}

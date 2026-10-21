@@ -20,6 +20,12 @@ export default function SellerNavbar() {
           <Link href="/inventory" className="text-white underline">
             Products & inventory
           </Link>
+          <Link href="/conversations" className="text-white underline">
+            Conversations
+          </Link>
+          <Link href="/selling-preferences" className="text-white underline">
+            Selling preferences
+          </Link>
           {/* Desktop view */}
           <div className="lg:flex hidden items-center gap-[24px]">
             <h2 className="text-white text-[16px] font-[500] leading-[120%] jakarta">
