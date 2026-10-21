@@ -348,3 +348,72 @@ test('store conversation survives separate negotiations and seller confirmation 
     await sellerContext.close();
   }
 });
+
+test('new registration and password reset both permit real browser sign-in', async ({ page }) => {
+  test.setTimeout(60000);
+  const email = `browser-registration-${run}@example.com`;
+  const password = 'FreshBrowserPassword!123';
+  const replacement = 'ChangedBrowserPassword!456';
+  await page.goto('/sign-up');
+  await page.getByPlaceholder('First name').fill('Synthetic');
+  await page.getByPlaceholder('Last name').fill('Registration');
+  await page.getByPlaceholder('Email address').fill(email);
+  await page.locator('#password').fill(password);
+  await page.getByPlaceholder('Confirm Password').fill(password);
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL(/\/verify-email$/);
+  await page.goto('/login');
+  await page.getByPlaceholder('Email address').fill(email);
+  await page.getByPlaceholder('Enter your Password').fill(password);
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL(/\/verify-email$/);
+  await expect(page.getByLabel('Email address', { exact: true })).toHaveValue(email);
+  await page.getByRole('button', { name: 'Resend verification email', exact: true }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'fresh verification link' })
+  ).toBeVisible();
+  const verification = JSON.parse(fixture('mail').trim().split('\n').at(-1)!);
+  expect(verification.purpose).toBe('verify');
+  await page.goto('/verify-successful?token=' + encodeURIComponent(verification.token));
+  await expect(page).toHaveURL(/\/login$/);
+  async function signIn(secret: string) {
+    await page.getByPlaceholder('Email address').fill(email);
+    await page.getByPlaceholder('Enter your Password').fill(secret);
+    const result = page.waitForResponse(
+      (r) =>
+        r.url().endsWith('/api/v1/auth/login') &&
+        r.request().method() === 'POST' &&
+        r.status() !== 403
+    );
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    expect((await result).status()).toBe(200);
+    await expect
+      .poll(async () => (await page.request.get('/api/v1/auth/session')).status())
+      .toBe(200);
+  }
+  await signIn(password);
+  await page.goto('/forgot-password');
+  await page.getByPlaceholder('Email address').fill(email);
+  await page.getByRole('button', { name: 'Submit', exact: true }).click();
+  await expect(page).toHaveURL(/\/check-email$/);
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  const reset = JSON.parse(fixture('mail').trim().split('\n').at(-1)!);
+  expect(reset.purpose).toBe('reset');
+  await page.goto('/reset-password?token=' + encodeURIComponent(reset.token));
+  await page.locator('#hashed-password').fill(replacement);
+  await page.getByPlaceholder('Confirm Password').fill(replacement);
+  await page.getByRole('button', { name: 'Submit', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await signIn(replacement);
+});
+
+test('an invalid verification link never displays verification success', async ({ page }) => {
+  await page.goto('/verify-successful?token=invalid-synthetic-token');
+  await expect(
+    page.getByRole('heading', { name: 'Verification link could not be confirmed' })
+  ).toBeVisible();
+  await expect(page.getByText('Email verified successfully', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Request a new verification link' })).toBeVisible();
+  await expect(page).toHaveURL(/\/verify-successful\?/);
+});

@@ -190,7 +190,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
       else if (user_data.role === 'BUYER') router.push('/');
       else router.push('/user-type');
     },
-    onError: (error: any) => {
+    onError: (error: any, variables) => {
+      if (
+        error.response?.status === 403 &&
+        error.response?.data?.detail === 'Verify your email before signing in'
+      ) {
+        if (variables.email) setUserEmail(variables.email);
+        router.push('/verify-email');
+      }
       toast.error(error.response?.data?.detail || error.message || 'Login failed');
     },
   });
@@ -216,7 +223,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     },
     onSuccess: (data) => {
       toast.success(data.message || 'Password reset successfully!');
-      router.push('/login');
+      router.push(data.email_verification_required ? '/verify-email' : '/login');
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.detail || 'Password reset failed');
@@ -241,7 +248,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     onSuccess: (data) => {
       toast.success(data.message || 'Password reset email sent!');
       setUserEmail('');
-      router.push('/reset-password');
+      router.push('/check-email');
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.detail || 'Failed to send reset email');

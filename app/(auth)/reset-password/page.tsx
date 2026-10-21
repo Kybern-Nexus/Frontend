@@ -6,6 +6,7 @@ import ForgotIcon from '@/components/icon/forgotIcon';
 import InputPassword from '@/components/form/inputPassword';
 import Label from '@/components/form/label';
 import AuthLogo from '@/components/icon/authLogo';
+import Link from 'next/link';
 import Checkbox from '@/components/form/checkBox';
 import { useSearchParams } from 'next/navigation';
 
@@ -90,6 +91,17 @@ function ResetPasswordForm() {
       setIsLoading(false);
     }
   };
+  if (!token) {
+    return (
+      <main className="background min-h-screen px-4 py-12 text-center">
+        <h1 className="text-2xl font-semibold">Open your password reset email</h1>
+        <p className="mt-4">Use the link in your email to choose a new password.</p>
+        <Link href="/forgot-password" className="mt-6 inline-block underline">
+          Request a new reset link
+        </Link>
+      </main>
+    );
+  }
   return (
     <>
       <div className="background">

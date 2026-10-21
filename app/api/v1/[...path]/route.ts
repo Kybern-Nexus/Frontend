@@ -46,7 +46,13 @@ async function proxy(request: NextRequest, context: Context) {
       Vary: 'Cookie, Origin',
       'Referrer-Policy': 'no-referrer',
     });
-    for (const name of ['content-type', 'location', 'x-request-id', 'retry-after']) {
+    for (const name of [
+      'content-type',
+      'location',
+      'x-request-id',
+      'retry-after',
+      'x-auth-error',
+    ]) {
       const value = upstream.headers.get(name);
       if (value) outgoing.set(name, value);
     }

@@ -1,124 +1,87 @@
-// 'use client';
-// import AuthLogo from '@/components/icon/authLogo';
-// import VerifySuccessIcon from '@/components/icon/verifySuccessIcon';
-
-// export default function VerifySuccessful() {
-//   return (
-//     <>
-//       <div className="background">
-//         <div className="flex justify-center py-[3rem]">
-//           <AuthLogo />
-//         </div>
-//         <div className="pb-[5rem] flex justify-center">
-//           <div className="h-[468px] bg-(--white) md:w-[610px] w-full mx-4 md:mx-0 border-[0.5px] rounded-[24px] border-(--primary-300)">
-//             <div className="text-center">
-//               <h2 className="jakarta font-[700] md:text-[32px] text-[24px] leading-[120%] text-(--gray-900) pt-14">
-//                 Verification Successful!
-//               </h2>
-//               <h5 className="jakarta font-[400] md:text-[16px] text-[14px] leading-[120%] text-[#00000099] pt-3">
-//                 Your email address has been verified. You ‘ll be redirected to
-//                 <br />
-//                 homepage
-//               </h5>
-//             </div>
-//             <div>
-//               <VerifySuccessIcon />
-//             </div>
-//             <p className="text-center jakarta font-[600] text-[16px] leading-[140%] text-[#00000099] pt-10">
-//               Redirecting to Login<span className="dots"></span>
-//             </p>
-//           </div>
-//         </div>
-//       </div>
-//     </>
-//   );
-// }
-
 'use client';
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useRef, useState, Suspense } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AuthLogo from '@/components/icon/authLogo';
-import VerifySuccessIcon from '@/components/icon/verifySuccessIcon';
 import apiClient from '@/config/axiosConfig';
-import { toast } from 'react-toastify';
 
+type Verification = { token: string; status: 'success' | 'error' };
 function VerifySuccessfulContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const [status, setStatus] = useState<'verifying' | 'success' | 'error'>('verifying');
-
+  const token = useSearchParams().get('token') ?? '';
+  const [result, setResult] = useState<Verification | null>(null);
+  // Strict Mode replays effects in development. Reuse the in-flight request so
+  // a one-use verification token is not consumed twice by the same page mount.
+  const attempt = useRef<{ token: string; promise: Promise<boolean> } | null>(null);
   useEffect(() => {
-    const token = searchParams.get('token');
-    if (!token) {
-      toast.error('Missing verification token.');
-      router.replace('/login');
-      return;
+    if (!token) return;
+    if (!attempt.current || attempt.current.token !== token) {
+      attempt.current = {
+        token,
+        promise: apiClient
+          .post('/api/v1/auth/verify_email', { token })
+          .then((response) => response.data.email_verified === true)
+          .catch(() => false),
+      };
     }
-
-    const verifyEmail = async () => {
-      try {
-        const res = await apiClient.post('/api/v1/auth/verify_email', { token });
-
-        if (res.status === 200 && res.data?.email_verified) {
-          setStatus('success');
-          toast.success(res.data?.message || 'Email verified successfully!');
-
-          setTimeout(() => {
-            router.push('/login');
-          }, 2000);
-        } else {
-          setStatus('error');
-          toast.error('Verification failed. Please request a new link.');
-          router.push('/verify-email');
-        }
-      } catch (err: any) {
-        console.error('Account request failed');
-        setStatus('error');
-        toast.error(err.response?.data?.detail || 'Invalid or expired token');
-        router.push('/login');
-      }
+    let active = true;
+    let redirect: ReturnType<typeof setTimeout> | undefined;
+    attempt.current.promise.then((verified) => {
+      if (!active) return;
+      setResult({ token, status: verified ? 'success' : 'error' });
+      if (verified) redirect = setTimeout(() => router.replace('/login'), 2000);
+    });
+    return () => {
+      active = false;
+      if (redirect) clearTimeout(redirect);
     };
-
-    verifyEmail();
-  }, [router, searchParams]);
-
+  }, [token, router]);
+  const status = !token ? 'error' : result?.token === token ? result.status : 'verifying';
   return (
-    <div className="background">
-      <div className="flex justify-center py-[3rem]">
+    <main className="background min-h-screen px-4 py-12">
+      <div className="flex justify-center">
         <AuthLogo />
       </div>
-
-      <div className="pb-[5rem] flex justify-center">
-        <div className="h-[468px] bg-(--white) md:w-[610px] w-full mx-4 md:mx-0 border-[0.5px] rounded-[24px] border-(--primary-300)">
-          <div className="text-center">
-            <h2 className="jakarta font-[700] md:text-[32px] text-[24px] leading-[120%] text-(--gray-900) pt-14">
-              {status === 'verifying' ? 'Verifying your email...' : 'Verification Successful!'}
-            </h2>
-            <h5 className="jakarta font-[400] md:text-[16px] text-[14px] leading-[120%] text-[#00000099] pt-3">
-              {status === 'verifying'
-                ? 'Please wait while we confirm your verification.'
-                : 'Your email has been verified. Redirecting you to select your role...'}
-            </h5>
-          </div>
-
-          <div>
-            <VerifySuccessIcon />
-          </div>
-
-          <p className="text-center jakarta font-[600] text-[16px] leading-[140%] text-[#00000099] pt-10">
-            Redirecting<span className="dots"></span>
-          </p>
-        </div>
-      </div>
-    </div>
+      <section
+        className="mx-auto mt-12 max-w-lg rounded-3xl border border-gray-200 bg-white p-8 text-center"
+        aria-live="polite"
+      >
+        <h1 className="text-2xl font-semibold">
+          {status === 'success'
+            ? 'Email verified successfully'
+            : status === 'error'
+              ? 'Verification link could not be confirmed'
+              : 'Verifying your email…'}
+        </h1>
+        <p className="mt-4">
+          {status === 'success'
+            ? 'Your email is verified. Taking you to sign in…'
+            : status === 'error'
+              ? 'The link may be missing, expired or already used. Request a fresh verification email, then open its newest link.'
+              : 'Please wait while we confirm your verification.'}
+        </p>
+        {status === 'error' && (
+          <Link href="/login" className="ml-6 mt-6 inline-block underline">
+            Back to sign in
+          </Link>
+        )}
+        {status === 'error' && (
+          <Link href="/verify-email" className="mt-6 inline-block underline">
+            Request a new verification link
+          </Link>
+        )}
+        {status === 'success' && (
+          <Link href="/login" className="mt-6 inline-block underline">
+            Continue to sign in
+          </Link>
+        )}
+      </section>
+    </main>
   );
 }
-
 export default function VerifySuccessfulPage() {
   return (
-    <Suspense
-      fallback={<div className="flex h-screen items-center justify-center">Loading...</div>}
-    >
+    <Suspense fallback={<p>Checking verification link…</p>}>
       <VerifySuccessfulContent />
     </Suspense>
   );
