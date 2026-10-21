@@ -38,11 +38,13 @@ export default function Store() {
                 </Link>
 
                 <div className="flex justify-center lg:pb-[5rem] xl:pb-0 mt-[10px]">
-                  <Btn
-                    text="View my store instead"
-                    type="button"
-                    className="border-[1px] mx-auto bg-transparent w-full md:w-[438px] border-(--primary-600) w-[209px] h-[48px] rounded-[8px] jakarta font-[600] text-[16px] leading-[120%] text-(--primary-600)"
-                  />
+                  <Link href="/inventory" className="w-full md:w-[438px] mx-auto block">
+                    <Btn
+                      text="View my store instead"
+                      type="button"
+                      className="border-[1px] mx-auto bg-transparent w-full md:w-[438px] border-(--primary-600) h-[48px] rounded-[8px] jakarta font-[600] text-[16px] leading-[120%] text-(--primary-600)"
+                    />
+                  </Link>
                 </div>
               </div>
             </div>

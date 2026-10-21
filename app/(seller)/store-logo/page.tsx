@@ -6,20 +6,23 @@ import CardImage from '@/components/sections/cardImage';
 import SellerLogo from '@/components/seller/sellerLogo';
 import SellerNavbar from '@/components/seller/sellerNavbar';
 import ProtectedRoute from '@/components/protectedRoute';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 export default function StoreLogo() {
+  const router = useRouter();
   const { formData, setFormData, createStore } = useStore();
-  const [isFormFilled, setIsFormFilled] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
+  // If user navigated directly here without filling step 1, redirect back to create-store
   useEffect(() => {
-    const isFilled = formData.logo_url.trim() !== '';
-    setIsFormFilled(isFilled);
-  }, [formData]);
+    if (!formData.store_name.trim()) {
+      router.replace('/create-store');
+    }
+  }, [formData.store_name, router]);
 
-  const handleSubmit = async (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
+  const handleSubmit = async (e?: React.MouseEvent) => {
+    if (e) e.preventDefault();
+    if (isLoading) return;
     setIsLoading(true);
     try {
       await createStore(formData);
@@ -79,16 +82,19 @@ export default function StoreLogo() {
                   <Button
                     onClick={handleSubmit}
                     text={isLoading ? 'Creating...' : 'Save & continue'}
-                    isActive={isFormFilled}
+                    isActive={!isLoading && Boolean(formData.store_name.trim())}
                     className="h-[48px] md:w-[438px] w-full mt-10"
                     type="button"
                   />
                 </div>
-                <Link href="/store">
-                  <p className="font-[600] text-(--primary-600) hover:text-(--primary-500) pt-4 mb-10 text-center jakarta leading-[120%] md:text-[16px] text-[13px]">
-                    Skip for later
-                  </p>
-                </Link>
+                <button
+                  type="button"
+                  onClick={() => handleSubmit()}
+                  disabled={isLoading}
+                  className="font-[600] text-(--primary-600) hover:text-(--primary-500) pt-4 mb-10 text-center jakarta leading-[120%] md:text-[16px] text-[13px] mx-auto block cursor-pointer"
+                >
+                  Skip for later
+                </button>
               </div>
             </div>
           </div>

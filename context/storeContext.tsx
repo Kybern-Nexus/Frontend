@@ -51,22 +51,39 @@ export function StoreProvider({ children }: StoreProviderProps) {
   //  Mutation for creating a store
   const createStoreMutation = useMutation({
     mutationFn: async (data: CreateStoreData) => {
-      const locationString = `${data.location.address}, ${data.location.lga}, ${data.location.city}, ${data.location.state}`;
+      const locationString =
+        `${data.location.address}, ${data.location.lga}, ${data.location.city}, ${data.location.state}`.slice(
+          0,
+          250
+        );
 
-      const payload = {
-        ...data,
+      const payload: Record<string, any> = {
+        store_name: data.store_name.trim(),
+        description: data.description?.trim() || null,
         location: locationString,
+        store_status: data.store_status || 'ACTIVE',
       };
+
+      if (data.logo_url && data.logo_url.trim() !== '') {
+        payload.logo_url = data.logo_url.trim();
+      }
 
       const response = await apiClient.post('/api/v1/store/create', payload);
       return response.data;
     },
     onSuccess: (data) => {
-      toast.success(data.message);
+      toast.success(data?.message || 'Store created successfully');
       router.push('/store');
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.detail || 'Something went wrong');
+      const detail = error.response?.data?.detail;
+      const message =
+        typeof detail === 'string'
+          ? detail
+          : Array.isArray(detail)
+            ? detail.map((d: any) => d.msg || d.message).join(', ')
+            : 'Something went wrong';
+      toast.error(message);
     },
   });
 
