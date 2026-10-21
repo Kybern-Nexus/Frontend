@@ -7,3 +7,14 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## User-facing references
+
+The product owner requires UI references to use meaningful names, never internal
+IDs. Do not display database IDs/UUIDs or ask users to copy/paste them to select a
+store, customer, product, conversation, message, variant or other entity. Use
+search/selection by name with useful public context such as location or variant
+attributes. Keep IDs internal to API payloads, routes, React keys and form option
+values. If a name is unavailable, show a clear unavailable state, never fall back
+to the ID. Merchant-defined SKUs and deliberately designed customer-facing order
+numbers are distinct from raw database identifiers.

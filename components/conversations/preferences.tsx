@@ -11,8 +11,15 @@ type Rules = {
   stock_policy: string;
   reservation_minutes: number;
   offer_hours: number;
+  large_order_minimum_base: string | null;
 };
-type Policy = { version: number; rules: Rules; uses_defaults: boolean };
+type Policy = {
+  version: number;
+  rules: Rules;
+  uses_defaults: boolean;
+  product_name: string | null;
+  product_base_unit: string | null;
+};
 const field = 'block rounded border p-2';
 export default function Preferences({
   productId,
@@ -36,7 +43,11 @@ export default function Preferences({
   return (
     <main className="mx-auto max-w-3xl space-y-6 p-6">
       <h1 className="text-3xl font-semibold">Selling preferences</h1>
-      <p>{productId ? `Product-specific preferences: ${productId}` : 'Store-wide preferences'}</p>
+      <p>
+        {productId
+          ? `Product preferences: ${policy.data?.product_name ?? 'Loading product…'}`
+          : 'Store-wide preferences'}
+      </p>
       <p>
         Defaults apply until you save your preferences. Product minimum prices remain private and
         are managed in inventory.
@@ -91,6 +102,9 @@ function PolicyForm({ policy, save }: { policy: Policy; save: (rules: Rules) => 
         stock_policy: String(data.get('stock')),
         reservation_minutes: Number(data.get('reservation')),
         offer_hours: 24,
+        large_order_minimum_base: policy.product_base_unit
+          ? String(data.get('large-order') ?? '').trim() || null
+          : null,
       });
     } finally {
       setBusy(false);
@@ -142,6 +156,26 @@ function PolicyForm({ policy, save }: { policy: Policy; save: (rules: Rules) => 
           <option value="flexible">Flexible</option>
         </select>
       </label>
+      {policy.product_base_unit ? (
+        <label className="block">
+          Large-order threshold ({policy.product_base_unit})
+          <input
+            className={field}
+            name="large-order"
+            type="number"
+            min="0.000001"
+            step="0.000001"
+            defaultValue={policy.rules.large_order_minimum_base ?? ''}
+          />
+          <span className="block text-sm">
+            Leave blank to disable. When “Encourage larger orders” is selected, quantities at or
+            above this threshold may receive better pricing within your minimum. Pack sizes are
+            converted to {policy.product_base_unit}; the threshold applies to this product only.
+          </span>
+        </label>
+      ) : (
+        <p>Set quantity thresholds in each product’s selling preferences from inventory.</p>
+      )}
       <label className="block">
         <input type="checkbox" name="automatic" defaultChecked={policy.rules.automatic_sales} />
         Allow automatic sales within authorized boundaries

@@ -1,5 +1,8 @@
 'use client';
 import { FormEvent, useState } from 'react';
+import StorePicker from '@/components/stores/store-picker';
+import Link from 'next/link';
+import api from '@/config/axiosConfig';
 import ProductImage from '@/components/media/product-image';
 
 type Product = {
@@ -12,6 +15,7 @@ type Product = {
   store: { id: string; name: string };
 };
 export default function Explore() {
+  const [store, setStore] = useState<{ id: string; name: string } | null>(null);
   const [items, setItems] = useState<Product[]>([]);
   const [message, setMessage] = useState('Search published products across the marketplace.');
   const [busy, setBusy] = useState(false);
@@ -19,10 +23,11 @@ export default function Explore() {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const params = new URLSearchParams();
-    for (const key of ['q', 'store_id', 'category']) {
+    for (const key of ['q', 'category']) {
       const value = String(data.get(key) ?? '').trim();
       if (value) params.set(key, value);
     }
+    if (store) params.set('store_id', store.id);
     setBusy(true);
     setItems([]);
     try {
@@ -49,10 +54,7 @@ export default function Explore() {
           Search
           <input className="block rounded border p-2" name="q" maxLength={100} />
         </label>
-        <label>
-          Store ID (optional)
-          <input className="block rounded border p-2" name="store_id" />
-        </label>
+        <StorePicker onChange={setStore} />
         <label>
           Category (optional)
           <input className="block rounded border p-2" name="category" maxLength={100} />
@@ -65,12 +67,30 @@ export default function Explore() {
         </button>
       </form>
       <p role="status">{message}</p>
+      <Link href="/messages" className="underline">
+        Your conversations
+      </Link>
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => (
           <article className="space-y-3 rounded border p-4" key={item.id}>
             {item.image_url && <ProductImage source={item.image_url} name={item.name} />}
             <h2 className="text-xl font-semibold">{item.name}</h2>
             <p>{item.store.name}</p>
+            <button
+              className="underline"
+              onClick={async () => {
+                try {
+                  await api.post('/api/v1/conversations', { store_id: item.store.id });
+                  setMessage(
+                    `Conversation with ${item.store.name} is ready. Open your messages to continue.`
+                  );
+                } catch {
+                  setMessage('Sign in to message this store, or try again shortly.');
+                }
+              }}
+            >
+              Message store
+            </button>
             <p>
               {new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(
                 item.asking_price_minor / 100

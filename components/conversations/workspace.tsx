@@ -3,8 +3,16 @@ import { FormEvent, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import api from '@/config/axiosConfig';
+import Offers from './offers';
+import StorePicker from '@/components/stores/store-picker';
 
-type Thread = { id: string; store_id: string; buyer_id: string };
+type Thread = {
+  id: string;
+  store_id: string;
+  buyer_id: string;
+  store_name: string;
+  buyer_name: string;
+};
 type Review = {
   id: string;
   status: string;
@@ -14,12 +22,16 @@ type Review = {
 type Negotiation = {
   id: string;
   product_id: string;
+  product_name: string;
+  variant_name: string;
+  unit_name: string;
   variant_id: string;
   unit_id: string;
   quantity: string;
   state: string;
   controller: string;
   epoch: number;
+  policy_token: string;
   pricepal_can_act: boolean;
   reviews: Review[];
 };
@@ -31,7 +43,15 @@ type Detail = Thread & {
     accepting_orders: boolean;
     business_hours: Record<string, string[] | null>;
   };
-  messages: { id: string; author: string; text: string; negotiation_id: string | null }[];
+  assistant: { enabled: boolean };
+  messages: {
+    id: string;
+    author: string;
+    text: string;
+    negotiation_id: string | null;
+    assistant_status?: 'queued' | 'replied' | 'unavailable' | 'discarded';
+    assistant_action?: { kind: string; offer_id?: string };
+  }[];
   negotiations: Negotiation[];
 };
 type Product = {
@@ -53,6 +73,7 @@ function payload(event: FormEvent<HTMLFormElement>) {
 export default function ConversationWorkspace({ viewerId }: { viewerId: string }) {
   const cache = useQueryClient();
   const [selected, setSelected] = useState('');
+  const [store, setStore] = useState<{ id: string; name: string } | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const threads = useQuery({
@@ -76,7 +97,7 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
       <h1 className="text-3xl font-semibold">Store conversations</h1>
       <p>
         Messages are encrypted in storage. The participants and the authorized store assistant can
-        access this store’s conversation. PricePal is not sending automated bargaining replies yet.
+        access this store’s conversation. PricePal replies are labeled separately from the seller.
       </p>
       <Link href="/selling-preferences" className="underline">
         Merchant selling preferences
@@ -89,20 +110,18 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
       <form
         className="flex gap-3"
         onSubmit={(event) => {
-          const data = payload(event);
+          payload(event);
+          if (!store) return;
           void run(async () => {
             const response = await api.post<Thread>('/api/v1/conversations', {
-              store_id: String(data.get('store')),
+              store_id: store.id,
             });
             setSelected(response.data.id);
           });
         }}
       >
-        <label className="grow">
-          Start or reopen a store conversation
-          <input className={field} name="store" placeholder="Store ID" required />
-        </label>
-        <button className={button} disabled={busy}>
+        <StorePicker onChange={setStore} />
+        <button className={button} disabled={busy || !store}>
           Open conversation
         </button>
       </form>
@@ -112,7 +131,7 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
           <option value="">Choose a conversation</option>
           {threads.data?.map((t) => (
             <option key={t.id} value={t.id}>
-              {t.store_id} · {t.buyer_id}
+              {t.store_name} · {t.buyer_name}
             </option>
           ))}
         </select>
@@ -130,6 +149,11 @@ function ThreadWorkspace({ ident, viewerId }: { ident: string; viewerId: string 
   const [selected, setSelected] = useState('');
   const [page, setPage] = useState(1);
   const [hasPending, setHasPending] = useState(false);
+  const [requestedSummary, setRequestedSummary] = useState<{
+    offerId: string;
+    negotiationId: string;
+    requestKey: string;
+  } | null>(null);
   const pending = useRef<{
     client_id: string;
     text: string;
@@ -140,7 +164,8 @@ function ThreadWorkspace({ ident, viewerId }: { ident: string; viewerId: string 
     queryKey: ['conversations', viewerId, ident, page],
     queryFn: async () =>
       (await api.get<Detail>(`/api/v1/conversations/${ident}?messages_page=${page}`)).data,
-    refetchInterval: 10000,
+    refetchInterval: (query) =>
+      query.state.data?.messages.some((m) => m.assistant_status === 'queued') ? 2000 : 10000,
     refetchIntervalInBackground: false,
   });
   const data = thread.data;
@@ -161,6 +186,12 @@ function ThreadWorkspace({ ident, viewerId }: { ident: string; viewerId: string 
   return (
     <section className="space-y-5 rounded-xl border p-5">
       <h2 className="text-2xl font-semibold">{data.store_name}</h2>
+      {!data.assistant?.enabled && (
+        <p>
+          PricePal chat replies are not enabled here. You can still use the offer controls or
+          message the seller.
+        </p>
+      )}
       <p>
         Seller availability: {data.store_availability.merchant_presence} · Online orders:{' '}
         {data.store_availability.accepting_orders ? 'open' : 'paused'}
@@ -181,9 +212,46 @@ function ThreadWorkspace({ ident, viewerId }: { ident: string; viewerId: string 
       <div className="space-y-3" aria-label="Conversation messages">
         {data.messages.map((m) => (
           <article className="rounded bg-slate-100 p-3" key={m.id}>
-            <strong>{m.author}</strong>
+            <strong>
+              {m.author === 'pricepal'
+                ? 'PricePal · store assistant'
+                : m.author === 'seller'
+                  ? 'Seller'
+                  : m.author === 'buyer'
+                    ? 'Buyer'
+                    : 'Store update'}
+            </strong>
             <p className="whitespace-pre-wrap">{m.text}</p>
-            <small>Message reference: {m.id}</small>
+            {m.assistant_status === 'queued' && (
+              <p role="status">
+                PricePal reply queued. You can use the offer controls while waiting.
+              </p>
+            )}
+            {m.assistant_status === 'discarded' && (
+              <p>
+                PricePal skipped this reply. Continue with the current conversation or use the offer
+                controls.
+              </p>
+            )}
+            {m.assistant_action?.kind === 'summary' &&
+              m.assistant_action.offer_id &&
+              m.negotiation_id &&
+              data.viewer === 'buyer' && (
+                <button
+                  type="button"
+                  className={button}
+                  onClick={() => {
+                    setSelected(m.negotiation_id!);
+                    setRequestedSummary({
+                      offerId: m.assistant_action!.offer_id!,
+                      negotiationId: m.negotiation_id!,
+                      requestKey: crypto.randomUUID(),
+                    });
+                  }}
+                >
+                  Review deal summary
+                </button>
+              )}
           </article>
         ))}
       </div>
@@ -207,7 +275,7 @@ function ThreadWorkspace({ ident, viewerId }: { ident: string; viewerId: string 
           <option value="">General conversation</option>
           {data.negotiations.map((n) => (
             <option key={n.id} value={n.id}>
-              {n.product_id} · {n.quantity} · {n.state}
+              {n.product_name} · {n.variant_name} · {n.quantity} {n.unit_name} · {n.state}
             </option>
           ))}
         </select>
@@ -256,7 +324,7 @@ function ThreadWorkspace({ ident, viewerId }: { ident: string; viewerId: string 
         <section className="space-y-3 rounded border p-4">
           <h3 className="font-semibold">Negotiation control</h3>
           <p>
-            Controller: {negotiation.controller} · Revision {negotiation.epoch} ·{' '}
+            Responding: {negotiation.controller === 'pricepal' ? 'PricePal' : 'Seller'} ·{' '}
             {negotiation.state}
           </p>
           <div className="flex flex-wrap gap-3">
@@ -396,6 +464,15 @@ function ThreadWorkspace({ ident, viewerId }: { ident: string; viewerId: string 
             </section>
           ))}
         </section>
+      )}
+      {negotiation && (
+        <Offers
+          key={`${negotiation.id}:${requestedSummary?.negotiationId === negotiation.id ? requestedSummary.requestKey : ''}`}
+          negotiation={negotiation}
+          viewer={data.viewer}
+          viewerId={viewerId}
+          requestedSummary={requestedSummary}
+        />
       )}
       {data.viewer === 'buyer' && (
         <StartNegotiation

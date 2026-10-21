@@ -232,9 +232,10 @@ test('merchant catalog shares exact bulk stock, protects floors and retries once
   await page.getByRole('textbox', { name: 'Search', exact: true }).fill('Synthetic rice');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Synthetic rice', exact: true })).toBeVisible();
-  await page.getByLabel('Store ID (optional)').fill(randomUUID());
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('No matching products');
+  await page
+    .getByRole('textbox', { name: 'Find a store by name' })
+    .fill('No matching synthetic store');
+  await expect(page.getByRole('status').filter({ hasText: 'No matching stores.' })).toBeVisible();
 });
 
 test('store conversation survives separate negotiations and seller confirmation stays scoped', async ({
@@ -270,7 +271,8 @@ test('store conversation survives separate negotiations and seller confirmation 
     ).json();
     expect(product).toBeTruthy();
     await page.goto('/messages');
-    await page.getByPlaceholder('Store ID').fill(product.store.id);
+    await page.getByRole('textbox', { name: 'Find a store by name' }).fill(product.store.name);
+    await page.getByRole('combobox', { name: 'Store', exact: true }).selectOption(product.store.id);
     await page.getByRole('button', { name: 'Open conversation', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: product.store.name, exact: true })
@@ -291,6 +293,10 @@ test('store conversation survives separate negotiations and seller confirmation 
       (item: { store_id: string }) => item.store_id === product.store.id
     );
     expect(thread).toBeTruthy();
+    await expect(page.locator('main')).not.toContainText(thread.id);
+    await expect(page.locator('main')).not.toContainText(product.store.id);
+    await expect(page.locator('main')).not.toContainText(ownProduct.id);
+    await expect(page.locator('main')).not.toContainText('Message reference:');
     const detail = await (await page.request.get('/api/v1/conversations/' + thread.id)).json();
     const first = detail.negotiations[0];
     const sellerThreads = (await (await seller.request.get('/api/v1/conversations')).json()).items;
@@ -311,10 +317,26 @@ test('store conversation survives separate negotiations and seller confirmation 
       .check();
     await seller.getByRole('button', { name: 'Confirm scoped approval', exact: true }).click();
     await expect(seller.getByText('Seller review: approved', { exact: true })).toBeVisible();
+    const sellerOffers = seller.getByRole('region', { name: 'Offers and deal summaries' });
+    await sellerOffers
+      .getByRole('checkbox', { name: 'I confirm these conditions are satisfied', exact: false })
+      .check();
+    await sellerOffers
+      .getByRole('button', { name: 'Confirm terms and issue seller offer', exact: true })
+      .click();
+    await expect(sellerOffers.getByRole('status')).toHaveText('Seller offer issued for 24 hours.');
     await seller.getByRole('button', { name: 'Keep manual control', exact: true }).click();
-    await expect(seller.getByText(/Controller: manual/)).toBeVisible();
+    await expect(seller.getByText(/Responding: Seller/)).toBeVisible();
     await page.getByRole('button', { name: 'Refresh conversation', exact: true }).click();
     await expect(page.getByText('Seller review: approved', { exact: true })).toBeVisible();
+    const buyerOffers = page.getByRole('region', { name: 'Offers and deal summaries' });
+    await buyerOffers.getByRole('button', { name: 'Review deal summary', exact: true }).click();
+    const sellerSummary = buyerOffers.getByRole('form', { name: 'Deal summary' });
+    await expect(sellerSummary.getByText(/₦700.00/)).toBeVisible();
+    await expect(
+      sellerSummary.getByText('Conditions: Only this buyer and selected quantity', { exact: true })
+    ).toBeVisible();
+    await sellerSummary.getByRole('button', { name: 'Cancel summary', exact: true }).click();
     const result = await (await page.request.get('/api/v1/conversations/' + thread.id)).json();
     expect(result.negotiations[0].reviews[0].reserves_stock).toBe(false);
     expect(result.negotiations[0].reviews[0].creates_agreement).toBe(false);
@@ -470,4 +492,223 @@ test('merchant creates a store with manual location and a managed logo', async (
   expect(await (await page.request.get('/api/config')).json()).not.toHaveProperty('placesApiKey');
   await page.getByRole('link', { name: 'Manage my inventory' }).click();
   await expect(page).toHaveURL(/\/inventory$/);
+});
+
+test('merchant configures and clears a product quantity threshold by name', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByPlaceholder('Email address').fill(accounts.merchant.email);
+  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3011/seller');
+  await page.goto('/inventory');
+  await page.getByRole('link', { name: 'Product selling preferences', exact: true }).click();
+  await expect(
+    page.getByText('Product preferences: Synthetic rice', { exact: true })
+  ).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Encourage larger orders', exact: true }).check();
+  await page
+    .getByRole('spinbutton', { name: 'Large-order threshold (kg)', exact: false })
+    .fill('1.000001');
+  await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Preferences saved.');
+  await page.reload();
+  await expect(
+    page.getByRole('spinbutton', { name: 'Large-order threshold (kg)', exact: false })
+  ).toHaveValue('1.000001');
+  await page.getByRole('spinbutton', { name: 'Large-order threshold (kg)', exact: false }).fill('');
+  await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Preferences saved.');
+  await page.reload();
+  await expect(
+    page.getByRole('spinbutton', { name: 'Large-order threshold (kg)', exact: false })
+  ).toHaveValue('');
+});
+
+test('buyer explicitly confirms a named price summary and agreement holds no stock', async ({
+  page,
+}) => {
+  await page.goto('/login');
+  await page.getByPlaceholder('Email address').fill(accounts.returning.email);
+  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3011/');
+  const threads = (await (await page.request.get('/api/v1/conversations')).json()).items;
+  expect(threads.length).toBeGreaterThan(0);
+  await page.goto('/messages');
+  await page
+    .getByRole('combobox', { name: 'Conversation', exact: true })
+    .selectOption(threads[0].id);
+  await page.getByRole('button', { name: 'Start negotiation', exact: true }).click();
+  const region = page.getByRole('region', { name: 'Offers and deal summaries' });
+  await region.getByRole('button', { name: 'Request price offer', exact: true }).click();
+  await expect(region.getByRole('status')).toHaveText(
+    'Offer ready. Review the terms before accepting.'
+  );
+  await region.getByRole('button', { name: 'Review deal summary', exact: true }).click();
+  const summary = region.getByRole('form', { name: 'Deal summary' });
+  await expect(summary.getByText(/Synthetic rice/)).toBeVisible();
+  await expect(
+    summary.getByText('Delivery or pickup and any charges must be confirmed before payment.')
+  ).toBeVisible();
+  const detail = await (await page.request.get('/api/v1/conversations/' + threads[0].id)).json();
+  const selection = detail.negotiations.find(
+    (n: { state: string; product_name: string }) =>
+      n.state === 'open' && n.product_name === 'Synthetic rice'
+  );
+  const before = await (
+    await page.request.get(`/api/v1/conversations/negotiations/${selection.id}/offers`)
+  ).json();
+  expect(before.agreement).toBeNull();
+  await expect(region).not.toContainText(before.items[0].id);
+  await summary.getByRole('checkbox', { name: 'I accept the product', exact: false }).check();
+  await summary.getByRole('checkbox', { name: 'I understand delivery', exact: false }).check();
+  await summary.getByRole('button', { name: 'Accept price agreement', exact: true }).click();
+  await expect(
+    region.getByRole('heading', { name: 'Price agreement · accepted', exact: true })
+  ).toBeVisible();
+  const after = await (
+    await page.request.get(`/api/v1/conversations/negotiations/${selection.id}/offers`)
+  ).json();
+  expect(after.agreement.stock_secured).toBe(false);
+  expect(after.agreement.creates_order).toBe(false);
+  expect(after.agreement.terms.delivery_status).toBe('unresolved');
+});
+
+test('seller can directly offer a scoped price without a buyer review request', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(60000);
+  await page.goto('/login');
+  await page.getByPlaceholder('Email address').fill(accounts.returning.email);
+  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3011/');
+  const thread = (await (await page.request.get('/api/v1/conversations')).json()).items[0];
+  await page.goto('/messages');
+  await page.getByRole('combobox', { name: 'Conversation', exact: true }).selectOption(thread.id);
+  await page.getByRole('button', { name: 'Start negotiation', exact: true }).click();
+  await expect(
+    page
+      .getByRole('region', { name: 'Offers and deal summaries' })
+      .getByRole('button', { name: 'Request price offer', exact: true })
+  ).toBeVisible();
+  const selected = await page
+    .getByRole('combobox', { name: 'Negotiation session', exact: true })
+    .inputValue();
+  const detail = await (await page.request.get(`/api/v1/conversations/${thread.id}`)).json();
+  const selection = detail.negotiations.find((n: { id: string }) => n.id === selected);
+  expect(selection.state).toBe('open');
+  const sellerContext = await browser.newContext();
+  await sellerContext.route('**/*', (route) =>
+    new URL(route.request().url()).origin === 'http://127.0.0.1:3011'
+      ? route.continue()
+      : route.abort('blockedbyclient')
+  );
+  const seller = await sellerContext.newPage();
+  try {
+    await seller.goto('/login');
+    await seller.getByPlaceholder('Email address').fill(accounts.merchant.email);
+    await seller.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+    await seller.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(seller).toHaveURL('http://127.0.0.1:3011/seller');
+    await seller.goto('/conversations');
+    await seller
+      .getByRole('combobox', { name: 'Conversation', exact: true })
+      .selectOption(thread.id);
+    await seller
+      .getByRole('combobox', { name: 'Negotiation session', exact: true })
+      .selectOption(selection.id);
+    const region = seller.getByRole('region', { name: 'Offers and deal summaries' });
+    await region.getByLabel('Seller price (₦)', { exact: true }).fill('750');
+    await region
+      .getByLabel('Offer conditions', { exact: true })
+      .fill('This selected quantity only');
+    await region
+      .getByRole('checkbox', { name: 'I authorize this exact price', exact: false })
+      .check();
+    await region.getByRole('button', { name: 'Issue seller offer', exact: true }).click();
+    await expect(region.getByRole('status')).toHaveText('Seller offer issued for 24 hours.');
+    await page.getByRole('button', { name: 'Refresh conversation', exact: true }).click();
+    const buyerRegion = page.getByRole('region', { name: 'Offers and deal summaries' });
+    await buyerRegion.getByRole('button', { name: 'Review deal summary', exact: true }).click();
+    const summary = buyerRegion.getByRole('form', { name: 'Deal summary' });
+    await expect(summary.getByText(/₦750.00/)).toBeVisible();
+    await summary.getByRole('checkbox', { name: 'I accept the product', exact: false }).check();
+    await summary.getByRole('checkbox', { name: 'I understand delivery', exact: false }).check();
+    await summary.getByRole('button', { name: 'Accept price agreement', exact: true }).click();
+    await expect(
+      buyerRegion.getByRole('heading', { name: 'Price agreement · accepted', exact: true })
+    ).toBeVisible();
+    const final = await (await page.request.get(`/api/v1/conversations/${thread.id}`)).json();
+    expect(
+      final.negotiations.find((n: { id: string }) => n.id === selection.id).reviews
+    ).toHaveLength(0);
+    const products = (await (await seller.request.get('/api/v1/catalog/merchant/products')).json())
+      .items;
+    expect(
+      products.find((p: { id: string }) => p.id === selection.product_id).private_minimum_minor
+    ).toBe(80000);
+  } finally {
+    await sellerContext.close();
+  }
+});
+
+test('PricePal replies have clear attribution, clarify okay and require explicit deal acceptance', async ({
+  page,
+}) => {
+  await page.goto('/login');
+  await page.getByPlaceholder('Email address').fill(accounts.returning.email);
+  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3011/');
+  const threads = (await (await page.request.get('/api/v1/conversations')).json()).items;
+  await page.goto('/messages');
+  await page
+    .getByRole('combobox', { name: 'Conversation', exact: true })
+    .selectOption(threads[0].id);
+  await page.getByRole('button', { name: 'Start negotiation', exact: true }).click();
+  const offers = page.getByRole('region', { name: 'Offers and deal summaries' });
+  await expect(offers).toBeVisible();
+  const messages = page.locator('[aria-label="Conversation messages"]');
+  async function say(text: string) {
+    await page.getByLabel('Message', { exact: true }).fill(text);
+    await page.getByRole('button', { name: 'Send message', exact: true }).click();
+    await expect
+      .poll(async () => {
+        const detail = await (
+          await page.request.get('/api/v1/conversations/' + threads[0].id)
+        ).json();
+        return detail.messages.some((m: { text: string }) => m.text === text);
+      })
+      .toBe(true);
+    expect(JSON.parse(fixture('dialogue').trim().split('\n').at(-1)!).live_model_calls).toBe(0);
+    await page.getByRole('button', { name: 'Refresh conversation', exact: true }).click();
+  }
+  await say('Can I have a price?');
+  await expect(messages.getByText('PricePal · store assistant', { exact: true })).toHaveCount(1);
+  await expect(messages).toContainText('Stock is not held by this conversation.');
+  await say('Okay');
+  await expect(messages).toContainText('Would you like to take the current offer?');
+  await expect(
+    messages.getByRole('button', { name: 'Review deal summary', exact: true })
+  ).toHaveCount(0);
+  await say("I'll take the deal");
+  await messages.getByRole('button', { name: 'Review deal summary', exact: true }).click();
+  const summary = offers.getByRole('form', { name: 'Deal summary' });
+  await expect(summary).toBeVisible();
+  await expect(
+    summary.getByRole('checkbox', { name: 'I accept the product', exact: false })
+  ).not.toBeChecked();
+  const selectionId = await page
+    .getByRole('combobox', { name: 'Negotiation session', exact: true })
+    .inputValue();
+  const state = await (
+    await page.request.get(`/api/v1/conversations/negotiations/${selectionId}/offers`)
+  ).json();
+  expect(state.agreement).toBeNull();
+  await expect(messages).not.toContainText(selectionId);
+  await summary.getByRole('button', { name: 'Cancel summary', exact: true }).click();
+  await say('simulate unavailable');
+  await expect(messages).toContainText('I couldn’t work through that message right now.');
 });
