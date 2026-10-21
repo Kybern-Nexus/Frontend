@@ -1,9 +1,7 @@
-import { NextResponse } from 'next/server';
-
-export const dynamic = 'force-dynamic';
-
+// Provider credentials are server-only. Preserve the old route without exposing keys.
 export async function GET() {
-  return NextResponse.json({
-    placesApiKey: process.env.NEXT_PUBLIC_API_KEY?.trim() || '',
-  });
+  return Response.json(
+    { locationSuggestions: '/api/locations' },
+    { headers: { 'Cache-Control': 'no-store' } }
+  );
 }

@@ -51,10 +51,18 @@ export function StoreProvider({ children }: StoreProviderProps) {
   //  Mutation for creating a store
   const createStoreMutation = useMutation({
     mutationFn: async (data: CreateStoreData) => {
-      const locationString =
-        `${data.location.address}, ${data.location.lga}, ${data.location.city}, ${data.location.state}`.slice(
-          0,
-          250
+      const locationString = [
+        data.location.address,
+        data.location.lga,
+        data.location.city,
+        data.location.state,
+      ]
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .join(', ');
+      if (locationString.length > 250)
+        throw new Error(
+          'Store address must be at most 250 characters. Please shorten it without removing delivery details.'
         );
 
       const payload: Record<string, any> = {
@@ -73,7 +81,6 @@ export function StoreProvider({ children }: StoreProviderProps) {
     },
     onSuccess: (data) => {
       toast.success(data?.message || 'Store created successfully');
-      router.push('/store');
     },
     onError: (error: any) => {
       const detail = error.response?.data?.detail;
@@ -82,7 +89,7 @@ export function StoreProvider({ children }: StoreProviderProps) {
           ? detail
           : Array.isArray(detail)
             ? detail.map((d: any) => d.msg || d.message).join(', ')
-            : 'Something went wrong';
+            : error.message || 'Something went wrong';
       toast.error(message);
     },
   });
@@ -93,13 +100,13 @@ export function StoreProvider({ children }: StoreProviderProps) {
     if (!role) {
       toast.error('You must be a merchant to create a store');
       router.push('/sign-up');
-      return;
+      throw new Error('Merchant sign-in required');
     }
 
     if (role !== 'MERCHANT') {
       toast.error('Only merchants can create a store');
       router.push('/');
-      return;
+      throw new Error('Merchant sign-in required');
     }
 
     return await createStoreMutation.mutateAsync(data ?? formData);

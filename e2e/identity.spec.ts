@@ -12,7 +12,10 @@ function fixture(mode: string) {
     { cwd: backend, encoding: 'utf8' }
   );
 }
-let accounts: Record<'buyer' | 'merchant' | 'returning', { id: string; email: string }>;
+let accounts: Record<
+  'buyer' | 'merchant' | 'returning' | 'onboarding',
+  { id: string; email: string }
+>;
 test.beforeAll(() => {
   accounts = JSON.parse(fixture('seed').trim().split('\n').at(-1)!);
 });
@@ -416,4 +419,55 @@ test('an invalid verification link never displays verification success', async (
   await expect(page.getByText('Email verified successfully', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Request a new verification link' })).toBeVisible();
   await expect(page).toHaveURL(/\/verify-successful\?/);
+});
+
+test('merchant creates a store with manual location and a managed logo', async ({ page }) => {
+  test.setTimeout(60000);
+  await page.route('**/api/locations*', (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({ names: [] }),
+    })
+  );
+  await page.goto('/login');
+  await page.getByPlaceholder('Email address').fill(accounts.onboarding.email);
+  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL(/\/seller$/);
+  await page.goto('/create-store');
+  await page.getByPlaceholder('Enter your online store name').fill(`Onboarding ${run}`);
+  await page
+    .getByPlaceholder('Give a brief description of your store')
+    .fill('Synthetic owner-managed store');
+  await page.getByPlaceholder('Enter your address').fill('A'.repeat(251));
+  await page.getByLabel('State', { exact: true }).fill('Kano');
+  await page.getByLabel('LGA', { exact: true }).fill('Old LGA');
+  await page.getByLabel('State', { exact: true }).fill('Lagos');
+  await expect(page.getByLabel('LGA', { exact: true })).toHaveValue('');
+  await page.getByLabel('LGA', { exact: true }).fill('Ikeja');
+  await page.getByPlaceholder('Enter your city/town').fill('Lagos');
+  await page.getByRole('button', { name: 'Save & continue', exact: true }).click();
+  await expect(page).toHaveURL(/\/store-logo$/);
+  await page.getByRole('button', { name: 'Save & continue', exact: true }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('250 characters');
+  expect((await page.request.get('/api/v1/store/store')).status()).toBe(404);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/create-store$/);
+  await page.getByPlaceholder('Enter your address').fill('12 Synthetic Road');
+  await page.getByRole('button', { name: 'Save & continue', exact: true }).click();
+  await page.getByLabel('Store logo', { exact: true }).setInputFiles('e2e/fixtures/product.png');
+  await page.getByRole('button', { name: 'Save & continue', exact: true }).click();
+  await expect(page).toHaveURL(/\/store$/);
+  const store = (await (await page.request.get('/api/v1/store/store')).json()).data;
+  expect(store.store_name).toBe(`Onboarding ${run}`);
+  expect(store.location).toBe('12 Synthetic Road, Ikeja, Lagos, Lagos');
+  expect(store.logo_url).toContain('/api/v1/media/public/');
+  const logo = new URL(store.logo_url, 'http://127.0.0.1:3011');
+  const image = await page.request.get(logo.pathname);
+  expect(image.status()).toBe(200);
+  expect(image.headers()['content-type']).toBe('image/webp');
+  expect(await (await page.request.get('/api/config')).json()).not.toHaveProperty('placesApiKey');
+  await page.getByRole('link', { name: 'Manage my inventory' }).click();
+  await expect(page).toHaveURL(/\/inventory$/);
 });

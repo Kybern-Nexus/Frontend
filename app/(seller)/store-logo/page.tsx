@@ -1,105 +1,102 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { useStore } from '@/hooks/useStore';
-import Button from '@/components/button/button';
-import CardImage from '@/components/sections/cardImage';
-import SellerLogo from '@/components/seller/sellerLogo';
-import SellerNavbar from '@/components/seller/sellerNavbar';
-import ProtectedRoute from '@/components/protectedRoute';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
+import { useStore } from '@/hooks/useStore';
+import apiClient from '@/config/axiosConfig';
+import SellerLogo from '@/components/seller/sellerLogo';
 
 export default function StoreLogo() {
   const router = useRouter();
+  const { user } = useAuth();
   const { formData, setFormData, createStore } = useStore();
-  const [isLoading, setIsLoading] = useState(false);
-
-  // If user navigated directly here without filling step 1, redirect back to create-store
+  const [file, setFile] = useState<File | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const finished = useRef(false);
+  const created = useRef<string | null>(null);
+  const owned = useQuery({
+    queryKey: ['onboarding-store', user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      try {
+        return (await apiClient.get('/api/v1/store/store')).data.data;
+      } catch (e: unknown) {
+        if ((e as { response?: { status: number } }).response?.status === 404) return null;
+        throw e;
+      }
+    },
+    retry: false,
+  });
   useEffect(() => {
-    if (!formData.store_name.trim()) {
+    if (
+      !finished.current &&
+      !owned.isPending &&
+      !owned.isError &&
+      !owned.data &&
+      !formData.store_name.trim()
+    )
       router.replace('/create-store');
-    }
-  }, [formData.store_name, router]);
-
-  const handleSubmit = async (e?: React.MouseEvent) => {
-    if (e) e.preventDefault();
-    if (isLoading) return;
-    setIsLoading(true);
+  }, [owned.isPending, owned.isError, owned.data, formData.store_name, router]);
+  async function submit(withLogo: boolean) {
+    if (pending) return;
+    setPending(true);
+    setError('');
     try {
-      await createStore(formData);
+      if (!created.current)
+        created.current = owned.data?.id ?? (await createStore(formData)).data.id;
+      if (withLogo && file) {
+        const body = new FormData();
+        body.append('file', file);
+        await apiClient.post('/api/v1/media/merchant/store-logo', body);
+      }
+      finished.current = true;
       setFormData({
         store_name: '',
         description: '',
         logo_url: '',
-        location: {
-          address: '',
-          state: '',
-          lga: '',
-          city: '',
-        },
+        location: { address: '', state: '', lga: '', city: '' },
         store_status: 'ACTIVE',
       });
-    } catch (error) {
-      console.error('Store creation failed', error);
+      router.replace('/store');
+    } catch (e: unknown) {
+      const failure = e as { response?: { data?: { detail?: unknown } }; message?: string };
+      setError(
+        typeof failure.response?.data?.detail === 'string'
+          ? failure.response.data.detail
+          : failure.message || 'Could not finish setup. Retry, or continue without a logo.'
+      );
     } finally {
-      setIsLoading(false);
+      setPending(false);
     }
-  };
+  }
   return (
-    <>
-      <ProtectedRoute>
-        <SellerNavbar />
-        <div className="background">
-          <div className="lg:px-[4rem] xl:px-[7rem] px-4 py-[9rem]">
-            <div className="bg-white flex flex-col lg:flex-row lg:rounded-[38px] rounded-[16px]">
-              <div className="py-2 pl-2 w-full ">
-                <CardImage />
-              </div>
-              <div className="w-full lg:px-10 px-4">
-                <div className="border-b-[1px] border-(--gray-200) pb-3">
-                  <h2 className="text-center md:text-[32px] text-[24px] pt-14 font-[700] jakarta leading-[140%]">
-                    Ready to Sell? &nbsp;
-                    <span className="text-(--primary-500)">Let’s Get You Started!</span>
-                  </h2>
-                  <h5 className="text-center pt-[10px] text-(--gray-600) font-[400] jakarta leading-[140%] text-[16px]">
-                    Start selling on MartsPlaza today
-                  </h5>
-                </div>
-                <div className="text-center">
-                  <h2 className="text-(--gray-900) font-[600] jakarta leading-[120%] md:text-[24px] text-[20px] py-4">
-                    Add Your Store Image
-                  </h2>
-                  <h6 className="text-(--gray-600) font-[400] jakarta leading-[120%] md:text-[16px] text-[14px]">
-                    Upload a profile photo or logo to help customers recognize and trust your store
-                  </h6>
-                </div>
-                {/* logo upload */}
-                <SellerLogo
-                  value={formData.logo_url}
-                  onUpload={(logoUrl: string) => setFormData({ ...formData, logo_url: logoUrl })}
-                />
-                {/* Submit button */}
-                <div className="flex justify-center">
-                  <Button
-                    onClick={handleSubmit}
-                    text={isLoading ? 'Creating...' : 'Save & continue'}
-                    isActive={!isLoading && Boolean(formData.store_name.trim())}
-                    className="h-[48px] md:w-[438px] w-full mt-10"
-                    type="button"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleSubmit()}
-                  disabled={isLoading}
-                  className="font-[600] text-(--primary-600) hover:text-(--primary-500) pt-4 mb-10 text-center jakarta leading-[120%] md:text-[16px] text-[13px] mx-auto block cursor-pointer"
-                >
-                  Skip for later
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </ProtectedRoute>
-    </>
+    <main className="mx-auto max-w-xl space-y-6 p-8">
+      <h1 className="text-2xl font-semibold">Add your store logo</h1>
+      <p>
+        A logo is optional. Your store is saved before its image uploads; you can retry an image
+        without creating another store.
+      </p>
+      <SellerLogo onSelect={setFile} />
+      {error && <p role="alert">{error}</p>}
+      {owned.isError && (
+        <p role="alert">Could not check your store. Please reload before continuing.</p>
+      )}
+      <button
+        disabled={pending || owned.isPending || owned.isError}
+        onClick={() => submit(true)}
+        className="rounded bg-orange-700 px-5 py-3 text-white disabled:opacity-50"
+      >
+        {pending ? 'Saving…' : 'Save & continue'}
+      </button>
+      <button
+        disabled={pending || owned.isPending || owned.isError}
+        onClick={() => submit(false)}
+        className="ml-6 underline"
+      >
+        Skip for later
+      </button>
+    </main>
   );
 }

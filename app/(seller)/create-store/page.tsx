@@ -1,13 +1,12 @@
 'use client';
 import { useLiveLocation } from '@/hooks/useLiveLocation';
-import { useEffect, useState, FormEvent } from 'react';
+import { FormEvent } from 'react';
 import { useStore } from '@/hooks/useStore';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/button/button';
 import CardImage from '@/components/sections/cardImage';
 import Input from '@/components/form/input';
 import Label from '@/components/form/label';
-import SelectTag from '@/components/form/SelectTag';
 import SellerNavbar from '@/components/seller/sellerNavbar';
 import TextArea from '@/components/form/textarea';
 import ProtectedRoute from '@/components/protectedRoute';
@@ -15,23 +14,18 @@ import ProtectedRoute from '@/components/protectedRoute';
 export default function CreateStore() {
   const { formData, setFormData } = useStore();
   const router = useRouter();
-  const { states, Lga, selectedState, setSelectedState } = useLiveLocation();
-  const [selectedCity, setSelectedCity] = useState('');
-  const [isFormFilled, setIsFormFilled] = useState(false);
-
-  useEffect(() => {
-    const isFilled: boolean =
-      formData.store_name.trim() !== '' &&
-      formData.description.trim() !== '' &&
-      formData.location.address.trim() !== '' &&
-      formData.location.state.trim() !== '' &&
-      formData.location.lga.trim() !== '';
-    setIsFormFilled(isFilled);
-  }, [formData]);
+  const { states, Lga, setSelectedState } = useLiveLocation();
+  const isFormFilled = !!(
+    formData.store_name.trim() &&
+    formData.description.trim() &&
+    formData.location.address.trim() &&
+    formData.location.state.trim() &&
+    formData.location.lga.trim()
+  );
 
   const handleStore = (e: FormEvent) => {
     e.preventDefault();
-    router.push('/store-logo');
+    if (isFormFilled) router.push('/store-logo');
   };
 
   return (
@@ -109,35 +103,49 @@ export default function CreateStore() {
                   <div className="flex gap-[10px] items-center my-[10px]">
                     <div className="w-full">
                       <Label text="Select State" />
-                      <SelectTag
-                        options={states}
-                        placeholder="Select State"
-                        value={selectedState}
-                        onChange={(value) => {
-                          setSelectedState(value);
-                          setFormData({
-                            ...formData,
-                            location: { ...formData.location, state: value },
-                          });
-                        }}
-                      />
+                      <label className="block">
+                        <span className="sr-only">State</span>
+                        <input
+                          aria-label="State"
+                          list="store-states"
+                          value={formData.location.state}
+                          onChange={(e) => {
+                            setSelectedState(e.target.value);
+                            setFormData({
+                              ...formData,
+                              location: { ...formData.location, state: e.target.value, lga: '' },
+                            });
+                          }}
+                          className="w-full rounded border p-3"
+                        />
+                      </label>
+                      <datalist id="store-states">
+                        {states.map((name) => (
+                          <option key={name} value={name} />
+                        ))}
+                      </datalist>
                     </div>
 
-                    {/* LGA */}
+                    {/* Location remains editable when suggestions are unavailable. */}
                     <div className="w-full">
                       <Label text="Select LGA" />
-                      <SelectTag
-                        options={Lga}
-                        placeholder="Select LGA"
-                        value={selectedCity}
-                        onChange={(value) => {
-                          setSelectedCity(value);
+                      <input
+                        aria-label="LGA"
+                        list="store-lgas"
+                        value={formData.location.lga}
+                        onChange={(e) =>
                           setFormData({
                             ...formData,
-                            location: { ...formData.location, lga: value },
-                          });
-                        }}
+                            location: { ...formData.location, lga: e.target.value },
+                          })
+                        }
+                        className="w-full rounded border p-3"
                       />
+                      <datalist id="store-lgas">
+                        {Lga.map((name) => (
+                          <option key={name} value={name} />
+                        ))}
+                      </datalist>
                     </div>
                   </div>
 

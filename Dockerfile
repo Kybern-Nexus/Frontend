@@ -9,8 +9,6 @@ RUN --mount=type=secret,id=proxy_ca \
     npm ci
 COPY . .
 
-ARG NEXT_PUBLIC_API_KEY
-ENV NEXT_PUBLIC_API_KEY=$NEXT_PUBLIC_API_KEY
 
 ENV NODE_OPTIONS=--max-old-space-size=1536
 RUN --mount=type=secret,id=proxy_ca \

@@ -31,7 +31,7 @@ export default function Store() {
                     You can always come back to this later from your dashboard.
                   </p>
                 </div>
-                <Link href="/add-product">
+                <Link href="/inventory">
                   <div className="mt-[3rem]">
                     <AddProductBtn className="h-[48px] md:w-[438px] mx-auto" type="button" />
                   </div>
@@ -40,7 +40,7 @@ export default function Store() {
                 <div className="flex justify-center lg:pb-[5rem] xl:pb-0 mt-[10px]">
                   <Link href="/inventory" className="w-full md:w-[438px] mx-auto block">
                     <Btn
-                      text="View my store instead"
+                      text="Manage my inventory"
                       type="button"
                       className="border-[1px] mx-auto bg-transparent w-full md:w-[438px] border-(--primary-600) h-[48px] rounded-[8px] jakarta font-[600] text-[16px] leading-[120%] text-(--primary-600)"
                     />
