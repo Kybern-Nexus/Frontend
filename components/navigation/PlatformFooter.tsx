@@ -26,7 +26,7 @@ export default function PlatformFooter() {
           <Link href="/explore" className="hover:text-[var(--orange)] transition">
             Explore
           </Link>
-          <Link href="/seller/create-store" className="hover:text-[var(--orange)] transition">
+          <Link href="/create-store" className="hover:text-[var(--orange)] transition">
             Open a store
           </Link>
           <Link href="/messages" className="hover:text-[var(--orange)] transition">

@@ -372,7 +372,7 @@ export default function PlatformHeader({
               </button>
 
               <Link
-                href="/seller/create-store"
+                href="/create-store"
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--action-bg)] text-[var(--action-text)] text-[11px] font-extrabold hover:brightness-110 transition shadow-2xs"
               >
                 <span>Open a store</span>
