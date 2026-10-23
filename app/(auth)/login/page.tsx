@@ -1,143 +1,127 @@
 'use client';
-import { useState, FormEvent, useEffect } from 'react';
+
+import React, { useState, FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
-import AuthLogo from '@/components/icon/authLogo';
-import Cover from '@/components/sections/cover';
-import GoogleAuth from '@/components/sections/googleAuth';
-import Line from '@/components/sections/line';
-import Label from '@/components/form/label';
-import Input from '@/components/form/input';
-import Button from '@/components/button/button';
-import Checkbox from '@/components/form/checkBox';
-import InputPassword from '@/components/form/inputPassword';
-import Link from 'next/link';
+import AuthShell from '@/components/auth/AuthShell';
+import PasswordField from '@/components/auth/PasswordField';
+import { validateEmail } from '@/lib/auth-validators';
 
-export default function Login() {
-  const { loginUser } = useAuth();
-  const [passwordVisible, setPasswordVisible] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isFormFilled, setIsFormFilled] = useState(false);
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-  });
-  useEffect(() => {
-    const isFilled = formData.email.trim() !== '' && formData.password.trim() !== '';
-    setIsFormFilled(isFilled);
-  }, [formData]);
+export default function LoginPage() {
+  const router = useRouter();
+  const { loginUser, isLoading } = useAuth();
 
-  const handleLogin = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsLoading(true);
+    setError(null);
+
+    if (!validateEmail(email)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (!password) {
+      setError('Please enter your password.');
+      return;
+    }
+
     try {
-      await loginUser(formData);
-    } catch (error) {
-      // The provider presents a safe error; never log credential request objects.
-    } finally {
-      setIsLoading(false);
+      await loginUser({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+      // Routing is handled in authContext onSuccess (routes to /user-type, /seller, or /explore)
+    } catch (err: any) {
+      if (
+        err?.response?.status === 403 &&
+        err?.response?.data?.detail === 'Verify your email before signing in'
+      ) {
+        router.push(`/verify-email?email=${encodeURIComponent(email.trim().toLowerCase())}`);
+        return;
+      }
+      setError(
+        err?.response?.data?.detail ||
+          err?.message ||
+          'Email or password is incorrect. Check your details and try again.'
+      );
     }
   };
+
   return (
-    <>
-      <div className="background">
-        <div className="grid lg:grid-cols-2 grid-cols-1 py-14 lg:gap-[32px] lg:mx-10 mx-4">
-          {/* cover */}
-          <div className="">
-            <div className="px-6 lg:ml-6">
-              <AuthLogo />
-            </div>
-            <div className="lg:flex justify-center hidden">
-              <Cover />
-            </div>
+    <AuthShell
+      eyebrow="GOOD TO SEE YOU"
+      title="Welcome back."
+      subtitle="Your finds, conversations and next good deal are waiting."
+      backLink="/explore"
+      backLabel="← Keep exploring"
+      showGoogle
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && (
+          <div
+            role="alert"
+            className="p-3 rounded-[8px] bg-[var(--red-soft)] border border-[var(--red)]/30 text-[var(--red)] text-xs font-semibold"
+          >
+            {error}
           </div>
-          <div>
-            <div className="border-[0.5px] lg:mt-[6rem] mt-6 h-[763px] bg-(--white) border-(--primary-300) rounded-[24px]">
-              <div className="text-center">
-                <h2 className="font-[700] jakarta pt-6 pb-4 leading-[120%] text-(--main) md:text-[32px] text-[24px]">
-                  Welcome to MartsPlaza
-                </h2>
-                <h6 className="px-6 text-(--color) jakarta font-[400] leading-[120%] xl:text-[16px] text-[14px]">
-                  Sign into your account to enjoy the best shopping experience
-                </h6>
-              </div>
-              <GoogleAuth text="Continue with Google" title="Continue with Facebook" />
-              <Line />
-              {/* form */}
-              <form action="" onSubmit={handleLogin}>
-                <div className="md:mx-10 mx-4 mt-2">
-                  <Label text="Email" hideIcon={true} />
-                  <Input
-                    value={formData.email}
-                    placeholder="Email address"
-                    name="email"
-                    type="email"
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        [e.target.name]: e.target.value,
-                      })
-                    }
-                  />
-                </div>
-                <div className="md:mx-10 mx-4 mt-2">
-                  <Label text="Enter password" hideIcon={true} />
-                  <InputPassword
-                    id="password"
-                    placeholder="Enter your Password"
-                    name="password"
-                    value={formData.password}
-                    hideIcon={true}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        [e.target.name]: e.target.value,
-                      })
-                    }
-                    showVisibility={passwordVisible}
-                    togglePasswordVisibility={() => setPasswordVisible(!passwordVisible)}
-                  />
-                </div>
+        )}
 
-                <div className="mb-6 flex items-center justify-between pt-[10px] md:mx-10 mx-4">
-                  <div className="flex items-center">
-                    <Checkbox
-                      checkedClassName="text-(--primary-400)"
-                      uncheckedClassName="text-(--primary-400)"
-                    />
-                    <label className="ml-2 inter cursor-pointer text-[16px] font-[400] leading-[24px] text-[#373737]">
-                      Remember me
-                    </label>
-                  </div>
-                </div>
-                <Link href="/forgot-password">
-                  <div className="flex justify-end hover:text-[#00000099] md:mx-10 mx-4 underline inter font-[400] text-[16px] leading-[24px]">
-                    Forgot password?
-                  </div>
-                </Link>
-
-                <div className="md:mx-10 mx-4 mt-8">
-                  <Button
-                    text={isLoading ? 'Loading...' : 'Continue'}
-                    className="w-full h-[56px]"
-                    type="submit"
-                    hideIcon={true}
-                    isActive={isFormFilled}
-                  />
-                </div>
-                <p className="text-[16px] bg- poppins font-[400] leading-[120%] pt-4 text-center text-[#00000099] ">
-                  Don&apos;t have an account?{' '}
-                  <Link href="/sign-up">
-                    <span className="text-(--primary-500) font-[600] hover:text-(--primary-300)">
-                      Sign Up
-                    </span>
-                  </Link>
-                </p>
-              </form>
-            </div>
-          </div>
+        <div className="space-y-1">
+          <label htmlFor="email" className="block text-xs font-bold text-[var(--ink)]">
+            Email address
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            className="w-full rounded-[8px] border border-[var(--line)] bg-[var(--surface)] px-3.5 py-2.5 text-xs text-[var(--ink)] placeholder-[var(--muted)] focus:border-[var(--orange)] focus:ring-2 focus:ring-[var(--orange)]/20 focus:outline-none transition"
+          />
         </div>
-      </div>
-    </>
+
+        <PasswordField
+          id="password"
+          name="password"
+          label="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="current-password"
+          required
+        />
+
+        <div className="flex items-center justify-between text-xs pt-1 flex-wrap gap-2">
+          <span className="text-[11px] text-[var(--muted)]">Buyers and merchants log in here.</span>
+          <Link
+            href="/forgot-password"
+            className="text-xs text-[var(--orange)] font-bold hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
+
+        <button
+          type="submit"
+          disabled={isLoading}
+          className="w-full py-3 px-4 rounded-[10px] bg-[var(--action-bg)] text-[var(--action-text)] font-extrabold text-xs sm:text-sm hover:brightness-110 active:scale-[0.99] transition shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+        >
+          {isLoading ? 'Logging in...' : 'Log in'}
+        </button>
+
+        <p className="text-center text-xs text-[var(--muted)] pt-3">
+          New here?{' '}
+          <Link href="/sign-up" className="text-[var(--orange)] font-bold hover:underline">
+            Create an account
+          </Link>
+        </p>
+      </form>
+    </AuthShell>
   );
 }

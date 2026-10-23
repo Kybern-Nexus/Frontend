@@ -1,31 +1,28 @@
 'use client';
-import AuthLogo from '@/components/icon/authLogo';
-import VerifyEmailIcon from '@/components/icon/verifyEmailIcon';
+
+import { useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+
+function VerifyLinkRedirect() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    const token = searchParams.get('token');
+    if (token) {
+      router.replace(`/verify-successful?token=${encodeURIComponent(token)}`);
+    } else {
+      router.replace('/verify-email');
+    }
+  }, [router, searchParams]);
+
+  return null;
+}
+
 export default function VerifyLink() {
   return (
-    <>
-      <div className="background">
-        <div className="flex justify-center py-[3rem]">
-          <AuthLogo />
-        </div>
-        <div className="pb-[10rem] md:pb-[5rem] flex justify-center">
-          <div className="h-[327px] w-full md:w-[610px] mx-4 bg-(--white) border-[0.5px] rounded-[24px] border-(--primary-300)">
-            <div className="flex justify-center md:pt-14 pt-10">
-              <VerifyEmailIcon />
-            </div>
-            <div className="text-center">
-              <h2 className="poppins font-[600] md:text-[32px] text-[24px] leading-[100%] text-[#1E1E1E] pt-4">
-                Forgot Password
-              </h2>
-              <p className="jakarta font-[400] md:text-[16px] text-[14px] leading-[120%] text-[#1E1E1E] pt-8">
-                A verification link has been sent to jane***@gmail.com. Please
-                <br />
-                check your mail to reset your password
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
+    <Suspense fallback={<div className="min-h-screen bg-[var(--paper)]" />}>
+      <VerifyLinkRedirect />
+    </Suspense>
   );
 }

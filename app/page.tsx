@@ -1,16 +1,12 @@
 import { Metadata } from 'next';
-import Homepage from './(home)/home/page';
+import ExplorePage from './explore/page';
 
 export const metadata: Metadata = {
-  title: 'Home | MartsPlaza',
-  description: 'MartsPlaza Home',
+  title: 'MartsPlaza | Your market. Your people. Your kind of deal.',
+  description:
+    'A general-purpose marketplace built around independent stores and real connections across Nigeria.',
 };
+
 export default function Home() {
-  return (
-    <>
-      <h2>
-        <Homepage />
-      </h2>
-    </>
-  );
+  return <ExplorePage />;
 }

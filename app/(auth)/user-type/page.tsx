@@ -1,101 +1,135 @@
 'use client';
-import { useEffect, useState, useContext } from 'react';
+
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Button from '@/components/button/button';
-import Buyer from '@/components/userType/buyer';
-import Seller from '@/components/userType/seller';
-import AuthLogo from '@/components/icon/authLogo';
-import apiClient from '@/config/axiosConfig';
+import { Check, ShoppingBag, Store, ArrowRight } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import AuthShell from '@/components/auth/AuthShell';
 import { toast } from 'react-toastify';
-import { AuthContext } from '@/context/authContext';
 
-export default function UserType() {
-  const [selectedRole, setSelectedRole] = useState<'BUYER' | 'MERCHANT' | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+export default function UserTypePage() {
   const router = useRouter();
+  const { user, isInitializing, selectUserType, isLoading } = useAuth();
+  const [selectedRole, setSelectedRole] = useState<'BUYER' | 'MERCHANT' | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const auth = useContext(AuthContext);
   useEffect(() => {
-    if (!auth?.isInitializing && !auth?.user) router.replace('/login');
-  }, [auth?.isInitializing, auth?.user, router]);
+    if (!isInitializing && !user) {
+      router.replace('/login');
+    }
+  }, [isInitializing, user, router]);
 
-  const handleSelectRole = (role: 'BUYER' | 'MERCHANT') => {
-    setSelectedRole(role);
-    localStorage.setItem('selectedRole', role);
-  };
-
-  const getButtonText = () => {
-    if (isLoading && selectedRole === 'BUYER') return 'Starting as Buyer...';
-    if (isLoading && selectedRole === 'MERCHANT') return 'Starting as Seller...';
-    if (selectedRole === 'BUYER') return 'Start as Buyer';
-    if (selectedRole === 'MERCHANT') return 'Start as Seller';
-    return 'Select your vibe';
-  };
-
-  const handleSubmit = async () => {
-    if (!selectedRole || !auth?.user) {
-      toast.error('Please select a role or login again.');
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedRole) {
+      setError('Please select how you’d like to use MartsPlaza.');
       return;
     }
-
-    setIsLoading(true);
+    setError(null);
 
     try {
-      const { data } = await apiClient.post('/api/v1/auth/role/select', { role: selectedRole });
-      auth.setUser(data.user_data);
-
-      toast.success('Role selected successfully!');
-      router.push(selectedRole === 'MERCHANT' ? '/create-store' : '/');
-    } catch (error: any) {
-      console.error('Account request failed');
-      toast.error(error.response?.data?.detail || 'Error selecting role');
-    } finally {
-      setIsLoading(false);
+      await selectUserType(user?.id || '', selectedRole);
+    } catch (err: any) {
+      setError(err?.response?.data?.detail || 'Could not save role. Please try again.');
     }
   };
 
   return (
-    <div className="background">
-      <div className="flex justify-center py-[3rem]">
-        <AuthLogo />
-      </div>
-
-      <div className="pb-[5rem] flex justify-center">
-        <div className="bg-(--white) border-[0.5px] lg:w-[795px] w-full border-(--primary-300) md:h-[661px] rounded-[24px]">
-          <div className="text-center">
-            <h2 className="jakarta font-[700] md:text-[24px] text-[20px] leading-[120%] text-(--gray-800) pt-[3rem]">
-              Buyer or Seller? Choose your vibe
-            </h2>
-            <h6 className="jakarta font-[400] text-[16px] leading-[120%] text-(--gray-500) pt-[2rem]">
-              We’ll shape your MartsPlaza experience to match. And hey, you can change it
-              <br />
-              anytime!
-            </h6>
-          </div>
-
-          <div className="flex items-center justify-center gap-[32px] mt-8 flex-col md:flex-row">
-            <Buyer
-              isSelected={selectedRole === 'BUYER'}
-              onSelect={() => handleSelectRole('BUYER')}
-            />
-            <Seller
-              isSelected={selectedRole === 'MERCHANT'}
-              onSelect={() => handleSelectRole('MERCHANT')}
-            />
-          </div>
-
-          <div className="mx-auto flex justify-center pb-[5rem]">
-            <Button
-              type="submit"
-              text={getButtonText()}
-              isActive={!!selectedRole && !isLoading}
-              hideIcon={true}
-              onClick={handleSubmit}
-              className="md:w-[580px] w-full mt-8 mx-4 md:mx-0 h-[56px]"
-            />
-          </div>
+    <AuthShell
+      eyebrow="YOUR MARTSPLAZA ACCOUNT"
+      title="Make MartsPlaza yours."
+      subtitle="Your email is verified. Choose how you’d like to get started."
+      backLink="/explore"
+      backLabel="← Keep exploring"
+    >
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="w-14 h-14 rounded-full bg-[var(--lime)] flex items-center justify-center text-[#1A1A1A] shadow-sm">
+          <Check className="w-7 h-7 stroke-[3]" />
         </div>
-      </div>
-    </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="p-3 rounded-[8px] bg-[var(--red-soft)] border border-[var(--red)]/30 text-[var(--red)] text-xs font-semibold"
+          >
+            {error}
+          </div>
+        )}
+
+        <fieldset className="space-y-3">
+          <legend className="text-xs font-bold text-[var(--ink)] mb-2">
+            How will you use MartsPlaza?
+          </legend>
+
+          <label
+            onClick={() => setSelectedRole('BUYER')}
+            className={`flex items-start gap-3.5 p-4 rounded-[12px] border transition cursor-pointer select-none ${
+              selectedRole === 'BUYER'
+                ? 'bg-[var(--peach)] border-[var(--orange)] shadow-xs'
+                : 'border-[var(--line)] bg-[var(--surface)] hover:border-[var(--line-strong)]'
+            }`}
+          >
+            <input
+              type="radio"
+              name="role"
+              value="BUYER"
+              checked={selectedRole === 'BUYER'}
+              onChange={() => setSelectedRole('BUYER')}
+              className="mt-1 text-[var(--orange)] focus:ring-[var(--orange)]"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 font-black text-sm text-[var(--ink)]">
+                <ShoppingBag className="w-4 h-4 text-[var(--orange)]" />
+                <span>I’m here to shop</span>
+              </div>
+              <p className="text-xs text-[var(--muted)] leading-relaxed mt-1">
+                Discover products, talk price and buy from verified stores.
+              </p>
+            </div>
+          </label>
+
+          <label
+            onClick={() => setSelectedRole('MERCHANT')}
+            className={`flex items-start gap-3.5 p-4 rounded-[12px] border transition cursor-pointer select-none ${
+              selectedRole === 'MERCHANT'
+                ? 'bg-[var(--peach)] border-[var(--orange)] shadow-xs'
+                : 'border-[var(--line)] bg-[var(--surface)] hover:border-[var(--line-strong)]'
+            }`}
+          >
+            <input
+              type="radio"
+              name="role"
+              value="MERCHANT"
+              checked={selectedRole === 'MERCHANT'}
+              onChange={() => setSelectedRole('MERCHANT')}
+              className="mt-1 text-[var(--orange)] focus:ring-[var(--orange)]"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 font-black text-sm text-[var(--ink)]">
+                <Store className="w-4 h-4 text-[var(--orange)]" />
+                <span>I want to sell</span>
+              </div>
+              <p className="text-xs text-[var(--muted)] leading-relaxed mt-1">
+                Set up your store, list products and reach customers with 24/7 AI negotiation. You
+                can shop too.
+              </p>
+            </div>
+          </label>
+        </fieldset>
+
+        <p className="text-[11px] text-[var(--muted)] leading-relaxed">
+          Choose one to continue. You can open a store later if you start as a buyer.
+        </p>
+
+        <button
+          type="submit"
+          disabled={!selectedRole || isLoading}
+          className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-[10px] bg-[var(--action-bg)] text-[var(--action-text)] font-extrabold text-xs sm:text-sm hover:brightness-110 active:scale-[0.99] transition shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <span>{isLoading ? 'Saving choice...' : 'Save role & continue'}</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </form>
+    </AuthShell>
   );
 }

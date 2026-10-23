@@ -1,0 +1,387 @@
+'use client';
+
+import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  Search,
+  MessageSquare,
+  Heart,
+  ShoppingBag,
+  User,
+  MapPin,
+  ChevronDown,
+  ArrowRight,
+  LogOut,
+  Store,
+  Compass,
+  CheckCircle2,
+  Bell,
+} from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import ThemeToggle from '@/components/theme/ThemeToggle';
+import MartsPlazaLogo from './MartsPlazaLogo';
+
+interface PlatformHeaderProps {
+  onSearch?: (query: string) => void;
+  currentSearch?: string;
+  storeContext?: { id: string | number; name: string } | null;
+  hideContextBar?: boolean;
+}
+
+export default function PlatformHeader({
+  onSearch,
+  currentSearch = '',
+  storeContext = null,
+  hideContextBar = false,
+}: PlatformHeaderProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, logoutUser } = useAuth();
+
+  const [query, setQuery] = useState(currentSearch);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [locationLabel, setLocationLabel] = useState('Lagos, Nigeria');
+  const [cartCount, setCartCount] = useState(0);
+
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const isAuthPage = [
+    '/login',
+    '/sign-up',
+    '/forgot-password',
+    '/reset-password',
+    '/verify-email',
+    '/verify-successful',
+    '/user-type',
+    '/check-email',
+  ].some((route) => pathname?.startsWith(route));
+
+  const showContextBar = !hideContextBar && !isAuthPage;
+
+  // Sync search input with prop
+  useEffect(() => {
+    setQuery(currentSearch);
+  }, [currentSearch]);
+
+  // Close dropdown on click outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setUserDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Global "/" keyboard shortcut to focus search
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (
+        e.key === '/' &&
+        document.activeElement?.tagName !== 'INPUT' &&
+        document.activeElement?.tagName !== 'TEXTAREA'
+      ) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (onSearch) {
+      onSearch(query);
+    } else {
+      router.push(`/explore?q=${encodeURIComponent(query)}`);
+    }
+  };
+
+  return (
+    <header className="sticky top-0 z-40 bg-[var(--surface)] border-b border-[var(--line)] transition-colors">
+      {/* Top Bar */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
+        {/* Logo */}
+        <Link
+          href="/explore"
+          className="flex items-center gap-2 shrink-0 group focus:outline-none"
+          aria-label="MartsPlaza Home"
+        >
+          <MartsPlazaLogo className="h-7 sm:h-8 w-auto" />
+        </Link>
+
+        {/* Search Bar (Desktop) */}
+        <form
+          onSubmit={handleSearchSubmit}
+          className="hidden md:flex flex-1 max-w-xl items-center relative border border-[var(--line)] bg-[var(--paper)] rounded-full px-4 py-2 hover:border-[var(--line-strong)] focus-within:border-[var(--orange)] focus-within:ring-2 focus-within:ring-[var(--orange)]/20 transition"
+        >
+          <Search className="w-4 h-4 text-[var(--muted)] shrink-0 mr-2.5" />
+          <input
+            ref={searchInputRef}
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={
+              storeContext ? `Search ${storeContext.name}` : 'What are you looking for today?'
+            }
+            className="w-full bg-transparent text-xs sm:text-sm text-[var(--ink)] placeholder-[var(--muted)]/60 focus:outline-none"
+          />
+          <kbd className="hidden lg:inline-flex items-center justify-center text-[10px] text-[var(--muted)] bg-[var(--surface)] border border-[var(--line)] rounded px-1.5 py-0.5 ml-2 font-mono">
+            /
+          </kbd>
+          <button
+            type="submit"
+            aria-label="Search"
+            className="ml-2 w-7 h-7 rounded-full bg-[var(--action-bg)] text-[var(--action-text)] flex items-center justify-center hover:brightness-110 cursor-pointer shrink-0 transition"
+          >
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </form>
+
+        {/* Header Actions */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Mobile search toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileSearchOpen(!mobileSearchOpen)}
+            className="md:hidden p-2 rounded-xl text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--paper)] transition"
+            aria-label="Toggle search"
+          >
+            <Search className="w-5 h-5" />
+          </button>
+
+          {/* Messages */}
+          <Link
+            href="/messages"
+            className="p-2 sm:px-3 sm:py-2 rounded-xl text-[var(--muted)] hover:text-[var(--orange)] hover:bg-[var(--paper)] flex items-center gap-1.5 transition text-xs font-semibold"
+            title="Messages"
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span className="hidden xl:inline">Messages</span>
+          </Link>
+
+          {/* Saved */}
+          <Link
+            href="/saved"
+            className="p-2 sm:px-3 sm:py-2 rounded-xl text-[var(--muted)] hover:text-[var(--orange)] hover:bg-[var(--paper)] flex items-center gap-1.5 transition text-xs font-semibold"
+            title="Saved"
+          >
+            <Heart className="w-4 h-4" />
+            <span className="hidden xl:inline">Saved</span>
+          </Link>
+
+          {/* Cart Bag */}
+          <Link
+            href="/cart"
+            className="relative p-2 sm:px-3 sm:py-2 rounded-xl text-[var(--muted)] hover:text-[var(--orange)] hover:bg-[var(--paper)] flex items-center gap-1.5 transition text-xs font-semibold"
+            title="Cart"
+          >
+            <ShoppingBag className="w-4 h-4" />
+            <span className="hidden xl:inline">Cart</span>
+            {cartCount > 0 && (
+              <span className="absolute top-1 right-1 sm:static w-4 h-4 rounded-full bg-[var(--orange)] text-white text-[10px] font-black flex items-center justify-center leading-none">
+                {cartCount}
+              </span>
+            )}
+          </Link>
+
+          {/* Theme Toggle */}
+          <ThemeToggle />
+
+          {/* User Profile / Menu */}
+          <div className="relative" ref={dropdownRef}>
+            {user ? (
+              <button
+                type="button"
+                onClick={() => setUserDropdownOpen(!userDropdownOpen)}
+                className="w-9 h-9 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] font-bold text-xs flex items-center justify-center hover:border-[var(--line-strong)] focus:ring-2 focus:ring-[#9BBDFF] transition cursor-pointer"
+                aria-label="User menu"
+              >
+                {user.first_name?.[0]?.toUpperCase() || user.email[0].toUpperCase()}
+              </button>
+            ) : (
+              <Link
+                href="/login"
+                className="p-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--orange)] hover:border-[var(--line-strong)] flex items-center justify-center transition"
+                title="Log in"
+              >
+                <User className="w-4 h-4" />
+              </Link>
+            )}
+
+            {/* Dropdown Menu */}
+            {userDropdownOpen && user && (
+              <div className="absolute right-0 mt-2 w-56 bg-[var(--surface)] border border-[var(--line)] rounded-2xl shadow-xl py-2 z-50 text-xs text-[var(--ink)] animate-in fade-in zoom-in-95 duration-150">
+                <div className="px-4 py-2.5 border-b border-[var(--line)]">
+                  <p className="font-bold truncate">
+                    {user.first_name ? `${user.first_name} ${user.last_name || ''}` : user.email}
+                  </p>
+                  <p className="text-[11px] text-[var(--muted)] truncate">{user.email}</p>
+                  <span className="inline-block mt-1 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--peach)] text-[var(--orange)] border border-[var(--orange)]/30">
+                    {user.role || 'BUYER'}
+                  </span>
+                </div>
+
+                {user.role === 'MERCHANT' && (
+                  <Link
+                    href="/seller"
+                    onClick={() => setUserDropdownOpen(false)}
+                    className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
+                  >
+                    <Store className="w-4 h-4 text-[var(--orange)]" />
+                    <span>Merchant Workspace</span>
+                  </Link>
+                )}
+
+                <Link
+                  href="/orders"
+                  onClick={() => setUserDropdownOpen(false)}
+                  className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
+                >
+                  <ShoppingBag className="w-4 h-4 text-[var(--muted)]" />
+                  <span>My Orders</span>
+                </Link>
+
+                <Link
+                  href="/user-type"
+                  onClick={() => setUserDropdownOpen(false)}
+                  className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
+                >
+                  <Compass className="w-4 h-4 text-[var(--muted)]" />
+                  <span>Switch Role / Preferences</span>
+                </Link>
+
+                <div className="border-t border-[var(--line)] my-1" />
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setUserDropdownOpen(false);
+                    await logoutUser();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-4 py-2.5 text-[var(--red)] hover:bg-[var(--red-soft)] transition cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Sign out</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Search Bar (Collapsible) */}
+      {mobileSearchOpen && (
+        <div className="md:hidden px-4 pb-3 pt-1 border-t border-[var(--line)] bg-[var(--paper)]">
+          <form
+            onSubmit={(e) => {
+              handleSearchSubmit(e);
+              setMobileSearchOpen(false);
+            }}
+            className="flex items-center border border-[var(--line)] bg-[var(--surface)] rounded-full px-3.5 py-1.5"
+          >
+            <Search className="w-4 h-4 text-[var(--muted)] shrink-0 mr-2" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search marketplace..."
+              className="w-full bg-transparent text-xs text-[var(--ink)] placeholder-[var(--muted)]/60 focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="ml-2 w-6 h-6 rounded-full bg-[var(--action-bg)] text-[var(--action-text)] flex items-center justify-center shrink-0"
+            >
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Sub Context Bar */}
+      {showContextBar && (
+        <div className="border-t border-[var(--line)] bg-[var(--paper)]/80 backdrop-blur-xs">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-10 sm:h-11 flex items-center justify-between text-xs">
+            {/* Main Links */}
+            <nav
+              className="flex items-center gap-4 sm:gap-6 font-semibold"
+              aria-label="Main Navigation"
+            >
+              {storeContext ? (
+                <>
+                  <span className="text-[var(--orange)] font-bold">{storeContext.name}</span>
+                  <Link
+                    href="/explore"
+                    className="text-[var(--muted)] hover:text-[var(--ink)] flex items-center gap-1 transition"
+                  >
+                    <span>Explore MartsPlaza</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/explore"
+                    className={`transition ${
+                      pathname === '/explore' || pathname === '/'
+                        ? 'text-[var(--orange)] font-bold'
+                        : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    Discover
+                  </Link>
+                  <Link
+                    href="/orders"
+                    className={`transition ${
+                      pathname === '/orders'
+                        ? 'text-[var(--orange)] font-bold'
+                        : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    My orders
+                  </Link>
+                  <Link
+                    href="/notifications"
+                    className={`transition ${
+                      pathname === '/notifications'
+                        ? 'text-[var(--orange)] font-bold'
+                        : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    Updates
+                  </Link>
+                </>
+              )}
+            </nav>
+
+            {/* Right: Location & Merchant CTA */}
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 text-[var(--muted)] hover:text-[var(--ink)] text-xs transition cursor-pointer"
+              >
+                <MapPin className="w-3.5 h-3.5 text-[var(--orange)]" />
+                <span className="hidden sm:inline">{locationLabel}</span>
+                <ChevronDown className="w-3 h-3 opacity-70" />
+              </button>
+
+              <Link
+                href="/seller/create-store"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--action-bg)] text-[var(--action-text)] text-[11px] font-extrabold hover:brightness-110 transition shadow-2xs"
+              >
+                <span>Open a store</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

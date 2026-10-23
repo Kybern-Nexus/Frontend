@@ -1,0 +1,131 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import {
+  Home,
+  Heart,
+  MessageSquare,
+  ShoppingBag,
+  Bell,
+  LayoutGrid,
+  Shirt,
+  Home as HomeIcon,
+  Smartphone,
+  Leaf,
+  Sparkles,
+  BookOpen,
+  ArrowRight,
+} from 'lucide-react';
+import { FEED_CATEGORIES } from '@/lib/sample-catalog';
+
+interface FeedRailProps {
+  currentCategory: string;
+  onSelectCategory: (category: string) => void;
+}
+
+const CATEGORY_ICONS: Record<string, React.ReactNode> = {
+  'All finds': <LayoutGrid className="w-4 h-4 shrink-0" />,
+  Fashion: <Shirt className="w-4 h-4 shrink-0" />,
+  'Home & living': <HomeIcon className="w-4 h-4 shrink-0" />,
+  Electronics: <Smartphone className="w-4 h-4 shrink-0" />,
+  'Food & groceries': <Leaf className="w-4 h-4 shrink-0" />,
+  Beauty: <Sparkles className="w-4 h-4 shrink-0" />,
+  'Books & more': <BookOpen className="w-4 h-4 shrink-0" />,
+};
+
+export default function FeedRail({ currentCategory, onSelectCategory }: FeedRailProps) {
+  return (
+    <aside className="sticky top-[88px] min-w-0 pt-1 hidden md:block">
+      {/* Title */}
+      <div className="text-[10px] uppercase tracking-[1.4px] text-[var(--muted)] font-bold px-3 pb-3">
+        Your Marketplace
+      </div>
+
+      {/* Nav Links */}
+      <nav aria-label="Feed navigation" className="flex flex-col gap-1">
+        <Link
+          href="/explore"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold bg-[var(--peach)] text-[var(--orange)] relative transition-colors"
+        >
+          <Home className="w-4 h-4" />
+          <span>Home feed</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--orange)] ml-auto" />
+        </Link>
+        <Link
+          href="/saved"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs text-[var(--ink)] hover:bg-[var(--peach)]/50 transition-colors"
+        >
+          <Heart className="w-4 h-4 text-[var(--muted)]" />
+          <span>Saved finds</span>
+        </Link>
+        <Link
+          href="/messages"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs text-[var(--ink)] hover:bg-[var(--peach)]/50 transition-colors"
+        >
+          <MessageSquare className="w-4 h-4 text-[var(--muted)]" />
+          <span>Conversations</span>
+        </Link>
+        <Link
+          href="/orders"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs text-[var(--ink)] hover:bg-[var(--peach)]/50 transition-colors"
+        >
+          <ShoppingBag className="w-4 h-4 text-[var(--muted)]" />
+          <span>My orders</span>
+        </Link>
+        <Link
+          href="/notifications"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs text-[var(--ink)] hover:bg-[var(--peach)]/50 transition-colors"
+        >
+          <Bell className="w-4 h-4 text-[var(--muted)]" />
+          <span>Notifications</span>
+        </Link>
+      </nav>
+
+      <div className="h-px bg-[var(--line)] my-5 mx-3" />
+
+      {/* Categories */}
+      <div className="text-[10px] uppercase tracking-[1.4px] text-[var(--muted)] font-bold px-3 pb-3">
+        Find Your Interests
+      </div>
+      <div className="flex flex-col gap-1">
+        {FEED_CATEGORIES.map(({ label }) => {
+          const isActive = currentCategory === label;
+          return (
+            <button
+              key={label}
+              onClick={() => onSelectCategory(label)}
+              aria-pressed={isActive}
+              className={`flex items-center gap-3 px-3 py-2 rounded-lg text-xs w-full text-left transition-colors cursor-pointer ${
+                isActive
+                  ? 'bg-[var(--peach)] text-[var(--orange)] font-bold'
+                  : 'text-[var(--ink)] hover:bg-[var(--peach)]/50'
+              }`}
+            >
+              <span className={isActive ? 'text-[var(--orange)]' : 'text-[var(--muted)]'}>
+                {CATEGORY_ICONS[label] || <LayoutGrid className="w-4 h-4 shrink-0" />}
+              </span>
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Merchant Promo */}
+      <Link
+        href="/user-type"
+        className="mt-6 p-3 flex items-center gap-2.5 rounded-xl bg-[var(--peach)] border border-[var(--line-strong)]/30 text-[var(--ink)] hover:border-[var(--orange)] transition-colors group block"
+      >
+        <div className="w-8 h-8 rounded-lg bg-[var(--surface)] text-[var(--orange)] flex items-center justify-center shrink-0 shadow-sm border border-[var(--line)]">
+          <Sparkles className="w-4 h-4" />
+        </div>
+        <div className="text-[10px] leading-tight">
+          <span className="text-[var(--muted)]">Got something to sell?</span>
+          <strong className="block text-xs text-[var(--orange)] mt-0.5 group-hover:underline flex items-center gap-1 font-bold">
+            Open your store <ArrowRight className="w-3 h-3 inline" />
+          </strong>
+        </div>
+      </Link>
+    </aside>
+  );
+}
