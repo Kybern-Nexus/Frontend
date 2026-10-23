@@ -10,6 +10,10 @@ import dura from '@/assets/dura.jpg';
 import Btn from '@/components/button/btn';
 import FloatingActionBar from '@/components/FloatingActionBar';
 import Product from '@/components/homepage/product';
+import LiveCatalogFeed from '@/components/homepage/liveCatalogFeed';
+
+const ACTIVE_STORE_ID = 'dc9d5614-f1a6-443a-ad51-88193ffd5eb4';
+const ACTIVE_STORE_NAME = 'Shola Grocery Mart';
 
 export default function Homepage() {
   return (
@@ -25,11 +29,18 @@ export default function Homepage() {
           {/* heroImage */}
           <HeroImage />
         </div>
-        {/* top selling */}
+
+        {/* PricePal Test Center & Live Products */}
+        <LiveCatalogFeed />
+
+        {/* top selling stores */}
         <TopSellingStores />
+
         {/* stores */}
         <Product
           id={1}
+          storeId={ACTIVE_STORE_ID}
+          storeName={ACTIVE_STORE_NAME}
           navClass="next-button"
           images={Array.from({ length: 3 }).map(() => man.src)}
           title="FeatherLike Tees"
@@ -38,6 +49,8 @@ export default function Homepage() {
         />
         <Product
           id={2}
+          storeId={ACTIVE_STORE_ID}
+          storeName={ACTIVE_STORE_NAME}
           navClass="next"
           images={Array.from({ length: 3 }).map(() => fan.src)}
           title="BreezeMate 360 Standing Fan"
@@ -49,6 +62,8 @@ export default function Homepage() {
         {/* stores */}
         <Product
           id={3}
+          storeId={ACTIVE_STORE_ID}
+          storeName={ACTIVE_STORE_NAME}
           navClass="swiper-next"
           images={Array.from({ length: 3 }).map(() => dura.src)}
           title="Duravolt 4in1 Solar Rechargeable Pack For Fans 12"
@@ -57,6 +72,8 @@ export default function Homepage() {
         />
         <Product
           id={4}
+          storeId={ACTIVE_STORE_ID}
+          storeName={ACTIVE_STORE_NAME}
           navClass="swiper-button"
           images={Array.from({ length: 3 }).map(() => man.src)}
           title="FeatherLike Tees"

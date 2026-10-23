@@ -7,7 +7,7 @@ import ShoppingCart from '@/components/cartItems/shoppingCart';
 import Link from 'next/link';
 
 interface StoreSlidesProps {
-  id: number;
+  id: number | string;
   images: (string | StaticImageData)[];
   title: string;
   price: string;
