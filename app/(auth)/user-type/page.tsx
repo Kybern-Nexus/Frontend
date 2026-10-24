@@ -32,7 +32,7 @@ export default function UserTypePage() {
       return;
     }
     if (user?.role === 'BUYER' && selectedRole === 'BUYER') {
-      router.push('/explore');
+      router.push('/');
       return;
     }
     try {

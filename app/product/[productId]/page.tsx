@@ -28,7 +28,7 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
             location: 'Nigeria',
           }}
         />
-        <Link href="/explore" className="underline">
+        <Link href="/" className="underline">
           Explore products
         </Link>
       </main>
