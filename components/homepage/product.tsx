@@ -21,6 +21,8 @@ interface StoreProps {
   variantId?: string;
   unitId?: string;
   negotiable?: boolean;
+  quantity?: string;
+  unitName?: string;
 }
 export default function Product({
   id,
@@ -34,15 +36,21 @@ export default function Product({
   productId,
   variantId,
   unitId,
+  negotiable = false,
+  quantity = '1',
+  unitName,
 }: StoreProps) {
   const [showModal, setShowModal] = useState(false);
 
-  const handleOpenModal = () => setShowModal(true);
+  const canNegotiate = Boolean(negotiable && storeId && productId && variantId && unitId);
+  const handleOpenModal = () => {
+    if (canNegotiate) setShowModal(true);
+  };
   const handleCloseModal = () => setShowModal(false);
-  const storeDisplay = storeName || 'Jare Clothing and Things';
+  const storeDisplay = storeName || 'Store unavailable';
 
   return (
-    <div className="mt-10 w-[651px] bg-white rounded-[20px] border-[0.6px] border-(--gray-200) mx-auto px-6">
+    <div className="mt-10 w-full max-w-[651px] bg-white rounded-[20px] border-[0.6px] border-(--gray-200) mx-auto px-6">
       <div className="flex items-center justify-between py-4">
         {storeId ? (
           <Link
@@ -56,7 +64,7 @@ export default function Product({
                 {storeDisplay}
               </h6>
               <span className="text-[11px] text-emerald-800 font-[500] flex items-center gap-1">
-                💬 Enter store · PricePal enabled
+                💬 Chat with this store
               </span>
             </div>
           </Link>
@@ -78,6 +86,11 @@ export default function Product({
           </Link>
         )}
       </div>
+      {unitName && (
+        <p className="text-sm">
+          Selection: {quantity} {unitName}
+        </p>
+      )}
       <ProductSlides
         id={id}
         images={images}
@@ -86,6 +99,7 @@ export default function Product({
         description={description}
         navClass={navClass}
         handleOpenModal={handleOpenModal}
+        negotiable={canNegotiate}
       />
       {showModal && (
         <MakeOfferModal
@@ -95,6 +109,9 @@ export default function Product({
           productId={productId}
           variantId={variantId}
           unitId={unitId}
+          quantity={quantity}
+          unitName={unitName}
+          imageUrl={typeof images[0] === 'string' ? images[0] : images[0]?.src}
           title={title}
           price={price}
         />

@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   Heart,
   MessageSquare,
@@ -13,7 +12,9 @@ import {
   ArrowRight,
   Check,
 } from 'lucide-react';
-import { FeedProduct, FeedStore, formatNaira } from '@/lib/sample-catalog';
+import { FeedProduct, FeedStore } from '@/lib/feed';
+import { money } from '@/lib/fulfilment';
+import { ReactNode } from 'react';
 import FeedGallery from './FeedGallery';
 
 interface FeedPostCardProps {
@@ -21,9 +22,11 @@ interface FeedPostCardProps {
   store: FeedStore;
   initialLiked?: boolean;
   initialSaved?: boolean;
-  onLikeToggle?: (productId: number | string, liked: boolean) => void;
-  onSaveToggle?: (productId: number | string, saved: boolean) => void;
+  onLikeToggle?: (productId: string, liked: boolean) => void;
+  onSaveToggle?: (productId: string, saved: boolean) => void;
   onShare?: (product: FeedProduct) => void;
+  onNegotiate: () => void;
+  cartAction: ReactNode;
 }
 
 export default function FeedPostCard({
@@ -34,24 +37,21 @@ export default function FeedPostCard({
   onLikeToggle,
   onSaveToggle,
   onShare,
+  onNegotiate,
+  cartAction,
 }: FeedPostCardProps) {
-  const router = useRouter();
-  const [liked, setLiked] = useState(initialLiked);
-  const [likesCount, setLikesCount] = useState(product.likes + (initialLiked ? 1 : 0));
-  const [saved, setSaved] = useState(initialSaved);
+  const liked = initialLiked;
+  const saved = initialSaved;
   const [copied, setCopied] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
 
   const handleLike = () => {
     const nextLiked = !liked;
-    setLiked(nextLiked);
-    setLikesCount((prev) => (nextLiked ? prev + 1 : prev - 1));
     if (onLikeToggle) onLikeToggle(product.id, nextLiked);
   };
 
   const handleSave = () => {
     const nextSaved = !saved;
-    setSaved(nextSaved);
     if (onSaveToggle) onSaveToggle(product.id, nextSaved);
   };
 
@@ -103,8 +103,7 @@ export default function FeedPostCard({
             <div className="text-[11px] text-[var(--muted)] flex items-center gap-1 truncate mt-0.5">
               <span>{store.location}</span>
               <span aria-hidden="true">·</span>
-              <span>2h ago</span>
-              <span className="hidden sm:inline">· Sample post</span>
+              <span>Store listing</span>
             </div>
           </div>
         </div>
@@ -179,7 +178,7 @@ export default function FeedPostCard({
 
             {/* Chat / Talk Price */}
             <Link
-              href={`/messages?store=${store.id}&product=${product.id}`}
+              href={`/messages?store_id=${store.id}`}
               className="p-2 rounded-lg text-[var(--ink)] hover:text-[var(--orange)] transition-colors cursor-pointer"
               aria-label={`Ask about ${product.name}`}
             >
@@ -222,7 +221,7 @@ export default function FeedPostCard({
 
         {/* Likes Count */}
         <p className="text-xs font-bold text-[var(--ink)] mt-1 mb-2">
-          {likesCount} {likesCount === 1 ? 'person likes' : 'people like'} this
+          {liked ? 'Liked on this device' : 'Likes and saves are kept on this device for now.'}
         </p>
 
         {/* Caption */}
@@ -236,23 +235,15 @@ export default function FeedPostCard({
           <span className="text-[var(--muted)]">{product.caption || product.description}</span>
         </p>
 
-        {/* Verified Reviews Link */}
-        <Link
-          href={`/store/${store.id}?tab=reviews`}
-          className="inline-block text-xs text-[var(--muted)] hover:text-[var(--orange)] transition-colors py-2"
-        >
-          Read verified buyers’ feedback · {store.rating} / 5
-        </Link>
-
         {/* Product Callout Card */}
         <div className="mt-2.5 p-3 sm:p-3.5 rounded-xl border border-[var(--line)] bg-[var(--paper)] flex items-center justify-between gap-3">
           <Link href={`/product/${product.id}`} className="min-w-0 flex flex-col gap-0.5 group">
-            <strong className="text-xs sm:text-[13px] font-bold text-[var(--ink)] group-hover:text-[var(--orange)] transition-colors truncate">
+            <h3 className="text-xs sm:text-[13px] font-bold text-[var(--ink)] group-hover:text-[var(--orange)] transition-colors truncate">
               {product.name}
-            </strong>
+            </h3>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs sm:text-sm font-extrabold text-[var(--ink)]">
-                {formatNaira(product.price)}
+                {product.totalMinor === null ? 'Price unavailable' : money(product.totalMinor)}
               </span>
               <span className="text-[10px] sm:text-xs text-[var(--muted)] font-normal">
                 / {product.unit}
@@ -269,13 +260,15 @@ export default function FeedPostCard({
 
           {/* Action button */}
           {product.negotiable ? (
-            <Link
-              href={`/messages?store=${store.id}&product=${product.id}`}
+            <button
+              type="button"
+              onClick={onNegotiate}
+              disabled={!product.selection}
               className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--action-bg)] hover:bg-[var(--orange-hover)] text-[var(--action-text)] shrink-0 flex items-center gap-1.5 transition-colors shadow-xs"
             >
               <span>Talk price</span>
               <MessageSquare className="w-3.5 h-3.5" />
-            </Link>
+            </button>
           ) : (
             <Link
               href={`/product/${product.id}`}
@@ -286,6 +279,7 @@ export default function FeedPostCard({
             </Link>
           )}
         </div>
+        <div className="mt-3">{cartAction}</div>
       </div>
     </article>
   );

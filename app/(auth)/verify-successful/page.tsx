@@ -18,10 +18,7 @@ function VerifySuccessfulContent() {
   const attempt = useRef<{ token: string; promise: Promise<boolean> } | null>(null);
 
   useEffect(() => {
-    if (!token) {
-      setStatus('error');
-      return;
-    }
+    if (!token) return;
 
     if (!attempt.current || attempt.current.token !== token) {
       attempt.current = {
@@ -110,8 +107,8 @@ function VerifySuccessfulContent() {
             </div>
 
             <p className="text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
-              We couldn’t verify this link. It might have expired after 1 hour or was already used.
-              Request a fresh link below.
+              We couldn’t verify this link. It might have expired or was already used. Request a
+              fresh link below.
             </p>
 
             <div className="pt-2 flex flex-col sm:flex-row gap-3">

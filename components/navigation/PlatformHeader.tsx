@@ -40,10 +40,13 @@ export default function PlatformHeader({
   const router = useRouter();
   const { user, logoutUser } = useAuth();
 
-  const [query, setQuery] = useState(currentSearch);
+  const [search, setSearch] = useState({ source: currentSearch, value: currentSearch });
+  if (search.source !== currentSearch) setSearch({ source: currentSearch, value: currentSearch });
+  const query = search.value;
+  const setQuery = (value: string) => setSearch({ source: currentSearch, value });
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
-  const [locationLabel, setLocationLabel] = useState('Lagos, Nigeria');
+  const [locationLabel, setLocationLabel] = useState('Across Nigeria');
   const [cartCount, setCartCount] = useState(0);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -60,12 +63,7 @@ export default function PlatformHeader({
     '/check-email',
   ].some((route) => pathname?.startsWith(route));
 
-  const showContextBar = !hideContextBar && !isAuthPage;
-
-  // Sync search input with prop
-  useEffect(() => {
-    setQuery(currentSearch);
-  }, [currentSearch]);
+  const showContextBar = !hideContextBar;
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -104,16 +102,23 @@ export default function PlatformHeader({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[var(--surface)] border-b border-[var(--line)] transition-colors">
+    <header className="sticky top-0 z-40 bg-[#1a1a1a] border-b border-[var(--line)] transition-colors">
       {/* Top Bar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[90px] flex items-center justify-between gap-2 sm:gap-4">
         {/* Logo */}
         <Link
           href="/"
           className="flex items-center gap-2 shrink-0 group focus:outline-none"
           aria-label="MartsPlaza Home"
         >
-          <MartsPlazaLogo className="h-7 sm:h-8 w-auto" />
+          <Image
+            src="/assets/design-header-logo.svg"
+            alt="MartsPlaza"
+            width={220}
+            height={60}
+            className="h-9 sm:h-12 w-[120px] sm:w-[176px]"
+            priority
+          />
         </Link>
 
         {/* Search Bar (Desktop) */}
@@ -124,6 +129,8 @@ export default function PlatformHeader({
           <Search className="w-4 h-4 text-[var(--muted)] shrink-0 mr-2.5" />
           <input
             ref={searchInputRef}
+            aria-label={storeContext ? `Search ${storeContext.name}` : 'Search'}
+            maxLength={100}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -159,7 +166,7 @@ export default function PlatformHeader({
           {/* Messages */}
           <Link
             href="/messages"
-            className="p-2 sm:px-3 sm:py-2 rounded-xl text-[var(--muted)] hover:text-[var(--orange)] hover:bg-[var(--paper)] flex items-center gap-1.5 transition text-xs font-semibold"
+            className="hidden min-[360px]:flex p-2 sm:px-3 sm:py-2 rounded-xl text-white/90 hover:text-[var(--lime)] hover:bg-white/10 items-center gap-1.5 transition text-xs font-semibold"
             title="Messages"
           >
             <MessageSquare className="w-4 h-4" />
@@ -169,7 +176,7 @@ export default function PlatformHeader({
           {/* Saved */}
           <Link
             href="/saved"
-            className="p-2 sm:px-3 sm:py-2 rounded-xl text-[var(--muted)] hover:text-[var(--orange)] hover:bg-[var(--paper)] flex items-center gap-1.5 transition text-xs font-semibold"
+            className="hidden min-[360px]:flex p-2 sm:px-3 sm:py-2 rounded-xl text-white/90 hover:text-[var(--lime)] hover:bg-white/10 items-center gap-1.5 transition text-xs font-semibold"
             title="Saved"
           >
             <Heart className="w-4 h-4" />
@@ -179,7 +186,7 @@ export default function PlatformHeader({
           {/* Cart Bag */}
           <Link
             href="/cart"
-            className="relative p-2 sm:px-3 sm:py-2 rounded-xl text-[var(--muted)] hover:text-[var(--orange)] hover:bg-[var(--paper)] flex items-center gap-1.5 transition text-xs font-semibold"
+            className="relative p-2 sm:px-3 sm:py-2 rounded-xl text-white/90 hover:text-[var(--lime)] hover:bg-white/10 flex items-center gap-1.5 transition text-xs font-semibold"
             title="Cart"
           >
             <ShoppingBag className="w-4 h-4" />
@@ -240,14 +247,15 @@ export default function PlatformHeader({
                   </Link>
                 )}
 
-                <Link
-                  href="/orders"
+                <span
+                  aria-disabled="true"
+                  title="Coming soon"
                   onClick={() => setUserDropdownOpen(false)}
                   className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
                 >
                   <ShoppingBag className="w-4 h-4 text-[var(--muted)]" />
                   <span>My Orders</span>
-                </Link>
+                </span>
 
                 <Link
                   href="/user-type"
@@ -307,8 +315,8 @@ export default function PlatformHeader({
 
       {/* Sub Context Bar */}
       {showContextBar && (
-        <div className="border-t border-[var(--line)] bg-[var(--paper)]/80 backdrop-blur-xs">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-10 sm:h-11 flex items-center justify-between text-xs">
+        <div className="border-t border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-10 sm:h-[50px] flex items-center justify-between text-xs">
             {/* Main Links */}
             <nav
               className="flex items-center gap-4 sm:gap-6 font-semibold"
@@ -337,8 +345,9 @@ export default function PlatformHeader({
                   >
                     Discover
                   </Link>
-                  <Link
-                    href="/orders"
+                  <span
+                    aria-disabled="true"
+                    title="Coming soon"
                     className={`transition ${
                       pathname === '/orders'
                         ? 'text-[var(--orange)] font-bold'
@@ -346,9 +355,10 @@ export default function PlatformHeader({
                     }`}
                   >
                     My orders
-                  </Link>
-                  <Link
-                    href="/notifications"
+                  </span>
+                  <span
+                    aria-disabled="true"
+                    title="Coming soon"
                     className={`transition ${
                       pathname === '/notifications'
                         ? 'text-[var(--orange)] font-bold'
@@ -356,7 +366,7 @@ export default function PlatformHeader({
                     }`}
                   >
                     Updates
-                  </Link>
+                  </span>
                 </>
               )}
             </nav>

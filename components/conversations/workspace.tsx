@@ -61,7 +61,7 @@ type Product = {
   variants: {
     id: string;
     attributes: Record<string, string>;
-    units: { id: string; name: string }[];
+    units: { id: string; name: string; minimum_quantity: string; increment: string }[];
   }[];
 };
 
@@ -77,7 +77,13 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
   const initialNegId = searchParams.get('negotiation_id') || '';
 
   const cache = useQueryClient();
-  const [selected, setSelected] = useState(initialConvId);
+  const [selectedId, setSelected] = useState(initialConvId);
+  const [route, setRoute] = useState({ conversation: initialConvId, store: initialStoreId });
+  if (route.conversation !== initialConvId || route.store !== initialStoreId) {
+    setRoute({ conversation: initialConvId, store: initialStoreId });
+    setSelected(initialConvId);
+  }
+  const opening = useRef<string | null>(null);
   const [store, setStore] = useState<{ id: string; name: string } | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -88,33 +94,31 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
     queryFn: async () => (await api.get<{ items: Thread[] }>('/api/v1/conversations')).data.items,
   });
 
+  const existingStoreThread = threads.data?.find((t) => t.store_id === initialStoreId);
+  const selected =
+    selectedId ||
+    initialConvId ||
+    existingStoreThread?.id ||
+    (!initialStoreId ? threads.data?.[0]?.id : '') ||
+    '';
   useEffect(() => {
-    if (initialConvId && selected !== initialConvId) {
-      setSelected(initialConvId);
-    } else if (!selected && initialStoreId && threads.data) {
-      const match = threads.data.find((t) => t.store_id === initialStoreId);
-      if (match) {
-        setSelected(match.id);
-      } else {
-        void (async () => {
-          try {
-            setBusy(true);
-            const response = await api.post<Thread>('/api/v1/conversations', {
-              store_id: initialStoreId,
-            });
-            await cache.invalidateQueries({ queryKey: ['conversations'] });
-            setSelected(response.data.id);
-          } catch {
-            setMessage('Could not open conversation with this store.');
-          } finally {
-            setBusy(false);
-          }
-        })();
+    if (selected || !initialStoreId || !threads.data || opening.current === initialStoreId) return;
+    opening.current = initialStoreId;
+    void (async () => {
+      try {
+        setBusy(true);
+        const response = await api.post<Thread>('/api/v1/conversations', {
+          store_id: initialStoreId,
+        });
+        await cache.invalidateQueries({ queryKey: ['conversations'] });
+        setSelected(response.data.id);
+      } catch {
+        setMessage('Could not open conversation with this store. Use Find a store to retry.');
+      } finally {
+        setBusy(false);
       }
-    } else if (!selected && threads.data && threads.data.length > 0) {
-      setSelected(threads.data[0].id);
-    }
-  }, [initialConvId, initialStoreId, threads.data, selected, cache]);
+    })();
+  }, [selected, initialStoreId, threads.data, cache]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -139,7 +143,7 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold text-gray-900">💬 PricePal Negotiation Workspace</h1>
             <span className="text-xs bg-purple-100 text-purple-800 font-semibold px-2.5 py-0.5 rounded-full border border-purple-200">
-              AI Bargaining Enabled
+              Store conversations
             </span>
           </div>
           <p className="text-sm text-gray-500 mt-1">
@@ -237,6 +241,7 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
               return (
                 <button
                   key={t.id}
+                  aria-label={`Open conversation with ${t.store_name} · ${t.buyer_name}`}
                   type="button"
                   onClick={() => setSelected(t.id)}
                   className={`w-full text-left p-3.5 rounded-xl transition border block ${
@@ -299,7 +304,12 @@ function ThreadWorkspace({
   const cache = useQueryClient();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [selected, setSelected] = useState(initialNegId || '');
+  const [selectedId, setSelected] = useState(initialNegId || '');
+  const [routeNegotiation, setRouteNegotiation] = useState(initialNegId);
+  if (routeNegotiation !== initialNegId) {
+    setRouteNegotiation(initialNegId);
+    setSelected(initialNegId || '');
+  }
   const [page, setPage] = useState(1);
   const [hasPending, setHasPending] = useState(false);
   const [activeTab, setActiveTab] = useState<'chat' | 'offers'>('chat');
@@ -329,17 +339,8 @@ function ThreadWorkspace({
   });
 
   const data = thread.data;
+  const selected = selectedId || data?.negotiations[0]?.id || '';
   const negotiation = data?.negotiations.find((n) => n.id === selected);
-
-  // Auto-select negotiation
-  useEffect(() => {
-    if (!selected && data?.negotiations && data.negotiations.length > 0) {
-      const match = initialNegId
-        ? data.negotiations.find((n) => n.id === initialNegId)?.id || data.negotiations[0].id
-        : data.negotiations[0].id;
-      setSelected(match);
-    }
-  }, [data?.negotiations, selected, initialNegId]);
 
   // Scroll to bottom on new messages
   useEffect(() => {
@@ -427,6 +428,7 @@ function ThreadWorkspace({
             className="text-xs text-gray-600 hover:text-emerald-800 p-2 rounded-lg border border-gray-200 hover:bg-gray-100 transition"
             onClick={() => void thread.refetch()}
             title="Refresh messages"
+            aria-label="Refresh conversation"
           >
             🔄 Refresh
           </button>
@@ -449,7 +451,7 @@ function ThreadWorkspace({
               </div>
               <p className="text-gray-500 mt-0.5">
                 Status: <strong className="text-emerald-800 capitalize">{negotiation.state}</strong>{' '}
-                · Responding Agent:{' '}
+                · Responding:{' '}
                 <strong
                   className={
                     negotiation.controller === 'pricepal' ? 'text-purple-700' : 'text-blue-700'
@@ -462,8 +464,9 @@ function ThreadWorkspace({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {data.negotiations.length > 1 && (
+            {data.negotiations.length > 0 && (
               <select
+                aria-label="Negotiation session"
                 className="rounded-lg border border-gray-300 bg-white text-xs p-1.5 outline-none font-medium text-gray-700"
                 value={selected}
                 onChange={(e) => setSelected(e.target.value)}
@@ -531,7 +534,7 @@ function ThreadWorkspace({
 
           {/* Negotiation Control */}
           <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
-            <h4 className="font-bold text-gray-900 text-sm">Negotiation Control</h4>
+            <h4 className="font-bold text-gray-900 text-sm">Negotiation control</h4>
             <div className="flex flex-wrap gap-2">
               {(data.viewer === 'seller'
                 ? ['takeover', 'manual', 'resume', 'close']
@@ -582,15 +585,13 @@ function ThreadWorkspace({
               >
                 <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700">
                   <input type="checkbox" required className="rounded text-emerald-600" />
-                  <span>
-                    I agree to wait for the human seller to review this below-minimum offer.
-                  </span>
+                  <span>I agree to wait for the human seller to review this offer.</span>
                 </label>
                 <button
                   className="bg-purple-700 hover:bg-purple-800 text-white font-semibold px-3 py-1.5 rounded-lg text-xs disabled:opacity-50 transition"
                   disabled={busy}
                 >
-                  Request Human Seller Review
+                  Request seller review
                 </button>
               </form>
             )}
@@ -601,9 +602,7 @@ function ThreadWorkspace({
                 key={review.id}
                 className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs space-y-2 mt-2"
               >
-                <p className="font-semibold text-amber-900">
-                  Seller review status: {review.status}
-                </p>
+                <p className="font-semibold text-amber-900">Seller review: {review.status}</p>
                 {review.approved_total_minor !== null && (
                   <p className="text-emerald-900 font-bold">
                     Approved Total: ₦{(review.approved_total_minor / 100).toFixed(2)} ·{' '}
@@ -622,6 +621,10 @@ function ThreadWorkspace({
                       }
                       const [whole, decimal = ''] = amount.split('.');
                       const total = BigInt(whole) * BigInt(100) + BigInt(decimal.padEnd(2, '0'));
+                      if (total <= BigInt(0) || total > BigInt(Number.MAX_SAFE_INTEGER)) {
+                        setMessage('Enter a supported total.');
+                        return;
+                      }
                       void run(async () => {
                         await api.post(`/api/v1/conversations/reviews/${review.id}/decision`, {
                           expected_epoch: negotiation.epoch,
@@ -634,16 +637,17 @@ function ThreadWorkspace({
                     }}
                   >
                     <label className="block">
-                      Approve Total (₦):
+                      Total for this quantity (₦)
                       <input
                         className="w-full rounded border p-1.5 mt-1"
                         name="total"
+                        maxLength={30}
                         placeholder="e.g. 8500"
                         required
                       />
                     </label>
                     <label className="block">
-                      Conditions (optional):
+                      Conditions
                       <input
                         className="w-full rounded border p-1.5 mt-1"
                         name="conditions"
@@ -651,11 +655,15 @@ function ThreadWorkspace({
                         maxLength={1000}
                       />
                     </label>
+                    <label className="flex gap-2 items-center">
+                      <input type="checkbox" required />I approve these exact terms for this buyer
+                      and selection.
+                    </label>
                     <button
                       className="bg-emerald-800 text-white font-semibold px-3 py-1.5 rounded text-xs"
                       disabled={busy}
                     >
-                      Confirm Scoped Approval
+                      Confirm scoped approval
                     </button>
                   </form>
                 )}
@@ -758,7 +766,7 @@ function ThreadWorkspace({
                     ) : isPricePal ? (
                       <span className="inline-flex items-center gap-1 font-semibold text-purple-800 bg-purple-100 px-2.5 py-0.5 rounded-full border border-purple-200 shadow-xs">
                         <span>🤖</span>
-                        <span>PricePal AI Assistant</span>
+                        <span>PricePal · store assistant</span>
                         <span className="text-[10px] text-purple-600 font-normal">
                           (Automated store assistant)
                         </span>
@@ -811,6 +819,7 @@ function ThreadWorkspace({
                       data.viewer === 'buyer' && (
                         <div className="mt-3 pt-3 border-t border-purple-100">
                           <button
+                            aria-label="Review deal summary"
                             type="button"
                             className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow transition-all cursor-pointer"
                             onClick={() => {
@@ -901,6 +910,7 @@ function ThreadWorkspace({
           >
             <textarea
               ref={textInputRef}
+              aria-label="Message"
               name="text"
               rows={1}
               required
@@ -921,6 +931,7 @@ function ThreadWorkspace({
             />
             <button
               type="submit"
+              aria-label="Send message"
               disabled={busy}
               className="bg-emerald-800 hover:bg-emerald-900 text-white font-semibold px-5 py-2.5 rounded-xl text-sm shadow-sm transition disabled:opacity-50 shrink-0 cursor-pointer"
             >
@@ -1015,8 +1026,12 @@ function StartNegotiation({
               Product:
               <select
                 className="w-full rounded border p-1.5 mt-1"
-                value={productId}
-                onChange={(e) => setProductId(e.target.value)}
+                value={product?.id || ''}
+                onChange={(e) => {
+                  setProductId(e.target.value);
+                  setVariantId('');
+                  setUnitId('');
+                }}
               >
                 {products.data?.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -1030,8 +1045,11 @@ function StartNegotiation({
               Variant:
               <select
                 className="w-full rounded border p-1.5 mt-1"
-                value={variantId}
-                onChange={(e) => setVariantId(e.target.value)}
+                value={variant?.id || ''}
+                onChange={(e) => {
+                  setVariantId(e.target.value);
+                  setUnitId('');
+                }}
               >
                 {product?.variants.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -1045,7 +1063,7 @@ function StartNegotiation({
               Unit:
               <select
                 className="w-full rounded border p-1.5 mt-1"
-                value={unitId}
+                value={unit?.id || ''}
                 onChange={(e) => setUnitId(e.target.value)}
               >
                 {variant?.units.map((u) => (
@@ -1063,8 +1081,10 @@ function StartNegotiation({
               <input
                 name="quantity"
                 type="number"
-                defaultValue="1"
-                min="1"
+                key={unit?.id}
+                defaultValue={unit?.minimum_quantity || '1'}
+                min={unit?.minimum_quantity || '1'}
+                step={unit?.increment || '1'}
                 className="rounded border p-1.5 ml-2 w-20"
               />
             </label>

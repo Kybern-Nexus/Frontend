@@ -27,6 +27,14 @@ export default function UserTypePage() {
     }
     setError(null);
 
+    if (user?.role === 'MERCHANT') {
+      router.push('/create-store');
+      return;
+    }
+    if (user?.role === 'BUYER' && selectedRole === 'BUYER') {
+      router.push('/');
+      return;
+    }
     try {
       await selectUserType(user?.id || '', selectedRole);
     } catch (err: any) {
@@ -83,7 +91,7 @@ export default function UserTypePage() {
                 <span>I’m here to shop</span>
               </div>
               <p className="text-xs text-[var(--muted)] leading-relaxed mt-1">
-                Discover products, talk price and buy from verified stores.
+                Discover products, talk price and buy from independent stores.
               </p>
             </div>
           </label>

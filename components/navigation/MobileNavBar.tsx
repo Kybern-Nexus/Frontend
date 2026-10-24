@@ -24,7 +24,7 @@ export default function MobileNavBar() {
     { href: '/', label: 'Discover', icon: LayoutGrid },
     { href: '/saved', label: 'Saved', icon: Heart },
     { href: '/messages', label: 'Messages', icon: MessageSquare },
-    { href: '/orders', label: 'Orders', icon: Package },
+    { href: '/cart', label: 'Cart', icon: Package },
   ];
 
   return (

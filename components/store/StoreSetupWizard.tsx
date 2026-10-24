@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
@@ -21,6 +22,9 @@ import {
 import { toast } from 'react-toastify';
 import apiClient from '@/config/axiosConfig';
 import styles from './StoreSetupWizard.module.css';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
+import { publicImagePath } from '@/components/media/product-image';
 
 const weekdays: [string, string][] = [
   ['mon', 'Monday'],
@@ -45,48 +49,83 @@ interface StoreFormState {
   logo_url: string | null;
 }
 
+async function readOwnedStore() {
+  try {
+    return (await apiClient.get('/api/v1/store/store')).data.data as StoreFormState & {
+      id: string;
+    };
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 404) return null;
+    throw error;
+  }
+}
 export default function StoreSetupWizard() {
+  const owned = useQuery({
+    queryKey: ['setup-owned-store'],
+    queryFn: readOwnedStore,
+    retry: false,
+    gcTime: 0,
+  });
+  if (owned.isPending)
+    return (
+      <p role="status" className={styles.pageContainer}>
+        Checking your store…
+      </p>
+    );
+  if (owned.isError)
+    return (
+      <div role="alert" className={styles.pageContainer}>
+        Could not check your store. <button onClick={() => void owned.refetch()}>Try again</button>
+      </div>
+    );
+  return <SetupForm key={owned.data?.id || 'new-store'} initialStore={owned.data} />;
+}
+function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: string }) | null }) {
+  const cache = useQueryClient();
   const router = useRouter();
 
   // Wizard state
-  const [step, setStep] = useState<number>(1);
-  const [maxStep, setMaxStep] = useState<number>(1);
+  const [step, setStep] = useState<number>(initialStore ? 4 : 1);
+  const [maxStep, setMaxStep] = useState<number>(initialStore ? 4 : 1);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isComplete, setIsComplete] = useState(false);
-  const [createdStoreId, setCreatedStoreId] = useState<string | null>(null);
+  const [isComplete, setIsComplete] = useState(Boolean(initialStore));
+  const [createdStoreId, setCreatedStoreId] = useState<string | null>(initialStore?.id || null);
 
   // Form State
-  const [formData, setFormData] = useState<StoreFormState>({
-    store_name: 'Balogun Fabrics',
-    description:
-      'Authentic Aso-Oke, lace and Ankara fabrics sourced directly from Lagos textile merchants.',
-    location: 'Shop 14, Block B, Balogun Market, Lagos Island',
-    merchant_presence: 'available',
-    store_status: 'ACTIVE',
-    accepting_orders: true,
-    business_hours: {
-      mon: ['09:00', '18:00'],
-      tue: ['09:00', '18:00'],
-      wed: ['09:00', '18:00'],
-      thu: ['09:00', '18:00'],
-      fri: ['09:00', '18:00'],
-      sat: ['09:00', '18:00'],
-      sun: null,
-    },
-    logo_url: null,
-  });
+  const [formData, setFormData] = useState<StoreFormState>(
+    initialStore || {
+      store_name: '',
+      description: '',
+      location: '',
+      merchant_presence: 'away',
+      store_status: 'ACTIVE',
+      accepting_orders: true,
+      business_hours: {
+        mon: ['09:00', '18:00'],
+        tue: ['09:00', '18:00'],
+        wed: ['09:00', '18:00'],
+        thu: ['09:00', '18:00'],
+        fri: ['09:00', '18:00'],
+        sat: ['09:00', '18:00'],
+        sun: null,
+      },
+      logo_url: null,
+    }
+  );
 
-  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(
+    initialStore?.logo_url ? publicImagePath(initialStore.logo_url) : null
+  );
   const [hoursError, setHoursError] = useState<string | null>(null);
   const [step1Error, setStep1Error] = useState<string | null>(null);
-  const [origin, setOrigin] = useState('');
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setOrigin(window.location.origin);
-    }
-  }, []);
-
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => ''
+  );
+  const creationPending = useRef(false);
+  const [requestError, setRequestError] = useState('');
+  const [logoBusy, setLogoBusy] = useState(false);
   // Compute store initials for avatar
   const getInitials = (name: string): string => {
     const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -159,6 +198,9 @@ export default function StoreSetupWizard() {
 
   // Step 3: Create store API call
   const handleCreateStore = async () => {
+    if (creationPending.current || isComplete) return;
+    creationPending.current = true;
+    setRequestError('');
     setIsSubmitting(true);
     const payload = {
       store_name: formData.store_name.trim(),
@@ -172,22 +214,24 @@ export default function StoreSetupWizard() {
 
     try {
       const res = await apiClient.post('/api/v1/store/create', payload);
-      const storeId = res.data?.id || res.data?.store?.id || '1';
+      const storeId = res.data?.data?.id;
+      if (!storeId)
+        throw new Error('Could not confirm your store. Reload to check before retrying.');
       setCreatedStoreId(String(storeId));
       setIsComplete(true);
       setStep(4);
       setMaxStep(4);
       toast.success(res.data?.message || 'Store created successfully!');
-    } catch (err: any) {
-      console.warn('Backend store create fallback:', err);
-      // Fallback to local completed state so prototype walkthrough succeeds
-      const fallbackId = '1';
-      setCreatedStoreId(fallbackId);
-      setIsComplete(true);
-      setStep(4);
-      setMaxStep(4);
-      toast.info('Sample store created in demo mode.');
+    } catch (error: unknown) {
+      const detail = isAxiosError(error) ? error.response?.data?.detail : null;
+      setRequestError(
+        typeof detail === 'string'
+          ? detail
+          : 'Could not confirm creation. Reload to check your store before retrying.'
+      );
+      await cache.refetchQueries({ queryKey: ['setup-owned-store'] });
     } finally {
+      creationPending.current = false;
       setIsSubmitting(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -208,47 +252,60 @@ export default function StoreSetupWizard() {
       return;
     }
 
-    // Immediate local preview
-    const reader = new FileReader();
-    reader.onload = () => {
-      setLogoPreview(reader.result as string);
-    };
-    reader.readAsDataURL(file);
-
-    // Try backend upload
+    if (logoBusy || !createdStoreId) return;
+    setLogoBusy(true);
     try {
       const uploadData = new FormData();
       uploadData.append('file', file);
-      const res = await apiClient.post('/api/v1/media/merchant/store-logo', uploadData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      if (res.data?.url) {
-        setFormData((prev) => ({ ...prev, logo_url: res.data.url }));
-        toast.success('Store logo updated successfully!');
-      }
-    } catch (err) {
-      console.log('Logo saved locally for preview:', err);
-      toast.info('Logo set for preview.');
+      const res = await apiClient.post('/api/v1/media/merchant/store-logo', uploadData);
+      const url = res.data?.url;
+      const path = url ? publicImagePath(url) : null;
+      if (!path) throw new Error('Invalid upload response');
+      setLogoPreview(path);
+      setFormData((prev) => ({ ...prev, logo_url: url }));
+      toast.success('Store logo updated successfully!');
+    } catch {
+      toast.error('Logo upload failed. Your store is saved; try uploading again.');
+    } finally {
+      setLogoBusy(false);
+      e.target.value = '';
     }
   };
 
-  const handleUseInitials = () => {
-    setLogoPreview(null);
-    setFormData((prev) => ({ ...prev, logo_url: null }));
-    toast.info('Using initials instead of logo.');
+  const handleUseInitials = async () => {
+    const path = formData.logo_url ? publicImagePath(formData.logo_url) : null;
+    const asset = path?.split('/')[5];
+    if (!asset || logoBusy) return;
+    setLogoBusy(true);
+    try {
+      await apiClient.delete(`/api/v1/media/merchant/${asset}`);
+      setLogoPreview(null);
+      setFormData((prev) => ({ ...prev, logo_url: null }));
+    } catch {
+      toast.error('Could not remove the logo. Please try again.');
+    } finally {
+      setLogoBusy(false);
+    }
   };
 
-  const shareableUrl = `${origin}/store/${createdStoreId || '1'}`;
+  const shareableUrl = `${origin}/store/${createdStoreId}`;
 
   const handleCopyLink = () => {
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(shareableUrl);
-      toast.success('Storefront link copied to clipboard!');
+      navigator.clipboard
+        .writeText(shareableUrl)
+        .then(() => toast.success('Storefront link copied to clipboard!'))
+        .catch(() => toast.error('Could not copy the link.'));
     }
   };
 
   return (
     <div className={styles.pageContainer}>
+      {requestError && (
+        <p role="alert" className={styles.errorBox}>
+          {requestError}
+        </p>
+      )}
       {/* Top Header */}
       <div className={styles.pageTop}>
         <span className={styles.eyebrow}>YOUR STORE STARTS HERE</span>
@@ -276,6 +333,7 @@ export default function StoreSetupWizard() {
                   key={num}
                   type="button"
                   id={`step-tab-${num}`}
+                  disabled={isSubmitting || (isComplete ? num !== 4 : num > maxStep || num === 4)}
                   onClick={() => {
                     setStep(num);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -359,11 +417,13 @@ export default function StoreSetupWizard() {
               </div>
 
               <div className={styles.setupActions}>
-                <span className={styles.actionCaption}>Use sample details in this preview.</span>
+                <span className={styles.actionCaption}>
+                  You can review these details before creating your store.
+                </span>
                 <button
                   type="submit"
                   id="save-step-1"
-                  onClick={() => handleStep1Submit()}
+
                   className={styles.primaryBtn}
                 >
                   Save & continue <ArrowRight className="w-4 h-4" />
@@ -504,7 +564,7 @@ export default function StoreSetupWizard() {
                 <button
                   type="submit"
                   id="save-step-2"
-                  onClick={() => handleStep2Submit()}
+
                   className={styles.primaryBtn}
                 >
                   Save & continue <ArrowRight className="w-4 h-4" />
@@ -526,7 +586,16 @@ export default function StoreSetupWizard() {
               <div className={styles.setupReviewIdentity}>
                 <div className={styles.reviewAvatar}>
                   {logoPreview || formData.logo_url ? (
-                    <img src={logoPreview || formData.logo_url!} alt={formData.store_name} />
+                    <Image
+                      width={80}
+                      height={80}
+                      src={
+                        logoPreview ||
+                        publicImagePath(formData.logo_url || '') ||
+                        '/assets/product-placeholder.svg'
+                      }
+                      alt={formData.store_name}
+                    />
                   ) : (
                     <span>{getInitials(formData.store_name)}</span>
                   )}
@@ -631,7 +700,16 @@ export default function StoreSetupWizard() {
               <div className={styles.identitySample}>
                 <div className={styles.reviewAvatar}>
                   {logoPreview || formData.logo_url ? (
-                    <img src={logoPreview || formData.logo_url!} alt={formData.store_name} />
+                    <Image
+                      width={80}
+                      height={80}
+                      src={
+                        logoPreview ||
+                        publicImagePath(formData.logo_url || '') ||
+                        '/assets/product-placeholder.svg'
+                      }
+                      alt={formData.store_name}
+                    />
                   ) : (
                     <span>{getInitials(formData.store_name)}</span>
                   )}
@@ -658,6 +736,7 @@ export default function StoreSetupWizard() {
                     <input
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
+                      disabled={logoBusy}
                       onChange={handleLogoUpload}
                       style={{ display: 'none' }}
                       aria-label="Upload store logo"
@@ -669,6 +748,7 @@ export default function StoreSetupWizard() {
                   {logoPreview && (
                     <button
                       type="button"
+                      disabled={logoBusy}
                       onClick={handleUseInitials}
                       className={`${styles.secondaryBtn} ${styles.smallBtn}`}
                     >
@@ -683,8 +763,7 @@ export default function StoreSetupWizard() {
               {/* Shareable Link Box */}
               <div className={styles.shareStoreLink}>
                 <span className={styles.miniLabel} style={{ marginBottom: 0 }}>
-                  Generated storefront link ·{' '}
-                  {createdStoreId ? `Store #${createdStoreId}` : 'sample store'}
+                  Generated storefront link · {formData.store_name}
                 </span>
                 <input
                   type="text"
@@ -695,7 +774,7 @@ export default function StoreSetupWizard() {
                 />
                 <div className={styles.shareLinkActions}>
                   <Link
-                    href={`/store/${createdStoreId || '1'}`}
+                    href={`/store/${createdStoreId}`}
                     className={`${styles.secondaryBtn} ${styles.smallBtn}`}
                   >
                     <ExternalLink className="w-3.5 h-3.5 mr-1" />
@@ -758,7 +837,16 @@ export default function StoreSetupWizard() {
           <div className={styles.previewShopCover}>
             <div className={styles.previewAvatar}>
               {logoPreview || formData.logo_url ? (
-                <img src={logoPreview || formData.logo_url!} alt={formData.store_name} />
+                <Image
+                  width={80}
+                  height={80}
+                  src={
+                    logoPreview ||
+                    publicImagePath(formData.logo_url || '') ||
+                    '/assets/product-placeholder.svg'
+                  }
+                  alt={formData.store_name}
+                />
               ) : (
                 <span>{getInitials(formData.store_name)}</span>
               )}
