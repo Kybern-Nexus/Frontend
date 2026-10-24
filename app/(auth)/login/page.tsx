@@ -34,7 +34,7 @@ export default function LoginPage() {
         email: email.trim().toLowerCase(),
         password,
       });
-      // Routing is handled in authContext onSuccess (routes to /user-type, /seller, or /explore)
+      // Routing is handled in authContext onSuccess (routes to /user-type, /seller, or /)
     } catch (err: any) {
       if (
         err?.response?.status === 403 &&
@@ -56,7 +56,7 @@ export default function LoginPage() {
       eyebrow="GOOD TO SEE YOU"
       title="Welcome back."
       subtitle="Your finds, conversations and next good deal are waiting."
-      backLink="/explore"
+      backLink="/"
       backLabel="← Keep exploring"
       showGoogle
     >

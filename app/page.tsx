@@ -1,12 +1,35 @@
-import { Metadata } from 'next';
-import ExplorePage from './explore/page';
+'use client';
 
-export const metadata: Metadata = {
-  title: 'MartsPlaza | Your market. Your people. Your kind of deal.',
-  description:
-    'A general-purpose marketplace built around independent stores and real connections across Nigeria.',
-};
+import React, { useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import PlatformHeader from '@/components/navigation/PlatformHeader';
+import PlatformFooter from '@/components/navigation/PlatformFooter';
+import MobileNavBar from '@/components/navigation/MobileNavBar';
+import SocialFeed from '@/components/feed/SocialFeed';
 
-export default function Home() {
-  return <ExplorePage />;
+function HomeContent() {
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get('q') || '';
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
+      <PlatformHeader currentSearch={searchQuery} onSearch={(q) => setSearchQuery(q)} />
+
+      <div className="flex-1 pb-16 md:pb-0">
+        <SocialFeed initialQuery={searchQuery} />
+      </div>
+
+      <PlatformFooter />
+      <MobileNavBar />
+    </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--paper)]" />}>
+      <HomeContent />
+    </Suspense>
+  );
 }

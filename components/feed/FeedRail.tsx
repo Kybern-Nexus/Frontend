@@ -45,7 +45,7 @@ export default function FeedRail({ currentCategory, onSelectCategory }: FeedRail
       {/* Nav Links */}
       <nav aria-label="Feed navigation" className="flex flex-col gap-1">
         <Link
-          href="/explore"
+          href="/"
           className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold bg-[var(--peach)] text-[var(--orange)] relative transition-colors"
         >
           <Home className="w-4 h-4" />

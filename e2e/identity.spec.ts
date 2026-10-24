@@ -228,7 +228,7 @@ test('merchant catalog shares exact bulk stock, protects floors and retries once
   expect(imageResponse.headers()['cache-control']).toBe('public, max-age=300');
   expect(imageResponse.headers()['set-cookie']).toBeUndefined();
   fixture('project');
-  await page.goto('/explore');
+  await page.goto('/');
   await page.getByRole('textbox', { name: 'Search', exact: true }).fill('Synthetic rice');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Synthetic rice', exact: true })).toBeVisible();
@@ -301,7 +301,7 @@ test('store conversation survives separate negotiations and seller confirmation 
     const first = detail.negotiations[0];
     const sellerThreads = (await (await seller.request.get('/api/v1/conversations')).json()).items;
     expect(sellerThreads.some((item: { id: string }) => item.id === thread.id)).toBe(true);
-    await seller.goto('/conversations');
+    await seller.goto('/messages');
     await seller
       .getByRole('combobox', { name: 'Conversation', exact: true })
       .selectOption(thread.id);
@@ -612,7 +612,7 @@ test('seller can directly offer a scoped price without a buyer review request', 
     await seller.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
     await seller.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(seller).toHaveURL('http://127.0.0.1:3011/seller');
-    await seller.goto('/conversations');
+    await seller.goto('/messages');
     await seller
       .getByRole('combobox', { name: 'Conversation', exact: true })
       .selectOption(thread.id);

@@ -15,7 +15,7 @@ export default function UserTypePage() {
 
   useEffect(() => {
     if (!isInitializing && !user) {
-      router.replace('/login');
+      router.replace('/');
     }
   }, [isInitializing, user, router]);
 
@@ -39,7 +39,7 @@ export default function UserTypePage() {
       eyebrow="YOUR MARTSPLAZA ACCOUNT"
       title="Make MartsPlaza yours."
       subtitle="Your email is verified. Choose how you’d like to get started."
-      backLink="/explore"
+      backLink="/"
       backLabel="← Keep exploring"
     >
       <form onSubmit={handleSubmit} className="space-y-6">

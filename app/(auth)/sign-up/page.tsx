@@ -74,7 +74,7 @@ export default function SignUpPage() {
       eyebrow="JOIN MARTSPLAZA"
       title="Your market. Your people."
       subtitle="One account to shop, talk price and open your own store."
-      backLink="/explore"
+      backLink="/"
       backLabel="← Keep exploring"
       showGoogle
     >

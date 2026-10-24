@@ -21,7 +21,7 @@ export default function MobileNavBar() {
   if (isAuthRoute) return null;
 
   const links = [
-    { href: '/explore', label: 'Discover', icon: LayoutGrid },
+    { href: '/', label: 'Discover', icon: LayoutGrid },
     { href: '/saved', label: 'Saved', icon: Heart },
     { href: '/messages', label: 'Messages', icon: MessageSquare },
     { href: '/orders', label: 'Orders', icon: Package },
@@ -33,8 +33,7 @@ export default function MobileNavBar() {
       aria-label="Mobile Bottom Navigation"
     >
       {links.map(({ href, label, icon: Icon }) => {
-        const isActive =
-          pathname === href || (href === '/explore' && (pathname === '/' || pathname === '/home'));
+        const isActive = pathname === href;
 
         return (
           <Link

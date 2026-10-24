@@ -10,7 +10,7 @@ export default function SessionGate() {
     getUserProfile()
       .then(() => router.refresh())
       .catch((error) => {
-        if (axios.isAxiosError(error) && error.response?.status === 401) router.replace('/login');
+        if (axios.isAxiosError(error) && error.response?.status === 401) router.replace('/');
         else setUnavailable(true);
       });
   }, [router]);

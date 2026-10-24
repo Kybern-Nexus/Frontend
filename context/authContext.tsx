@@ -136,7 +136,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       invalidateCSRF();
       announce();
       toast.success('Logged out successfully');
-      router.push('/login');
+      router.push('/');
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.detail || 'Could not confirm sign-out. Please retry.');
@@ -326,7 +326,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (data.user_data?.role === 'MERCHANT') {
         router.push('/seller');
       } else {
-        router.push('/explore');
+        router.push('/');
       }
     },
     onError: (error: any) => {

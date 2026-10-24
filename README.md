@@ -118,7 +118,7 @@ response can be retried with the same form details and command while this page
 stays open. After reload/navigation, check history before re-entering an uncertain
 change. Buyer discovery/storefront and checkout UI remain their later modules.
 
-D-03 adds product-photo upload to `/inventory` and a basic `/explore` review page
+D-03 adds product-photo upload to `/inventory` and the canonical discovery `/` page
 with text, exact store UUID and category search. The backend indexer/search profile
 must run. Published product images use server-generated, metadata-stripped WebP
 sizes through the same-origin public media route; private APIs remain no-store.

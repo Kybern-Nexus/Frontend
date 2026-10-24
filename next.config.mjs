@@ -6,25 +6,6 @@
 // next.config.mjs
 export default {
   output: 'standalone',
-  async redirects() {
-    return [
-      {
-        source: '/store-setup',
-        destination: '/create-store',
-        permanent: true,
-      },
-      {
-        source: '/seller/create-store',
-        destination: '/create-store',
-        permanent: true,
-      },
-      {
-        source: '/store-logo',
-        destination: '/create-store',
-        permanent: true,
-      },
-    ];
-  },
   async headers() {
     return [
       {

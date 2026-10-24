@@ -34,7 +34,7 @@ function VerifyEmailContent() {
       eyebrow="YOUR MARTSPLAZA ACCOUNT"
       title="Check your email."
       subtitle="One small step before your next good find."
-      backLink="/explore"
+      backLink="/"
       backLabel="← Keep exploring"
     >
       <div className="space-y-5">

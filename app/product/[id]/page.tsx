@@ -1,5 +1,5 @@
-import Sell from '@/components/seller/sell';
-import HomeNavbar from '@/components/homepage/homeNavbar';
+import PlatformHeader from '@/components/navigation/PlatformHeader';
+import PlatformFooter from '@/components/navigation/PlatformFooter';
 import DeliveryInformation from '@/components/homepage/deliveryInformation';
 import SponsoredProduct from '@/components/homepage/sliders/sponsoredProduct';
 import SellerInformation from '@/components/homepage/sellerInformation';
@@ -10,7 +10,6 @@ import Specifications from '@/components/homepage/specifications';
 import ProductContent from '@/components/homepage/productContent';
 import ProductItem from '@/components/homepage/productItem';
 import MoreItems from '@/components/homepage/sliders/MoreItems';
-import SellerFooter from '@/components/seller/sellerFooter';
 import CustomerFeedBack from '@/components/homepage/customerFeedback';
 import BreadCrumbs from '@/components/breadCrumbs';
 
@@ -18,11 +17,9 @@ export default function ProductDetails(props: any) {
   const { id } = props.params ?? {};
 
   return (
-    <div className="bg-[#ebebeb] min-h-screen">
-      {/* navbar */}
-      <HomeNavbar />
-      {/* sell on martplaza */}
-      <Sell className="h-[33px] font-[500] px-4 xl:px-10 underline text-[14px] cursor-pointer mt-[6rem]" />
+    <div className="bg-[var(--paper)] text-[var(--ink)] min-h-screen flex flex-col">
+      <PlatformHeader />
+
       {/* breadcrumbs */}
       <BreadCrumbs />
       {/* image section */}
@@ -54,7 +51,7 @@ export default function ProductDetails(props: any) {
           </div>
         </div>
       </div>
-      <SellerFooter />
+      <PlatformFooter />
       <FloatingActionBar />
     </div>
   );

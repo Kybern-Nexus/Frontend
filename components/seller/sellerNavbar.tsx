@@ -20,7 +20,7 @@ export default function SellerNavbar() {
           <Link href="/inventory" className="text-white underline">
             Products & inventory
           </Link>
-          <Link href="/conversations" className="text-white underline">
+          <Link href="/messages" className="text-white underline">
             Conversations
           </Link>
           <Link href="/selling-preferences" className="text-white underline">
