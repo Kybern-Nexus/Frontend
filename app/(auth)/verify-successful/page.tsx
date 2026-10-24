@@ -68,7 +68,7 @@ function VerifySuccessfulContent() {
             ? 'This link may be invalid, expired, or already used.'
             : 'Please hold on while we confirm your verification link.'
       }
-      backLink="/explore"
+      backLink="/"
       backLabel="← Keep exploring"
     >
       <div className="space-y-6">

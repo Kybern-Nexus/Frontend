@@ -61,7 +61,7 @@ export default function AuthShell({
   title,
   subtitle,
   eyebrow = 'YOUR MARTSPLAZA ACCOUNT',
-  backLink = '/explore',
+  backLink = '/',
   backLabel = '← Keep exploring',
   showGoogle = false,
   children,

@@ -23,7 +23,7 @@ export default function PlatformFooter() {
           className="flex flex-wrap items-center justify-center gap-6 font-semibold"
           aria-label="Footer navigation"
         >
-          <Link href="/explore" className="hover:text-[var(--orange)] transition">
+          <Link href="/" className="hover:text-[var(--orange)] transition">
             Explore
           </Link>
           <Link href="/create-store" className="hover:text-[var(--orange)] transition">

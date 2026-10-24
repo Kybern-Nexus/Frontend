@@ -211,24 +211,21 @@ test('merchant catalog shares exact bulk stock, protects floors and retries once
     data: { store_name: `Synthetic ${run}`, location: 'Synthetic Lagos' },
   });
   expect(created.status()).toBe(201);
-  await page.goto('/inventory');
-  await page.getByLabel('Product name', { exact: true }).fill('Synthetic rice');
-  await page.getByLabel('Category', { exact: true }).fill('Raw food');
-  await page.getByLabel('Stock type', { exact: true }).selectOption('measure');
-  await page.getByLabel('Base stock unit', { exact: true }).fill('kg');
-  await page.getByLabel('Asking price (₦)', { exact: true }).fill('1000');
-  await page.getByLabel('Private minimum price (₦)', { exact: true }).fill('800');
-  await page.getByLabel('Allow customers to negotiate').check();
-  await page.getByRole('button', { name: 'Create draft', exact: true }).click();
+  await page.goto('/add-product');
+  await page.getByLabel('Product name *', { exact: true }).fill('Synthetic rice');
+  await page.getByLabel('Category *', { exact: true }).selectOption('Grains & legumes');
+  await page.getByRole('radio', { name: /Measured goods/ }).check();
+  await page.getByLabel('Base stock unit', { exact: true }).selectOption('kg');
+  await page.getByLabel('Minimum buyer quantity', { exact: true }).fill('0.5');
+  await page.getByLabel('Allowed increment', { exact: true }).fill('0.5');
+  await page.locator('#variant-sku-0').fill('Premium white');
+  await page.locator('#variant-name-0').fill('Premium white');
+  await page.locator('#variant-price-0').fill('1000');
+  await page.locator('#variant-stock-0').fill('10');
+  await page.locator('#private-min').fill('800');
+  await page.getByRole('button', { name: 'Save as draft', exact: true }).click();
+  await expect(page).toHaveURL(/\/add-product\?id=/);
   await expect(page.getByRole('heading', { name: 'Synthetic rice', exact: true })).toBeVisible();
-  await page.getByLabel('SKU / variant name', { exact: true }).fill('Premium white');
-  await page.getByLabel('Minimum quantity (kg)', { exact: true }).fill('0.5');
-  await page.getByLabel('Allowed increment (kg)', { exact: true }).fill('0.5');
-  await page.getByRole('button', { name: 'Add variant', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Premium white', exact: true })).toBeVisible();
-  await page.getByLabel('Quantity', { exact: true }).fill('10');
-  await page.getByLabel('Reason / reference', { exact: true }).fill('Opening stock');
-  await page.getByRole('button', { name: 'Record change', exact: true }).click();
   await expect(page.locator('strong').filter({ hasText: '10 kg' })).toBeVisible();
   await page.getByRole('button', { name: 'Publish product', exact: true }).click();
   await expect(page.getByText('published', { exact: true })).toBeVisible();
@@ -287,7 +284,7 @@ test('merchant catalog shares exact bulk stock, protects floors and retries once
   expect(imageResponse.headers()['cache-control']).toBe('public, max-age=300');
   expect(imageResponse.headers()['set-cookie']).toBeUndefined();
   fixture('project');
-  await page.goto('/explore');
+  await page.goto('/');
   await page.getByRole('textbox', { name: 'Search', exact: true }).fill('Synthetic rice');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Synthetic rice', exact: true })).toBeVisible();
@@ -363,7 +360,7 @@ test('store conversation survives separate negotiations and seller confirmation 
     const first = detail.negotiations[0];
     const sellerThreads = (await (await seller.request.get('/api/v1/conversations')).json()).items;
     expect(sellerThreads.some((item: { id: string }) => item.id === thread.id)).toBe(true);
-    await seller.goto('/conversations');
+    await seller.goto('/messages');
     await selectConversation(seller, thread.id);
     await showOffers(seller);
     await seller
@@ -483,7 +480,7 @@ test('new registration and password reset both permit real browser sign-in', asy
   await page.goto('/user-type');
   await page.getByRole('radio', { name: /buy/i }).check();
   await page.getByRole('button', { name: 'Save role & continue', exact: false }).click();
-  await expect(page).toHaveURL(/\/explore$/);
+  await expect(page).toHaveURL(/\/$/);
   await page.goto('/user-type');
   await page.getByRole('radio', { name: /sell/i }).check();
   await page.getByRole('button', { name: 'Save role & continue', exact: false }).click();
@@ -569,7 +566,7 @@ test('merchant creates a store with manual location and a managed logo', async (
   expect(image.status()).toBe(200);
   expect(image.headers()['content-type']).toBe('image/webp');
   expect(await (await page.request.get('/api/config')).json()).not.toHaveProperty('placesApiKey');
-  await page.goto('/store');
+  await page.goto('/seller');
   await page.getByRole('link', { name: 'Manage my inventory' }).click();
   await expect(page).toHaveURL(/\/inventory$/);
 });
@@ -690,7 +687,7 @@ test('seller can directly offer a scoped price without a buyer review request', 
     await seller.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
     await seller.getByRole('button', { name: 'Log in', exact: true }).click();
     await expect(seller).toHaveURL('http://127.0.0.1:3011/seller');
-    await seller.goto('/conversations');
+    await seller.goto('/messages');
     await selectConversation(seller, thread.id);
     await showOffers(seller);
     await seller
@@ -1201,7 +1198,7 @@ test('approved feed routes use live products, device saves and honest failures o
     page.getByRole('textbox', { name: `Search ${product.store.name}`, exact: true })
   ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Explore other stores', exact: true })).toBeVisible();
-  await page.goto('/explore');
+  await page.goto('/');
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -1227,4 +1224,68 @@ test('approved feed routes use live products, device saves and honest failures o
     page.getByRole('alert').filter({ hasText: 'Google sign-in is unavailable' })
   ).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
+});
+
+test('merchant dashboard persists availability and inventory never falls back to local demo records', async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.goto('/login');
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.merchant.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(page).toHaveURL(/\/seller$/);
+  const csrf = (await (await page.request.get('/api/v1/auth/csrf')).json()).csrf_token;
+  const headers = { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': csrf };
+  if ((await page.request.get('/api/v1/store/store')).status() === 404) {
+    expect(
+      (
+        await page.request.post('/api/v1/store/create', {
+          headers,
+          data: { store_name: `Merchant review ${run}`, location: 'Synthetic Lagos' },
+        })
+      ).status()
+    ).toBe(201);
+  }
+  await page.evaluate(() => {
+    localStorage.setItem('mp_merchant_store', JSON.stringify({ name: 'Fake cached merchant' }));
+    localStorage.setItem(
+      'mp_merchant_products',
+      JSON.stringify([{ id: 'sample-1', name: 'Fake cached product' }])
+    );
+  });
+  await page.reload();
+  await expect(
+    page.getByText('Payment reporting is not available yet.', { exact: true }).first()
+  ).toBeVisible();
+  await expect(page.getByText('Fake cached merchant', { exact: true })).toHaveCount(0);
+  await page.getByLabel('Accept online orders', { exact: true }).uncheck();
+  await page.getByRole('button', { name: 'Save availability', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Availability saved.' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Accept online orders', { exact: true })).not.toBeChecked();
+  await page.getByLabel('Accept online orders', { exact: true }).check();
+  await page.getByRole('button', { name: 'Save availability', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Availability saved.' })).toBeVisible();
+  await page.route('**/api/v1/catalog/merchant/products?**', (r) =>
+    r.fulfill({ status: 503, json: { detail: 'Synthetic inventory outage' } })
+  );
+  await page.goto('/inventory');
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Inventory could not be loaded' })
+  ).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(0);
+  await expect(page.getByText('Fake cached product', { exact: true })).toHaveCount(0);
+  await page.goto('/add-product');
+  await page.getByLabel('Product name *', { exact: true }).fill('Failed synthetic listing');
+  await page.locator('#variant-sku-0').fill('NO-SAVE');
+  await page.locator('#variant-price-0').fill('1000');
+  await page.locator('#private-min').fill('800');
+  await page.route('**/api/v1/catalog/merchant/products', (r) =>
+    r.fulfill({ status: 503, json: { detail: 'Synthetic save outage' } })
+  );
+  await page.getByRole('button', { name: 'Save as draft', exact: true }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Synthetic save outage' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save as draft', exact: true })).toBeDisabled();
+  await expect(page).toHaveURL(/\/add-product$/);
 });

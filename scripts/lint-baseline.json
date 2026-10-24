@@ -1,5 +1,4 @@
 {
-  "components/addProduct/addProductHeader.tsx|react-hooks/set-state-in-effect|2": 1,
   "components/icon/verifySuccessIcon.tsx|react-hooks/set-state-in-effect|2": 1,
   "components/switch/toggleSwitch.tsx|react-hooks/static-components|2": 1,
   "components/table/productTable.tsx|react-hooks/set-state-in-effect|2": 2,

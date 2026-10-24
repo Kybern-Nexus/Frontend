@@ -1,6 +1,6 @@
 'use client';
 import { FormEvent, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
@@ -29,7 +29,8 @@ type Variant = {
   version: number;
   units: Unit[];
 };
-type Product = {
+export type Product = {
+  description: string;
   image_url: string | null;
   id: string;
   name: string;
@@ -54,10 +55,12 @@ type Movement = {
   external_total_minor: number | null;
   created_at: string;
 };
-type Run = (operation: () => Promise<void>) => Promise<void>;
-const field = 'block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 mt-1';
-const button = 'rounded-lg bg-emerald-800 text-white px-4 py-2 disabled:opacity-50';
-const section = 'rounded-xl border border-slate-200 bg-white p-5 space-y-4';
+export type Run = (operation: () => Promise<void>) => Promise<void>;
+const field =
+  'block w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 mt-1';
+const button =
+  'rounded-lg bg-[var(--action-bg)] text-[var(--action-text)] px-4 py-2 disabled:opacity-50';
+const section = 'rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4';
 const value = (data: FormData, name: string) => String(data.get(name) ?? '').trim();
 function minor(input: string): number {
   if (!/^\d+(\.\d{1,2})?$/.test(input))
@@ -96,175 +99,31 @@ function data(event: FormEvent<HTMLFormElement>) {
   return new FormData(event.currentTarget);
 }
 
-export default function InventoryWorkspace() {
-  const cache = useQueryClient();
-  const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState('');
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
-  const query = useQuery({
-    queryKey: ['catalog', page],
-    queryFn: async () =>
-      (
-        await api.get<{ items: Product[] }>('/api/v1/catalog/merchant/products', {
-          params: { page, size: 20 },
-        })
-      ).data,
-  });
-  const products = query.data?.items ?? [];
-  const product = products.find((p) => p.id === selected) ?? products[0];
-  const run: Run = async (operation) => {
-    setBusy(true);
-    setMessage('');
-    try {
-      await operation();
-      await cache.invalidateQueries({ queryKey: ['catalog'] });
-      setMessage('Saved.');
-    } catch (error) {
-      const detail = axios.isAxiosError(error) ? error.response?.data?.detail : null;
-      setMessage(
-        typeof detail === 'string'
-          ? detail
-          : error instanceof Error && !axios.isAxiosError(error)
-            ? error.message
-            : 'Could not confirm the change. Retry with the same details.'
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 px-4 py-8 md:px-10 max-w-6xl mx-auto">
-      <header className="mb-8 flex justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold">Products & inventory</h1>
-          <p className="mt-2">Manage what you sell and keep your stock accurate.</p>
-        </div>
-        <Link href="/seller" className="underline">
-          Store home
-        </Link>
-        <button className={button} disabled={busy} onClick={() => void query.refetch()}>
-          Refresh inventory
-        </button>
-      </header>
-      {query.isPending && <p role="status">Loading your products…</p>}
-      {query.isError && (
-        <div role="alert" className={section}>
-          <p>Your inventory could not be loaded. Make sure your store is set up and try again.</p>
-          <Link href="/create-store" className="underline">
-            Set up your store
-          </Link>
-          <button className={button} onClick={() => void query.refetch()}>
-            Retry
-          </button>
-        </div>
-      )}
-      {message && (
-        <p role="status" aria-live="polite" className="my-4 rounded-lg bg-amber-50 p-3">
-          {message}
-        </p>
-      )}
-      {!query.isError && (
-        <fieldset disabled={busy} aria-busy={busy} className="space-y-6 min-w-0">
-          <form
-            className={section}
-            onSubmit={(event) => {
-              const form = data(event);
-              void run(async () => {
-                const created = (
-                  await api.post<Product>('/api/v1/catalog/merchant/products', {
-                    name: value(form, 'name'),
-                    category: value(form, 'category'),
-                    description: value(form, 'description'),
-                    quantity_kind: value(form, 'kind'),
-                    base_unit: value(form, 'base'),
-                    price_basis_quantity: value(form, 'basis'),
-                    asking_price_minor: minor(value(form, 'price')),
-                    private_minimum_minor: value(form, 'minimum')
-                      ? minor(value(form, 'minimum'))
-                      : null,
-                    negotiable: form.has('negotiable'),
-                  })
-                ).data;
-                setSelected(created.id);
-                setPage(1);
-              });
-            }}
-          >
-            <h2 className="text-xl font-semibold">New product</h2>
-            <div className="grid md:grid-cols-3 gap-4">
-              <Input label="Product name" name="name" required />
-              <Input label="Category" name="category" required />
-              <Input label="Description" name="description" />
-              <label className="text-sm font-medium">
-                Stock type
-                <select aria-label="Stock type" name="kind" className={field}>
-                  <option value="count">Whole items (clothes, shoes and more)</option>
-                  <option value="measure">Measured stock (weight or volume)</option>
-                </select>
-              </label>
-              <Input label="Base stock unit" name="base" initial="item" required />
-              <Input label="Price is for this many base units" name="basis" initial="1" required />
-              <Input label="Asking price (₦)" name="price" required />
-              <Input label="Private minimum price (₦)" name="minimum" />
-            </div>
-            <label className="flex gap-2">
-              <input type="checkbox" name="negotiable" />
-              Allow customers to negotiate
-            </label>
-            <p className="text-sm text-slate-600">
-              The minimum stays private. Negotiable products require one before publication. New
-              products start as drafts.
-            </p>
-            <button className={button}>Create draft</button>
-          </form>
-          {products.length > 0 && (
-            <>
-              <label className="block font-medium">
-                Choose a product
-                <select
-                  className={field}
-                  value={product?.id}
-                  onChange={(event) => setSelected(event.target.value)}
-                >
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} · {p.state}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="flex gap-3">
-                <button
-                  className={button}
-                  disabled={page === 1}
-                  onClick={() => setPage((p) => p - 1)}
-                >
-                  Previous products
-                </button>
-                <button
-                  className={button}
-                  disabled={products.length < 20}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Next products
-                </button>
-              </div>
-            </>
-          )}
-          {product && <ProductControls key={product.id} product={product} run={run} />}
-          {busy && <p role="status">Saving…</p>}
-        </fieldset>
-      )}
-    </main>
-  );
-}
-
-function ProductControls({ product: p, run }: { product: Product; run: Run }) {
+export default function ProductControls({ product: p, run }: { product: Product; run: Run }) {
   return (
     <div className="space-y-6">
       <section className={section}>
         <h2 className="text-xl font-semibold">{p.name}</h2>
+        <form
+          className="space-y-3"
+          onSubmit={(event) => {
+            const form = data(event);
+            void run(async () => {
+              await api.patch(`/api/v1/catalog/merchant/products/${p.id}`, {
+                expected_version: p.version,
+                name: value(form, 'name'),
+                category: value(form, 'category'),
+                description: value(form, 'description'),
+              });
+            });
+          }}
+        >
+          <h3 className="font-semibold">Product details</h3>
+          <Input label="Product name" name="name" initial={p.name} required />
+          <Input label="Category" name="category" initial={p.category} required />
+          <Input label="Description" name="description" initial={p.description} />
+          <button className={button}>Save product details</button>
+        </form>
         <Link href={`/selling-preferences?product_id=${p.id}`} className="underline">
           Product selling preferences
         </Link>

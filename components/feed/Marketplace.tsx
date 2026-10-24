@@ -7,7 +7,7 @@ import PlatformFooter from '@/components/navigation/PlatformFooter';
 import MobileNavBar from '@/components/navigation/MobileNavBar';
 import SocialFeed from '@/components/feed/SocialFeed';
 
-function ExploreContent() {
+function HomeContent() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
   const [searchQuery, setSearchQuery] = useState(initialQuery);
@@ -26,10 +26,10 @@ function ExploreContent() {
   );
 }
 
-export default function ExplorePage() {
+export default function Marketplace() {
   return (
     <Suspense fallback={<div className="min-h-screen bg-[var(--paper)]" />}>
-      <ExploreContent />
+      <HomeContent />
     </Suspense>
   );
 }

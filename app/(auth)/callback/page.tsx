@@ -20,7 +20,7 @@ export default function CallbackPage() {
         );
       })
       .catch(() => {
-        if (active) router.replace('/login');
+        if (active) router.replace('/');
       });
     return () => {
       active = false;

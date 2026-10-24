@@ -8,22 +8,25 @@ export default {
   output: 'standalone',
   async redirects() {
     return [
-      {
-        source: '/store-setup',
-        destination: '/create-store',
-        permanent: true,
-      },
-      {
-        source: '/seller/create-store',
-        destination: '/create-store',
-        permanent: true,
-      },
-      {
-        source: '/store-logo',
-        destination: '/create-store',
-        permanent: true,
-      },
-    ];
+      '/explore',
+      '/home',
+      '/store-setup',
+      '/seller/create-store',
+      '/store-logo',
+      '/store',
+      '/conversations',
+    ].map((source) => ({
+      source,
+      destination:
+        source === '/conversations'
+          ? '/messages'
+          : source === '/store'
+            ? '/seller'
+            : ['/explore', '/home'].includes(source)
+              ? '/'
+              : '/create-store',
+      permanent: false,
+    }));
   },
   async headers() {
     return [

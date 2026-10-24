@@ -97,7 +97,7 @@ export default function PlatformHeader({
     if (onSearch) {
       onSearch(query);
     } else {
-      router.push(`/explore?q=${encodeURIComponent(query)}`);
+      router.push(query ? `/?q=${encodeURIComponent(query)}` : '/');
     }
   };
 
@@ -107,7 +107,7 @@ export default function PlatformHeader({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[90px] flex items-center justify-between gap-2 sm:gap-4">
         {/* Logo */}
         <Link
-          href="/explore"
+          href="/"
           className="flex items-center gap-2 shrink-0 group focus:outline-none"
           aria-label="MartsPlaza Home"
         >
@@ -215,10 +215,11 @@ export default function PlatformHeader({
             ) : (
               <Link
                 href="/login"
-                className="p-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--orange)] hover:border-[var(--line-strong)] flex items-center justify-center transition"
+                className="p-2 sm:px-3.5 sm:py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:text-[var(--orange)] hover:border-[var(--line-strong)] flex items-center gap-1.5 transition text-xs font-bold"
                 title="Log in"
               >
-                <User className="w-4 h-4" />
+                <User className="w-4 h-4 text-[var(--orange)]" />
+                <span className="hidden sm:inline">Log in</span>
               </Link>
             )}
 
@@ -325,7 +326,7 @@ export default function PlatformHeader({
                 <>
                   <span className="text-[var(--orange)] font-bold">{storeContext.name}</span>
                   <Link
-                    href="/explore"
+                    href="/"
                     className="text-[var(--muted)] hover:text-[var(--ink)] flex items-center gap-1 transition"
                   >
                     <span>Explore MartsPlaza</span>
@@ -335,9 +336,9 @@ export default function PlatformHeader({
               ) : (
                 <>
                   <Link
-                    href="/explore"
+                    href="/"
                     className={`transition ${
-                      pathname === '/explore' || pathname === '/'
+                      pathname === '/'
                         ? 'text-[var(--orange)] font-bold'
                         : 'text-[var(--muted)] hover:text-[var(--ink)]'
                     }`}

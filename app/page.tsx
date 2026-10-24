@@ -1,12 +1,9 @@
-import { Metadata } from 'next';
-import ExplorePage from './explore/page';
-
+import type { Metadata } from 'next';
+import Marketplace from '@/components/feed/Marketplace';
 export const metadata: Metadata = {
   title: 'MartsPlaza | Your market. Your people. Your kind of deal.',
-  description:
-    'A general-purpose marketplace built around independent stores and real connections across Nigeria.',
+  description: 'Discover independent stores, products and conversations across Nigeria.',
 };
-
-export default function Home() {
-  return <ExplorePage />;
+export default function HomePage() {
+  return <Marketplace />;
 }

@@ -28,7 +28,15 @@ reference version used. When a newly approved version or screen is supplied,
 update this record. Do not copy prototype-only payment, delivery or financial
 behavior into the application as if those integrations were complete.
 
-Current scope: auth, store setup, feed, and working store/product navigation.
+Current scope: auth, store setup, feed, store/product navigation, and the reviewed
+merchant dashboard, inventory and product editor. Canonical routes are `/`,
+`/seller`, `/inventory`, `/add-product`, `/messages`, `/store/[storeId]` and
+`/product/[productId]`. Legacy marketplace/store/conversation aliases redirect
+to their canonical screens. Product editing reuses the live versioned catalog
+controls; creation persists variants, selling units, opening stock and managed
+cover media before optional publication. Inventory and merchant availability
+use API state, with no local demo-record fallback. Financial dashboard reporting
+remains explicitly unavailable pending its integrations.
 Orders, notifications, global like counts, verified reviews, recommendation and
 location ranking require their tracked APIs; do not invent responses. Likes and
 saves currently stay on this device and are labelled accordingly. This review
