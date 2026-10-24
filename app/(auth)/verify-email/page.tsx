@@ -1,66 +1,103 @@
 'use client';
-import { FormEvent, useState } from 'react';
-import Link from 'next/link';
-import AuthLogo from '@/components/icon/authLogo';
-import { useAuth } from '@/hooks/useAuth';
 
-export default function VerifyEmail() {
-  const { userEmail, setUserEmail, resendEmail } = useAuth();
-  const [pending, setPending] = useState(false);
-  const [sent, setSent] = useState(false);
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPending(true);
+import React, { useState, useEffect, Suspense } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Check, Mail } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import AuthShell from '@/components/auth/AuthShell';
+
+function VerifyEmailContent() {
+  const searchParams = useSearchParams();
+  const { userEmail, resendEmail, isLoading } = useAuth();
+  const emailParam = searchParams.get('email') || userEmail || 'your email';
+
+  const [resending, setResending] = useState(false);
+  const [resendStatus, setResendStatus] = useState<string | null>(null);
+
+  const handleResend = async () => {
+    if (!emailParam || emailParam === 'your email') return;
+    setResending(true);
+    setResendStatus(null);
     try {
-      await resendEmail();
-      setSent(true);
+      await resendEmail(emailParam);
+      setResendStatus('Verification link sent! Please check your inbox and spam folder.');
     } catch {
-      // The authentication provider displays a safe error and retry guidance.
+      setResendStatus('Could not resend email right now. Please try again shortly.');
     } finally {
-      setPending(false);
+      setResending(false);
     }
-  }
+  };
+
   return (
-    <main className="background min-h-screen px-4 py-12">
-      <div className="flex justify-center">
-        <AuthLogo />
-      </div>
-      <section className="mx-auto mt-12 max-w-lg rounded-3xl border border-gray-200 bg-white p-8">
-        <h1 className="text-2xl font-semibold">Verify your email address</h1>
-        <p className="mt-4">
-          Open the verification link in your inbox before signing in. Resetting your password does
-          not complete email verification.
+    <AuthShell
+      eyebrow="YOUR MARTSPLAZA ACCOUNT"
+      title="Check your email."
+      subtitle="One small step before your next good find."
+      backLink="/explore"
+      backLabel="← Keep exploring"
+    >
+      <div className="space-y-5">
+        <div className="w-14 h-14 rounded-full bg-[var(--lime)] flex items-center justify-center text-[#1A1A1A] shadow-sm">
+          <Check className="w-7 h-7 stroke-[3]" />
+        </div>
+
+        <h2 className="text-xl font-black text-[var(--ink)]">Verify your email to continue.</h2>
+
+        <p className="text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
+          We’ve sent a verification link to{' '}
+          <strong className="text-[var(--ink)] font-bold">{emailParam}</strong>. Open the email and
+          select <strong className="text-[var(--ink)] font-bold">Verify my email</strong>. This step
+          applies whether you’re here to shop or open a store.
         </p>
-        <p className="mt-4">Need another link? Enter your account email below.</p>
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          <label className="block">
-            Email address
-            <input
-              required
-              type="email"
-              autoComplete="email"
-              value={userEmail}
-              onChange={(e) => setUserEmail(e.target.value)}
-              className="mt-2 w-full rounded border p-3"
-            />
-          </label>
-          <button
-            disabled={pending}
-            className="rounded bg-orange-700 px-4 py-3 text-white disabled:opacity-50"
+
+        <div className="p-4 rounded-[12px] bg-[var(--peach)]/60 dark:bg-[var(--peach)] border border-[var(--line)] text-xs text-[var(--ink)] leading-relaxed">
+          Your cart and conversations are safe. You can keep browsing while you check your inbox.
+        </div>
+
+        {resendStatus && (
+          <div
+            role="status"
+            className="p-3 rounded-[8px] bg-[var(--green-soft)] border border-[var(--green)]/30 text-[var(--green)] text-xs font-semibold"
           >
-            {pending ? 'Sending…' : 'Resend verification email'}
-          </button>
-        </form>
-        {sent && (
-          <p role="status" className="mt-4">
-            If this account is eligible, a fresh verification link has been sent. Open the newest
-            verification email, then return to sign in.
-          </p>
+            {resendStatus}
+          </div>
         )}
-        <Link href="/login" className="mt-6 inline-block underline">
-          Back to sign in
-        </Link>
-      </section>
-    </main>
+
+        <div className="text-xs text-[var(--muted)] pt-2">
+          Can’t find the email? Check your spam folder, or{' '}
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={resending || isLoading}
+            className="text-[var(--orange)] font-bold hover:underline cursor-pointer disabled:opacity-50"
+          >
+            {resending ? 'Resending...' : 'Resend verification email'}
+          </button>
+          .
+        </div>
+
+        <div className="pt-2 flex flex-col sm:flex-row items-center gap-4 text-xs">
+          <Link href="/sign-up" className="text-[var(--orange)] font-bold hover:underline">
+            Use a different email
+          </Link>
+          <span className="text-[var(--muted)] hidden sm:inline">·</span>
+          <Link
+            href="/login"
+            className="text-[var(--muted)] hover:text-[var(--ink)] hover:underline"
+          >
+            Back to log in
+          </Link>
+        </div>
+      </div>
+    </AuthShell>
+  );
+}
+
+export default function VerifyEmailPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--paper)]" />}>
+      <VerifyEmailContent />
+    </Suspense>
   );
 }

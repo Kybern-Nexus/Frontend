@@ -44,7 +44,8 @@ interface AuthContextType {
   registerUser: (userData: RegisterData) => Promise<void>;
   resetPassword: (data: ResetPasswordData, token: string) => Promise<void>;
   forgotPassword: (details: { email: string }) => Promise<void>;
-  resendEmail: () => Promise<void>;
+  resendEmail: (email?: string) => Promise<void>;
+  verifyEmail: (token: string) => Promise<any>;
   googleLogin: (provider: 'google' | 'facebook') => Promise<void>;
   logoutUser: () => Promise<void>;
   userEmail: string;
@@ -278,14 +279,33 @@ export function AuthProvider({ children }: AuthProviderProps) {
     },
   });
 
-  const resendEmail = async () => {
-    if (!userEmail) {
-      toast.error('Email not found. Please register again.');
+  const resendEmail = async (email?: string) => {
+    const targetEmail = email || userEmail;
+    if (!targetEmail) {
+      toast.error('Email address not specified.');
       return;
     }
     setIsLoading(true);
     try {
-      await resendEmailMutation.mutateAsync(userEmail);
+      await resendEmailMutation.mutateAsync(targetEmail);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Verify email link
+  const verifyEmailMutation = useMutation({
+    mutationFn: async (token: string) => {
+      const res = await apiClient.post('/api/v1/auth/verify_email', { token });
+      return res.data;
+    },
+  });
+
+  const verifyEmail = async (token: string) => {
+    setIsLoading(true);
+    try {
+      const res = await verifyEmailMutation.mutateAsync(token);
+      return res;
     } finally {
       setIsLoading(false);
     }
@@ -293,13 +313,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Select user type
   const selectUserTypeMutation = useMutation({
-    mutationFn: async (data: { user_id: string; role: UserType }) => {
+    mutationFn: async (data: { user_id?: string; role: UserType }) => {
       const res = await apiClient.post('/api/v1/auth/role/select', { role: data.role });
       return res.data;
     },
     onSuccess: (data) => {
-      toast.success(data.message || 'User type selected successfully!');
-      router.push('/login');
+      toast.success(data.message || 'Role updated successfully!');
+      if (data.user_data) {
+        setUser(data.user_data);
+      }
+      announce();
+      if (data.user_data?.role === 'MERCHANT') {
+        router.push('/seller');
+      } else {
+        router.push('/explore');
+      }
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.detail || 'Failed to select user type');
@@ -323,6 +351,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     resetPassword,
     forgotPassword,
     resendEmail,
+    verifyEmail,
     googleLogin,
     logoutUser,
     userEmail,

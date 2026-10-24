@@ -1,20 +1,28 @@
 'use client';
-import { useEffect, useRef, useState, Suspense } from 'react';
+
+import React, { useEffect, useRef, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import AuthLogo from '@/components/icon/authLogo';
+import { Check, AlertCircle, Loader2 } from 'lucide-react';
+import AuthShell from '@/components/auth/AuthShell';
 import apiClient from '@/config/axiosConfig';
 
-type Verification = { token: string; status: 'success' | 'error' };
+type VerificationStatus = 'verifying' | 'success' | 'error';
+
 function VerifySuccessfulContent() {
   const router = useRouter();
-  const token = useSearchParams().get('token') ?? '';
-  const [result, setResult] = useState<Verification | null>(null);
-  // Strict Mode replays effects in development. Reuse the in-flight request so
-  // a one-use verification token is not consumed twice by the same page mount.
+  const searchParams = useSearchParams();
+  const token = searchParams.get('token') ?? '';
+
+  const [status, setStatus] = useState<VerificationStatus>(token ? 'verifying' : 'error');
   const attempt = useRef<{ token: string; promise: Promise<boolean> } | null>(null);
+
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      setStatus('error');
+      return;
+    }
+
     if (!attempt.current || attempt.current.token !== token) {
       attempt.current = {
         token,
@@ -24,64 +32,112 @@ function VerifySuccessfulContent() {
           .catch(() => false),
       };
     }
+
     let active = true;
-    let redirect: ReturnType<typeof setTimeout> | undefined;
+    let redirectTimer: ReturnType<typeof setTimeout> | undefined;
+
     attempt.current.promise.then((verified) => {
       if (!active) return;
-      setResult({ token, status: verified ? 'success' : 'error' });
-      if (verified) redirect = setTimeout(() => router.replace('/login'), 2000);
+      if (verified) {
+        setStatus('success');
+        redirectTimer = setTimeout(() => {
+          router.replace('/login');
+        }, 2500);
+      } else {
+        setStatus('error');
+      }
     });
+
     return () => {
       active = false;
-      if (redirect) clearTimeout(redirect);
+      if (redirectTimer) clearTimeout(redirectTimer);
     };
   }, [token, router]);
-  const status = !token ? 'error' : result?.token === token ? result.status : 'verifying';
+
   return (
-    <main className="background min-h-screen px-4 py-12">
-      <div className="flex justify-center">
-        <AuthLogo />
-      </div>
-      <section
-        className="mx-auto mt-12 max-w-lg rounded-3xl border border-gray-200 bg-white p-8 text-center"
-        aria-live="polite"
-      >
-        <h1 className="text-2xl font-semibold">
-          {status === 'success'
-            ? 'Email verified successfully'
-            : status === 'error'
-              ? 'Verification link could not be confirmed'
-              : 'Verifying your email…'}
-        </h1>
-        <p className="mt-4">
-          {status === 'success'
-            ? 'Your email is verified. Taking you to sign in…'
-            : status === 'error'
-              ? 'The link may be missing, expired or already used. Request a fresh verification email, then open its newest link.'
-              : 'Please wait while we confirm your verification.'}
-        </p>
-        {status === 'error' && (
-          <Link href="/login" className="ml-6 mt-6 inline-block underline">
-            Back to sign in
-          </Link>
+    <AuthShell
+      eyebrow="EMAIL VERIFICATION"
+      title={
+        status === 'success'
+          ? 'Email verified!'
+          : status === 'error'
+            ? 'Verification failed'
+            : 'Verifying email...'
+      }
+      subtitle={
+        status === 'success'
+          ? 'Your email has been confirmed. You’re ready to get started.'
+          : status === 'error'
+            ? 'This link may be invalid, expired, or already used.'
+            : 'Please hold on while we confirm your verification link.'
+      }
+      backLink="/explore"
+      backLabel="← Keep exploring"
+    >
+      <div className="space-y-6">
+        {status === 'verifying' && (
+          <div className="flex flex-col items-center justify-center py-8 text-center space-y-4">
+            <Loader2 className="w-10 h-10 text-[var(--orange)] animate-spin" />
+            <p className="text-xs sm:text-sm text-[var(--muted)]">
+              Verifying your email token with the server...
+            </p>
+          </div>
         )}
-        {status === 'error' && (
-          <Link href="/verify-email" className="mt-6 inline-block underline">
-            Request a new verification link
-          </Link>
-        )}
+
         {status === 'success' && (
-          <Link href="/login" className="mt-6 inline-block underline">
-            Continue to sign in
-          </Link>
+          <div className="space-y-5">
+            <div className="w-14 h-14 rounded-full bg-[var(--lime)] flex items-center justify-center text-[#1A1A1A] shadow-sm">
+              <Check className="w-7 h-7 stroke-[3]" />
+            </div>
+
+            <div className="p-4 rounded-[12px] bg-[var(--green-soft)] border border-[var(--green)]/30 text-xs text-[var(--green)] font-semibold leading-relaxed">
+              Email verified successfully! Taking you to log in in a moment...
+            </div>
+
+            <Link
+              href="/login"
+              className="w-full inline-flex items-center justify-center py-3 px-4 rounded-[10px] bg-[var(--action-bg)] text-[var(--action-text)] font-extrabold text-xs sm:text-sm hover:brightness-110 transition shadow-sm"
+            >
+              Continue to log in
+            </Link>
+          </div>
         )}
-      </section>
-    </main>
+
+        {status === 'error' && (
+          <div className="space-y-5">
+            <div className="w-14 h-14 rounded-full bg-[var(--red-soft)] border border-[var(--red)]/30 flex items-center justify-center text-[var(--red)] shadow-sm">
+              <AlertCircle className="w-7 h-7 stroke-[2.5]" />
+            </div>
+
+            <p className="text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
+              We couldn’t verify this link. It might have expired after 1 hour or was already used.
+              Request a fresh link below.
+            </p>
+
+            <div className="pt-2 flex flex-col sm:flex-row gap-3">
+              <Link
+                href="/verify-email"
+                className="flex-1 text-center py-3 px-4 rounded-[10px] bg-[var(--action-bg)] text-[var(--action-text)] font-extrabold text-xs sm:text-sm hover:brightness-110 transition shadow-sm"
+              >
+                Request a new link
+              </Link>
+              <Link
+                href="/login"
+                className="flex-1 text-center py-3 px-4 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] font-bold text-xs sm:text-sm hover:bg-[var(--peach)]/30 transition shadow-2xs"
+              >
+                Back to log in
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+    </AuthShell>
   );
 }
+
 export default function VerifySuccessfulPage() {
   return (
-    <Suspense fallback={<p>Checking verification link…</p>}>
+    <Suspense fallback={<div className="min-h-screen bg-[var(--paper)]" />}>
       <VerifySuccessfulContent />
     </Suspense>
   );

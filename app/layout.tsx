@@ -31,35 +31,43 @@ export const metadata: Metadata = {
     icon: '/favicon.ico',
   },
 };
+import { ThemeProvider } from '@/components/theme/ThemeProvider';
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${poppins.variable} ${inter.variable}`}>
+    <html
+      lang="en"
+      className={`${jakarta.variable} ${poppins.variable} ${inter.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <link rel="icon" type="image/png" href="/favicon.png" />
       </head>
-      <body>
-        <PrimeReactProvider>
-          <AddProductProviderWithQueryClient>
-            <StoreProviderWithQueryClient>
-              <RegistrationProvider>
-                <AuthProviderWithQueryClient>
-                  {children}
-                  <ToastContainer
-                    limit={1}
-                    position="top-right"
-                    autoClose={3000}
-                    hideProgressBar={false}
-                    newestOnTop={true}
-                    closeOnClick
-                    pauseOnFocusLoss
-                    draggable
-                    pauseOnHover
-                  />
-                </AuthProviderWithQueryClient>
-              </RegistrationProvider>
-            </StoreProviderWithQueryClient>
-          </AddProductProviderWithQueryClient>
-        </PrimeReactProvider>
+      <body className="bg-[var(--paper)] text-[var(--ink)] antialiased transition-colors duration-200">
+        <ThemeProvider>
+          <PrimeReactProvider>
+            <AddProductProviderWithQueryClient>
+              <StoreProviderWithQueryClient>
+                <RegistrationProvider>
+                  <AuthProviderWithQueryClient>
+                    {children}
+                    <ToastContainer
+                      limit={1}
+                      position="top-right"
+                      autoClose={3000}
+                      hideProgressBar={false}
+                      newestOnTop={true}
+                      closeOnClick
+                      pauseOnFocusLoss
+                      draggable
+                      pauseOnHover
+                    />
+                  </AuthProviderWithQueryClient>
+                </RegistrationProvider>
+              </StoreProviderWithQueryClient>
+            </AddProductProviderWithQueryClient>
+          </PrimeReactProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

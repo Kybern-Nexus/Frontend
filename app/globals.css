@@ -29,10 +29,43 @@
   font-family: var(--font-inter);
 }
 
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *));
+
 :root {
+  /* Approved Semantic Tokens from design-tokens.json */
+  --paper: #faf8f5;
+  --surface: #ffffff;
+  --ink: #1a1a1a;
+  --muted: #68645e;
+  --line: #e8e4df;
+  --line-strong: #9a958c;
+  --orange: #ad5000;
+  --orange-hover: #773b03;
+  --brand: #d96c06;
+  --peach: #fbf0e6;
+  --lime: #e1e28e;
+  --green: #236747;
+  --green-soft: #ecf7ef;
+  --red: #b42318;
+  --red-soft: #fef3f2;
+  --blue: #175cd3;
+  --action-bg: #ad5000;
+  --action-text: #ffffff;
+  --featured-surface: #25261f;
+  --featured-text: #ffffff;
+  --featured-muted: #d5d2c3;
+  --featured-border: #25261f;
+  --chart-line: #b75a08;
+  --chart-grid: #e8e2d8;
+  --story-bg: #ece7d9;
+  --story-bubble-bg: #fffef5ed;
+  --story-text: #655f54;
+  color-scheme: light;
+
+  /* Legacy variables for backwards compatibility */
   --main: #1a1a1a;
   --color: #00000099;
-  --white: #ffff;
+  --white: #ffffff;
   --secondary-200: #e1e28e;
   --secondary-300: #d3d45a;
   --secondary-600: #acae08;
@@ -56,6 +89,40 @@
   --gray-700: #4b4b4b;
   --gray-800: #3a3a3a;
   --gray-900: #2c2c2c;
+}
+
+:root[data-theme='dark'],
+.dark {
+  --paper: #141916;
+  --surface: #1d2420;
+  --ink: #f0f1e9;
+  --muted: #b2baaf;
+  --line: #3c473f;
+  --line-strong: #788873;
+  --orange: #ffb36d;
+  --orange-hover: #ffd0a3;
+  --brand: #f69747;
+  --peach: #382a20;
+  --lime: #e1e28e;
+  --green: #95d7af;
+  --green-soft: #20392c;
+  --red: #ffaaa3;
+  --red-soft: #3c2424;
+  --blue: #9bbdff;
+  --action-bg: #ac4d08;
+  --action-text: #fff7ef;
+  --featured-surface: #313c24;
+  --featured-text: #f1f4df;
+  --featured-muted: #d2ddc0;
+  --featured-border: #68784b;
+  --chart-line: #efa45c;
+  --chart-grid: #65745f;
+  --story-bg: #2b2c24;
+  --story-bubble-bg: #232925;
+  --story-text: #b8c0b7;
+  --white: #1d2420;
+  --main: #f0f1e9;
+  color-scheme: dark;
 }
 
 .background {
