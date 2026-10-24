@@ -3,7 +3,7 @@ import { StaticImageData } from 'next/image';
 import CustomSwiper from './customSwiper';
 import Negotiable from '@/components/negotiable';
 import Btn from '@/components/button/btn';
-import ShoppingCart from '@/components/cartItems/shoppingCart';
+
 import Link from 'next/link';
 
 interface StoreSlidesProps {
@@ -14,6 +14,7 @@ interface StoreSlidesProps {
   description: string;
   navClass?: string;
   handleOpenModal: () => void;
+  negotiable?: boolean;
 }
 
 export default function ProductSlides({
@@ -24,24 +25,31 @@ export default function ProductSlides({
   description,
   navClass,
   handleOpenModal,
+  negotiable = false,
 }: StoreSlidesProps) {
   return (
     <div className="jakarta">
       <Link href={`/product/${id}`}>
         <div className="relative">
-          <CustomSwiper
-            images={images}
-            bulletColor="#F0F0F0"
-            width="601px"
-            height="480px"
-            slidesPerView={1}
-            borderRadius="24px"
-            autoplay={false}
-            activeBulletColor="#BABABA"
-            showPagination={true}
-            showNavigation={true}
-            navClass={navClass}
-          />
+          {images.length ? (
+            <CustomSwiper
+              images={images}
+              bulletColor="#F0F0F0"
+              width="601px"
+              height="480px"
+              slidesPerView={1}
+              borderRadius="24px"
+              autoplay={false}
+              activeBulletColor="#BABABA"
+              showPagination={true}
+              showNavigation={true}
+              navClass={navClass}
+            />
+          ) : (
+            <div className="h-64 flex items-center justify-center text-gray-500">
+              No product image available
+            </div>
+          )}
         </div>
       </Link>
       {/* icons */}
@@ -99,7 +107,7 @@ export default function ProductSlides({
           <h4 className="text-[24px] font-[600] text-(--secondary-800) pt-3">&#8358;{price}</h4>
         </div>
         {/* negotaible */}
-        <Negotiable />
+        {negotiable && <Negotiable />}
       </div>
       <div>
         <p className="leading-[150%] text-[12px] font-[400] text-(--gray-500) py-4">
@@ -114,16 +122,11 @@ export default function ProductSlides({
       </div>
       {/* button */}
       <div className="flex justify-between items-center pt-8 pb-6">
-        <Btn
-          text="BuyNow"
-          className="w-[241px] h-[48px] text-white bg-gradient-to-r from-[#D96C06] from-50% via-[#D96C06] via-60% to-[#BDBF09] to-100%"
-          hideIcon={true}
-        />
         <div className="flex items-center gap-[16px]">
-          <ShoppingCart />
           <Btn
             onClick={handleOpenModal}
-            text="Make an Offer"
+            disabled={!negotiable}
+            text={negotiable ? 'Make an Offer' : 'Offer unavailable'}
             className="w-[160px] h-[48px] border-[1px] border-(--secondary-600) text-(--secondary-600)"
             hideIcon={false}
           />

@@ -1,26 +1,78 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 
 const run = randomUUID();
+const guestHashes = new Set<string>();
 const backend = resolve(process.cwd(), '../Backend');
 function fixture(mode: string) {
   return execFileSync(
     resolve(backend, '.venv/bin/python'),
-    [resolve(backend, 'scripts/browser_verification.py'), mode, run],
-    { cwd: backend, encoding: 'utf8' }
+    [
+      resolve(backend, 'scripts/browser_verification.py'),
+      mode,
+      run,
+      ...(mode === 'cleanup' ? ['--guest-hashes-stdin'] : []),
+    ],
+    {
+      cwd: backend,
+      encoding: 'utf8',
+      ...(mode === 'cleanup' ? { input: JSON.stringify([...guestHashes]) } : {}),
+    }
   );
 }
 let accounts: Record<
-  'buyer' | 'merchant' | 'returning' | 'onboarding',
+  'buyer' | 'merchant' | 'returning' | 'onboarding' | 'navigation',
   { id: string; email: string }
 >;
+async function selectConversation(page: Page, id: string) {
+  const data = await (await page.request.get('/api/v1/conversations/' + id)).json();
+  await page
+    .getByRole('button', {
+      name: `Open conversation with ${data.store_name} · ${data.buyer_name}`,
+      exact: true,
+    })
+    .click();
+}
+async function showOffers(page: Page) {
+  const button = page.getByRole('button', { name: '🤝 View Deal & Offers', exact: true });
+  if (!(await page.getByRole('region', { name: 'Offers and deal summaries' }).isVisible()))
+    await button.click();
+}
+async function showChat(page: Page) {
+  const button = page.getByRole('button', { name: '💬 Back to Chat', exact: true });
+  if (!(await page.getByLabel('Message', { exact: true }).isVisible())) await button.click();
+}
+async function startNegotiation(page: Page) {
+  const button = page.getByRole('button', {
+    name: '▼ Negotiate another product from this merchant',
+    exact: true,
+  });
+  if (await button.isVisible()) await button.click();
+  await page.getByRole('spinbutton', { name: 'Quantity:', exact: true }).fill('1');
+  const response = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'POST' &&
+      /\/conversations\/[^/]+\/negotiations$/.test(new URL(r.url()).pathname)
+  );
+  await page.getByRole('button', { name: 'Start Product Negotiation', exact: true }).click();
+  const selection = await (await response).json();
+  await expect(
+    page.getByRole('combobox', { name: 'Negotiation session', exact: true })
+  ).toHaveValue(selection.id);
+  await showOffers(page);
+}
 test.beforeAll(() => {
   accounts = JSON.parse(fixture('seed').trim().split('\n').at(-1)!);
 });
 test.afterAll(() => {
   fixture('cleanup');
+});
+test.afterEach(async ({ context }) => {
+  for (const cookie of await context.cookies())
+    if (cookie.name === 'anonymous_session')
+      guestHashes.add(createHash('sha256').update(cookie.value).digest('hex'));
 });
 
 test.beforeEach(async ({ context }) => {
@@ -44,7 +96,14 @@ test('real cookies are HTTP-only, private and revoked by logout', async ({ page,
   await page.goto('/login');
   await page.getByPlaceholder('Email address').fill(accounts.buyer.email);
   await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+  const loginResponse = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'POST' &&
+      r.url().endsWith('/api/v1/auth/login') &&
+      r.status() !== 403
+  );
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  expect((await loginResponse).status()).toBe(200);
   await expect(page).toHaveURL('http://127.0.0.1:3011/');
   const cookies = (await context.cookies()).filter((c) =>
     ['mp_dev_access', 'mp_dev_refresh'].includes(c.name)
@@ -271,21 +330,24 @@ test('store conversation survives separate negotiations and seller confirmation 
     ).json();
     expect(product).toBeTruthy();
     await page.goto('/messages');
+    await page.getByRole('button', { name: '+ New Chat', exact: true }).click();
     await page.getByRole('textbox', { name: 'Find a store by name' }).fill(product.store.name);
     await page.getByRole('combobox', { name: 'Store', exact: true }).selectOption(product.store.id);
-    await page.getByRole('button', { name: 'Open conversation', exact: true }).click();
+    await page.getByRole('button', { name: 'Start Conversation with Store', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: product.store.name, exact: true })
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Start negotiation', exact: true }).click();
+    await startNegotiation(page);
     await expect(
       page.getByRole('heading', { name: 'Negotiation control', exact: true })
     ).toBeVisible();
+    await showChat(page);
     await page.getByLabel('Message', { exact: true }).fill('Can I buy this size again next time?');
     await page.getByRole('button', { name: 'Send message', exact: true }).click();
     await expect(
       page.getByText('Can I buy this size again next time?', { exact: true })
     ).toBeVisible();
+    await showOffers(page);
     await page.getByRole('checkbox', { name: 'I agree to wait', exact: false }).check();
     await page.getByRole('button', { name: 'Request seller review', exact: true }).click();
     await expect(page.getByText('Seller review: pending', { exact: true })).toBeVisible();
@@ -302,9 +364,8 @@ test('store conversation survives separate negotiations and seller confirmation 
     const sellerThreads = (await (await seller.request.get('/api/v1/conversations')).json()).items;
     expect(sellerThreads.some((item: { id: string }) => item.id === thread.id)).toBe(true);
     await seller.goto('/conversations');
-    await seller
-      .getByRole('combobox', { name: 'Conversation', exact: true })
-      .selectOption(thread.id);
+    await selectConversation(seller, thread.id);
+    await showOffers(seller);
     await seller
       .getByRole('combobox', { name: 'Negotiation session', exact: true })
       .selectOption(first.id);
@@ -326,7 +387,7 @@ test('store conversation survives separate negotiations and seller confirmation 
       .click();
     await expect(sellerOffers.getByRole('status')).toHaveText('Seller offer issued for 24 hours.');
     await seller.getByRole('button', { name: 'Keep manual control', exact: true }).click();
-    await expect(seller.getByText(/Responding: Seller/)).toBeVisible();
+    await expect(seller.getByText('🏬 Seller Manual', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Refresh conversation', exact: true }).click();
     await expect(page.getByText('Seller review: approved', { exact: true })).toBeVisible();
     const buyerOffers = page.getByRole('region', { name: 'Offers and deal summaries' });
@@ -341,7 +402,7 @@ test('store conversation survives separate negotiations and seller confirmation 
     expect(result.negotiations[0].reviews[0].reserves_stock).toBe(false);
     expect(result.negotiations[0].reviews[0].creates_agreement).toBe(false);
     await page.getByRole('button', { name: 'Close negotiation', exact: true }).click();
-    await page.getByRole('button', { name: 'Start negotiation', exact: true }).click();
+    await startNegotiation(page);
     await expect
       .poll(
         async () =>
@@ -356,6 +417,7 @@ test('store conversation survives separate negotiations and seller confirmation 
         (n: { id: string; state: string }) => n.id === first.id && n.state === 'closed'
       )
     ).toBe(true);
+    await showChat(page);
     await expect(
       page.getByText('Can I buy this size again next time?', { exact: true })
     ).toBeVisible();
@@ -535,10 +597,8 @@ test('buyer explicitly confirms a named price summary and agreement holds no sto
   const threads = (await (await page.request.get('/api/v1/conversations')).json()).items;
   expect(threads.length).toBeGreaterThan(0);
   await page.goto('/messages');
-  await page
-    .getByRole('combobox', { name: 'Conversation', exact: true })
-    .selectOption(threads[0].id);
-  await page.getByRole('button', { name: 'Start negotiation', exact: true }).click();
+  await selectConversation(page, threads[0].id);
+  await startNegotiation(page);
   const region = page.getByRole('region', { name: 'Offers and deal summaries' });
   await region.getByRole('button', { name: 'Request price offer', exact: true }).click();
   await expect(region.getByRole('status')).toHaveText(
@@ -586,8 +646,8 @@ test('seller can directly offer a scoped price without a buyer review request', 
   await expect(page).toHaveURL('http://127.0.0.1:3011/');
   const thread = (await (await page.request.get('/api/v1/conversations')).json()).items[0];
   await page.goto('/messages');
-  await page.getByRole('combobox', { name: 'Conversation', exact: true }).selectOption(thread.id);
-  await page.getByRole('button', { name: 'Start negotiation', exact: true }).click();
+  await selectConversation(page, thread.id);
+  await startNegotiation(page);
   await expect(
     page
       .getByRole('region', { name: 'Offers and deal summaries' })
@@ -613,9 +673,8 @@ test('seller can directly offer a scoped price without a buyer review request', 
     await seller.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(seller).toHaveURL('http://127.0.0.1:3011/seller');
     await seller.goto('/conversations');
-    await seller
-      .getByRole('combobox', { name: 'Conversation', exact: true })
-      .selectOption(thread.id);
+    await selectConversation(seller, thread.id);
+    await showOffers(seller);
     await seller
       .getByRole('combobox', { name: 'Negotiation session', exact: true })
       .selectOption(selection.id);
@@ -664,14 +723,13 @@ test('PricePal replies have clear attribution, clarify okay and require explicit
   await expect(page).toHaveURL('http://127.0.0.1:3011/');
   const threads = (await (await page.request.get('/api/v1/conversations')).json()).items;
   await page.goto('/messages');
-  await page
-    .getByRole('combobox', { name: 'Conversation', exact: true })
-    .selectOption(threads[0].id);
-  await page.getByRole('button', { name: 'Start negotiation', exact: true }).click();
+  await selectConversation(page, threads[0].id);
+  await startNegotiation(page);
   const offers = page.getByRole('region', { name: 'Offers and deal summaries' });
   await expect(offers).toBeVisible();
   const messages = page.locator('[aria-label="Conversation messages"]');
   async function say(text: string) {
+    await showChat(page);
     await page.getByLabel('Message', { exact: true }).fill(text);
     await page.getByRole('button', { name: 'Send message', exact: true }).click();
     await expect
@@ -707,8 +765,392 @@ test('PricePal replies have clear attribution, clarify okay and require explicit
     await page.request.get(`/api/v1/conversations/negotiations/${selectionId}/offers`)
   ).json();
   expect(state.agreement).toBeNull();
-  await expect(messages).not.toContainText(selectionId);
+  await expect(page.locator('main')).not.toContainText(selectionId);
   await summary.getByRole('button', { name: 'Cancel summary', exact: true }).click();
   await say('simulate unavailable');
   await expect(messages).toContainText('I couldn’t work through that message right now.');
+});
+
+test('homepage offers stay with the selected product and stop if negotiation creation fails', async ({
+  page,
+}) => {
+  await page.goto('/login');
+  await page.getByPlaceholder('Email address').fill(accounts.returning.email);
+  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3011/');
+  const items = (await (await page.request.get('/api/v1/catalog/products')).json()).items;
+  const product = items.find(
+    (item: { negotiable: boolean; variants: { available: boolean }[] }) =>
+      item.negotiable && item.variants.some((v) => v.available)
+  );
+  expect(product).toBeTruthy();
+  const variant = product.variants.find(
+    (item: { available: boolean; units: unknown[] }) => item.available && item.units.length
+  );
+  const unit = variant.units[0];
+  await page.route('**/api/v1/catalog/products', (route) =>
+    route.fulfill({ json: { items: [{ ...product, image_url: null }] } })
+  );
+  let postedMessages = 0;
+  let selection: Record<string, string> | undefined;
+  page.on('request', (request) => {
+    if (
+      request.method() === 'POST' &&
+      /\/conversations\/[^/]+\/messages$/.test(new URL(request.url()).pathname)
+    )
+      postedMessages += 1;
+  });
+  await page.route('**/api/v1/conversations/*/negotiations', (route) => {
+    selection = route.request().postDataJSON();
+    return route.fulfill({ status: 409, json: { detail: 'Synthetic unavailable selection' } });
+  });
+  await page.goto('/');
+  const feed = page.getByRole('region', { name: 'Products from stores' });
+  await expect(feed.getByText('No product image available', { exact: true })).toBeVisible();
+  await feed.getByRole('button', { name: 'Make an Offer', exact: true }).click();
+  await page.getByPlaceholder('e.g 10,000').fill('500');
+  await page.getByRole('button', { name: 'Submit Offer', exact: true }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Could not confirm your offer' })
+  ).toBeVisible();
+  expect(selection).toMatchObject({
+    product_id: product.id,
+    variant_id: variant.id,
+    unit_id: unit.id,
+    quantity: unit.minimum_quantity,
+  });
+  expect(postedMessages).toBe(0);
+});
+
+test('a conversation deep link does not prevent switching to another store', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByPlaceholder('Email address').fill(accounts.navigation.email);
+  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3011/');
+  const firstStore = (await (await page.request.get('/api/v1/catalog/products')).json()).items[0]
+    .store;
+  const other = (
+    await (
+      await page.request.get('/api/v1/catalog/stores?q=' + encodeURIComponent('Onboarding ' + run))
+    ).json()
+  ).items[0];
+  expect(other).toBeTruthy();
+  const csrf = (await (await page.request.get('/api/v1/auth/csrf')).json()).csrf_token;
+  const firstResponse = await page.request.post('/api/v1/conversations', {
+    headers: { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': csrf },
+    data: { store_id: firstStore.id },
+  });
+  expect(firstResponse.ok()).toBe(true);
+  const first = await firstResponse.json();
+  const response = await page.request.post('/api/v1/conversations', {
+    headers: { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': csrf },
+    data: { store_id: other.id },
+  });
+  expect(response.ok()).toBe(true);
+  const second = await response.json();
+  await page.goto('/messages?conversation_id=' + first.id);
+  await expect(page.getByRole('heading', { name: first.store_name, exact: true })).toBeVisible();
+  await selectConversation(page, second.id);
+  await expect(page.getByRole('heading', { name: other.name, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Refresh conversation', exact: true }).click();
+  await expect(page.getByRole('heading', { name: other.name, exact: true })).toBeVisible();
+});
+
+test('a buyer can review a single-store checkout without holding stock or clearing the cart', async ({
+  page,
+}) => {
+  await page.goto('/login');
+  await page.getByPlaceholder('Email address').fill(accounts.navigation.email);
+  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3011/');
+  const feed = page.getByRole('region', { name: 'Products from stores' });
+  const response = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().endsWith('/commerce/cart/items')
+  );
+  await feed.getByRole('button', { name: 'Add to cart', exact: true }).first().click();
+  const result = await (await response).json();
+  const store = result.stores[0];
+  const item = store.items[0];
+  expect(result.stock_secured).toBe(false);
+  await page.goto('/cart');
+  await expect(page.getByRole('heading', { name: store.store_name, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: item.product_name, exact: true })).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByText(`${item.variant_name} · ${item.quantity} ${item.unit_name}`, { exact: true })
+  ).toBeVisible();
+  await expect(page.locator('main')).not.toContainText(item.product_id);
+  await expect(page.locator('main')).not.toContainText(store.store_id);
+  const prepared = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/commerce/cart/checkouts')
+  );
+  await page
+    .getByRole('button', { name: `Review checkout from ${store.store_name}`, exact: true })
+    .click();
+  const checkout = await (await prepared).json();
+  expect(checkout.snapshot.payable_total_minor).toBeNull();
+  expect(checkout.payment_ready).toBe(false);
+  await expect(page.getByRole('heading', { name: 'Review checkout', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: item.product_name, exact: true })).toBeVisible();
+  await expect(
+    page.getByText('A final payable total is not available yet.', { exact: false })
+  ).toBeVisible();
+  await expect(page.locator('main')).not.toContainText(checkout.id);
+  await expect(page.locator('main')).not.toContainText(item.product_id);
+  await page.getByRole('link', { name: 'Back to your cart', exact: true }).click();
+  await expect(page.getByRole('heading', { name: item.product_name, exact: true })).toBeVisible();
+  await page
+    .getByRole('button', { name: `Remove ${item.product_name} from cart`, exact: true })
+    .click();
+  await expect(page.getByText('Your cart is empty.', { exact: true })).toBeVisible();
+});
+
+test('guest cart survives two tabs and reload, then carries into sign-in', async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  await Promise.all([page.goto('/'), other.goto('/')]);
+  const firstButton = page
+    .getByRole('region', { name: 'Products from stores' })
+    .getByRole('button', { name: 'Add to cart', exact: true })
+    .first();
+  const secondButton = other
+    .getByRole('region', { name: 'Products from stores' })
+    .getByRole('button', { name: 'Add to cart', exact: true })
+    .first();
+  await expect(firstButton).toBeVisible();
+  await expect(secondButton).toBeVisible();
+  const firstAdded = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().endsWith('/commerce/cart/items')
+  );
+  const secondAdded = other.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().endsWith('/commerce/cart/items')
+  );
+  await Promise.all([firstButton.click(), secondButton.click()]);
+  const responses = await Promise.all([firstAdded, secondAdded]);
+  for (const response of responses) expect(response.ok()).toBe(true);
+  const result = await responses[0].json();
+  const store = result.stores[0],
+    item = store.items[0];
+  expect(store.items).toHaveLength(1);
+  const cookie = (await context.cookies()).find((c) => c.name === 'anonymous_session')!;
+  expect(cookie.httpOnly).toBe(true);
+  expect((await page.evaluate(() => document.cookie)).includes('anonymous_session')).toBe(false);
+  await page.goto('/cart');
+  await expect(page.getByRole('heading', { name: item.product_name, exact: true })).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByText(`${item.variant_name} · ${item.quantity} ${item.unit_name}`, { exact: true })
+  ).toBeVisible();
+  expect(
+    (await context.cookies()).some(
+      (c) => c.name === 'anonymous_session' && c.value === cookie.value
+    )
+  ).toBe(true);
+  await other.goto('/cart');
+  await expect(other.getByRole('heading', { name: item.product_name, exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: `Review checkout from ${store.store_name}`, exact: true })
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('link', {
+      name: `Sign in to review checkout from ${store.store_name}`,
+      exact: true,
+    })
+  ).toBeVisible();
+  await other.close();
+  await page.getByRole('link', { name: 'Sign in to checkout', exact: true }).click();
+  await page.getByPlaceholder('Email address').fill(accounts.navigation.email);
+  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3011/');
+  expect((await context.cookies()).some((c) => c.name === 'anonymous_session')).toBe(false);
+  await page.goto('/cart');
+  await expect(page.getByRole('heading', { name: item.product_name, exact: true })).toBeVisible();
+  await expect(
+    page.getByText(`${item.variant_name} · ${item.quantity} ${item.unit_name}`, { exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: `Review checkout from ${store.store_name}`, exact: true })
+  ).toBeVisible();
+  await expect(page.locator('main')).not.toContainText(item.product_id);
+  await page
+    .getByRole('button', { name: `Remove ${item.product_name} from cart`, exact: true })
+    .click();
+  await expect(page.getByText('Your cart is empty.', { exact: true })).toBeVisible();
+});
+
+test('an unavailable guest session requires an explicit new-cart action', async ({
+  page,
+  context,
+}) => {
+  await context.addCookies([
+    {
+      name: 'anonymous_session',
+      value: 'synthetic-unavailable-guest',
+      domain: '127.0.0.1',
+      path: '/',
+      httpOnly: true,
+      sameSite: 'Lax',
+    },
+  ]);
+  await page.goto('/cart');
+  await expect(page.getByRole('main').getByRole('alert')).toContainText(
+    'Your guest cart session is no longer available'
+  );
+  const before = (await context.cookies()).find((c) => c.name === 'anonymous_session');
+  expect(before?.value === 'synthetic-unavailable-guest').toBe(true);
+  await expect(page.getByText('This starts an empty guest cart.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Start a new guest cart', exact: true }).click();
+  await expect(page.getByText('Your cart is empty.', { exact: true })).toBeVisible();
+  const after = (await context.cookies()).find((c) => c.name === 'anonymous_session');
+  expect(Boolean(after && after.value !== before?.value && after.httpOnly)).toBe(true);
+});
+
+test('merchant declares pickup and delivery, and buyer reviews exact fulfilment terms privately', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(60000);
+  await page.goto('/login');
+  await page.getByPlaceholder('Email address').fill(accounts.merchant.email);
+  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3011/seller');
+  await page.goto('/fulfilment');
+  const form = page.getByRole('form', { name: 'Store fulfilment settings' });
+  await form.getByLabel('Offer store pickup', { exact: true }).check();
+  await form
+    .getByLabel('I confirm this is a physical location where customers can collect orders', {
+      exact: true,
+    })
+    .check();
+  await form
+    .getByLabel('Collection address', { exact: true })
+    .fill('22 Synthetic Collection Road, Lagos');
+  await form.getByLabel('Pickup fee (₦)', { exact: true }).fill('0');
+  await form.getByLabel('Ready for pickup within (days)', { exact: true }).fill('2');
+  await form.getByLabel('Offer seller delivery', { exact: true }).check();
+  await form.getByLabel('Lagos', { exact: true }).check();
+  await form.getByLabel('Delivery fee (₦)', { exact: true }).fill('1250');
+  await form.getByLabel('Dispatch within (days)', { exact: true }).fill('3');
+  await form
+    .getByLabel('Estimated delivery after dispatch, from (days)', { exact: true })
+    .fill('2');
+  await form.getByLabel('Estimated delivery after dispatch, to (days)', { exact: true }).fill('4');
+  const saving = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().endsWith('/commerce/fulfilment/merchant')
+  );
+  await form.getByRole('button', { name: 'Save fulfilment settings', exact: true }).click();
+  const saved = await saving;
+  expect(saved.status()).toBe(200);
+  const configuration = await saved.json();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Fulfilment settings saved.' })
+  ).toBeVisible();
+  await page.reload();
+  await expect(form.getByLabel('Collection address', { exact: true })).toHaveValue(
+    '22 Synthetic Collection Road, Lagos'
+  );
+  const products = (await (await page.request.get('/api/v1/catalog/products')).json()).items;
+  const product = products.find(
+    (p: { store: { name: string } }) => p.store.name === configuration.store_name
+  );
+  expect(product).toBeTruthy();
+  const variant = product.variants.find(
+    (v: { available: boolean; units: unknown[] }) => v.available && v.units.length
+  );
+  const unit = variant.units[0];
+  const buyerContext = await browser.newContext();
+  try {
+    const buyer = await buyerContext.newPage();
+    await buyer.goto('/login');
+    await buyer.getByPlaceholder('Email address').fill(accounts.navigation.email);
+    await buyer.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+    await buyer.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(buyer).toHaveURL('http://127.0.0.1:3011/');
+    const cart = await (await buyer.request.get('/api/v1/commerce/cart')).json();
+    const csrf = (await (await buyer.request.get('/api/v1/auth/csrf')).json()).csrf_token;
+    const added = await buyer.request.put('/api/v1/commerce/cart/items', {
+      headers: { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': csrf },
+      data: {
+        expected_revision: cart.revision,
+        product_id: product.id,
+        variant_id: variant.id,
+        unit_id: unit.id,
+        quantity: unit.minimum_quantity,
+      },
+    });
+    expect(added.ok()).toBe(true);
+    await buyer.goto('/cart');
+    const choice = buyer.getByRole('form', {
+      name: `Checkout options from ${configuration.store_name}`,
+    });
+    await choice
+      .getByRole('combobox', { name: `Fulfilment for ${configuration.store_name}`, exact: true })
+      .selectOption('pickup');
+    await expect(
+      choice.getByText('Collect from 22 Synthetic Collection Road, Lagos', { exact: true })
+    ).toBeVisible();
+    const pickupResponse = buyer.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/commerce/cart/checkouts')
+    );
+    await choice
+      .getByRole('button', {
+        name: `Review checkout from ${configuration.store_name}`,
+        exact: true,
+      })
+      .click();
+    const pickup = await (await pickupResponse).json();
+    expect(pickup.snapshot.fulfilment_status).toBe('confirmed');
+    expect(pickup.snapshot.fulfilment_fee_minor).toBe(0);
+    await expect(
+      buyer
+        .getByRole('region', { name: 'Selected fulfilment' })
+        .getByText('Store pickup', { exact: true })
+    ).toBeVisible();
+    await buyer.getByRole('link', { name: 'Back to your cart', exact: true }).click();
+    await choice
+      .getByRole('combobox', { name: `Fulfilment for ${configuration.store_name}`, exact: true })
+      .selectOption('delivery');
+    await choice.getByLabel('Recipient name', { exact: true }).fill('Synthetic Recipient');
+    await choice.getByLabel('Recipient phone', { exact: true }).fill('+2348012345678');
+    await choice
+      .getByLabel('Delivery address', { exact: true })
+      .fill('30 Private Synthetic Buyer Street');
+    await choice.getByLabel('City', { exact: true }).fill('Ikeja');
+    await choice.getByRole('combobox', { name: 'State', exact: true }).selectOption('Lagos');
+    const deliveryResponse = buyer.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/commerce/cart/checkouts')
+    );
+    await choice
+      .getByRole('button', {
+        name: `Review checkout from ${configuration.store_name}`,
+        exact: true,
+      })
+      .click();
+    const delivery = await (await deliveryResponse).json();
+    expect(delivery.snapshot.fulfilment_fee_minor).toBe(125000);
+    expect(delivery.snapshot.known_total_minor).toBe(
+      delivery.snapshot.merchandise_subtotal_minor + 125000
+    );
+    expect(delivery.payment_ready).toBe(false);
+    await buyer.getByRole('button', { name: 'Check prices and availability', exact: true }).click();
+    await expect(buyer.getByRole('region', { name: 'Current availability' })).toContainText(
+      'Prices, availability and selected terms still match this review.'
+    );
+    await expect(buyer.getByRole('region', { name: 'Selected fulfilment' })).toContainText(
+      '30 Private Synthetic Buyer Street'
+    );
+    await expect(buyer.locator('main')).not.toContainText(delivery.id);
+    const denied = await page.request.get('/api/v1/commerce/cart/checkouts/' + delivery.id);
+    expect(denied.status()).toBe(404);
+  } finally {
+    await buyerContext.close();
+  }
 });

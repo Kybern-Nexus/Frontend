@@ -101,6 +101,13 @@ export default function Profile() {
                       ⚙️ Merchant Selling Preferences (PricePal)
                     </Link>
                     <Link
+                      href="/fulfilment"
+                      onClick={() => setOpen(false)}
+                      className="block px-4 py-2 hover:bg-gray-100"
+                    >
+                      Delivery and pickup
+                    </Link>
+                    <Link
                       href="/inventory"
                       onClick={() => setOpen(false)}
                       className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100"
@@ -214,7 +221,10 @@ export default function Profile() {
         </div>
 
         {/* cart */}
-        <div className="flex items-center justify-center gap-[14px] w-[152px] h-[48px] rounded-[10px] border-[1px] border-(--secondary-500) ">
+        <Link
+          href="/cart"
+          className="flex items-center justify-center gap-[14px] w-[152px] h-[48px] rounded-[10px] border-[1px] border-(--secondary-500) "
+        >
           <svg
             width="24"
             height="24"
@@ -231,10 +241,7 @@ export default function Profile() {
             />
           </svg>
           <h2 className="text-[16px] jakarta font-[600] leading-[120%] text-white">My Cart</h2>
-          <div className="h-[24px] w-[24px] bg-(--secondary-500) rounded-[4px] text-white jakarta flex justify-center items-center">
-            0
-          </div>
-        </div>
+        </Link>
       </div>
     </>
   );

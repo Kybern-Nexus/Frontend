@@ -2,6 +2,7 @@
 import { FormEvent, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
+import { AddToCart } from '@/components/commerce/cart';
 import api from '@/config/axiosConfig';
 
 type Terms = {
@@ -487,6 +488,7 @@ export default function Offers({
           <h4 className="font-semibold">Price agreement · {offers.data.agreement.status}</h4>
           <TermsCard offer={offers.data.agreement} />
           <p>Delivery terms and payment are still required to place an order.</p>
+          {viewer === 'buyer' && <AddToCart agreementId={offers.data.agreement.id} />}
         </article>
       )}
       <p role="status">{message}</p>
