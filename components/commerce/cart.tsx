@@ -82,7 +82,7 @@ export function AddToCart({
       <button
         type="button"
         disabled={mutation.isPending}
-        className="rounded bg-emerald-800 p-2 text-white"
+        className="rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)]"
         onClick={() => {
           setMessage('');
           mutation.mutate();

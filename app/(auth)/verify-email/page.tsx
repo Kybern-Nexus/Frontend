@@ -10,13 +10,17 @@ import AuthShell from '@/components/auth/AuthShell';
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
   const { userEmail, resendEmail, isLoading } = useAuth();
-  const emailParam = searchParams.get('email') || userEmail || 'your email';
+  const [enteredEmail, setEnteredEmail] = useState<string | null>(null);
+  const emailParam = enteredEmail ?? searchParams.get('email') ?? userEmail;
 
   const [resending, setResending] = useState(false);
   const [resendStatus, setResendStatus] = useState<string | null>(null);
 
   const handleResend = async () => {
-    if (!emailParam || emailParam === 'your email') return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailParam)) {
+      setResendStatus('Enter a valid email address to request a link.');
+      return;
+    }
     setResending(true);
     setResendStatus(null);
     try {
@@ -55,6 +59,16 @@ function VerifyEmailContent() {
           Your cart and conversations are safe. You can keep browsing while you check your inbox.
         </div>
 
+        <label className="block text-xs font-bold">
+          Email address
+          <input
+            type="email"
+            autoComplete="email"
+            value={emailParam}
+            onChange={(event) => setEnteredEmail(event.target.value)}
+            className="block w-full border border-[var(--line)] bg-[var(--surface)] rounded-lg p-3 mt-1"
+          />
+        </label>
         {resendStatus && (
           <div
             role="status"

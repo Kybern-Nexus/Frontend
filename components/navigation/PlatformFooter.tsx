@@ -15,7 +15,7 @@ export default function PlatformFooter() {
           </div>
           <p className="leading-relaxed">Your market. Your people. Your kind of deal.</p>
           <small className="text-[10px] opacity-75 block mt-1">
-            24/7 AI-Powered Verified Marketplace for Nigeria.
+            Independent stores and real conversations across Nigeria.
           </small>
         </div>
 
@@ -32,9 +32,13 @@ export default function PlatformFooter() {
           <Link href="/messages" className="hover:text-[var(--orange)] transition">
             Conversations
           </Link>
-          <Link href="/orders" className="hover:text-[var(--orange)] transition">
+          <span
+            aria-disabled="true"
+            title="Coming soon"
+            className="hover:text-[var(--orange)] transition"
+          >
             My Orders
-          </Link>
+          </span>
         </nav>
       </div>
     </footer>

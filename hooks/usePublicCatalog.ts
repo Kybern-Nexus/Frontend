@@ -6,6 +6,8 @@ export type PublicProduct = {
   id: string;
   name: string;
   description: string;
+  category: string;
+  base_unit: string;
   image_url: string | null;
   negotiable: boolean;
   store: { id: string; name: string };

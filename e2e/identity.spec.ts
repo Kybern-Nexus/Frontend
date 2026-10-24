@@ -94,15 +94,15 @@ test.beforeEach(async ({ context }) => {
 
 test('real cookies are HTTP-only, private and revoked by logout', async ({ page, context }) => {
   await page.goto('/login');
-  await page.getByPlaceholder('Email address').fill(accounts.buyer.email);
-  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.buyer.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
   const loginResponse = page.waitForResponse(
     (r) =>
       r.request().method() === 'POST' &&
       r.url().endsWith('/api/v1/auth/login') &&
       r.status() !== 403
   );
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   expect((await loginResponse).status()).toBe(200);
   await expect(page).toHaveURL('http://127.0.0.1:3011/');
   const cookies = (await context.cookies()).filter((c) =>
@@ -142,9 +142,9 @@ test('expired access refreshes once across two tabs and suspension stops access'
   context,
 }) => {
   await page.goto('/login');
-  await page.getByPlaceholder('Email address').fill(accounts.buyer.email);
-  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.buyer.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:3011/');
   const second = await context.newPage();
   await second.goto('/');
@@ -173,9 +173,9 @@ test('merchant pages require a server-validated session and never render credent
 }) => {
   await page.goto('/seller');
   await expect(page).toHaveURL(/\/login$/);
-  await page.getByPlaceholder('Email address').fill(accounts.merchant.email);
-  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.merchant.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL(/\/seller$/);
   const html = await page.content();
   const cookies = (await context.cookies()).filter((c) => c.name.startsWith('mp_dev_'));
@@ -201,9 +201,9 @@ test('merchant catalog shares exact bulk stock, protects floors and retries once
   page,
 }) => {
   await page.goto('/login');
-  await page.getByPlaceholder('Email address').fill(accounts.merchant.email);
-  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.merchant.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL(/\/seller$/);
   const csrf = (await (await page.request.get('/api/v1/auth/csrf')).json()).csrf_token;
   const created = await page.request.post('/api/v1/store/create', {
@@ -311,9 +311,9 @@ test('store conversation survives separate negotiations and seller confirmation 
   const seller = await sellerContext.newPage();
   try {
     await seller.goto('/login');
-    await seller.getByPlaceholder('Email address').fill(accounts.merchant.email);
-    await seller.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-    await seller.getByRole('button', { name: 'Continue', exact: true }).click();
+    await seller.getByLabel('Email address', { exact: true }).fill(accounts.merchant.email);
+    await seller.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+    await seller.getByRole('button', { name: 'Log in', exact: true }).click();
     await expect(seller).toHaveURL('http://127.0.0.1:3011/seller');
     const ownProducts = (
       await (await seller.request.get('/api/v1/catalog/merchant/products')).json()
@@ -321,9 +321,9 @@ test('store conversation survives separate negotiations and seller confirmation 
     const ownProduct = ownProducts.find((item: { name: string }) => item.name === 'Synthetic rice');
     expect(ownProduct).toBeTruthy();
     await page.goto('/login');
-    await page.getByPlaceholder('Email address').fill(accounts.returning.email);
-    await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByLabel('Email address', { exact: true }).fill(accounts.returning.email);
+    await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+    await page.getByRole('button', { name: 'Log in', exact: true }).click();
     await expect(page).toHaveURL('http://127.0.0.1:3011/');
     const product = await (
       await page.request.get('/api/v1/catalog/products/' + ownProduct.id)
@@ -442,66 +442,76 @@ test('new registration and password reset both permit real browser sign-in', asy
   const password = 'FreshBrowserPassword!123';
   const replacement = 'ChangedBrowserPassword!456';
   await page.goto('/sign-up');
-  await page.getByPlaceholder('First name').fill('Synthetic');
-  await page.getByPlaceholder('Last name').fill('Registration');
-  await page.getByPlaceholder('Email address').fill(email);
+  await page.getByLabel('First name', { exact: true }).fill('Synthetic');
+  await page.getByLabel('Last name', { exact: true }).fill('Registration');
+  await page.getByLabel('Email address', { exact: true }).fill(email);
   await page.locator('#password').fill(password);
-  await page.getByPlaceholder('Confirm Password').fill(password);
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page).toHaveURL(/\/verify-email$/);
+  await page.getByLabel('Confirm password', { exact: true }).fill(password);
+  await page.locator('input[name=consent]').check();
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page).toHaveURL(/\/verify-email(?:\?.*)?$/);
   await page.goto('/login');
-  await page.getByPlaceholder('Email address').fill(email);
-  await page.getByPlaceholder('Enter your Password').fill(password);
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page).toHaveURL(/\/verify-email$/);
+  await page.getByLabel('Email address', { exact: true }).fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(page).toHaveURL(/\/verify-email(?:\?.*)?$/);
   await expect(page.getByLabel('Email address', { exact: true })).toHaveValue(email);
   await page.getByRole('button', { name: 'Resend verification email', exact: true }).click();
   await expect(
-    page.getByRole('status').filter({ hasText: 'fresh verification link' })
+    page.getByRole('status').filter({ hasText: 'Verification link sent' })
   ).toBeVisible();
   const verification = JSON.parse(fixture('mail').trim().split('\n').at(-1)!);
   expect(verification.purpose).toBe('verify');
   await page.goto('/verify-successful?token=' + encodeURIComponent(verification.token));
   await expect(page).toHaveURL(/\/login$/);
   async function signIn(secret: string) {
-    await page.getByPlaceholder('Email address').fill(email);
-    await page.getByPlaceholder('Enter your Password').fill(secret);
+    await page.getByLabel('Email address', { exact: true }).fill(email);
+    await page.getByLabel('Password', { exact: true }).fill(secret);
     const result = page.waitForResponse(
       (r) =>
         r.url().endsWith('/api/v1/auth/login') &&
         r.request().method() === 'POST' &&
         r.status() !== 403
     );
-    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('button', { name: 'Log in', exact: true }).click();
     expect((await result).status()).toBe(200);
     await expect
       .poll(async () => (await page.request.get('/api/v1/auth/session')).status())
       .toBe(200);
   }
   await signIn(password);
+  await page.goto('/user-type');
+  await page.getByRole('radio', { name: /buy/i }).check();
+  await page.getByRole('button', { name: 'Save role & continue', exact: false }).click();
+  await expect(page).toHaveURL(/\/explore$/);
+  await page.goto('/user-type');
+  await page.getByRole('radio', { name: /sell/i }).check();
+  await page.getByRole('button', { name: 'Save role & continue', exact: false }).click();
+  await expect(page).toHaveURL(/\/seller$/);
+  expect((await (await page.request.get('/api/v1/auth/session')).json()).user_data.role).toBe(
+    'MERCHANT'
+  );
   await page.goto('/forgot-password');
-  await page.getByPlaceholder('Email address').fill(email);
-  await page.getByRole('button', { name: 'Submit', exact: true }).click();
+  await page.getByLabel('Email address', { exact: true }).fill(email);
+  await page.getByRole('button', { name: 'Send reset instructions', exact: true }).click();
   await expect(page).toHaveURL(/\/check-email$/);
-  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Check your inbox.' })).toBeVisible();
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
   const reset = JSON.parse(fixture('mail').trim().split('\n').at(-1)!);
   expect(reset.purpose).toBe('reset');
   await page.goto('/reset-password?token=' + encodeURIComponent(reset.token));
-  await page.locator('#hashed-password').fill(replacement);
-  await page.getByPlaceholder('Confirm Password').fill(replacement);
-  await page.getByRole('button', { name: 'Submit', exact: true }).click();
+  await page.getByLabel('New password', { exact: true }).fill(replacement);
+  await page.getByLabel('Confirm password', { exact: true }).fill(replacement);
+  await page.getByRole('button', { name: 'Save new password', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await signIn(replacement);
 });
 
 test('an invalid verification link never displays verification success', async ({ page }) => {
   await page.goto('/verify-successful?token=invalid-synthetic-token');
-  await expect(
-    page.getByRole('heading', { name: 'Verification link could not be confirmed' })
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Verification failed' })).toBeVisible();
   await expect(page.getByText('Email verified successfully', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Request a new verification link' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Request a new link' })).toBeVisible();
   await expect(page).toHaveURL(/\/verify-successful\?/);
 });
 
@@ -515,34 +525,41 @@ test('merchant creates a store with manual location and a managed logo', async (
     })
   );
   await page.goto('/login');
-  await page.getByPlaceholder('Email address').fill(accounts.onboarding.email);
-  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.onboarding.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL(/\/seller$/);
   await page.goto('/create-store');
-  await page.getByPlaceholder('Enter your online store name').fill(`Onboarding ${run}`);
+  await page.getByRole('textbox', { name: 'Store name', exact: false }).fill(`Onboarding ${run}`);
   await page
-    .getByPlaceholder('Give a brief description of your store')
+    .getByRole('textbox', { name: 'About your store', exact: false })
     .fill('Synthetic owner-managed store');
-  await page.getByPlaceholder('Enter your address').fill('A'.repeat(251));
-  await page.getByLabel('State', { exact: true }).fill('Kano');
-  await page.getByLabel('LGA', { exact: true }).fill('Old LGA');
-  await page.getByLabel('State', { exact: true }).fill('Lagos');
-  await expect(page.getByLabel('LGA', { exact: true })).toHaveValue('');
-  await page.getByLabel('LGA', { exact: true }).fill('Ikeja');
-  await page.getByPlaceholder('Enter your city/town').fill('Lagos');
-  await page.getByRole('button', { name: 'Save & continue', exact: true }).click();
-  await expect(page).toHaveURL(/\/store-logo$/);
-  await page.getByRole('button', { name: 'Save & continue', exact: true }).click();
-  await expect(page.getByRole('main').getByRole('alert')).toContainText('250 characters');
+  await page
+    .getByRole('textbox', { name: 'Store location / address', exact: false })
+    .fill('12 Synthetic Road, Ikeja, Lagos, Lagos');
+  await expect(page.getByRole('button', { name: 'Ready', exact: false })).toBeDisabled();
+  await page.getByRole('button', { name: 'Save & continue', exact: false }).click();
+  await page.getByRole('button', { name: 'Save & continue', exact: false }).click();
+  await page.route('**/api/v1/store/create', (route) =>
+    route.fulfill({ status: 503, json: { detail: 'Synthetic store service unavailable' } })
+  );
+  await page.getByRole('button', { name: 'Create store', exact: false }).click();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Synthetic store service unavailable' })
+  ).toBeVisible();
   expect((await page.request.get('/api/v1/store/store')).status()).toBe(404);
-  await page.goBack();
-  await expect(page).toHaveURL(/\/create-store$/);
-  await page.getByPlaceholder('Enter your address').fill('12 Synthetic Road');
-  await page.getByRole('button', { name: 'Save & continue', exact: true }).click();
-  await page.getByLabel('Store logo', { exact: true }).setInputFiles('e2e/fixtures/product.png');
-  await page.getByRole('button', { name: 'Save & continue', exact: true }).click();
-  await expect(page).toHaveURL(/\/store$/);
+  await page.unroute('**/api/v1/store/create');
+  await page.getByRole('button', { name: 'Create store', exact: false }).click();
+  await expect(page.getByRole('heading', { name: /store is ready/i })).toBeVisible();
+  const logoUpload = page.waitForResponse(
+    (r) => r.url().endsWith('/media/merchant/store-logo') && r.request().method() === 'POST'
+  );
+  await page
+    .getByLabel('Upload store logo', { exact: true })
+    .setInputFiles('e2e/fixtures/product.png');
+  expect((await logoUpload).status()).toBe(201);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /store is ready/i })).toBeVisible();
   const store = (await (await page.request.get('/api/v1/store/store')).json()).data;
   expect(store.store_name).toBe(`Onboarding ${run}`);
   expect(store.location).toBe('12 Synthetic Road, Ikeja, Lagos, Lagos');
@@ -552,15 +569,16 @@ test('merchant creates a store with manual location and a managed logo', async (
   expect(image.status()).toBe(200);
   expect(image.headers()['content-type']).toBe('image/webp');
   expect(await (await page.request.get('/api/config')).json()).not.toHaveProperty('placesApiKey');
+  await page.goto('/store');
   await page.getByRole('link', { name: 'Manage my inventory' }).click();
   await expect(page).toHaveURL(/\/inventory$/);
 });
 
 test('merchant configures and clears a product quantity threshold by name', async ({ page }) => {
   await page.goto('/login');
-  await page.getByPlaceholder('Email address').fill(accounts.merchant.email);
-  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.merchant.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:3011/seller');
   await page.goto('/inventory');
   await page.getByRole('link', { name: 'Product selling preferences', exact: true }).click();
@@ -590,9 +608,9 @@ test('buyer explicitly confirms a named price summary and agreement holds no sto
   page,
 }) => {
   await page.goto('/login');
-  await page.getByPlaceholder('Email address').fill(accounts.returning.email);
-  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.returning.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:3011/');
   const threads = (await (await page.request.get('/api/v1/conversations')).json()).items;
   expect(threads.length).toBeGreaterThan(0);
@@ -640,9 +658,9 @@ test('seller can directly offer a scoped price without a buyer review request', 
 }) => {
   test.setTimeout(60000);
   await page.goto('/login');
-  await page.getByPlaceholder('Email address').fill(accounts.returning.email);
-  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.returning.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:3011/');
   const thread = (await (await page.request.get('/api/v1/conversations')).json()).items[0];
   await page.goto('/messages');
@@ -668,9 +686,9 @@ test('seller can directly offer a scoped price without a buyer review request', 
   const seller = await sellerContext.newPage();
   try {
     await seller.goto('/login');
-    await seller.getByPlaceholder('Email address').fill(accounts.merchant.email);
-    await seller.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-    await seller.getByRole('button', { name: 'Continue', exact: true }).click();
+    await seller.getByLabel('Email address', { exact: true }).fill(accounts.merchant.email);
+    await seller.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+    await seller.getByRole('button', { name: 'Log in', exact: true }).click();
     await expect(seller).toHaveURL('http://127.0.0.1:3011/seller');
     await seller.goto('/conversations');
     await selectConversation(seller, thread.id);
@@ -717,9 +735,9 @@ test('PricePal replies have clear attribution, clarify okay and require explicit
   page,
 }) => {
   await page.goto('/login');
-  await page.getByPlaceholder('Email address').fill(accounts.returning.email);
-  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.returning.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:3011/');
   const threads = (await (await page.request.get('/api/v1/conversations')).json()).items;
   await page.goto('/messages');
@@ -775,9 +793,9 @@ test('homepage offers stay with the selected product and stop if negotiation cre
   page,
 }) => {
   await page.goto('/login');
-  await page.getByPlaceholder('Email address').fill(accounts.returning.email);
-  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.returning.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:3011/');
   const items = (await (await page.request.get('/api/v1/catalog/products')).json()).items;
   const product = items.find(
@@ -789,7 +807,7 @@ test('homepage offers stay with the selected product and stop if negotiation cre
     (item: { available: boolean; units: unknown[] }) => item.available && item.units.length
   );
   const unit = variant.units[0];
-  await page.route('**/api/v1/catalog/products', (route) =>
+  await page.route('**/api/v1/catalog/products?**', (route) =>
     route.fulfill({ json: { items: [{ ...product, image_url: null }] } })
   );
   let postedMessages = 0;
@@ -807,8 +825,8 @@ test('homepage offers stay with the selected product and stop if negotiation cre
   });
   await page.goto('/');
   const feed = page.getByRole('region', { name: 'Products from stores' });
-  await expect(feed.getByText('No product image available', { exact: true })).toBeVisible();
-  await feed.getByRole('button', { name: 'Make an Offer', exact: true }).click();
+  await expect(feed.getByRole('img', { name: `${product.name} — photo 1` })).toBeVisible();
+  await feed.getByRole('button', { name: 'Talk price', exact: true }).click();
   await page.getByPlaceholder('e.g 10,000').fill('500');
   await page.getByRole('button', { name: 'Submit Offer', exact: true }).click();
   await expect(
@@ -825,9 +843,9 @@ test('homepage offers stay with the selected product and stop if negotiation cre
 
 test('a conversation deep link does not prevent switching to another store', async ({ page }) => {
   await page.goto('/login');
-  await page.getByPlaceholder('Email address').fill(accounts.navigation.email);
-  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.navigation.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:3011/');
   const firstStore = (await (await page.request.get('/api/v1/catalog/products')).json()).items[0]
     .store;
@@ -862,9 +880,9 @@ test('a buyer can review a single-store checkout without holding stock or cleari
   page,
 }) => {
   await page.goto('/login');
-  await page.getByPlaceholder('Email address').fill(accounts.navigation.email);
-  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.navigation.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:3011/');
   const feed = page.getByRole('region', { name: 'Products from stores' });
   const response = page.waitForResponse(
@@ -965,9 +983,9 @@ test('guest cart survives two tabs and reload, then carries into sign-in', async
   ).toBeVisible();
   await other.close();
   await page.getByRole('link', { name: 'Sign in to checkout', exact: true }).click();
-  await page.getByPlaceholder('Email address').fill(accounts.navigation.email);
-  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.navigation.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:3011/');
   expect((await context.cookies()).some((c) => c.name === 'anonymous_session')).toBe(false);
   await page.goto('/cart');
@@ -1018,9 +1036,9 @@ test('merchant declares pickup and delivery, and buyer reviews exact fulfilment 
 }) => {
   test.setTimeout(60000);
   await page.goto('/login');
-  await page.getByPlaceholder('Email address').fill(accounts.merchant.email);
-  await page.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.merchant.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:3011/seller');
   await page.goto('/fulfilment');
   const form = page.getByRole('form', { name: 'Store fulfilment settings' });
@@ -1070,9 +1088,9 @@ test('merchant declares pickup and delivery, and buyer reviews exact fulfilment 
   try {
     const buyer = await buyerContext.newPage();
     await buyer.goto('/login');
-    await buyer.getByPlaceholder('Email address').fill(accounts.navigation.email);
-    await buyer.getByPlaceholder('Enter your Password').fill('SyntheticBrowserPassword!123');
-    await buyer.getByRole('button', { name: 'Continue', exact: true }).click();
+    await buyer.getByLabel('Email address', { exact: true }).fill(accounts.navigation.email);
+    await buyer.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+    await buyer.getByRole('button', { name: 'Log in', exact: true }).click();
     await expect(buyer).toHaveURL('http://127.0.0.1:3011/');
     const cart = await (await buyer.request.get('/api/v1/commerce/cart')).json();
     const csrf = (await (await buyer.request.get('/api/v1/auth/csrf')).json()).csrf_token;
@@ -1153,4 +1171,60 @@ test('merchant declares pickup and delivery, and buyer reviews exact fulfilment 
   } finally {
     await buyerContext.close();
   }
+});
+
+test('approved feed routes use live products, device saves and honest failures on mobile and desktop', async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const items = (await (await page.request.get('/api/v1/catalog/products')).json()).items;
+  const product = items.find((p: { variants: { available: boolean }[] }) =>
+    p.variants.some((v) => v.available)
+  );
+  expect(product).toBeTruthy();
+  await page.goto(`/product/${product.id}`);
+  await expect(
+    page.getByRole('heading', { name: product.name, exact: true }).first()
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Save for later', exact: true }).click();
+  await page.goto('/saved');
+  await expect(page.getByRole('heading', { name: product.name, exact: true })).toBeVisible();
+  await page.getByRole('link', { name: product.store.name, exact: true }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/store/${product.store.id}$`));
+  const scoped = await page.request.get(`/api/v1/catalog/products?store_id=${product.store.id}`);
+  expect(
+    (await scoped.json()).items.every(
+      (p: { store: { id: string } }) => p.store.id === product.store.id
+    )
+  ).toBe(true);
+  await expect(
+    page.getByRole('textbox', { name: `Search ${product.store.name}`, exact: true })
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Explore other stores', exact: true })).toBeVisible();
+  await page.goto('/explore');
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+  }
+  await page.getByRole('button', { name: 'Switch to dark mode', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.route('**/api/v1/catalog/products?**', (r) =>
+    r.fulfill({ status: 503, json: { detail: 'Synthetic discovery outage' } })
+  );
+  await page.reload();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Products could not be loaded' })
+  ).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(0);
+  await page.goto('/login');
+  await page.route('**/api/v1/auth/google/start', (r) =>
+    r.fulfill({ status: 503, json: { detail: 'Synthetic provider unavailable' } })
+  );
+  await page.getByRole('button', { name: 'Continue with Google', exact: true }).click();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Google sign-in is unavailable' })
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
 });

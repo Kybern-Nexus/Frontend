@@ -17,7 +17,7 @@ function ExploreContent() {
       <PlatformHeader currentSearch={searchQuery} onSearch={(q) => setSearchQuery(q)} />
 
       <div className="flex-1 pb-16 md:pb-0">
-        <SocialFeed initialQuery={searchQuery} />
+        <SocialFeed initialQuery={searchQuery} onQueryChange={setSearchQuery} />
       </div>
 
       <PlatformFooter />

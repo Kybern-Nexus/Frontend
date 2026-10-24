@@ -1,8 +1,4 @@
 {
-  "app/(auth)/forgot-password/page.tsx|react-hooks/set-state-in-effect|2": 1,
-  "app/(auth)/login/page.tsx|react-hooks/set-state-in-effect|2": 1,
-  "app/(auth)/reset-password/page.tsx|react-hooks/set-state-in-effect|2": 1,
-  "app/(auth)/sign-up/page.tsx|react-hooks/set-state-in-effect|2": 1,
   "components/addProduct/addProductHeader.tsx|react-hooks/set-state-in-effect|2": 1,
   "components/icon/verifySuccessIcon.tsx|react-hooks/set-state-in-effect|2": 1,
   "components/switch/toggleSwitch.tsx|react-hooks/static-components|2": 1,

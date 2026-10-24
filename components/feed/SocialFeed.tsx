@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import {
   Sparkles,
@@ -13,151 +13,130 @@ import {
   Search,
   Store,
 } from 'lucide-react';
-import {
-  APPROVED_STORES,
-  FEED_CATEGORIES,
-  INITIAL_FEED_PRODUCTS,
-  FeedProduct,
-  FeedStore,
-} from '@/lib/sample-catalog';
+import { FEED_CATEGORIES } from '@/lib/sample-catalog';
+import type { FeedStore } from '@/lib/feed';
+import type { PublicProduct } from '@/hooks/usePublicCatalog';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import api from '@/config/axiosConfig';
+import { isAxiosError } from 'axios';
+import LiveFeedPost from './LiveFeedPost';
+import { useLocalFinds } from '@/lib/local-finds';
 import FeedRail from './FeedRail';
-import FeedPostCard from './FeedPostCard';
 import FeedDiscoveryRail from './FeedDiscoveryRail';
 import FeedPreferencesModal from './FeedPreferencesModal';
 
 interface SocialFeedProps {
   initialQuery?: string;
+  storeId?: string;
+  savedOnly?: boolean;
+  onQueryChange?: (query: string) => void;
 }
 
-export default function SocialFeed({ initialQuery = '' }: SocialFeedProps) {
-  const [products, setProducts] = useState<FeedProduct[]>(INITIAL_FEED_PRODUCTS);
-  const [stores, setStores] = useState<FeedStore[]>(APPROVED_STORES);
+export default function SocialFeed({
+  initialQuery = '',
+  storeId,
+  savedOnly = false,
+  onQueryChange,
+}: SocialFeedProps) {
   const [category, setCategory] = useState<string>('All finds');
   const [feedView, setFeedView] = useState<'For you' | 'Latest'>('For you');
-  const [query, setQuery] = useState<string>(initialQuery);
-  const [locationLabel] = useState<string>('Lagos, Nigeria');
+  const query = initialQuery;
+  const setQuery = (value: string) => onQueryChange?.(value);
+  const locationLabel = 'Across Nigeria';
   const [preferencesOpen, setPreferencesOpen] = useState(false);
 
-  // Liked & Saved state stored in localStorage
-  const [likedIds, setLikedIds] = useState<(number | string)[]>([]);
-  const [savedIds, setSavedIds] = useState<(number | string)[]>([]);
-
-  useEffect(() => {
-    try {
-      const storedLikes = localStorage.getItem('martsplaza-liked');
-      if (storedLikes) setLikedIds(JSON.parse(storedLikes));
-      const storedSaved = localStorage.getItem('martsplaza-saved');
-      if (storedSaved) setSavedIds(JSON.parse(storedSaved));
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
-
-  // Sync external search query
-  useEffect(() => {
-    setQuery(initialQuery);
-  }, [initialQuery]);
-
-  // Fetch real backend products if available
-  useEffect(() => {
-    async function loadBackendProducts() {
-      try {
-        const params = new URLSearchParams();
-        if (query) params.set('q', query);
-        if (category !== 'All finds') params.set('category', category);
-
-        const res = await fetch(`/api/v1/search/products?${params.toString()}`);
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.items && Array.isArray(data.items) && data.items.length > 0) {
-          const apiProducts: FeedProduct[] = data.items.map((item: any) => ({
-            id: item.id,
-            name: item.name,
-            storeId: item.store?.id || 1,
-            price: (item.asking_price_minor || 0) / 100,
-            stock: item.stock_quantity ?? 10,
-            category: item.category || 'General',
-            image: item.image_url || '/assets/product-placeholder.svg',
-            images: item.image_url ? [item.image_url] : [],
-            negotiable: item.price_policy === 'NEGOTIABLE' || true,
-            likes: 12,
-            description: item.description || item.name,
-            caption: item.description || `Fresh addition from ${item.store?.name || 'MartsPlaza'}.`,
-            variants: [],
-            unit: item.base_unit || 'item',
-          }));
-
-          // Merge without duplicates
-          setProducts((prev) => {
-            const existingIds = new Set(apiProducts.map((p) => p.id));
-            const retained = prev.filter((p) => !existingIds.has(p.id));
-            return [...apiProducts, ...retained];
-          });
-        }
-      } catch {
-        // Fall back gracefully to sample catalog
-      }
-    }
-    loadBackendProducts();
-  }, [category, query]);
-
-  const handleLikeToggle = (productId: number | string, isLiked: boolean) => {
+  const [likedIds, setLikedIds] = useLocalFinds('martsplaza-liked');
+  const [savedIds, setSavedIds] = useLocalFinds('martsplaza-saved');
+  const catalog = useInfiniteQuery({
+    queryKey: ['social-feed', query, category, storeId, savedOnly, savedOnly ? savedIds : []],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) =>
+      savedOnly
+        ? {
+            items: (
+              await Promise.all(
+                savedIds.slice(0, 100).map(async (id) => {
+                  try {
+                    return (await api.get<PublicProduct>(`/api/v1/catalog/products/${id}`)).data;
+                  } catch (error) {
+                    if (isAxiosError(error) && error.response?.status === 404) return null;
+                    throw error;
+                  }
+                })
+              )
+            ).filter((p): p is PublicProduct => Boolean(p)),
+          }
+        : (
+            await api.get<{ items: PublicProduct[] }>(
+              query || category !== 'All finds'
+                ? '/api/v1/search/products'
+                : '/api/v1/catalog/products',
+              {
+                params: {
+                  page: pageParam,
+                  size: 20,
+                  store_id: storeId,
+                  q: query || undefined,
+                  category: category === 'All finds' ? undefined : category,
+                },
+              }
+            )
+          ).data,
+    getNextPageParam: (last, pages) =>
+      !savedOnly && last.items.length === 20 ? pages.length + 1 : undefined,
+    retry: false,
+  });
+  const products = useMemo(
+    () => [
+      ...new Map(
+        (catalog.data?.pages.flatMap((p) => p.items) || []).map((p) => [p.id, p])
+      ).values(),
+    ],
+    [catalog.data]
+  );
+  const stores = useMemo<FeedStore[]>(
+    () => [
+      ...new Map(
+        products.map((p) => [
+          p.store.id,
+          {
+            id: p.store.id,
+            name: p.store.name,
+            initials: p.store.name
+              .split(/\s+/)
+              .map((w) => w[0])
+              .slice(0, 2)
+              .join('')
+              .toUpperCase(),
+            location: 'Nigeria',
+          },
+        ])
+      ).values(),
+    ],
+    [products]
+  );
+  const handleLikeToggle = (productId: string, isLiked: boolean) => {
     setLikedIds((prev) => {
       const next = isLiked ? [...prev, productId] : prev.filter((id) => id !== productId);
-      try {
-        localStorage.setItem('martsplaza-liked', JSON.stringify(next));
-      } catch {}
       return next;
     });
   };
 
-  const handleSaveToggle = (productId: number | string, isSaved: boolean) => {
+  const handleSaveToggle = (productId: string, isSaved: boolean) => {
     setSavedIds((prev) => {
       const next = isSaved ? [...prev, productId] : prev.filter((id) => id !== productId);
-      try {
-        localStorage.setItem('martsplaza-saved', JSON.stringify(next));
-      } catch {}
       return next;
     });
   };
 
-  const getStoreForProduct = (storeId: number | string): FeedStore => {
-    const found = stores.find((s) => s.id === storeId);
-    if (found) return found;
-    return {
-      id: storeId,
-      name: 'MartsPlaza Merchant',
-      initials: 'MM',
-      location: 'Lagos, Nigeria',
-      description: 'Verified merchant store on MartsPlaza.',
-      address: 'Lagos, Nigeria',
-      rating: '4.8',
-      reviews: 12,
-      verified: true,
-    };
-  };
-
-  // Filter and sort products
-  const filteredProducts = useMemo(() => {
-    let result = products.filter((p) => {
-      const matchesCategory =
-        category === 'All finds' || p.category.toLowerCase() === category.toLowerCase();
-      const s = getStoreForProduct(p.storeId);
-      const matchesQuery =
-        !query ||
-        `${p.name} ${p.category} ${s.name} ${p.description || ''}`
-          .toLowerCase()
-          .includes(query.toLowerCase());
-      return matchesCategory && matchesQuery;
-    });
-
-    if (feedView === 'Latest') {
-      result = [...result].reverse();
-    }
-
-    return result;
-  }, [products, category, query, feedView, stores]);
-
+  const filteredProducts = savedOnly
+    ? products.filter(
+        (p) =>
+          savedIds.includes(p.id) &&
+          (!query || `${p.name} ${p.description}`.toLowerCase().includes(query.toLowerCase())) &&
+          (category === 'All finds' || p.category === category)
+      )
+    : products;
   return (
     <>
       <main className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 grid grid-cols-1 md:grid-cols-[180px_minmax(0,1fr)] lg:grid-cols-[190px_minmax(0,590px)_minmax(220px,280px)] gap-6 lg:gap-8 justify-center items-start">
@@ -165,7 +144,7 @@ export default function SocialFeed({ initialQuery = '' }: SocialFeedProps) {
         <FeedRail currentCategory={category} onSelectCategory={setCategory} />
 
         {/* Center Feed Column */}
-        <section className="min-w-0 w-full">
+        <section className="min-w-0 w-full" aria-label="Products from stores">
           {/* Seller Invitation Banner */}
           <Link
             href="/user-type"
@@ -191,7 +170,11 @@ export default function SocialFeed({ initialQuery = '' }: SocialFeedProps) {
                 Good finds. Real connections.
               </span>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--ink)] tracking-tight">
-                Your daily dose of good finds.
+                {savedOnly
+                  ? 'Your saved finds.'
+                  : storeId
+                    ? 'Finds from this store.'
+                    : 'Your daily dose of good finds.'}
               </h1>
               <p className="text-xs text-[var(--muted)] mt-1.5">
                 Discover products. Meet stores. Find your next favourite.
@@ -237,7 +220,8 @@ export default function SocialFeed({ initialQuery = '' }: SocialFeedProps) {
 
             <button
               className="flex items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[var(--ink)] transition-colors"
-              aria-label="Select location"
+              aria-label="Marketplace coverage"
+              disabled
             >
               <MapPin className="w-3.5 h-3.5 text-[var(--orange)]" />
               <span>{locationLabel}</span>
@@ -282,12 +266,21 @@ export default function SocialFeed({ initialQuery = '' }: SocialFeedProps) {
 
           {/* Feed Post Cards */}
           <div className="flex flex-col gap-6">
+            {catalog.isPending && <p role="status">Loading products…</p>}
+            {catalog.isError && (
+              <p role="alert">
+                Products could not be loaded.{' '}
+                <button className="underline" onClick={() => void catalog.refetch()}>
+                  Try again
+                </button>
+              </p>
+            )}
             {filteredProducts.map((p) => {
-              const s = getStoreForProduct(p.storeId);
+              const s = stores.find((store) => store.id === p.store.id)!;
               return (
-                <FeedPostCard
+                <LiveFeedPost
                   key={p.id}
-                  product={p}
+                  item={p}
                   store={s}
                   initialLiked={likedIds.includes(p.id)}
                   initialSaved={savedIds.includes(p.id)}
@@ -298,7 +291,7 @@ export default function SocialFeed({ initialQuery = '' }: SocialFeedProps) {
             })}
 
             {/* Empty state */}
-            {filteredProducts.length === 0 && (
+            {!catalog.isPending && !catalog.isError && filteredProducts.length === 0 && (
               <div className="p-8 sm:p-12 text-center rounded-2xl bg-[var(--surface)] border border-[var(--line)]">
                 <div className="w-12 h-12 rounded-full bg-[var(--peach)] text-[var(--orange)] flex items-center justify-center mx-auto mb-3">
                   <Search className="w-6 h-6" />
@@ -321,17 +314,26 @@ export default function SocialFeed({ initialQuery = '' }: SocialFeedProps) {
               </div>
             )}
 
+            {catalog.hasNextPage && (
+              <button
+                className="rounded-xl border border-[var(--line)] p-3"
+                disabled={catalog.isFetchingNextPage}
+                onClick={() => void catalog.fetchNextPage()}
+              >
+                {catalog.isFetchingNextPage ? 'Loading…' : 'Load more products'}
+              </button>
+            )}
             {/* Feed End */}
-            {filteredProducts.length > 0 && (
+            {filteredProducts.length > 0 && !catalog.hasNextPage && (
               <div className="text-center py-10 px-4 text-[var(--muted)] border-t border-[var(--line)] mt-4">
                 <div className="w-9 h-9 rounded-full bg-[var(--lime)] text-[var(--paper)] flex items-center justify-center mx-auto mb-3 shadow-xs">
                   <Check className="w-5 h-5 text-black stroke-[2.5]" />
                 </div>
                 <h3 className="text-sm font-bold text-[var(--ink)]">
-                  You’re all caught up with this sample feed.
+                  You’ve reached the end of these finds.
                 </h3>
                 <p className="text-xs text-[var(--muted)] mt-1">
-                  New product posts will appear here in the live experience.
+                  Browse more stores or come back for new finds.
                 </p>
                 <button
                   onClick={() => setPreferencesOpen(true)}
@@ -345,7 +347,7 @@ export default function SocialFeed({ initialQuery = '' }: SocialFeedProps) {
         </section>
 
         {/* Right Discovery Rail */}
-        <FeedDiscoveryRail />
+        {!storeId && <FeedDiscoveryRail stores={stores} />}
       </main>
 
       {/* Preferences Modal */}

@@ -18,3 +18,10 @@ attributes. Keep IDs internal to API payloads, routes, React keys and form optio
 values. If a name is unavailable, show a clear unavailable state, never fall back
 to the ID. Merchant-defined SKUs and deliberately designed customer-facing order
 numbers are distinct from raw database identifiers.
+
+## Approved UI source
+
+Use [the approved UI reference](docs/design/approved-ui.md) for future screens.
+Inspect the applicable screen before changing its layout. Preserve the approved
+branding/theme/responsive structure while consuming actual API contracts; sample
+prototype state must never become success, verification or financial authority.

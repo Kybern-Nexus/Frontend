@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { MessageSquare, ShoppingBag, ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
@@ -88,13 +89,13 @@ export default function AuthShell({
               </p>
 
               <div className="relative mt-8 rounded-[16px] overflow-hidden shadow-md">
-                <img
+                <Image
                   src="/assets/fan.jpg"
                   alt="Standing fan in a welcoming home"
+                  width={640}
+                  height={420}
+                  sizes="(max-width:1024px) 100vw, 420px"
                   className="w-full h-[260px] lg:h-[280px] object-cover"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = '/assets/market.png';
-                  }}
                 />
                 <div className="absolute bottom-3 left-3 right-3 flex items-center gap-2.5 bg-[var(--story-bubble-bg)] backdrop-blur-md rounded-[10px] p-3 text-[11px] font-bold text-[var(--ink)] border border-[var(--line)] shadow-sm">
                   <MessageSquare className="w-3.5 h-3.5 text-[var(--orange)] shrink-0" />

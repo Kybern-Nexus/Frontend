@@ -4,7 +4,7 @@ import React, { useState, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { MessageSquare, ChevronLeft, ChevronRight } from 'lucide-react';
-import { FeedProduct } from '@/lib/sample-catalog';
+import { FeedProduct } from '@/lib/feed';
 
 interface FeedGalleryProps {
   product: FeedProduct;
@@ -14,7 +14,7 @@ export default function FeedGallery({ product }: FeedGalleryProps) {
   const images =
     product.images && product.images.length > 0
       ? product.images
-      : [product.image || product.mediaUrl || '/assets/product-placeholder.svg'];
+      : [product.image || '/assets/product-placeholder.svg'];
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -68,11 +68,19 @@ export default function FeedGallery({ product }: FeedGalleryProps) {
             <div className="w-full h-full relative">
               <Image
                 src={src}
+                loader={
+                  src.startsWith('/api/v1/media/public/')
+                    ? ({ src, width }) =>
+                        src.replace(
+                          /\/(320|768|1600)\.webp$/,
+                          `/${width <= 320 ? 320 : width <= 768 ? 768 : 1600}.webp`
+                        )
+                    : undefined
+                }
                 alt={`${product.name} — photo ${i + 1}`}
                 fill
                 sizes="(max-width: 768px) 100vw, 590px"
                 className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                priority={product.id === 1}
               />
             </div>
           </Link>

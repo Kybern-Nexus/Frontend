@@ -119,8 +119,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
       toast.error('This sign-in provider is not available yet');
       return;
     }
-    const { data } = await apiClient.post('/api/v1/auth/google/start');
-    window.location.assign(data.authorization_url);
+    try {
+      const { data } = await apiClient.post('/api/v1/auth/google/start');
+      window.location.assign(data.authorization_url);
+    } catch {
+      toast.error('Google sign-in is unavailable right now. Try again or use your email.');
+    }
   };
 
   // Logout
@@ -314,14 +318,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Select user type
   const selectUserTypeMutation = useMutation({
     mutationFn: async (data: { user_id?: string; role: UserType }) => {
-      const res = await apiClient.post('/api/v1/auth/role/select', { role: data.role });
+      const res =
+        user?.role === 'BUYER' && data.role === 'MERCHANT'
+          ? await apiClient.post('/api/v1/auth/role/upgrade')
+          : await apiClient.post('/api/v1/auth/role/select', { role: data.role });
       return res.data;
     },
     onSuccess: (data) => {
+      if (!data.user_data) throw new Error('Could not confirm the updated role');
       toast.success(data.message || 'Role updated successfully!');
-      if (data.user_data) {
-        setUser(data.user_data);
-      }
+      queryClient.clear();
+      invalidateCSRF();
+      setUser(data.user_data);
       announce();
       if (data.user_data?.role === 'MERCHANT') {
         router.push('/seller');

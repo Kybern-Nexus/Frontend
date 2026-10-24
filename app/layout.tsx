@@ -43,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="icon" type="image/png" href="/favicon.png" />
       </head>
-      <body className="bg-[var(--paper)] text-[var(--ink)] antialiased transition-colors duration-200">
+      <body className="jakarta bg-[var(--paper)] text-[var(--ink)] antialiased transition-colors duration-200">
         <ThemeProvider>
           <PrimeReactProvider>
             <AddProductProviderWithQueryClient>
