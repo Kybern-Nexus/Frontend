@@ -92,3 +92,32 @@ use the real cart API. Trusted gallery photos now populate feed carousels. The
 negotiation modal loads on demand and quote fetching starts near the viewport;
 managed responsive image derivatives remain in use. Sample reviews, badges and
 like counts are not substituted for unavailable APIs.
+
+## Merchant promotion review settings (2026-10-26)
+
+The local 2026-10-24 handover (prototype source
+`ab5923a176a330c1ee046b9f8a39c5c6b35e8c15`) has no dedicated promotion screen.
+`/promotions` reuses the merchant dashboard layout, semantic form tokens and named
+product selection. Cart opt-in and checkout discount rows reuse existing checkout
+styles. This is a functional extension of the approved patterns, not a claim of
+an exact standalone design match. Settings and preview amounts come from the
+commerce API; unknown fees keep payment unavailable.
+
+## Buyer unpaid orders and local checkout completion (2026-10-26)
+
+The same local handover's `buyer-orders.js/.css` and checkout summary layouts
+now underpin `/orders`, `/orders/[orderId]` and explicit unpaid submission from a
+checkout review. Header, footer and feed-rail order navigation now open the real
+API-backed history. Cards, search/filter controls, summary columns and mobile
+wrapping follow those patterns. Paid progress, receipt codes, sample order actions,
+ratings, refunds and payouts are excluded until their own real modules exist.
+Supported states are unpaid, cancelled and expired; no sample data is loaded.
+Product previews use a neutral package placeholder where the saved checkout
+snapshot has no image; fabricated product photography is not substituted.
+
+The new controls recheck current server authority, require explicit unpaid
+acknowledgment, preserve CSRF/cookies and show failed requests honestly. The
+customer-facing `MP-…` order reference is a dedicated public number; internal IDs
+remain only in transport, paths and keys. Order availability checks are not stock
+holds or payment authority. Exact backend limits and deferred provider acceptance
+are recorded in Backend C-01 completion evidence.

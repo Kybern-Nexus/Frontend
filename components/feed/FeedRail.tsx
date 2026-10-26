@@ -67,14 +67,13 @@ export default function FeedRail({ currentCategory, onSelectCategory }: FeedRail
           <MessageSquare className="w-4 h-4 text-[var(--muted)]" />
           <span>Conversations</span>
         </Link>
-        <span
-          aria-disabled="true"
-          title="Coming soon"
+        <Link
+          href="/orders"
           className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs text-[var(--ink)] hover:bg-[var(--peach)]/50 transition-colors"
         >
           <ShoppingBag className="w-4 h-4 text-[var(--muted)]" />
           <span>My orders</span>
-        </span>
+        </Link>
         <span
           aria-disabled="true"
           title="Coming soon"

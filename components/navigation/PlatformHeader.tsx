@@ -257,15 +257,14 @@ export default function PlatformHeader({
                   </Link>
                 )}
 
-                <span
-                  aria-disabled="true"
-                  title="Coming soon"
+                <Link
+                  href="/orders"
                   onClick={() => setUserDropdownOpen(false)}
                   className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
                 >
                   <ShoppingBag className="w-4 h-4 text-[var(--muted)]" />
                   <span>My Orders</span>
-                </span>
+                </Link>
 
                 <Link
                   href="/account/preferences"
@@ -382,9 +381,8 @@ export default function PlatformHeader({
                   >
                     Discover
                   </Link>
-                  <span
-                    aria-disabled="true"
-                    title="Coming soon"
+                  <Link
+                    href="/orders"
                     className={`transition ${
                       pathname === '/orders'
                         ? 'text-[var(--orange)] font-bold'
@@ -392,7 +390,7 @@ export default function PlatformHeader({
                     }`}
                   >
                     My orders
-                  </span>
+                  </Link>
                   <span
                     aria-disabled="true"
                     title="Coming soon"

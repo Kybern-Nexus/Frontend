@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page, type Cookie } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
@@ -6,6 +6,10 @@ import { readFileSync } from 'node:fs';
 
 const run = randomUUID();
 const guestHashes = new Set<string>();
+// Reuse a real authenticated merchant session across the final two flows rather
+// than exceeding the production sign-in budget with fixture logins.
+let merchantCookies: Cookie[] = [];
+let checkoutBuyerCookies: Cookie[] = [];
 const backend = resolve(process.cwd(), '../Backend');
 function fixture(mode: string) {
   return execFileSync(
@@ -62,8 +66,10 @@ async function startNegotiation(page: Page) {
     name: '▼ Negotiate another product from this merchant',
     exact: true,
   });
+  const quantity = page.getByRole('spinbutton', { name: 'Quantity:', exact: true });
+  await expect(button.or(quantity).first()).toBeVisible();
   if (await button.isVisible()) await button.click();
-  await page.getByRole('spinbutton', { name: 'Quantity:', exact: true }).fill('1');
+  await quantity.fill('1');
   const response = page.waitForResponse(
     (r) =>
       r.request().method() === 'POST' &&
@@ -2115,4 +2121,263 @@ test('merchant gallery order and cover persist and buyers can explore only manag
   await expect(page.getByRole('button', { name: 'View product photo 2', exact: true })).toHaveCount(
     0
   );
+  merchantCookies = await page.context().cookies();
+});
+
+test('merchant promotion persists and buyer explicitly reviews its real discount without payment', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(60000);
+  expect(merchantCookies.length).toBeGreaterThan(0);
+  await page.context().addCookies(merchantCookies);
+  await page.goto('/seller');
+  await page.getByRole('link', { name: 'Store promotions', exact: true }).click();
+  const form = page.getByRole('form', { name: 'Store promotion settings' });
+  await form.getByLabel('Enable this store promotion', { exact: true }).check();
+  await form.getByLabel('Promotion title', { exact: true }).fill('Synthetic launch savings');
+  await form.getByLabel('Discount amount (₦)', { exact: true }).fill('100');
+  await form.getByLabel('Eligible products', { exact: true }).selectOption('selected');
+  await form.getByLabel('Synthetic rice (published)', { exact: true }).check();
+  const saving = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().endsWith('/commerce/promotions/merchant')
+  );
+  await form.getByRole('button', { name: 'Save promotion', exact: true }).click();
+  expect((await saving).status()).toBe(200);
+  await expect(page.getByRole('status').filter({ hasText: 'Promotion saved.' })).toBeVisible();
+  await page.reload();
+  await expect(form.getByLabel('Discount amount (₦)', { exact: true })).toHaveValue('100.00');
+  await expect(form.getByLabel('Synthetic rice (published)', { exact: true })).toBeChecked();
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+  }
+  await page.screenshot({ path: '/tmp/martsplaza-promotion-merchant.png', fullPage: true });
+  const products = (await (await page.request.get('/api/v1/catalog/products')).json()).items;
+  const product = products.find((p: { name: string }) => p.name === 'Synthetic rice');
+  expect(product).toBeTruthy();
+  const buyerContext = await browser.newContext();
+  try {
+    const buyer = await buyerContext.newPage();
+    await buyer.goto('/login');
+    await buyer.getByLabel('Email address', { exact: true }).fill(accounts.discovery.email);
+    await buyer.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+    await buyer.getByRole('button', { name: 'Log in', exact: true }).click();
+    await expect(buyer).toHaveURL('http://127.0.0.1:3011/');
+    await buyer.goto(`/product/${product.id}`);
+    const adding = buyer.waitForResponse(
+      (r) => r.request().method() === 'PUT' && r.url().endsWith('/commerce/cart/items')
+    );
+    await buyer.getByRole('button', { name: 'Add to cart', exact: true }).click();
+    expect((await adding).ok()).toBe(true);
+    await buyer.goto('/cart');
+    const promotion = buyer.getByRole('checkbox', { name: /^Use this store promotion:/ });
+    await expect(promotion).not.toBeChecked();
+    await promotion.check();
+    const reviewing = buyer.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/commerce/cart/checkouts')
+    );
+    await buyer
+      .getByRole('button', { name: `Review checkout from ${product.store.name}`, exact: true })
+      .click();
+    const response = await reviewing;
+    expect(response.status()).toBe(201);
+    const review = await response.json();
+    expect(review.snapshot.promotion.discount_minor).toBe(10000);
+    expect(
+      review.snapshot.merchandise_before_discount_minor - review.snapshot.merchandise_subtotal_minor
+    ).toBe(10000);
+    expect(review.payment_ready).toBe(false);
+    expect(review.creates_order).toBe(false);
+    expect(review.stock_secured).toBe(false);
+    expect(review.snapshot.payable_total_minor).toBeNull();
+    await expect(buyer.getByRole('complementary', { name: 'Checkout summary' })).toContainText(
+      'Synthetic launch savings'
+    );
+    await expect(buyer.locator('main')).not.toContainText(product.id);
+    for (const width of [320, 390, 1440]) {
+      await buyer.setViewportSize({ width, height: 1000 });
+      expect(await buyer.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true
+      );
+    }
+    await buyer.screenshot({ path: '/tmp/martsplaza-promotion-review.png', fullPage: true });
+    await form.getByLabel('Discount amount (₦)', { exact: true }).fill('150');
+    const changing = page.waitForResponse(
+      (r) => r.request().method() === 'PUT' && r.url().endsWith('/commerce/promotions/merchant')
+    );
+    await form.getByRole('button', { name: 'Save promotion', exact: true }).click();
+    expect((await changing).status()).toBe(200);
+    const validating = buyer.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/validate')
+    );
+    await buyer.getByRole('button', { name: 'Check prices and availability', exact: true }).click();
+    expect((await (await validating).json()).status).toBe('changed');
+    const original = await (
+      await buyer.request.get(`/api/v1/commerce/cart/checkouts/${review.id}`)
+    ).json();
+    expect(original.snapshot.promotion.discount_minor).toBe(10000);
+  } finally {
+    checkoutBuyerCookies = await buyerContext.cookies();
+    await buyerContext.close();
+    await form.getByLabel('Enable this store promotion', { exact: true }).uncheck();
+    await form.getByRole('button', { name: 'Save promotion', exact: true }).click();
+  }
+});
+
+test('buyer submits one unpaid order once, keeps other stores, downloads details and cancels safely', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90000);
+  expect(checkoutBuyerCookies.length).toBeGreaterThan(0);
+  await page.context().addCookies(checkoutBuyerCookies);
+  const products = (await (await page.request.get('/api/v1/catalog/products')).json()).items;
+  const otherProduct = products.find((p: { name: string }) =>
+    p.name.startsWith('Latest electronics')
+  );
+  expect(otherProduct).toBeTruthy();
+  await page.goto(`/product/${otherProduct.id}`);
+  const adding = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().endsWith('/commerce/cart/items')
+  );
+  await page.getByRole('button', { name: 'Add to cart', exact: true }).click();
+  expect((await adding).status()).toBe(200);
+  await page.goto('/cart');
+  const before = await (await page.request.get('/api/v1/commerce/cart')).json();
+  const selected = before.stores.find((store: { items: { product_name: string }[] }) =>
+    store.items.some((i) => i.product_name === 'Synthetic rice')
+  );
+  expect(selected).toBeTruthy();
+  const others = before.stores.filter(
+    (store: { store_id: string }) => store.store_id !== selected.store_id
+  );
+  expect(others.length).toBeGreaterThan(0);
+  const choice = page.getByRole('form', { name: `Checkout options from ${selected.store_name}` });
+  await choice
+    .getByRole('combobox', { name: `Fulfilment for ${selected.store_name}`, exact: true })
+    .selectOption('pickup');
+  const preparing = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/commerce/cart/checkouts')
+  );
+  await choice
+    .getByRole('button', { name: `Review checkout from ${selected.store_name}`, exact: true })
+    .click();
+  const review = await (await preparing).json();
+  expect(review.snapshot.fulfilment_status).toBe('confirmed');
+  const create = page.getByRole('button', { name: 'Create unpaid order', exact: true });
+  await expect(create).toBeDisabled();
+  await page
+    .getByRole('checkbox', { name: 'I understand this order will be unpaid.', exact: true })
+    .check();
+  const submitting = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/submit')
+  );
+  await create.click();
+  const response = await submitting;
+  expect(response.status()).toBe(201);
+  const command = response.request().postDataJSON();
+  const order = await response.json();
+  expect(order.payment_ready).toBe(false);
+  expect(order.stock_secured).toBe(false);
+  expect(order.fulfilment_authorized).toBe(false);
+  expect(order.status).toBe('unpaid');
+  await expect(page).toHaveURL(new RegExp(`/orders/${order.id}$`));
+  await expect(page.getByRole('heading', { name: order.reference, exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Unpaid order status' })).toContainText(
+    'Stock is not reserved'
+  );
+  await page.reload();
+  await expect(page.getByRole('heading', { name: order.reference, exact: true })).toBeVisible();
+  await expect(page.getByText(/^These unpaid checkout details may be removed after/)).toContainText(
+    new Date(order.retention_expires_at).toLocaleDateString()
+  );
+  expect(Date.parse(order.retention_expires_at) - Date.parse(order.expires_at)).toBe(
+    Number(process.env.COMMERCE_RETENTION_DAYS ?? 30) * 86400000
+  );
+  const csrf = (await (await page.request.get('/api/v1/auth/csrf')).json()).csrf_token;
+  const headers = { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': csrf };
+  const replay = await page.request.post(`/api/v1/commerce/cart/checkouts/${review.id}/submit`, {
+    headers,
+    data: command,
+  });
+  expect(replay.status()).toBe(201);
+  expect((await replay.json()).id).toBe(order.id);
+  const after = await (await page.request.get('/api/v1/commerce/cart')).json();
+  expect(after.stores).toEqual(others);
+  expect(after.revision).toBe(before.revision + 1);
+  const sellerContext = await browser.newContext();
+  try {
+    await sellerContext.addCookies(merchantCookies);
+    expect((await sellerContext.request.get(`/api/v1/commerce/orders/${order.id}`)).status()).toBe(
+      404
+    );
+  } finally {
+    await sellerContext.close();
+  }
+  const validatingOrder = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/validate')
+  );
+  await page.getByRole('button', { name: 'Check order availability', exact: true }).click();
+  expect((await (await validatingOrder).json()).status).toBe('current');
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download order details', exact: true }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe(`${order.reference}.json`);
+  const exported = JSON.parse(readFileSync((await download.path())!, 'utf8'));
+  expect(exported.reference).toBe(order.reference);
+  expect(exported.financial_terms).toBeUndefined();
+  await expect(page.locator('main')).not.toContainText(order.id);
+  await expect(page.locator('main')).not.toContainText(selected.store_id);
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.screenshot({ path: '/tmp/martsplaza-unpaid-order-live.png', fullPage: true });
+  await page.getByRole('checkbox', { name: 'Cancel this unpaid order', exact: true }).check();
+  const cancelling = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/cancel')
+  );
+  await page.getByRole('button', { name: 'Confirm cancellation', exact: true }).click();
+  expect((await (await cancelling).json()).status).toBe('cancelled');
+  await expect(page.getByRole('region', { name: 'Unpaid order status' })).toContainText(
+    'cancelled'
+  );
+  await page.getByRole('link', { name: 'All your orders', exact: true }).click();
+  await page
+    .getByRole('group', { name: 'Filter orders' })
+    .getByRole('button', { name: 'Cancelled', exact: true })
+    .click();
+  await page
+    .getByRole('search', { name: 'Search your orders' })
+    .getByRole('searchbox')
+    .fill(order.reference);
+  await page
+    .getByRole('search', { name: 'Search your orders' })
+    .getByRole('button', { name: 'Search', exact: true })
+    .click();
+  await expect(
+    page.getByRole('link', { name: `View order ${order.reference}`, exact: true })
+  ).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.screenshot({ path: '/tmp/martsplaza-order-history-live.png', fullPage: true });
+  await page.route('**/api/v1/commerce/orders?*', (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: '{"detail":"Synthetic service unavailable"}',
+    })
+  );
+  await page.reload();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('could not be loaded');
+  await expect(
+    page.getByRole('link', { name: `View order ${order.reference}`, exact: true })
+  ).toHaveCount(0);
 });

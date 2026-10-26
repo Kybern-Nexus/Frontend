@@ -32,13 +32,9 @@ export default function PlatformFooter() {
           <Link href="/messages" className="hover:text-[var(--orange)] transition">
             Conversations
           </Link>
-          <span
-            aria-disabled="true"
-            title="Coming soon"
-            className="hover:text-[var(--orange)] transition"
-          >
+          <Link href="/orders" className="hover:text-[var(--orange)] transition">
             My Orders
-          </span>
+          </Link>
         </nav>
       </div>
     </footer>

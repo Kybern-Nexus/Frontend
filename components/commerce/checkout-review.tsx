@@ -1,9 +1,12 @@
 'use client';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useRef, useState } from 'react';
+import axios from 'axios';
 import { Package, ShieldCheck } from 'lucide-react';
 import CheckoutShell from './checkout-shell';
 import styles from './checkout.module.css';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
 import { Pickup, Delivery, DeliveryAddress, money } from '@/lib/fulfilment';
 import { useAuth } from '@/hooks/useAuth';
@@ -14,6 +17,8 @@ type Review = {
   snapshot: {
     store_name: string;
     merchandise_subtotal_minor: number;
+    merchandise_before_discount_minor?: number;
+    promotion?: { title: string; discount_minor: number; fee_validation: string } | null;
     fulfilment_fee_minor: number | null;
     known_total_minor: number | null;
     fulfilment?: {
@@ -56,6 +61,25 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
     mutationKey: ['checkout-validation', user?.id, reviewId],
     mutationFn: async () =>
       (await api.post<Validation>(`/api/v1/commerce/cart/checkouts/${reviewId}/validate`)).data,
+  });
+  const router = useRouter();
+  const cache = useQueryClient();
+  const nonce = useRef<string | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const submission = useMutation({
+    mutationFn: async () => {
+      nonce.current ??= crypto.randomUUID();
+      return (
+        await api.post<{ id: string }>(`/api/v1/commerce/cart/checkouts/${reviewId}/submit`, {
+          client_id: nonce.current,
+        })
+      ).data;
+    },
+    onSuccess: async (order) => {
+      await cache.invalidateQueries({ queryKey: ['market-cart'] });
+      await cache.invalidateQueries({ queryKey: ['checkout-orders', user?.id] });
+      router.push(`/orders/${order.id}`);
+    },
   });
   const data = review.data;
   return (
@@ -214,6 +238,22 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
                   <span className={styles.eyebrow}>Your order review</span>
                   <h2>{data.snapshot.store_name}</h2>
                   <div className={styles.summary}>
+                    {data.snapshot.promotion && (
+                      <>
+                        <div className={styles.summaryRow}>
+                          <span>Goods before promotion</span>
+                          <strong>{money(data.snapshot.merchandise_before_discount_minor!)}</strong>
+                        </div>
+                        <div className={styles.summaryRow}>
+                          <span>{data.snapshot.promotion.title}</span>
+                          <strong>−{money(data.snapshot.promotion.discount_minor)}</strong>
+                        </div>
+                        <p className={styles.caption}>
+                          Promotion recorded for review. Provider charges still need confirmation
+                          before payment.
+                        </p>
+                      </>
+                    )}
                     <div className={styles.summaryRow}>
                       <span>Merchandise subtotal:</span>
                       <strong>{money(data.snapshot.merchandise_subtotal_minor)}</strong>
@@ -273,6 +313,46 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
                     )}
                   </section>
 
+                  <section className={styles.check} aria-label="Submit unpaid order">
+                    <h3 className="font-semibold">Save your unpaid order</h3>
+                    <p>
+                      Payment is not available yet. Saving moves this store’s selections out of your
+                      cart into Your orders. No stock is reserved and the seller cannot prepare it
+                      until payment is confirmed.
+                    </p>
+                    {data.snapshot.fulfilment?.status !== 'confirmed' && (
+                      <p>Choose confirmed delivery or pickup in your cart first.</p>
+                    )}
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={confirmed}
+                        onChange={(event) => setConfirmed(event.target.checked)}
+                      />{' '}
+                      I understand this order will be unpaid.
+                    </label>
+                    <button
+                      type="button"
+                      className={styles.button}
+                      disabled={
+                        !confirmed ||
+                        submission.isPending ||
+                        data.status === 'expired' ||
+                        data.snapshot.fulfilment?.status !== 'confirmed'
+                      }
+                      onClick={() => submission.mutate()}
+                    >
+                      {submission.isPending ? 'Saving…' : 'Create unpaid order'}
+                    </button>
+                    {submission.isError && (
+                      <p role="alert">
+                        {axios.isAxiosError(submission.error) &&
+                        typeof submission.error.response?.data?.detail === 'string'
+                          ? submission.error.response.data.detail
+                          : 'Could not confirm your order was saved. Try again safely or check Your orders.'}
+                      </p>
+                    )}
+                  </section>
                   <p className={styles.caption}>
                     Review expires {new Date(data.expires_at).toLocaleString()}
                   </p>

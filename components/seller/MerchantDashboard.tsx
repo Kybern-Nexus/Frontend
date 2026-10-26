@@ -174,6 +174,7 @@ export default function MerchantDashboard() {
           ['/inventory', 'Manage my inventory'],
           ['/selling-preferences', 'PricePal settings'],
           ['/fulfilment', 'Delivery and pickup'],
+          ['/promotions', 'Store promotions'],
           ['/messages', 'Conversations'],
         ].map(([href, label]) => (
           <Link className={styles.toolButton} key={href} href={href}>

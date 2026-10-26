@@ -29,7 +29,18 @@ type Item = {
   expires_at?: string;
   terms?: { conditions: string; delivery_note: string };
 };
-type Cart = { revision: number; stores: { store_id: string; store_name: string; items: Item[] }[] };
+type Promotion = {
+  revision: number;
+  title: string;
+  discount_minor: number;
+  status: 'review_only' | 'unavailable';
+  paid_merchandise_minor?: number;
+  message?: string;
+};
+type Cart = {
+  revision: number;
+  stores: { store_id: string; store_name: string; items: Item[]; promotion?: Promotion | null }[];
+};
 const path = '/api/v1/commerce/cart';
 const money = (amount: number | bigint) =>
   `₦${(BigInt(amount) / BigInt(100)).toLocaleString('en-NG')}.${(BigInt(amount) % BigInt(100)).toString().padStart(2, '0')}`;
@@ -180,6 +191,9 @@ function QuantityEditor({
 }
 
 export default function CartWorkspace() {
+  const [acceptedPromotions, setAcceptedPromotions] = useState<Record<string, boolean>>({});
+  const promotionKey = (store: Cart['stores'][number]) =>
+    `${store.store_id}:${store.promotion?.revision}:${store.promotion?.discount_minor}`;
   const { user, isInitializing } = useAuth();
   const cache = useQueryClient();
   const router = useRouter();
@@ -235,6 +249,13 @@ export default function CartWorkspace() {
       const request = {
         store_id: store.store_id,
         fulfilment,
+        ...(store.promotion?.status === 'review_only' && acceptedPromotions[promotionKey(store)]
+          ? {
+              apply_promotion: true,
+              expected_promotion_revision: store.promotion.revision,
+              expected_discount_minor: store.promotion.discount_minor,
+            }
+          : {}),
         expected_revision: cart.data?.revision,
         expected_totals: Object.fromEntries(
           store.items.map((item) => [item.key, item.total_minor])
@@ -450,6 +471,49 @@ export default function CartWorkspace() {
                             </strong>
                           </div>
                         </div>
+                        {store.promotion && (
+                          <section
+                            aria-label={`Promotion from ${store.store_name}`}
+                            className="rounded-lg border border-[var(--line)] p-4 my-4 space-y-2"
+                          >
+                            <h3 className="font-bold">{store.promotion.title}</h3>
+                            {store.promotion.status === 'review_only' ? (
+                              <>
+                                <label className="block">
+                                  <input
+                                    type="checkbox"
+                                    checked={Boolean(acceptedPromotions[promotionKey(store)])}
+                                    onChange={(e) =>
+                                      setAcceptedPromotions({
+                                        ...acceptedPromotions,
+                                        [promotionKey(store)]: e.target.checked,
+                                      })
+                                    }
+                                  />{' '}
+                                  Use this store promotion: save{' '}
+                                  {money(store.promotion.discount_minor)}
+                                </label>
+                                {acceptedPromotions[promotionKey(store)] && (
+                                  <p>
+                                    Goods after promotion:{' '}
+                                    <strong>
+                                      {money(store.promotion.paid_merchandise_minor!)}
+                                    </strong>
+                                  </p>
+                                )}
+                                <p className={styles.caption}>
+                                  Applies to eligible goods only. Final charges still need
+                                  confirmation.
+                                </p>
+                              </>
+                            ) : (
+                              <p>
+                                {store.promotion.message} You can review checkout without this
+                                promotion.
+                              </p>
+                            )}
+                          </section>
+                        )}
                         {user ? (
                           <FulfilmentPicker
                             storeId={store.store_id}
