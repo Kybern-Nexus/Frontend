@@ -2381,3 +2381,154 @@ test('buyer submits one unpaid order once, keeps other stores, downloads details
     page.getByRole('link', { name: `View order ${order.reference}`, exact: true })
   ).toHaveCount(0);
 });
+
+test('merchant reservation policy secures real agreement stock through checkout and releases on cancellation', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90000);
+  await page.context().addCookies(merchantCookies);
+  const products = (await (await page.request.get('/api/v1/catalog/merchant/products')).json())
+    .items;
+  const product = products.find((p: { name: string }) => p.name === 'Synthetic rice');
+  expect(product).toBeTruthy();
+  await page.goto(`/selling-preferences?product_id=${product.id}`);
+  const policy = page.getByRole('combobox', { name: /^Stock policy/ });
+  await policy.selectOption('agreement_reservation');
+  await page
+    .getByRole('spinbutton', { name: 'Reservation duration (minutes)', exact: true })
+    .fill('30');
+  await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Preferences saved.');
+  const before = await (
+    await page.request.get(`/api/v1/catalog/merchant/products/${product.id}`)
+  ).json();
+  const variant = before.variants.find((v: { active: boolean }) => v.active);
+  const buyerContext = await browser.newContext();
+  try {
+    await buyerContext.addCookies(checkoutBuyerCookies);
+    const buyer = await buyerContext.newPage();
+    const csrf = (await (await buyer.request.get('/api/v1/auth/csrf')).json()).csrf_token;
+    const headers = { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': csrf };
+    const relationship = await buyer.request.post('/api/v1/conversations', {
+      headers,
+      data: { store_id: product.store.id },
+    });
+    expect(relationship.ok()).toBe(true);
+    const conv = await relationship.json();
+    await buyer.goto('/messages');
+    await selectConversation(buyer, conv.id);
+    const toggle = buyer.getByRole('button', {
+      name: '▼ Negotiate another product from this merchant',
+      exact: true,
+    });
+    const quantity = buyer.getByRole('spinbutton', { name: 'Quantity:', exact: true });
+    await expect(toggle.or(quantity).first()).toBeVisible();
+    if (await toggle.isVisible()) await toggle.click();
+    await buyer
+      .getByRole('combobox', { name: /^Product:/ })
+      .selectOption({ label: 'Synthetic rice' });
+    await startNegotiation(buyer);
+    const region = buyer.getByRole('region', { name: 'Offers and deal summaries' });
+    await region.getByRole('button', { name: 'Request price offer', exact: true }).click();
+    await expect(region.getByRole('status')).toHaveText(
+      'Offer ready. Review the terms before accepting.'
+    );
+    await region.getByRole('button', { name: 'Review deal summary', exact: true }).click();
+    const summary = region.getByRole('form', { name: 'Deal summary' });
+    await expect(summary).toContainText('Accepting reserves this quantity for up to 30 minutes');
+    await summary.getByRole('checkbox', { name: 'I accept the product', exact: false }).check();
+    await summary.getByRole('checkbox', { name: 'I understand delivery', exact: false }).check();
+    const accepting = buyer.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' &&
+        /\/offers\/[^/]+\/accept$/.test(new URL(r.url()).pathname)
+    );
+    await summary.getByRole('button', { name: 'Accept price agreement', exact: true }).click();
+    const acceptedResponse = await accepting;
+    expect(acceptedResponse.status()).toBe(200);
+    const deal = await acceptedResponse.json();
+    expect(deal.stock_secured).toBe(true);
+    expect(deal.reservation_expires_at).toBeTruthy();
+    const article = region.getByRole('article').filter({
+      has: buyer.getByRole('heading', { name: 'Price agreement · accepted', exact: true }),
+    });
+    await expect(article).toContainText('Stock reserved until');
+    const adding = buyer.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' && r.url().endsWith(`/commerce/cart/agreements/${deal.id}`)
+    );
+    await article.getByRole('button', { name: 'Add to cart', exact: true }).click();
+    expect((await adding).ok()).toBe(true);
+    await buyer.goto('/cart');
+    const cart = await (await buyer.request.get('/api/v1/commerce/cart')).json();
+    const store = cart.stores.find((s: { store_id: string }) => s.store_id === product.store.id);
+    const choice = buyer.getByRole('form', { name: `Checkout options from ${store.store_name}` });
+    await choice
+      .getByRole('combobox', { name: `Fulfilment for ${store.store_name}`, exact: true })
+      .selectOption('pickup');
+    await choice
+      .getByRole('button', { name: `Review checkout from ${store.store_name}`, exact: true })
+      .click();
+    await buyer
+      .getByRole('checkbox', { name: 'I understand this order will be unpaid.', exact: true })
+      .check();
+    const submitting = buyer.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/submit')
+    );
+    await buyer.getByRole('button', { name: 'Create unpaid order', exact: true }).click();
+    const order = await (await submitting).json();
+    expect(order.stock_secured).toBe(true);
+    expect(order.payment_ready).toBe(false);
+    await expect(buyer.getByRole('region', { name: 'Item reservations' })).toContainText(
+      'Synthetic rice'
+    );
+    await expect(buyer.getByRole('region', { name: 'Item reservations' })).toContainText(
+      'Reserved until'
+    );
+    expect(
+      (
+        await buyer.request.post(`/api/v1/commerce/orders/${order.id}/payment`, {
+          headers,
+          data: { client_id: randomUUID() },
+        })
+      ).status()
+    ).toBe(503);
+    await expect(buyer.locator('main')).not.toContainText(deal.id);
+    for (const width of [320, 390, 1440]) {
+      await buyer.setViewportSize({ width, height: 1000 });
+      expect(await buyer.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true
+      );
+    }
+    await buyer.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => buyer.evaluate(() => window.scrollY)).toBe(0);
+    await buyer.screenshot({ path: '/tmp/martsplaza-c02-reserved-order.png', fullPage: true });
+    await buyer.getByRole('checkbox', { name: 'Cancel this unpaid order', exact: true }).check();
+    const cancelling = buyer.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/cancel')
+    );
+    await buyer.getByRole('button', { name: 'Confirm cancellation', exact: true }).click();
+    const cancelled = await (await cancelling).json();
+    expect(cancelled.status).toBe('cancelled');
+    expect(cancelled.stock_secured).toBe(false);
+    const after = await (
+      await page.request.get(`/api/v1/catalog/merchant/products/${product.id}`)
+    ).json();
+    expect(after.variants.find((v: { id: string }) => v.id === variant.id).reserved_base).toBe(
+      variant.reserved_base
+    );
+    const replay = await buyer.request.post(new URL(acceptedResponse.url()).pathname, {
+      headers,
+      data: acceptedResponse.request().postDataJSON(),
+    });
+    expect(replay.status()).toBe(200);
+    expect((await replay.json()).stock_secured).toBe(false);
+  } finally {
+    await buyerContext.close();
+    await page.reload();
+    await policy.selectOption('payment');
+    await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText('Preferences saved.');
+  }
+});

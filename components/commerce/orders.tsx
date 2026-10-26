@@ -14,10 +14,31 @@ import orderStyles from './orders.module.css';
 type Order = {
   id: string;
   reference: string;
-  status: 'unpaid' | 'expired' | 'cancelled';
+  status:
+    | 'unpaid'
+    | 'expired'
+    | 'cancelled'
+    | 'payment_pending'
+    | 'paid'
+    | 'refund_required'
+    | 'refunded';
+  payment_status: string;
+  payment_total_minor: number | null;
+  buyer_taxes_minor: number | null;
+  message: string;
+  recovery_required: boolean;
+  stock_secured: boolean;
+  reservations: {
+    product_name: string;
+    quantity: string;
+    unit_name: string;
+    state: string;
+    expires_at: string;
+    stock_secured: boolean;
+  }[];
   created_at: string;
   expires_at: string;
-  retention_expires_at: string;
+  retention_expires_at: string | null;
   snapshot: {
     store_name: string;
     merchandise_subtotal_minor: number;
@@ -46,7 +67,15 @@ type Order = {
     }[];
   };
 };
-const names = { unpaid: 'Unpaid', expired: 'Expired', cancelled: 'Cancelled' };
+const names = {
+  unpaid: 'Unpaid',
+  expired: 'Expired',
+  cancelled: 'Cancelled',
+  payment_pending: 'Payment pending',
+  paid: 'Paid',
+  refund_required: 'Payment needs recovery',
+  refunded: 'Refund confirmed',
+};
 const path = '/api/v1/commerce/orders';
 function errorMessage(error: unknown, fallback: string) {
   return axios.isAxiosError(error) && typeof error.response?.data?.detail === 'string'
@@ -170,7 +199,16 @@ export default function Orders({ orderId }: { orderId?: string }) {
                   <button className={styles.button}>Search</button>
                 </form>
                 <div className={orderStyles.tabs} role="group" aria-label="Filter orders">
-                  {['all', 'unpaid', 'cancelled', 'expired'].map((value) => (
+                  {[
+                    'all',
+                    'unpaid',
+                    'payment_pending',
+                    'paid',
+                    'cancelled',
+                    'expired',
+                    'refund_required',
+                    'refunded',
+                  ].map((value) => (
                     <button
                       key={value}
                       className={styles.pill}
@@ -295,13 +333,38 @@ export default function Orders({ orderId }: { orderId?: string }) {
                   </section>
                   <section className={styles.notice} aria-label="Unpaid order status">
                     <p>
-                      {order.status === 'unpaid'
-                        ? 'Your order is unpaid. Payment is not available yet. Stock is not reserved and may change before payment.'
-                        : order.status === 'expired'
-                          ? 'This unpaid order has expired. No money was taken and no stock was reserved.'
-                          : 'This unpaid order was cancelled. No money was taken and no stock was reserved.'}
+                      {order.message}{' '}
+                      {order.status === 'unpaid' &&
+                        (order.reservations.some((hold) => hold.stock_secured)
+                          ? 'Only the selections marked as reserved below have a temporary hold.'
+                          : 'Stock is not reserved and may change before payment.')}
+                      {order.recovery_required && ' A payment requires review. Do not pay again.'}
                     </p>
                   </section>
+                  {order.reservations.length > 0 && (
+                    <section className={styles.card} aria-label="Item reservations">
+                      <h2 className="font-bold text-xl">Item reservations</h2>
+                      {order.reservations.map((hold, index) => (
+                        <p key={index}>
+                          {hold.product_name} · {hold.quantity} {hold.unit_name}:{' '}
+                          {hold.state === 'consumed' ? (
+                            'Allocated after confirmed payment.'
+                          ) : (
+                            <>
+                              {hold.stock_secured
+                                ? 'Reserved until '
+                                : 'Reservation no longer active. Original deadline: '}
+                              {new Date(hold.expires_at).toLocaleString()}
+                            </>
+                          )}
+                        </p>
+                      ))}
+                      <p className={styles.caption}>
+                        Reservation expiry and agreed-price expiry are separate. No reservation is
+                        extended by refreshing this page.
+                      </p>
+                    </section>
+                  )}
                 </div>
                 <aside className={styles.card} aria-label="Order summary">
                   <span className={styles.eyebrow}>Your order summary</span>
@@ -322,8 +385,23 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       ? 'Needs confirmation'
                       : money(order.snapshot.fulfilment_fee_minor)}
                   </p>
+                  {order.payment_total_minor !== null && (
+                    <p>
+                      Payment total: <strong>{money(order.payment_total_minor)}</strong>
+                      {order.buyer_taxes_minor !== null && (
+                        <span className={styles.caption}>
+                          {' '}
+                          · additional buyer taxes {money(order.buyer_taxes_minor)}
+                        </span>
+                      )}
+                    </p>
+                  )}
                   <p className={styles.caption}>
-                    Final payment charges still need confirmation. No payment has been taken.
+                    {order.payment_status === 'unavailable'
+                      ? 'Final payment charges still need confirmation. No payment has been taken.'
+                      : 'Payment result: ' +
+                        order.payment_status +
+                        '. Do not pay again while the result is uncertain.'}
                   </p>
                   <p className={styles.caption}>
                     Payment deadline: {new Date(order.expires_at).toLocaleString()}
@@ -387,9 +465,15 @@ export default function Orders({ orderId }: { orderId?: string }) {
                     </section>
                   )}
                   <p className={styles.caption}>
-                    These unpaid checkout details may be removed after{' '}
-                    {new Date(order.retention_expires_at).toLocaleDateString()}. Download a copy if
-                    you need it.
+                    {order.retention_expires_at ? (
+                      <>
+                        These unpaid checkout details may be removed after{' '}
+                        {new Date(order.retention_expires_at).toLocaleDateString()}. Download a copy
+                        if you need it.
+                      </>
+                    ) : (
+                      'Payment audit records are retained for reconciliation. Download your order details if you need a copy.'
+                    )}
                   </p>
                   <Link className={styles.link} href="/cart">
                     Back to your cart

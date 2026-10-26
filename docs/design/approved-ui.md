@@ -121,3 +121,14 @@ customer-facing `MP-…` order reference is a dedicated public number; internal 
 remain only in transport, paths and keys. Order availability checks are not stock
 holds or payment authority. Exact backend limits and deferred provider acceptance
 are recorded in Backend C-01 completion evidence.
+
+## C-02 reservation and payment coordination (2026-10-26)
+
+Accepted deal cards and real order detail reuse the same approved handover,
+semantic tokens and responsive summary structure. Reservation policy consent,
+actual deadlines, named items and server-backed payment/recovery states replace
+blanket payment-only copy. Unknown/provider-unavailable states remain explicit;
+there is no sample paid progress, wallet balance or payment-success button.
+Consumed holds are labelled allocated after confirmation. Internal IDs stay in
+transport only. The browser flow verifies actual stock, owned checkout,
+cancellation and non-revival of an accepted deal at mobile/desktop widths.

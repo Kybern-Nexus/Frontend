@@ -552,8 +552,9 @@ export default function CartWorkspace() {
             <div className={styles.notice}>
               <ShieldCheck size={22} aria-hidden="true" />
               <span>
-                Adding products does not hold stock. Payment secures stock. Availability and agreed
-                prices are checked again before confirmation.
+                Adding products does not create a hold. Existing agreement reservations retain their
+                original deadline. Payment secures stock by default. Availability and agreed prices
+                are checked again before confirmation.
               </span>
             </div>
             <p>

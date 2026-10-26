@@ -230,8 +230,9 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
                   </section>
                   <div className={styles.notice}>
                     <ShieldCheck className="inline mr-2 h-5 w-5" aria-hidden="true" />
-                    No order has been placed and no payment has been taken. Payment secures stock;
-                    availability must be checked again before payment.
+                    No order has been placed and no payment has been taken. Payment secures stock by
+                    default; an existing merchant-authorized reservation keeps its original
+                    deadline. Availability must be checked again before payment.
                   </div>
                 </div>
                 <aside className={`${styles.card} ${styles.guide}`} aria-label="Checkout summary">
@@ -317,8 +318,8 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
                     <h3 className="font-semibold">Save your unpaid order</h3>
                     <p>
                       Payment is not available yet. Saving moves this store’s selections out of your
-                      cart into Your orders. No stock is reserved and the seller cannot prepare it
-                      until payment is confirmed.
+                      cart into Your orders. This does not create or extend a reservation, and the
+                      seller cannot prepare it until payment is confirmed.
                     </p>
                     {data.snapshot.fulfilment?.status !== 'confirmed' && (
                       <p>Choose confirmed delivery or pickup in your cart first.</p>

@@ -13,6 +13,7 @@ type Terms = {
   conditions: string;
   delivery_note: string;
   stock_policy: string;
+  reservation_minutes?: number;
 };
 type Offer = {
   id: string;
@@ -29,6 +30,9 @@ type Agreement = {
   terms: Terms;
   status: string;
   expires_at: string;
+  stock_secured: boolean;
+  reservation_expires_at: string | null;
+  reservation_state: string | null;
 };
 type Summary = { offer: Offer; summary_token: string };
 type Negotiation = {
@@ -58,7 +62,7 @@ function TermsCard({ offer }: { offer: Pick<Offer, 'terms' | 'total_minor' | 'ex
       <p>
         {offer.terms.stock_policy === 'payment'
           ? 'Payment secures stock. This agreement does not hold stock; availability is checked again at checkout.'
-          : 'Reservation-backed acceptance is not available yet. Ask the seller to use payment-secured stock.'}
+          : `Accepting reserves this quantity for up to ${offer.terms.reservation_minutes ?? 30} minutes. The reservation and price have separate expiry times.`}
       </p>
     </div>
   );
@@ -473,7 +477,7 @@ export default function Offers({
           </label>
           <label className="block">
             <input type="checkbox" required /> I understand delivery or pickup and any charges must
-            be confirmed before payment, and stock is secured by payment.
+            be confirmed before payment, and I understand the stock policy shown above.
           </label>
           <button disabled={busy} className="rounded bg-emerald-800 p-2 text-white">
             Accept price agreement
@@ -487,7 +491,16 @@ export default function Offers({
         <article className="space-y-3 rounded bg-emerald-50 p-3">
           <h4 className="font-semibold">Price agreement · {offers.data.agreement.status}</h4>
           <TermsCard offer={offers.data.agreement} />
-          <p>Delivery terms and payment are still required to place an order.</p>
+          {offers.data.agreement.reservation_expires_at && (
+            <p role="status">
+              {offers.data.agreement.stock_secured
+                ? 'Stock reserved until '
+                : 'Reservation no longer active. Original deadline: '}
+              {new Date(offers.data.agreement.reservation_expires_at).toLocaleString()}. The agreed
+              price remains valid until its own expiry, subject to availability.
+            </p>
+          )}
+          <p>Delivery terms and payment are still required to complete a purchase.</p>
           {viewer === 'buyer' && <AddToCart agreementId={offers.data.agreement.id} />}
         </article>
       )}
