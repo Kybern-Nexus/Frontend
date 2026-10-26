@@ -74,3 +74,21 @@ when signed-in personalization is enabled. Global counts and verified reviews
 remain future work. The managed gallery now supports real photo upload, cover,
 ordering, removal and enlargement; the historical cover-only limitation above
 is superseded. Backend E-E01-002 records completion and verification boundaries.
+
+## Repository handover and feed-card correction (2026-10-26)
+
+The owner supplied `MartsPlaza-design-handoff-2026-10-24/` in frontend development
+commit `3d354c9`. Its manifest identifies source
+`ab5923a176a330c1ee046b9f8a39c5c6b35e8c15`; use this local handover for subsequent
+screen work, with the shared preview as supporting reference. Inspect START-HERE,
+the applicable prototype code/styles and brand specifications. Prototype JS stays
+reference-only and is excluded from application lint; it is not copied into the
+runtime bundle or used as live account/payment state.
+
+The corrected live product panel groups outlined Talk price and primary cart
+controls beside the product price/name, wrapping at mobile widths. Measured or
+multi-option products route to actual product selection; simple count selections
+use the real cart API. Trusted gallery photos now populate feed carousels. The
+negotiation modal loads on demand and quote fetching starts near the viewport;
+managed responsive image derivatives remain in use. Sample reviews, badges and
+like counts are not substituted for unavailable APIs.

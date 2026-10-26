@@ -9,13 +9,13 @@ import {
   Bookmark,
   ShieldCheck,
   MoreHorizontal,
-  ArrowRight,
   Check,
 } from 'lucide-react';
 import { FeedProduct, FeedStore } from '@/lib/feed';
 import { money } from '@/lib/fulfilment';
 import { ReactNode } from 'react';
 import FeedGallery from './FeedGallery';
+import styles from './feed-post-card.module.css';
 
 interface FeedPostCardProps {
   product: FeedProduct;
@@ -235,51 +235,31 @@ export default function FeedPostCard({
           <span className="text-[var(--muted)]">{product.caption || product.description}</span>
         </p>
 
-        {/* Product Callout Card */}
-        <div className="mt-2.5 p-3 sm:p-3.5 rounded-xl border border-[var(--line)] bg-[var(--paper)] flex items-center justify-between gap-3">
-          <Link href={`/product/${product.id}`} className="min-w-0 flex flex-col gap-0.5 group">
-            <h3 className="text-xs sm:text-[13px] font-bold text-[var(--ink)] group-hover:text-[var(--orange)] transition-colors truncate">
-              {product.name}
-            </h3>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs sm:text-sm font-extrabold text-[var(--ink)]">
-                {product.totalMinor === null ? 'Price unavailable' : money(product.totalMinor)}
-              </span>
-              <span className="text-[10px] sm:text-xs text-[var(--muted)] font-normal">
-                / {product.unit}
-              </span>
-              <span
-                className={`text-[10px] font-semibold ${
-                  product.negotiable ? 'text-[var(--orange)]' : 'text-[var(--muted)]'
-                }`}
-              >
+        <div className={styles.productPanel} aria-label={`Purchase ${product.name}`}>
+          <Link href={`/product/${product.id}`} className={styles.productInfo}>
+            <h3>{product.name}</h3>
+            <span className={styles.price}>
+              {product.totalMinor === null ? 'Price unavailable' : money(product.totalMinor)}
+              <small>/ {product.unit}</small>
+              <span className={styles.priceType}>
                 {product.negotiable ? 'Negotiable' : 'Fixed price'}
               </span>
-            </div>
+            </span>
           </Link>
-
-          {/* Action button */}
-          {product.negotiable ? (
-            <button
-              type="button"
-              onClick={onNegotiate}
-              disabled={!product.selection}
-              className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--action-bg)] hover:bg-[var(--orange-hover)] text-[var(--action-text)] shrink-0 flex items-center gap-1.5 transition-colors shadow-xs"
-            >
-              <span>Talk price</span>
-              <MessageSquare className="w-3.5 h-3.5" />
-            </button>
-          ) : (
-            <Link
-              href={`/product/${product.id}`}
-              className="px-3.5 py-2 rounded-lg text-xs font-semibold border border-[var(--line-strong)] hover:border-[var(--ink)] text-[var(--ink)] bg-[var(--surface)] shrink-0 flex items-center gap-1.5 transition-colors"
-            >
-              <span>View item</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          )}
+          <div className={styles.purchaseActions}>
+            {product.negotiable && (
+              <button
+                type="button"
+                onClick={onNegotiate}
+                disabled={!product.selection}
+                className={styles.secondary}
+              >
+                Talk price <MessageSquare aria-hidden="true" size={14} />
+              </button>
+            )}
+            {cartAction}
+          </div>
         </div>
-        <div className="mt-3">{cartAction}</div>
       </div>
     </article>
   );

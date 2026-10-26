@@ -27,6 +27,18 @@ let accounts: Record<
   'buyer' | 'merchant' | 'returning' | 'onboarding' | 'navigation' | 'discovery',
   { id: string; email: string }
 >;
+// Measured/optioned goods require a deliberate product selection before adding.
+async function cartButtonFromFeed(page: Page) {
+  const feed = page.getByRole('region', { name: 'Products from stores' });
+  await expect(feed.getByRole('article').first()).toBeVisible();
+  const choose = feed.getByRole('link', { name: 'Choose options', exact: true }).first();
+  if (await choose.isVisible()) {
+    await choose.click();
+    return page.getByRole('button', { name: 'Add to cart', exact: true });
+  }
+  return feed.getByRole('button', { name: 'Add to cart', exact: true }).first();
+}
+
 async function selectConversation(page: Page, id: string) {
   const data = await (await page.request.get('/api/v1/conversations/' + id)).json();
   await page
@@ -212,6 +224,7 @@ test('merchant catalog shares exact bulk stock, protects floors and retries once
     data: { store_name: `Synthetic ${run}`, location: 'Synthetic Lagos' },
   });
   expect(created.status()).toBe(201);
+  fixture('benefit');
   await page.goto('/add-product');
   await page.getByLabel('Product name *', { exact: true }).fill('Synthetic rice');
   await page.getByLabel('Category *', { exact: true }).selectOption('Grains & legumes');
@@ -230,6 +243,9 @@ test('merchant catalog shares exact bulk stock, protects floors and retries once
   await expect(page.locator('strong').filter({ hasText: '10 kg' })).toBeVisible();
   await page.getByRole('button', { name: 'Publish product', exact: true }).click();
   await expect(page.getByText('published', { exact: true })).toBeVisible();
+  const benefit = await page.request.get('/api/v1/commerce/merchant-benefits');
+  expect(benefit.ok()).toBe(true);
+  expect((await benefit.json()).status).toBe('waiver_active');
   const items = (await (await page.request.get('/api/v1/catalog/products')).json()).items;
   const product = items.find((p: { name: string }) => p.name === 'Synthetic rice');
   expect(product).toBeTruthy();
@@ -886,7 +902,7 @@ test('a buyer can review a single-store checkout without holding stock or cleari
   const response = page.waitForResponse(
     (r) => r.request().method() === 'PUT' && r.url().endsWith('/commerce/cart/items')
   );
-  await feed.getByRole('button', { name: 'Add to cart', exact: true }).first().click();
+  await (await cartButtonFromFeed(page)).click();
   const result = await (await response).json();
   const store = result.stores[0];
   const item = store.items[0];
@@ -961,14 +977,10 @@ test('guest cart survives two tabs and reload, then carries into sign-in', async
 }) => {
   const other = await context.newPage();
   await Promise.all([page.goto('/'), other.goto('/')]);
-  const firstButton = page
-    .getByRole('region', { name: 'Products from stores' })
-    .getByRole('button', { name: 'Add to cart', exact: true })
-    .first();
-  const secondButton = other
-    .getByRole('region', { name: 'Products from stores' })
-    .getByRole('button', { name: 'Add to cart', exact: true })
-    .first();
+  const [firstButton, secondButton] = await Promise.all([
+    cartButtonFromFeed(page),
+    cartButtonFromFeed(other),
+  ]);
   await expect(firstButton).toBeVisible();
   await expect(secondButton).toBeVisible();
   const firstAdded = page.waitForResponse(
@@ -1230,6 +1242,20 @@ test('approved feed routes use live products, device saves and honest failures o
   ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Explore other stores', exact: true })).toBeVisible();
   await page.goto('/');
+  const post = page
+    .getByRole('article', { name: `Product post from ${product.store.name}`, exact: true })
+    .filter({ has: page.getByRole('heading', { name: product.name, exact: true }) })
+    .first();
+  const purchasePanel = post.getByLabel(`Purchase ${product.name}`, { exact: true });
+  await expect(purchasePanel).toBeVisible();
+  await expect(
+    purchasePanel.getByRole('button', { name: 'Talk price', exact: true })
+  ).toBeVisible();
+  await expect(
+    purchasePanel.getByRole('link', { name: 'Choose options', exact: true })
+  ).toBeVisible();
+  await expect(post.getByText('Draft · add a photo before publishing')).toHaveCount(0);
+
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -1238,6 +1264,7 @@ test('approved feed routes use live products, device saves and honest failures o
   }
   await page.getByRole('button', { name: 'Switch to dark mode', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await post.screenshot({ path: '/tmp/martsplaza-approved-feed-card-dark.png' });
   await page.route('**/api/v1/discovery/products?**', (r) =>
     r.fulfill({ status: 503, json: { detail: 'Synthetic discovery outage' } })
   );
@@ -1266,6 +1293,13 @@ test('merchant dashboard persists availability and inventory never falls back to
   await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL(/\/seller$/);
+  const benefitNotice = page.getByRole('region', {
+    name: 'Launch commission benefit',
+    exact: true,
+  });
+  await expect(benefitNotice).toContainText('Your 30-day MartsPlaza commission waiver is active.');
+  await expect(benefitNotice).toContainText('Payments and billing are not available yet.');
+
   const csrf = (await (await page.request.get('/api/v1/auth/csrf')).json()).csrf_token;
   const headers = { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': csrf };
   if ((await page.request.get('/api/v1/store/store')).status() === 404) {
@@ -1330,11 +1364,7 @@ test('guest cart edits exact quantities, refreshes stale revisions and hides cac
     (response) =>
       response.request().method() === 'PUT' && response.url().endsWith('/commerce/cart/items')
   );
-  await page
-    .getByRole('region', { name: 'Products from stores' })
-    .getByRole('button', { name: 'Add to cart', exact: true })
-    .first()
-    .click();
+  await (await cartButtonFromFeed(page)).click();
   const initial = await (await addedResponse).json();
   const store = initial.stores[0];
   const item = store.items[0];
@@ -1961,6 +1991,26 @@ test('discovery preferences persist, nearby is explicit and empty store search n
   await expect(page).toHaveURL(new RegExp(`/store/${fashion.store.id}`));
   await page.getByRole('link', { name: 'Explore other stores', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:3011/');
+  const countPost = page
+    .getByRole('article')
+    .filter({ has: page.getByRole('heading', { name: fashion.name, exact: true }) });
+  const countPanel = countPost.getByLabel(`Purchase ${fashion.name}`, { exact: true });
+  await countPanel.scrollIntoViewIfNeeded();
+  const directCart = countPanel.getByRole('button', { name: 'Add to cart', exact: true });
+  await expect(directCart).toBeVisible();
+  const added = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().endsWith('/commerce/cart/items')
+  );
+  await directCart.click();
+  const cartResponse = await added;
+  expect(cartResponse.ok()).toBe(true);
+  const countCart = await cartResponse.json();
+  expect(countCart.stock_secured).toBe(false);
+  expect(
+    countCart.stores
+      .flatMap((store: { items: { product_id: string }[] }) => store.items)
+      .some((item: { product_id: string }) => item.product_id === fashion.id)
+  ).toBe(true);
 });
 
 test('merchant gallery order and cover persist and buyers can explore only managed product photos', async ({
@@ -2009,6 +2059,16 @@ test('merchant gallery order and cover persist and buyers can explore only manag
   expect(reordered.image_url).toBe(addedPhoto.url);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Remove photo 2', exact: true })).toBeVisible();
+  await page.goto('/');
+  const feedPost = page
+    .getByRole('article')
+    .filter({ has: page.getByRole('heading', { name: product.name, exact: true }) });
+  const carousel = feedPost.getByRole('region', { name: `${product.name} images`, exact: true });
+  await expect(
+    carousel.getByRole('link', { name: `View ${product.name}, image 1 of 2`, exact: true })
+  ).toBeVisible();
+  await carousel.getByRole('button', { name: 'Next product image', exact: true }).click();
+  await expect(carousel.getByText('2 / 2', { exact: true })).toBeVisible();
   await page.goto(`/product/${product.id}`);
   const first = page.getByRole('button', { name: 'View product photo 1', exact: true });
   const second = page.getByRole('button', { name: 'View product photo 2', exact: true });

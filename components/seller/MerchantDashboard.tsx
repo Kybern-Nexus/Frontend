@@ -6,6 +6,7 @@ import { isAxiosError } from 'axios';
 import api from '@/config/axiosConfig';
 import { catalogPage } from '@/lib/merchant-catalog';
 import styles from './MerchantDashboard.module.css';
+import MerchantBenefits from './MerchantBenefits';
 type Store = {
   id: string;
   store_name: string;
@@ -137,6 +138,7 @@ export default function MerchantDashboard() {
             </fieldset>
             {message && <p role="status">{message}</p>}
           </form>
+          <MerchantBenefits />
           <div className={styles.reportMoneyGrid}>
             {[
               'Available to withdraw',

@@ -1,14 +1,19 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { ShoppingBag } from 'lucide-react';
+import styles from './feed-post-card.module.css';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
 import { PublicProduct } from '@/hooks/usePublicCatalog';
 import { publicImagePath } from '@/components/media/product-image';
-import MakeOfferModal from '@/components/modal/makeOfferModal';
 import { AddToCart } from '@/components/commerce/cart';
 import FeedPostCard from './FeedPostCard';
 import type { FeedProduct, FeedStore } from '@/lib/feed';
 import { useLocalFinds } from '@/lib/local-finds';
+
+const MakeOfferModal = dynamic(() => import('@/components/modal/makeOfferModal'));
 
 export default function LiveFeedPost({
   item,
@@ -28,6 +33,23 @@ export default function LiveFeedPost({
   const [deviceLikes, setDeviceLikes] = useLocalFinds('martsplaza-liked');
   const [deviceSaves, setDeviceSaves] = useLocalFinds('martsplaza-saved');
   const [negotiating, setNegotiating] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [nearViewport, setNearViewport] = useState(false);
+  useEffect(() => {
+    const node = cardRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '500px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const variant = item.variants.find(
     (v) => v.available && v.units.some((u) => u.available !== false)
   );
@@ -35,7 +57,8 @@ export default function LiveFeedPost({
   const quantity = unit?.minimum_order_quantity ?? unit?.minimum_quantity;
   const quote = useQuery({
     queryKey: ['feed-quote', item.id, variant?.id, unit?.id, quantity],
-    enabled: Boolean(variant && unit),
+    enabled: nearViewport && Boolean(variant && unit),
+    staleTime: 30000,
     retry: false,
     queryFn: async ({ signal }) =>
       (
@@ -64,7 +87,9 @@ export default function LiveFeedPost({
     totalMinor: currentQuote?.total_minor ?? null,
     category: item.category || 'General',
     image: image || '/assets/product-placeholder.svg',
-    images: image ? [image] : [],
+    images: (item.images ?? [])
+      .map((photo) => publicImagePath(photo.url))
+      .filter((path): path is string => Boolean(path)),
     negotiable: item.negotiable,
     description: item.description,
     caption: item.description,
@@ -73,7 +98,7 @@ export default function LiveFeedPost({
     source: item,
   };
   return (
-    <>
+    <div ref={cardRef}>
       <FeedPostCard
         product={product}
         store={store}
@@ -91,8 +116,16 @@ export default function LiveFeedPost({
         }
         onNegotiate={() => setNegotiating(true)}
         cartAction={
-          selection ? (
-            <AddToCart selection={selection} />
+          !variant ? (
+            <p role="status">This selection is unavailable.</p>
+          ) : item.quantity_kind !== 'count' ||
+            item.variants.filter((v) => v.available).length !== 1 ||
+            variant?.units.filter((u) => u.available !== false).length !== 1 ? (
+            <Link className={styles.primary} href={`/product/${item.id}`}>
+              Choose options <ShoppingBag aria-hidden="true" size={15} />
+            </Link>
+          ) : selection ? (
+            <AddToCart selection={selection} appearance="feed" buttonClassName={styles.primary} />
           ) : (
             <p role="status">
               {quote.isError
@@ -119,6 +152,6 @@ export default function LiveFeedPost({
           unitName={unit?.name}
         />
       )}
-    </>
+    </div>
   );
 }

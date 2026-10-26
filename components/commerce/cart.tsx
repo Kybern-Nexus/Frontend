@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { ArrowRight, Package, ShieldCheck, Store } from 'lucide-react';
+import { ArrowRight, Package, ShieldCheck, ShoppingBag, Store } from 'lucide-react';
 import CheckoutShell from './checkout-shell';
 import styles from './checkout.module.css';
 import { useId, useRef, useState, type FormEvent } from 'react';
@@ -53,9 +53,13 @@ function failure(error: unknown, action: 'loaded' | 'updated' = 'updated') {
 export function AddToCart({
   selection,
   agreementId,
+  appearance = 'default',
+  buttonClassName,
 }: {
   selection?: { product_id: string; variant_id: string; unit_id: string; quantity: string };
   agreementId?: string;
+  appearance?: 'default' | 'feed';
+  buttonClassName?: string;
 }) {
   const { user, isInitializing } = useAuth();
   const cache = useQueryClient();
@@ -84,22 +88,30 @@ export function AddToCart({
       </Link>
     );
   return (
-    <div className="space-y-2">
+    <div className={appearance === 'feed' ? 'min-w-0' : 'space-y-2'}>
       <button
         type="button"
         disabled={mutation.isPending}
-        className="rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)]"
+        className={
+          buttonClassName ??
+          'rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)]'
+        }
         onClick={() => {
           setMessage('');
           mutation.mutate();
         }}
       >
         {mutation.isPending ? 'Adding…' : 'Add to cart'}
+        {appearance === 'feed' && <ShoppingBag aria-hidden="true" size={15} />}
       </button>
-      <Link className="ml-4 underline" href="/cart">
-        View cart
-      </Link>
-      <p role="status">{message}</p>
+      {(appearance !== 'feed' || message) && (
+        <Link className="ml-2 text-xs underline" href="/cart">
+          View cart
+        </Link>
+      )}
+      <p role="status" className={appearance === 'feed' ? 'text-xs mt-1' : undefined}>
+        {message}
+      </p>
     </div>
   );
 }
