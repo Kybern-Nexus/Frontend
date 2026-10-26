@@ -14,12 +14,20 @@ type StoreData = {
   description?: string;
   location: string;
   accepting_orders: boolean;
+  merchant_presence?: 'available' | 'away';
+  hours_timezone?: string;
   logo_url?: string;
   business_hours?: Record<string, [string, string] | null>;
 };
-export default function Storefront({ store: data }: { store: StoreData }) {
+export default function Storefront({
+  store: data,
+  initialQuery = '',
+}: {
+  store: StoreData;
+  initialQuery?: string;
+}) {
   const [activeTab, setActiveTab] = useState<'products' | 'about' | 'reviews'>('products');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const store = {
     id: data.id,
     name: data.store_name,
@@ -27,6 +35,13 @@ export default function Storefront({ store: data }: { store: StoreData }) {
     location: data.location,
     logo: data.logo_url ? publicImagePath(data.logo_url) : null,
   };
+  const presence =
+    data.merchant_presence === 'available'
+      ? 'Merchant available'
+      : data.merchant_presence === 'away'
+        ? 'Merchant away'
+        : 'Merchant presence not provided';
+  const hasPhysicalHours = Object.keys(data.business_hours || {}).length > 0;
   const handleShare = () =>
     navigator.clipboard
       .writeText(window.location.href)
@@ -55,7 +70,7 @@ export default function Storefront({ store: data }: { store: StoreData }) {
         {/* Storefront Hero Banner */}
         <section className="relative rounded-[20px] border border-[var(--line)] bg-[var(--surface)] overflow-hidden p-6 sm:p-8 shadow-sm">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-            <div className="flex items-start sm:items-center gap-5">
+            <div className="flex min-w-0 items-start sm:items-center gap-5">
               {/* Store Avatar */}
               <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-[16px] bg-[var(--peach)] border border-[var(--line)] flex items-center justify-center overflow-hidden flex-shrink-0 text-[var(--orange)] font-black text-2xl">
                 {store.logo ? (
@@ -72,9 +87,9 @@ export default function Storefront({ store: data }: { store: StoreData }) {
               </div>
 
               {/* Store Titles & Badges */}
-              <div className="space-y-2">
+              <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="text-xl sm:text-2xl font-black text-[var(--ink)] tracking-tight">
+                  <h1 className="text-xl sm:text-2xl font-black text-[var(--ink)] tracking-tight break-words">
                     {store.name}
                   </h1>
                 </div>
@@ -89,6 +104,23 @@ export default function Storefront({ store: data }: { store: StoreData }) {
                 <p className="text-xs text-[var(--ink)]/80 max-w-2xl leading-relaxed">
                   {store.description}
                 </p>
+                <div
+                  role="group"
+                  aria-label="Store availability"
+                  className="flex flex-wrap gap-2 text-xs"
+                >
+                  <span className="rounded-full border border-[var(--line)] px-3 py-1">
+                    {presence}
+                  </span>
+                  <span className="rounded-full border border-[var(--line)] px-3 py-1">
+                    {data.accepting_orders ? 'Accepting online orders' : 'Online orders are paused'}
+                  </span>
+                  <span className="rounded-full border border-[var(--line)] px-3 py-1">
+                    {hasPhysicalHours
+                      ? 'Physical opening hours provided'
+                      : 'Physical opening hours not provided'}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -158,7 +190,9 @@ export default function Storefront({ store: data }: { store: StoreData }) {
               <h2 className="font-bold">About {store.name}</h2>
               <p>{store.description}</p>
               <p>{store.location}</p>
-              <h3 className="font-bold mt-4">Hours (Africa/Lagos)</h3>
+              <h3 className="font-bold mt-4">
+                Physical opening hours ({data.hours_timezone || 'Africa/Lagos'})
+              </h3>
               {Object.entries(data.business_hours || {}).length ? (
                 Object.entries(data.business_hours || {}).map(([day, slot]) => (
                   <p key={day}>
@@ -168,8 +202,13 @@ export default function Storefront({ store: data }: { store: StoreData }) {
               ) : (
                 <p>Hours have not been provided.</p>
               )}
+              <p className="mt-4">{presence}</p>
               <p>
                 {data.accepting_orders ? 'Accepting online orders' : 'Online orders are paused'}
+              </p>
+              <p className="mt-2 text-sm text-[var(--muted)]">
+                Merchant presence, online orders and physical opening hours are separate. Check the
+                stated hours before visiting.
               </p>
             </div>
           )}

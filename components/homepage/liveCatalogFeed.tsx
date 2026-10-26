@@ -7,19 +7,24 @@ import { publicImagePath } from '@/components/media/product-image';
 import { PublicProduct, usePublicCatalog } from '@/hooks/usePublicCatalog';
 
 function CatalogCard({ product }: { product: PublicProduct }) {
-  const variant = product.variants.find((item) => item.available && item.units.length > 0);
-  const unit = variant?.units[0];
+  const variant = product.variants.find(
+    (item) => item.available && item.units.some((u) => u.available !== false)
+  );
+  const unit = variant?.units.find((u) => u.available !== false);
+  const quantity = unit?.minimum_order_quantity ?? unit?.minimum_quantity;
   const quote = useQuery({
-    queryKey: ['feed-quote', product.id, variant?.id, unit?.id, unit?.minimum_quantity],
+    queryKey: ['feed-quote', product.id, variant?.id, unit?.id, quantity],
     enabled: Boolean(variant && unit),
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await api.get<{ total_minor: number }>(`/api/v1/catalog/products/${product.id}/quote`, {
-          params: { variant_id: variant?.id, unit_id: unit?.id, quantity: unit?.minimum_quantity },
+          signal,
+          params: { variant_id: variant?.id, unit_id: unit?.id, quantity: quantity },
         })
       ).data,
     retry: false,
   });
+  const currentQuote = !quote.isFetching && !quote.isError ? quote.data : undefined;
   const image = product.image_url ? publicImagePath(product.image_url) : null;
   return (
     <div>
@@ -28,7 +33,7 @@ function CatalogCard({ product }: { product: PublicProduct }) {
         productId={product.id}
         variantId={variant?.id}
         unitId={unit?.id}
-        quantity={unit?.minimum_quantity}
+        quantity={quantity}
         unitName={unit?.name}
         storeId={product.store.id}
         storeName={product.store.name}
@@ -37,20 +42,20 @@ function CatalogCard({ product }: { product: PublicProduct }) {
         title={product.name}
         description={product.description}
         price={
-          quote.data
-            ? (quote.data.total_minor / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })
+          currentQuote
+            ? (currentQuote.total_minor / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })
             : '—'
         }
-        negotiable={product.negotiable && Boolean(quote.data)}
+        negotiable={product.negotiable && Boolean(currentQuote)}
       />
-      {variant && unit && quote.data && (
+      {variant && unit && currentQuote && (
         <div className="max-w-[651px] mx-auto p-4">
           <AddToCart
             selection={{
               product_id: product.id,
               variant_id: variant.id,
               unit_id: unit.id,
-              quantity: unit.minimum_quantity,
+              quantity: quantity!,
             }}
           />
         </div>

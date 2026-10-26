@@ -1,5 +1,8 @@
 'use client';
 import Link from 'next/link';
+import { Package, ShieldCheck } from 'lucide-react';
+import CheckoutShell from './checkout-shell';
+import styles from './checkout.module.css';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
 import { Pickup, Delivery, DeliveryAddress, money } from '@/lib/fulfilment';
@@ -56,161 +59,234 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
   });
   const data = review.data;
   return (
-    <main className="mx-auto max-w-3xl space-y-5 p-6">
-      <h1 className="text-3xl font-bold">Review checkout</h1>
-      <Link href="/cart" className="underline">
-        Back to your cart
-      </Link>
-      {isInitializing ? (
-        <p role="status">Loading your session…</p>
-      ) : !user ? (
-        <Link className="underline" href="/login">
-          Sign in to review checkout
-        </Link>
-      ) : (
-        <>
-          {review.isPending && <p role="status">Loading checkout…</p>}
-          {review.isError && (
-            <p role="alert">
-              This checkout review could not be loaded. Return to your cart to review current
-              availability.
-            </p>
-          )}
-          {data && (
-            <>
-              <h2 className="text-xl font-semibold">{data.snapshot.store_name}</h2>
-              <p>This is a fixed copy of your selected items and prices. Your cart is unchanged.</p>
-              {data.snapshot.items.map((item) => (
-                <article key={item.key} className="space-y-2 rounded border p-4">
-                  <h3 className="font-semibold">{item.product_name}</h3>
-                  <p>
-                    {item.variant_name} · {item.quantity} {item.unit_name}
-                  </p>
-                  <p>
-                    {money(item.total_minor)} ·{' '}
-                    {item.agreement_id ? 'Agreed price' : 'Listed price at review'}
-                  </p>
-                  {item.terms?.conditions && <p>Conditions: {item.terms.conditions}</p>}
-                  {item.terms?.delivery_note && <p>{item.terms.delivery_note}</p>}
-                </article>
-              ))}
-              <p className="font-semibold">
-                Merchandise subtotal: {money(data.snapshot.merchandise_subtotal_minor)}
+    <CheckoutShell>
+      <main className={styles.main}>
+        <nav aria-label="Checkout breadcrumbs" className={styles.breadcrumb}>
+          <Link href="/cart" className={styles.link}>
+            Back to your cart
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span>Checkout review</span>
+        </nav>
+        <div className={styles.top}>
+          <div>
+            <span className={styles.eyebrow}>One shop. One clear order.</span>
+            <h1>Review checkout</h1>
+            {data && !review.isError && (
+              <p className={styles.caption}>With {data.snapshot.store_name}</p>
+            )}
+          </div>
+          <span className={styles.pill}>Review before payment</span>
+        </div>
+        {isInitializing ? (
+          <p role="status">Loading your session…</p>
+        ) : !user ? (
+          <Link className={styles.link} href="/login">
+            Sign in to review checkout
+          </Link>
+        ) : (
+          <>
+            {review.isPending && <p role="status">Loading checkout…</p>}
+            {review.isError && (
+              <p role="alert" className={styles.alert}>
+                This checkout review could not be loaded. Return to your cart to review current
+                availability.
               </p>
-              {data.snapshot.fulfilment?.method && (
-                <section aria-label="Selected fulfilment" className="space-y-2 rounded border p-4">
-                  <h3 className="font-semibold">
-                    {data.snapshot.fulfilment.method === 'pickup'
-                      ? 'Store pickup'
-                      : 'Seller delivery'}
-                  </h3>
-                  <p>
-                    {data.snapshot.fulfilment_fee_minor === null
-                      ? 'Fee needs confirmation'
-                      : `Fulfilment fee: ${money(data.snapshot.fulfilment_fee_minor)}`}
-                  </p>
-                  {data.snapshot.known_total_minor !== null &&
-                    data.snapshot.known_total_minor !== undefined && (
-                      <p>Items and fulfilment: {money(data.snapshot.known_total_minor)}</p>
-                    )}
-                  {data.snapshot.fulfilment.terms &&
-                    'address' in data.snapshot.fulfilment.terms && (
-                      <p>Collect from {data.snapshot.fulfilment.terms.address}</p>
-                    )}
-                  {data.snapshot.fulfilment.terms &&
-                    'ready_within_days' in data.snapshot.fulfilment.terms && (
-                      <p>
-                        {data.snapshot.fulfilment.terms.ready_within_days === null
-                          ? 'Pickup timing needs confirmation.'
-                          : `Seller prepares pickup within ${data.snapshot.fulfilment.terms.ready_within_days} days.`}
-                      </p>
-                    )}
-                  {data.snapshot.fulfilment.terms &&
-                    'dispatch_within_days' in data.snapshot.fulfilment.terms && (
-                      <>
-                        <p>
-                          {data.snapshot.fulfilment.terms.dispatch_within_days === null
-                            ? 'Dispatch timing needs confirmation.'
-                            : `Seller dispatches within ${data.snapshot.fulfilment.terms.dispatch_within_days} days.`}
-                        </p>
-                        <p>
-                          {data.snapshot.fulfilment.terms.estimated_min_days === null
-                            ? 'Delivery timing needs confirmation.'
-                            : `Seller estimates delivery ${data.snapshot.fulfilment.terms.estimated_min_days}–${data.snapshot.fulfilment.terms.estimated_max_days} days after dispatch.`}
-                        </p>
-                      </>
-                    )}
-                  {data.snapshot.fulfilment.terms?.instructions && (
-                    <p>{data.snapshot.fulfilment.terms.instructions}</p>
-                  )}
-                  {data.snapshot.fulfilment.address && (
-                    <>
-                      <p>
-                        {data.snapshot.fulfilment.address.recipient} ·{' '}
-                        {data.snapshot.fulfilment.address.phone}
-                      </p>
-                      <p>
-                        {data.snapshot.fulfilment.address.line},{' '}
-                        {data.snapshot.fulfilment.address.city},{' '}
-                        {data.snapshot.fulfilment.address.state}, Nigeria
-                      </p>
-                    </>
-                  )}
-                  {data.snapshot.fulfilment.status === 'requires_confirmation' && (
-                    <p>The seller still needs to confirm fee or timing.</p>
-                  )}
-                </section>
-              )}
-              <p>
-                A final payable total is not available yet. Payment and any remaining charges must
-                be confirmed before placing an order.
-              </p>
-              <section aria-label="Current availability" className="space-y-2 rounded border p-4">
-                <h3 className="font-semibold">Check current availability</h3>
-                <p>
-                  This checks whether your saved review still matches. It does not reserve stock or
-                  place an order.
-                </p>
-                <button
-                  type="button"
-                  className="rounded bg-emerald-800 p-2 text-white"
-                  disabled={validation.isPending || data.status === 'expired'}
-                  onClick={() => validation.mutate()}
-                >
-                  {validation.isPending ? 'Checking…' : 'Check prices and availability'}
-                </button>
-                {validation.isError && (
-                  <p role="alert">Could not check this review. Try again or return to your cart.</p>
-                )}
-                {validation.data && !validation.isPending && !validation.isError && (
-                  <div role="status">
-                    <p>{validation.data.message}</p>
-                    <p>
-                      Checked {new Date(validation.data.checked_at).toLocaleString()}. Availability
-                      can change before payment.
+            )}
+            {data && !review.isError && (
+              <div className={styles.columns}>
+                <div className={styles.stack}>
+                  <section className={styles.card}>
+                    <h2 className={styles.step}>
+                      <span className={styles.stepNumber}>1</span>Review your selection
+                    </h2>
+                    <p className={styles.caption}>
+                      This is a fixed copy of your selected items and prices. Your cart is
+                      unchanged.
                     </p>
-                    {validation.data.status !== 'current' && (
-                      <Link href="/cart" className="underline">
-                        Prepare a new review from your cart
-                      </Link>
+                    <div className={styles.reviewItems}>
+                      {data.snapshot.items.map((item) => (
+                        <article key={item.key} className={styles.item}>
+                          <span className={styles.productIcon}>
+                            <Package size={21} aria-hidden="true" />
+                          </span>
+                          <div className={styles.itemDetails}>
+                            <h3>{item.product_name}</h3>
+                            <p>
+                              {item.variant_name} · {item.quantity} {item.unit_name}
+                            </p>
+                            <p className={styles.caption}>
+                              {item.agreement_id ? 'Agreed price' : 'Listed price at review'}
+                            </p>
+                            {item.terms?.conditions && <p>Conditions: {item.terms.conditions}</p>}
+                            {item.terms?.delivery_note && <p>{item.terms.delivery_note}</p>}
+                          </div>
+                          <div className={styles.itemAction}>
+                            <strong className={styles.price}>{money(item.total_minor)}</strong>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                  <section className={styles.card} aria-label="Receiving your items">
+                    <h2 className={styles.step}>
+                      <span className={styles.stepNumber}>2</span>How you’ll receive it
+                    </h2>
+                    {data.snapshot.fulfilment?.method && (
+                      <section aria-label="Selected fulfilment" className={styles.fulfilment}>
+                        <h3 className={styles.step}>
+                          {data.snapshot.fulfilment.method === 'pickup'
+                            ? 'Store pickup'
+                            : 'Seller delivery'}
+                        </h3>
+                        <p>
+                          {data.snapshot.fulfilment_fee_minor === null
+                            ? 'Fee needs confirmation'
+                            : `Fulfilment fee: ${money(data.snapshot.fulfilment_fee_minor)}`}
+                        </p>
+                        {data.snapshot.known_total_minor !== null &&
+                          data.snapshot.known_total_minor !== undefined && (
+                            <p>Items and fulfilment: {money(data.snapshot.known_total_minor)}</p>
+                          )}
+                        {data.snapshot.fulfilment.terms &&
+                          'address' in data.snapshot.fulfilment.terms && (
+                            <p>Collect from {data.snapshot.fulfilment.terms.address}</p>
+                          )}
+                        {data.snapshot.fulfilment.terms &&
+                          'ready_within_days' in data.snapshot.fulfilment.terms && (
+                            <p>
+                              {data.snapshot.fulfilment.terms.ready_within_days === null
+                                ? 'Pickup timing needs confirmation.'
+                                : `Seller prepares pickup within ${data.snapshot.fulfilment.terms.ready_within_days} days.`}
+                            </p>
+                          )}
+                        {data.snapshot.fulfilment.terms &&
+                          'dispatch_within_days' in data.snapshot.fulfilment.terms && (
+                            <>
+                              <p>
+                                {data.snapshot.fulfilment.terms.dispatch_within_days === null
+                                  ? 'Dispatch timing needs confirmation.'
+                                  : `Seller dispatches within ${data.snapshot.fulfilment.terms.dispatch_within_days} days.`}
+                              </p>
+                              <p>
+                                {data.snapshot.fulfilment.terms.estimated_min_days === null
+                                  ? 'Delivery timing needs confirmation.'
+                                  : `Seller estimates delivery ${data.snapshot.fulfilment.terms.estimated_min_days}–${data.snapshot.fulfilment.terms.estimated_max_days} days after dispatch.`}
+                              </p>
+                            </>
+                          )}
+                        {data.snapshot.fulfilment.terms?.instructions && (
+                          <p>{data.snapshot.fulfilment.terms.instructions}</p>
+                        )}
+                        {data.snapshot.fulfilment.address && (
+                          <>
+                            <p>
+                              {data.snapshot.fulfilment.address.recipient} ·{' '}
+                              {data.snapshot.fulfilment.address.phone}
+                            </p>
+                            <p>
+                              {data.snapshot.fulfilment.address.line},{' '}
+                              {data.snapshot.fulfilment.address.city},{' '}
+                              {data.snapshot.fulfilment.address.state}, Nigeria
+                            </p>
+                          </>
+                        )}
+                        {data.snapshot.fulfilment.status === 'requires_confirmation' && (
+                          <p>The seller still needs to confirm fee or timing.</p>
+                        )}
+                      </section>
                     )}
+
+                    {!data.snapshot.fulfilment?.method && (
+                      <p className={styles.caption}>
+                        Delivery or pickup has not been chosen. Return to your cart to choose how to
+                        receive your items.
+                      </p>
+                    )}
+                  </section>
+                  <div className={styles.notice}>
+                    <ShieldCheck className="inline mr-2 h-5 w-5" aria-hidden="true" />
+                    No order has been placed and no payment has been taken. Payment secures stock;
+                    availability must be checked again before payment.
                   </div>
-                )}
-              </section>
-              <p>Review expires {new Date(data.expires_at).toLocaleString()}</p>
-              {data.status === 'expired' && (
-                <p role="status">
-                  This review has expired. Return to your cart and prepare a new review.
-                </p>
-              )}
-              <p>
-                No order has been placed and no payment has been taken. Payment secures stock;
-                availability must be checked again before payment.
-              </p>
-            </>
-          )}
-        </>
-      )}
-    </main>
+                </div>
+                <aside className={`${styles.card} ${styles.guide}`} aria-label="Checkout summary">
+                  <span className={styles.eyebrow}>Your order review</span>
+                  <h2>{data.snapshot.store_name}</h2>
+                  <div className={styles.summary}>
+                    <div className={styles.summaryRow}>
+                      <span>Merchandise subtotal:</span>
+                      <strong>{money(data.snapshot.merchandise_subtotal_minor)}</strong>
+                    </div>
+                    <div className={styles.summaryRow}>
+                      <span>Fulfilment</span>
+                      <strong>
+                        {data.snapshot.fulfilment_fee_minor === null
+                          ? 'Needs confirmation'
+                          : money(data.snapshot.fulfilment_fee_minor)}
+                      </strong>
+                    </div>
+                    {data.snapshot.known_total_minor !== null &&
+                      data.snapshot.known_total_minor !== undefined && (
+                        <div className={`${styles.summaryRow} ${styles.summaryTotal}`}>
+                          <span>Items and fulfilment</span>
+                          <strong>{money(data.snapshot.known_total_minor)}</strong>
+                        </div>
+                      )}
+                  </div>
+                  <p>
+                    A final payable total is not available yet. Payment and any remaining charges
+                    must be confirmed before placing an order.
+                  </p>
+                  <section aria-label="Current availability" className={styles.check}>
+                    <h3 className="font-semibold">Check current availability</h3>
+                    <p>
+                      This checks whether your saved review still matches. It does not reserve stock
+                      or place an order.
+                    </p>
+                    <button
+                      type="button"
+                      className={styles.button}
+                      disabled={validation.isPending || data.status === 'expired'}
+                      onClick={() => validation.mutate()}
+                    >
+                      {validation.isPending ? 'Checking…' : 'Check prices and availability'}
+                    </button>
+                    {validation.isError && (
+                      <p role="alert">
+                        Could not check this review. Try again or return to your cart.
+                      </p>
+                    )}
+                    {validation.data && !validation.isPending && !validation.isError && (
+                      <div role="status">
+                        <p>{validation.data.message}</p>
+                        <p>
+                          Checked {new Date(validation.data.checked_at).toLocaleString()}.
+                          Availability can change before payment.
+                        </p>
+                        {validation.data.status !== 'current' && (
+                          <Link href="/cart" className={styles.link}>
+                            Prepare a new review from your cart
+                          </Link>
+                        )}
+                      </div>
+                    )}
+                  </section>
+
+                  <p className={styles.caption}>
+                    Review expires {new Date(data.expires_at).toLocaleString()}
+                  </p>
+                  {data.status === 'expired' && (
+                    <p role="status" className={styles.notice}>
+                      This review has expired. Return to your cart and prepare a new review.
+                    </p>
+                  )}
+                </aside>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </CheckoutShell>
   );
 }

@@ -1,6 +1,9 @@
 'use client';
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { ArrowRight, Package, ShieldCheck, Store } from 'lucide-react';
+import CheckoutShell from './checkout-shell';
+import styles from './checkout.module.css';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
@@ -12,6 +15,9 @@ import { useAuth } from '@/hooks/useAuth';
 
 type Item = {
   key: string;
+  product_id: string;
+  variant_id: string;
+  unit_id: string;
   product_name: string;
   variant_name: string;
   unit_name: string;
@@ -25,7 +31,7 @@ type Item = {
 };
 type Cart = { revision: number; stores: { store_id: string; store_name: string; items: Item[] }[] };
 const path = '/api/v1/commerce/cart';
-const money = (amount: number) =>
+const money = (amount: number | bigint) =>
   `₦${(BigInt(amount) / BigInt(100)).toLocaleString('en-NG')}.${(BigInt(amount) % BigInt(100)).toString().padStart(2, '0')}`;
 function guestUnavailable(error: unknown) {
   return (
@@ -98,6 +104,69 @@ export function AddToCart({
   );
 }
 
+function QuantityEditor({
+  item,
+  disabled,
+  onApply,
+}: {
+  item: Item;
+  disabled: boolean;
+  onApply: (quantity: string) => void;
+}) {
+  const inputId = useId();
+  const [quantity, setQuantity] = useState(item.quantity);
+  const [error, setError] = useState('');
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = quantity.trim();
+    if (!/^\d+(?:\.\d{1,6})?$/.test(value) || !/[1-9]/.test(value)) {
+      setError('Enter a positive quantity with at most six decimal places.');
+      return;
+    }
+    setError('');
+    onApply(value);
+  }
+  return (
+    <form
+      className={styles.quantityForm}
+      onSubmit={submit}
+      aria-label={`Update quantity for ${item.product_name} · ${item.variant_name}`}
+    >
+      <label htmlFor={inputId}>
+        Quantity <span className={styles.caption}>({item.unit_name})</span>
+      </label>
+      <div className={styles.quantityControls}>
+        <input
+          id={inputId}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          maxLength={30}
+          aria-label={`Quantity for ${item.product_name} · ${item.variant_name}`}
+          value={quantity}
+          disabled={disabled}
+          onChange={(event) => {
+            setQuantity(event.target.value);
+            setError('');
+          }}
+        />
+        <button
+          className={`${styles.button} ${styles.secondary}`}
+          type="submit"
+          disabled={disabled || quantity.trim() === item.quantity}
+        >
+          Apply quantity
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className={styles.quantityError}>
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
 export default function CartWorkspace() {
   const { user, isInitializing } = useAuth();
   const cache = useQueryClient();
@@ -125,6 +194,19 @@ export default function CartWorkspace() {
     mutationFn: async (item: Item) =>
       api.delete(`${path}/items/${item.key}`, {
         params: { expected_revision: cart.data?.revision },
+      }),
+    onSettled: () => {
+      void cache.invalidateQueries({ queryKey: key });
+    },
+  });
+  const quantity = useMutation({
+    mutationFn: ({ item, value }: { item: Item; value: string }) =>
+      api.put(`${path}/items`, {
+        product_id: item.product_id,
+        variant_id: item.variant_id,
+        unit_id: item.unit_id,
+        quantity: value,
+        expected_revision: cart.data?.revision,
       }),
     onSettled: () => {
       void cache.invalidateQueries({ queryKey: key });
@@ -162,123 +244,249 @@ export default function CartWorkspace() {
       void cache.invalidateQueries({ queryKey: ['store-fulfilment', store.store_id] });
     },
   });
+  const selectionCount =
+    cart.data?.stores.reduce((count, store) => count + store.items.length, 0) ?? 0;
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-6">
-      <h1 className="text-3xl font-bold">Your cart</h1>
-      <Link className="underline" href="/">
-        Explore products
-      </Link>
-      <p>
-        Each store has its own checkout. Adding products does not hold stock. Payment secures stock.
-      </p>
-      {isInitializing ? (
-        <p role="status">Loading your session…</p>
-      ) : (
-        <>
-          {!user && (
-            <p>
-              Your cart will carry over when you sign in on this browser.{' '}
-              <Link href="/login" className="underline">
-                Sign in to checkout
-              </Link>{' '}
-              or{' '}
-              <Link href="/sign-up" className="underline">
-                create an account
-              </Link>
-              .
-            </p>
-          )}
-          <button className="underline" onClick={() => void cart.refetch()}>
-            Refresh cart
-          </button>
-          {cart.isPending && <p role="status">Loading your cart…</p>}
-          {cart.isError && (
-            <div className="space-y-2">
-              <p role="alert">{failure(cart.error, 'loaded')}</p>
-              {!user && guestUnavailable(cart.error) && (
-                <>
-                  <p>This starts an empty guest cart.</p>
-                  <button
-                    type="button"
-                    className="underline"
-                    disabled={resetGuest.isPending}
-                    onClick={() => resetGuest.mutate()}
-                  >
-                    Start a new guest cart
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-          {resetGuest.isError && (
-            <p role="alert">Could not start a new guest cart. Refresh and try again.</p>
-          )}
-          {remove.isError && <p role="alert">{failure(remove.error)}</p>}
-          {review.isError && (
-            <p role="alert">
-              Checkout could not be prepared. Refresh and review your cart before trying again.
-            </p>
-          )}
-          {!cart.isError && cart.data?.stores.length === 0 && <p>Your cart is empty.</p>}
-          {!cart.isError &&
-            cart.data?.stores.map((store) => (
-              <section
-                key={store.store_id}
-                aria-label={`Cart from ${store.store_name}`}
-                className="space-y-4 rounded border p-4"
-              >
-                <h2 className="text-xl font-semibold">{store.store_name}</h2>
-                {store.items.map((item) => (
-                  <article key={item.key} className="space-y-2 border-b pb-4">
-                    <h3 className="font-semibold">{item.product_name}</h3>
-                    <p>
-                      {item.variant_name} · {item.quantity} {item.unit_name}
-                    </p>
-                    <p>
-                      {item.total_minor === null ? 'Price needs review' : money(item.total_minor)} ·{' '}
-                      {item.agreement_id ? 'Agreed price' : 'Current listed price'}
-                    </p>
-                    {item.expires_at && (
-                      <p>Agreement valid until {new Date(item.expires_at).toLocaleString()}</p>
-                    )}
-                    {item.terms?.conditions && <p>Conditions: {item.terms.conditions}</p>}
-                    {item.terms?.delivery_note && <p>{item.terms.delivery_note}</p>}
-                    {item.notice && <p role="status">{item.notice}</p>}
-                    <button
-                      disabled={remove.isPending}
-                      className="underline"
-                      aria-label={`Remove ${item.product_name} from cart`}
-                      onClick={() => remove.mutate(item)}
-                    >
-                      Remove
-                    </button>
-                  </article>
-                ))}
-                {user ? (
-                  <FulfilmentPicker
-                    storeId={store.store_id}
-                    storeName={store.store_name}
-                    disabled={
-                      review.isPending ||
-                      remove.isPending ||
-                      cart.isFetching ||
-                      cart.isError ||
-                      store.items.some(
-                        (item) => item.availability !== 'available' || item.total_minor === null
-                      )
-                    }
-                    onReview={(fulfilment) => review.mutate({ store, fulfilment })}
-                  />
-                ) : (
-                  <Link href="/login" className="underline">
-                    Sign in to review checkout from {store.store_name}
-                  </Link>
+    <CheckoutShell>
+      <main className={styles.main}>
+        <div className={styles.top}>
+          <div>
+            <span className={styles.eyebrow}>Good finds, all together</span>
+            <h1>Your cart</h1>
+            {cart.data && !cart.isError && (
+              <p className={styles.caption}>
+                {selectionCount} selection{selectionCount === 1 ? '' : 's'} ·{' '}
+                {cart.data.stores.length} store{cart.data.stores.length === 1 ? '' : 's'}
+              </p>
+            )}
+          </div>
+          <Link className={styles.link} href="/">
+            Explore products <ArrowRight className="inline h-4 w-4" />
+          </Link>
+        </div>
+        <div className={styles.columns}>
+          <div className={styles.stack}>
+            {isInitializing ? (
+              <p role="status">Loading your session…</p>
+            ) : (
+              <>
+                {!user && (
+                  <div className={styles.notice}>
+                    Your cart will carry over when you sign in on this browser.{' '}
+                    <Link href="/login" className={styles.link}>
+                      Sign in to checkout
+                    </Link>{' '}
+                    or{' '}
+                    <Link href="/sign-up" className={styles.link}>
+                      create an account
+                    </Link>
+                    .
+                  </div>
                 )}
-                <p>Delivery or pickup and any charges must be confirmed before payment.</p>
-              </section>
-            ))}
-        </>
-      )}
-    </main>
+                <div className={styles.toolbar}>
+                  <span className={styles.caption}>Review each store before continuing.</span>
+                  <button className={styles.link} onClick={() => void cart.refetch()}>
+                    Refresh cart
+                  </button>
+                </div>
+                {cart.isPending && <p role="status">Loading your cart…</p>}
+                {cart.isError && (
+                  <div className={styles.alert}>
+                    <p role="alert">{failure(cart.error, 'loaded')}</p>
+                    {!user && guestUnavailable(cart.error) && (
+                      <>
+                        <p>This starts an empty guest cart.</p>
+                        <button
+                          type="button"
+                          className={styles.link}
+                          disabled={resetGuest.isPending}
+                          onClick={() => resetGuest.mutate()}
+                        >
+                          Start a new guest cart
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+                {resetGuest.isError && (
+                  <p className={styles.alert} role="alert">
+                    Could not start a new guest cart. Refresh and try again.
+                  </p>
+                )}
+                {quantity.isError && (
+                  <p className={styles.alert} role="alert">
+                    {failure(quantity.error)} Quantities must match the store’s selling units and
+                    available stock.
+                  </p>
+                )}
+                {remove.isError && (
+                  <p className={styles.alert} role="alert">
+                    {failure(remove.error)}
+                  </p>
+                )}
+                {review.isError && (
+                  <p className={styles.alert} role="alert">
+                    Checkout could not be prepared. Refresh and review your cart before trying
+                    again.
+                  </p>
+                )}
+                {!cart.isError && cart.data?.stores.length === 0 && (
+                  <section className={`${styles.card} ${styles.empty}`}>
+                    <Package size={36} aria-hidden="true" />
+                    <h2>Your cart is empty.</h2>
+                    <p>
+                      Your next good find is waiting. Discover independent stores and add something
+                      you love.
+                    </p>
+                    <Link className={styles.button} href="/">
+                      Discover MartsPlaza
+                    </Link>
+                  </section>
+                )}
+                {!cart.isError &&
+                  cart.data?.stores.map((store) => {
+                    const knownSubtotal = store.items.every((item) => item.total_minor !== null)
+                      ? store.items.reduce(
+                          (total, item) => total + BigInt(item.total_minor!),
+                          BigInt(0)
+                        )
+                      : null;
+                    return (
+                      <section
+                        key={store.store_id}
+                        aria-label={`Cart from ${store.store_name}`}
+                        className={styles.card}
+                      >
+                        <div className={styles.storeHead}>
+                          <div className={styles.identity}>
+                            <span className={styles.avatar}>
+                              <Store size={23} aria-hidden="true" />
+                            </span>
+                            <h2>{store.store_name}</h2>
+                          </div>
+                          <span className={styles.pill}>Separate checkout</span>
+                        </div>
+                        {store.items.map((item) => (
+                          <article key={item.key} className={styles.item}>
+                            <span className={styles.productIcon}>
+                              <Package size={23} aria-hidden="true" />
+                            </span>
+                            <div className={styles.itemDetails}>
+                              <h3>
+                                <Link href={`/product/${item.product_id}`}>
+                                  {item.product_name}
+                                </Link>
+                              </h3>
+                              <p>
+                                {item.variant_name} · {item.quantity} {item.unit_name}
+                              </p>
+                              <p className={styles.caption}>
+                                {item.agreement_id ? 'Agreed price' : 'Current listed price'}
+                              </p>
+                              {item.agreement_id ? (
+                                <p className={styles.caption}>
+                                  Agreed quantity is fixed. Discuss a new offer to change it.
+                                </p>
+                              ) : (
+                                <QuantityEditor
+                                  key={`${item.key}:${item.quantity}`}
+                                  item={item}
+                                  disabled={
+                                    quantity.isPending ||
+                                    remove.isPending ||
+                                    review.isPending ||
+                                    cart.isFetching
+                                  }
+                                  onApply={(value) => quantity.mutate({ item, value })}
+                                />
+                              )}
+                              {item.expires_at && (
+                                <p className={styles.caption}>
+                                  Agreement valid until {new Date(item.expires_at).toLocaleString()}
+                                </p>
+                              )}
+                              {item.terms?.conditions && <p>Conditions: {item.terms.conditions}</p>}
+                              {item.terms?.delivery_note && <p>{item.terms.delivery_note}</p>}
+                              {item.notice && (
+                                <p className={styles.notice} role="status">
+                                  {item.notice}
+                                </p>
+                              )}
+                            </div>
+                            <div className={styles.itemAction}>
+                              <strong className={styles.price}>
+                                {item.total_minor === null
+                                  ? 'Price needs review'
+                                  : money(item.total_minor)}
+                              </strong>
+                              <button
+                                disabled={remove.isPending || quantity.isPending}
+                                className={styles.link}
+                                aria-label={`Remove ${item.product_name} from cart`}
+                                onClick={() => remove.mutate(item)}
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </article>
+                        ))}
+                        <div className={styles.subtotal}>
+                          <div>
+                            <span className={styles.caption}>Goods subtotal</span>
+                            <strong>
+                              {knownSubtotal === null ? 'Price needs review' : money(knownSubtotal)}
+                            </strong>
+                          </div>
+                        </div>
+                        {user ? (
+                          <FulfilmentPicker
+                            storeId={store.store_id}
+                            storeName={store.store_name}
+                            disabled={
+                              review.isPending ||
+                              quantity.isPending ||
+                              remove.isPending ||
+                              cart.isFetching ||
+                              cart.isError ||
+                              store.items.some(
+                                (item) =>
+                                  item.availability !== 'available' || item.total_minor === null
+                              )
+                            }
+                            onReview={(fulfilment) => review.mutate({ store, fulfilment })}
+                          />
+                        ) : (
+                          <Link href="/login" className={styles.link}>
+                            Sign in to review checkout from {store.store_name}
+                          </Link>
+                        )}
+                        <p className={`${styles.caption} mt-4`}>
+                          Delivery or pickup and any charges must be confirmed before payment.
+                        </p>
+                      </section>
+                    );
+                  })}
+              </>
+            )}
+          </div>
+          <aside className={`${styles.card} ${styles.guide}`} aria-label="How checkout works">
+            <span className={styles.eyebrow}>A little clarity</span>
+            <h2>One store at a time.</h2>
+            <p>Each store has its own checkout. Everything else stays safely in your cart.</p>
+            <div className={styles.notice}>
+              <ShieldCheck size={22} aria-hidden="true" />
+              <span>
+                Adding products does not hold stock. Payment secures stock. Availability and agreed
+                prices are checked again before confirmation.
+              </span>
+            </div>
+            <p>
+              Delivery is shown when you choose how to receive your items. You can review your
+              selection before taking the next step.
+            </p>
+          </aside>
+        </div>
+      </main>
+    </CheckoutShell>
   );
 }

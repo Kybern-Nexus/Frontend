@@ -2,6 +2,7 @@
 import { useState, FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
+import styles from './checkout.module.css';
 import { FulfilmentData, FulfilmentChoice, money } from '@/lib/fulfilment';
 
 type Props = {
@@ -45,12 +46,16 @@ function PickerForm({
     });
   }
   return (
-    <form className="space-y-3" onSubmit={submit} aria-label={`Checkout options from ${storeName}`}>
-      <label className="block">
+    <form
+      className={styles.form}
+      onSubmit={submit}
+      aria-label={`Checkout options from ${storeName}`}
+    >
+      <label>
         Fulfilment for {storeName}
         <select
           aria-label={`Fulfilment for ${storeName}`}
-          className="ml-2 border p-2"
+
           value={method}
           onChange={(e) => setMethod(e.target.value as typeof method)}
         >
@@ -80,55 +85,55 @@ function PickerForm({
         </>
       )}
       {method === 'delivery' && data && (
-        <fieldset className="space-y-2">
+        <fieldset>
           <legend>Recipient address in Nigeria</legend>
-          <label className="block">
+          <label>
             Recipient name
             <input
               name="recipient"
-              className="block w-full border p-2"
+
               required
               minLength={2}
               maxLength={100}
               autoComplete="shipping name"
             />
           </label>
-          <label className="block">
+          <label>
             Recipient phone
             <input
               name="phone"
-              className="block border p-2"
+
               required
               pattern="\+?[0-9]{7,15}"
               type="tel"
               autoComplete="shipping tel"
             />
           </label>
-          <label className="block">
+          <label>
             Delivery address
             <input
               name="line"
-              className="block w-full border p-2"
+
               required
               minLength={8}
               maxLength={300}
               autoComplete="shipping street-address"
             />
           </label>
-          <label className="block">
+          <label>
             City
             <input
               name="city"
-              className="block border p-2"
+
               required
               minLength={2}
               maxLength={100}
               autoComplete="shipping address-level2"
             />
           </label>
-          <label className="block">
+          <label>
             State
-            <select name="state" className="block border p-2" required defaultValue="">
+            <select name="state" required defaultValue="">
               <option value="" disabled>
                 Choose state
               </option>
@@ -156,7 +161,7 @@ function PickerForm({
       )}
       <button
         type="submit"
-        className="rounded bg-emerald-800 p-2 text-white"
+        className={styles.button}
         disabled={disabled || !data?.accepting_orders || !!(selected && !selected.enabled)}
       >
         Review checkout from {storeName}
@@ -178,7 +183,7 @@ export default function FulfilmentPicker(props: Props) {
       {options.isError && (
         <p role="alert">
           Could not load fulfilment options.{' '}
-          <button type="button" className="underline" onClick={() => void options.refetch()}>
+          <button type="button" className={styles.link} onClick={() => void options.refetch()}>
             Try again
           </button>
         </p>
@@ -191,7 +196,9 @@ export default function FulfilmentPicker(props: Props) {
           disabled={props.disabled || options.isFetching || options.isError}
         />
       )}
-      <p>If these options change, please choose fulfilment again.</p>
+      <p className={`${styles.caption} mt-3`}>
+        If these options change, please choose fulfilment again.
+      </p>
     </div>
   );
 }

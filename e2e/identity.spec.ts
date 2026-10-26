@@ -2,6 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
 
 const run = randomUUID();
 const guestHashes = new Set<string>();
@@ -23,7 +24,7 @@ function fixture(mode: string) {
   );
 }
 let accounts: Record<
-  'buyer' | 'merchant' | 'returning' | 'onboarding' | 'navigation',
+  'buyer' | 'merchant' | 'returning' | 'onboarding' | 'navigation' | 'discovery',
   { id: string; email: string }
 >;
 async function selectConversation(page: Page, id: string) {
@@ -272,7 +273,7 @@ test('merchant catalog shares exact bulk stock, protects floors and retries once
   expect(commandIds).toHaveLength(2);
   expect(commandIds[0]).toBe(commandIds[1]);
   await page
-    .getByLabel('Product photo', { exact: false })
+    .getByLabel(/^Product photo \(JPEG/)
     .setInputFiles(resolve(process.cwd(), 'e2e/fixtures/product.png'));
   await page.getByRole('button', { name: 'Upload photo', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
@@ -804,7 +805,7 @@ test('homepage offers stay with the selected product and stop if negotiation cre
     (item: { available: boolean; units: unknown[] }) => item.available && item.units.length
   );
   const unit = variant.units[0];
-  await page.route('**/api/v1/catalog/products?**', (route) =>
+  await page.route('**/api/v1/discovery/products?**', (route) =>
     route.fulfill({ json: { items: [{ ...product, image_url: null }] } })
   );
   let postedMessages = 0;
@@ -916,6 +917,36 @@ test('a buyer can review a single-store checkout without holding stock or cleari
   ).toBeVisible();
   await expect(page.locator('main')).not.toContainText(checkout.id);
   await expect(page.locator('main')).not.toContainText(item.product_id);
+  const availability = page.getByRole('region', { name: 'Current availability' });
+  await page.getByRole('button', { name: 'Check prices and availability', exact: true }).click();
+  await expect(availability).toContainText(
+    'Prices, availability and selected terms still match this review.'
+  );
+  await page.route('**/api/v1/commerce/cart/checkouts/*/validate', (route) =>
+    route.fulfill({ status: 503, json: { detail: 'Synthetic validation outage' } })
+  );
+  await page.getByRole('button', { name: 'Check prices and availability', exact: true }).click();
+  await expect(availability.getByRole('alert')).toContainText('Could not check this review.');
+  await expect(availability).not.toContainText(
+    'Prices, availability and selected terms still match this review.'
+  );
+  await page.unroute('**/api/v1/commerce/cart/checkouts/*/validate');
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+  }
+  await page.getByRole('button', { name: 'Check prices and availability', exact: true }).click();
+  await expect(availability).toContainText(
+    'Prices, availability and selected terms still match this review.'
+  );
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.getByRole('banner')).toBeInViewport();
+  await page.screenshot({ path: '/tmp/martsplaza-checkout-review-live.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: '/tmp/martsplaza-checkout-review-mobile.png', fullPage: true });
   await page.getByRole('link', { name: 'Back to your cart', exact: true }).click();
   await expect(page.getByRole('heading', { name: item.product_name, exact: true })).toBeVisible();
   await page
@@ -1207,7 +1238,7 @@ test('approved feed routes use live products, device saves and honest failures o
   }
   await page.getByRole('button', { name: 'Switch to dark mode', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.route('**/api/v1/catalog/products?**', (r) =>
+  await page.route('**/api/v1/discovery/products?**', (r) =>
     r.fulfill({ status: 503, json: { detail: 'Synthetic discovery outage' } })
   );
   await page.reload();
@@ -1288,4 +1319,740 @@ test('merchant dashboard persists availability and inventory never falls back to
   await expect(page.getByRole('alert').filter({ hasText: 'Synthetic save outage' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save as draft', exact: true })).toBeDisabled();
   await expect(page).toHaveURL(/\/add-product$/);
+});
+
+test('guest cart edits exact quantities, refreshes stale revisions and hides cached items on outage', async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.goto('/');
+  const addedResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'PUT' && response.url().endsWith('/commerce/cart/items')
+  );
+  await page
+    .getByRole('region', { name: 'Products from stores' })
+    .getByRole('button', { name: 'Add to cart', exact: true })
+    .first()
+    .click();
+  const initial = await (await addedResponse).json();
+  const store = initial.stores[0];
+  const item = store.items[0];
+  await page.goto('/cart');
+  const quantity = page.getByRole('textbox', {
+    name: `Quantity for ${item.product_name} · ${item.variant_name}`,
+    exact: true,
+  });
+  const form = page.getByRole('form', {
+    name: `Update quantity for ${item.product_name} · ${item.variant_name}`,
+    exact: true,
+  });
+  await quantity.fill('0');
+  await form.getByRole('button', { name: 'Apply quantity', exact: true }).click();
+  await expect(form.getByRole('alert')).toContainText('Enter a positive quantity');
+  const nextQuantity = String(Number(item.quantity) * 2);
+  await quantity.fill(nextQuantity);
+  const updateResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'PUT' && response.url().endsWith('/commerce/cart/items')
+  );
+  await form.getByRole('button', { name: 'Apply quantity', exact: true }).click();
+  const updatedResponse = await updateResponse;
+  expect(updatedResponse.ok()).toBe(true);
+  const updated = await updatedResponse.json();
+  expect(updated.stock_secured).toBe(false);
+  expect(updated.stores[0].items[0].quantity).toBe(nextQuantity);
+  await page.reload();
+  await expect(quantity).toHaveValue(nextQuantity);
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+  }
+  await page.getByRole('button', { name: 'Switch to dark mode', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('main')).not.toContainText(store.store_id);
+  await expect(page.locator('main')).not.toContainText(item.product_id);
+  await page.screenshot({ path: '/tmp/martsplaza-cart-live-dark.png', fullPage: true });
+
+  // Another tab/device changes the server revision while this page keeps its old snapshot.
+  const csrf = (await (await page.request.get('/api/v1/auth/csrf')).json()).csrf_token;
+  const changed = await page.request.put('/api/v1/commerce/cart/items', {
+    headers: { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': csrf },
+    data: {
+      expected_revision: updated.revision,
+      product_id: item.product_id,
+      variant_id: item.variant_id,
+      unit_id: item.unit_id,
+      quantity: item.quantity,
+    },
+  });
+  expect(changed.ok()).toBe(true);
+  const removalResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'DELETE' && response.url().includes('/commerce/cart/items/')
+  );
+  await page
+    .getByRole('button', { name: `Remove ${item.product_name} from cart`, exact: true })
+    .click();
+  expect((await removalResponse).status()).toBe(409);
+  await expect(page.getByRole('main').getByRole('alert')).toContainText(
+    'Your cart or this selection changed.'
+  );
+  await expect(quantity).toHaveValue(item.quantity);
+  const current = await (await page.request.get('/api/v1/commerce/cart')).json();
+  expect(current.stores[0].items[0].quantity).toBe(item.quantity);
+
+  await page.route('**/api/v1/commerce/cart/session', (route) =>
+    route.fulfill({ status: 503, json: { detail: 'Synthetic cart outage' } })
+  );
+  await page.getByRole('button', { name: 'Refresh cart', exact: true }).click();
+  await expect(
+    page.getByRole('main').getByRole('alert').filter({ hasText: 'Your cart could not be loaded.' })
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: item.product_name, exact: true })).toHaveCount(0);
+  await page.unroute('**/api/v1/commerce/cart/session');
+  await page.getByRole('button', { name: 'Refresh cart', exact: true }).click();
+  await expect(quantity).toHaveValue(item.quantity);
+  await page
+    .getByRole('button', { name: `Remove ${item.product_name} from cart`, exact: true })
+    .click();
+  await expect(page.getByText('Your cart is empty.', { exact: true })).toBeVisible();
+});
+
+test('product detail quotes real variant and measure selections and never purchases a failed quote', async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.goto('/login');
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.merchant.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(page).toHaveURL(/\/seller$/);
+  const csrf = (await (await page.request.get('/api/v1/auth/csrf')).json()).csrf_token;
+  const headers = { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': csrf };
+  const created = await page.request.post('/api/v1/catalog/merchant/products', {
+    headers,
+    data: {
+      name: `Measured detail ${run}`,
+      category: 'Grains & legumes',
+      description: 'Synthetic measured selection for browser validation.',
+      quantity_kind: 'measure',
+      base_unit: 'kg',
+      price_basis_quantity: '1',
+      asking_price_minor: 100000,
+      private_minimum_minor: 80000,
+      negotiable: true,
+    },
+  });
+  expect(created.status()).toBe(201);
+  const draft = await created.json();
+  const variants = [];
+  for (const [grade, price] of [
+    ['Premium', 100000],
+    ['Value', 90000],
+  ] as const) {
+    const response = await page.request.post(
+      `/api/v1/catalog/merchant/products/${draft.id}/variants`,
+      {
+        headers,
+        data: {
+          sku: `DETAIL-${grade}-${run}`,
+          attributes: { Grade: grade },
+          asking_price_minor: price,
+          units: [
+            { name: 'kg', base_units_per_unit: '1', minimum_quantity: '0.5', increment: '0.5' },
+            {
+              name: 'Bowl',
+              description: 'One bowl is exactly 1.5 kg.',
+              base_units_per_unit: '1.5',
+              minimum_quantity: '1',
+              increment: '1',
+            },
+          ],
+        },
+      }
+    );
+    expect(response.status()).toBe(201);
+    const variant = await response.json();
+    variants.push(variant);
+    const movement = await page.request.post(
+      `/api/v1/catalog/merchant/variants/${variant.id}/movements`,
+      {
+        headers,
+        data: {
+          command_id: randomUUID(),
+          unit_id: variant.units.find((unit: { name: string }) => unit.name === 'kg').id,
+          kind: 'restock',
+          quantity: '20',
+          reason: 'Synthetic product detail stock',
+          expected_version: variant.version,
+        },
+      }
+    );
+    expect(movement.status()).toBe(201);
+  }
+  const uploaded = await page.request.post(`/api/v1/media/merchant/products/${draft.id}`, {
+    headers,
+    multipart: {
+      file: {
+        name: 'product.png',
+        mimeType: 'image/png',
+        buffer: readFileSync(resolve(process.cwd(), 'e2e/fixtures/product.png')),
+      },
+    },
+  });
+  expect(uploaded.status()).toBe(201);
+  const latest = await (
+    await page.request.get(`/api/v1/catalog/merchant/products/${draft.id}`)
+  ).json();
+  const publish = await page.request.patch(`/api/v1/catalog/merchant/products/${draft.id}`, {
+    headers,
+    data: { expected_version: latest.version, state: 'published' },
+  });
+  expect(publish.status()).toBe(200);
+  const product = await (await page.request.get(`/api/v1/catalog/products/${draft.id}`)).json();
+  expect(JSON.stringify(product)).not.toContain('private_minimum');
+  fixture('project');
+  expect((await page.request.post('/api/v1/auth/logout', { headers })).status()).toBe(200);
+  await page.goto('/login');
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.navigation.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3011/');
+  await page.goto(`/product/${product.id}`);
+  await expect(page.getByRole('heading', { name: product.name, exact: true })).toBeVisible();
+  const variantChoice = page.getByRole('combobox', { name: 'Choose your option', exact: true });
+  const measureChoice = page.getByRole('combobox', { name: 'Selling measure', exact: true });
+  const quantity = page.getByRole('textbox', { name: 'Product quantity', exact: true });
+  const total = page.getByRole('region', { name: 'Selection total', exact: true });
+  await page.getByText('Details & measurements', { exact: true }).click();
+  await expect(page.getByText('Measured goods', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Enlarge photo', exact: true }).click();
+  await expect(
+    page.getByRole('dialog', { name: `${product.name} enlarged product photo`, exact: true })
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  const premium = variants[0];
+  const value = variants[1];
+  const premiumKg = premium.units.find((unit: { name: string }) => unit.name === 'kg');
+  const premiumBowl = premium.units.find((unit: { name: string }) => unit.name === 'Bowl');
+  await variantChoice.selectOption(premium.id);
+  await measureChoice.selectOption(premiumKg.id);
+  await expect(quantity).toHaveValue('0.5');
+  await expect(total).toContainText('₦500.00');
+  await quantity.fill('0.25');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add to cart', exact: true })).toHaveCount(0);
+  await quantity.fill('0.75');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add to cart', exact: true })).toHaveCount(0);
+  await quantity.fill('1.5');
+  await expect(total).toContainText('₦1,500.00');
+  await measureChoice.selectOption(premiumBowl.id);
+  await expect(quantity).toHaveValue('1');
+  await expect(total).toContainText('₦1,500.00');
+  await variantChoice.selectOption(value.id);
+  const valueKg = value.units.find((unit: { name: string }) => unit.name === 'kg');
+  await measureChoice.selectOption(valueKg.id);
+  await expect(quantity).toHaveValue('0.5');
+  await expect(total).toContainText('₦450.00');
+  await quantity.fill('2');
+  await expect(total).toContainText('₦1,800.00');
+  const added = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'PUT' && response.url().endsWith('/commerce/cart/items')
+  );
+  await page.getByRole('button', { name: 'Add to cart', exact: true }).click();
+  const cartResponse = await added;
+  expect(cartResponse.ok()).toBe(true);
+  const cart = await cartResponse.json();
+  const selected = cart.stores
+    .flatMap((store: { items: { product_id: string }[] }) => store.items)
+    .find((item: { product_id: string }) => item.product_id === product.id);
+  expect(selected.variant_id).toBe(value.id);
+  expect(selected.unit_id).toBe(valueKg.id);
+  expect(selected.quantity).toBe('2');
+  expect(selected.total_minor).toBe(180000);
+  expect(cart.stock_secured).toBe(false);
+  await page.getByRole('button', { name: 'Save for later', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Save for later', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+  }
+  await page.getByRole('button', { name: 'Switch to dark mode', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('main')).not.toContainText(product.id);
+  await expect(page.locator('main')).not.toContainText(value.id);
+  await expect(page.locator('main')).not.toContainText(product.store.id);
+  const relatedProducts = page.getByRole('region', {
+    name: `More products from ${product.store.name}`,
+    exact: true,
+  });
+  const relatedName = relatedProducts.locator('h3').first();
+  await expect(relatedName).toBeVisible();
+  await relatedName.scrollIntoViewIfNeeded();
+  await expect(relatedName).toBeInViewport();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: '/tmp/martsplaza-product-detail-live-dark.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: '/tmp/martsplaza-product-detail-live-mobile.png', fullPage: true });
+  await page.route(`**/api/v1/catalog/products/${product.id}/quote?**`, (route) =>
+    route.fulfill({ status: 503, json: { detail: 'Synthetic selection quote outage' } })
+  );
+  await quantity.fill('2.5');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add to cart', exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Talk price with PricePal', exact: true })
+  ).toBeDisabled();
+  await expect(total).not.toContainText('₦1,800.00');
+  await page.unroute(`**/api/v1/catalog/products/${product.id}/quote?**`);
+  await quantity.fill('3');
+  await expect(total).toContainText('₦2,700.00');
+  let releaseOldQuote!: () => void;
+  let oldQuoteStarted!: () => void;
+  let oldQuoteFinished!: () => void;
+  const release = new Promise<void>((resolve) => {
+    releaseOldQuote = resolve;
+  });
+  const started = new Promise<void>((resolve) => {
+    oldQuoteStarted = resolve;
+  });
+  const finished = new Promise<void>((resolve) => {
+    oldQuoteFinished = resolve;
+  });
+  await page.route(`**/api/v1/catalog/products/${product.id}/quote?**`, async (route) => {
+    if (new URL(route.request().url()).searchParams.get('quantity') !== '3.5') {
+      await route.continue();
+      return;
+    }
+    const response = await route.fetch();
+    oldQuoteStarted();
+    await release;
+    // A cancelled obsolete quote is also safe: it cannot replace the newest selection.
+    await route.fulfill({ response }).catch(() => undefined);
+    oldQuoteFinished();
+  });
+  await quantity.fill('3.5');
+  await started;
+  await quantity.fill('4');
+  await expect(total).toContainText('₦3,600.00');
+  releaseOldQuote();
+  await finished;
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  await expect(quantity).toHaveValue('4');
+  await expect(total).toContainText('₦3,600.00');
+  await page.unroute(`**/api/v1/catalog/products/${product.id}/quote?**`);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const storeSearch = page.getByRole('textbox', {
+    name: `Search ${product.store.name}`,
+    exact: true,
+  });
+  const searched = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      url.pathname === '/api/v1/discovery/products' &&
+      url.searchParams.get('q') === 'Measured detail'
+    );
+  });
+  await storeSearch.fill('Measured detail');
+  await storeSearch.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`/store/${product.store.id}[?]q=`));
+  const result = await searched;
+  expect(result.ok()).toBe(true);
+  const scoped = await result.json();
+  expect(scoped.ordering).toBe('relevance');
+  await expect(page.getByRole('group', { name: 'Feed order', exact: true })).toHaveCount(0);
+  expect(scoped.items.some((p: { id: string }) => p.id === product.id)).toBe(true);
+  expect(
+    scoped.items.every((p: { store: { id: string } }) => p.store.id === product.store.id)
+  ).toBe(true);
+  await expect(
+    page.getByRole('textbox', { name: `Search ${product.store.name}`, exact: true })
+  ).toHaveValue('Measured detail');
+});
+
+test('discovery preferences persist, nearby is explicit and empty store search never widens scope', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120000);
+  async function signIn(target: Page, email: string) {
+    await target.goto('/login');
+    await target.getByLabel('Email address', { exact: true }).fill(email);
+    await target.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+    await target.getByRole('button', { name: 'Log in', exact: true }).click();
+    await expect(target).not.toHaveURL(/\/login$/);
+  }
+  async function csrfHeaders(target: Page) {
+    const csrf = (await (await target.request.get('/api/v1/auth/csrf')).json()).csrf_token;
+    return { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': csrf };
+  }
+  async function publishSelection(target: Page, name: string, category: string) {
+    const headers = await csrfHeaders(target);
+    const created = await target.request.post('/api/v1/catalog/merchant/products', {
+      headers,
+      data: {
+        name,
+        category,
+        description: 'Synthetic discovery ordering selection.',
+        asking_price_minor: 200000,
+        quantity_kind: 'count',
+        base_unit: 'item',
+        negotiable: false,
+      },
+    });
+    expect(created.status()).toBe(201);
+    const product = await created.json();
+    const added = await target.request.post(
+      `/api/v1/catalog/merchant/products/${product.id}/variants`,
+      {
+        headers,
+        data: {
+          sku: name,
+          attributes: { Option: 'Standard' },
+          units: [
+            { name: 'item', base_units_per_unit: '1', minimum_quantity: '1', increment: '1' },
+          ],
+        },
+      }
+    );
+    expect(added.status()).toBe(201);
+    const variant = await added.json();
+    expect(
+      (
+        await target.request.post(`/api/v1/catalog/merchant/variants/${variant.id}/movements`, {
+          headers,
+          data: {
+            command_id: randomUUID(),
+            unit_id: variant.units[0].id,
+            kind: 'restock',
+            quantity: '10',
+            reason: 'Synthetic discovery stock',
+            expected_version: variant.version,
+          },
+        })
+      ).status()
+    ).toBe(201);
+    const latest = await (
+      await target.request.get(`/api/v1/catalog/merchant/products/${product.id}`)
+    ).json();
+    expect(
+      (
+        await target.request.patch(`/api/v1/catalog/merchant/products/${product.id}`, {
+          headers,
+          data: { expected_version: latest.version, state: 'published' },
+        })
+      ).status()
+    ).toBe(200);
+    return (await target.request.get(`/api/v1/catalog/products/${product.id}`)).json();
+  }
+
+  await signIn(page, accounts.merchant.email);
+  const merchantLocationResponse = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === '/api/v1/discovery/merchant-location' &&
+      response.request().method() === 'GET'
+  );
+  await page.goto('/discovery-location');
+  expect((await merchantLocationResponse).ok()).toBe(true);
+  const locationForm = page.getByRole('form', { name: 'Store discovery location', exact: true });
+  await expect(locationForm).toBeVisible();
+  await locationForm.getByLabel('Discovery state', { exact: true }).selectOption('Lagos');
+  await locationForm.getByLabel('Latitude', { exact: true }).fill('6.6018');
+  await locationForm.getByLabel('Longitude', { exact: true }).fill('3.3515');
+  await locationForm.getByRole('button', { name: 'Save discovery location', exact: true }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Discovery location saved.' })
+  ).toBeVisible();
+  await page.reload();
+  await expect(locationForm.getByLabel('Discovery state', { exact: true })).toHaveValue('Lagos');
+  await expect(locationForm.getByLabel('Latitude', { exact: true })).toHaveValue('6.6018');
+  await expect(locationForm.getByLabel('Longitude', { exact: true })).toHaveValue('3.3515');
+  const merchantHeaders = await csrfHeaders(page);
+  const ownStore = (await (await page.request.get('/api/v1/store/store')).json()).data;
+  expect(
+    (
+      await page.request.put('/api/v1/discovery/merchant-location', {
+        headers: merchantHeaders,
+        data: { state: 'Lagos', latitude: 6.6018, longitude: 3.3515 },
+      })
+    ).status()
+  ).toBe(200);
+  expect(
+    (
+      await page.request.patch(`/api/v1/store/update/${ownStore.id}`, {
+        headers: merchantHeaders,
+        data: {
+          merchant_presence: 'away',
+          accepting_orders: true,
+          business_hours: {
+            mon: null,
+            tue: null,
+            wed: null,
+            thu: null,
+            fri: null,
+            sat: null,
+            sun: null,
+          },
+        },
+      })
+    ).status()
+  ).toBe(200);
+  const fashion = await publishSelection(page, `Interest fashion ${run}`, 'Fashion');
+  const otherContext = await browser.newContext();
+  let electronics;
+  try {
+    const otherMerchant = await otherContext.newPage();
+    await signIn(otherMerchant, accounts.onboarding.email);
+    const headers = await csrfHeaders(otherMerchant);
+    expect(
+      (
+        await otherMerchant.request.put('/api/v1/discovery/merchant-location', {
+          headers,
+          data: { state: 'FCT', latitude: 9.0765, longitude: 7.3986 },
+        })
+      ).status()
+    ).toBe(200);
+    electronics = await publishSelection(otherMerchant, `Latest electronics ${run}`, 'Electronics');
+  } finally {
+    await otherContext.close();
+  }
+  fixture('project');
+  expect(
+    (await page.request.post('/api/v1/auth/logout', { headers: merchantHeaders })).status()
+  ).toBe(200);
+  await signIn(page, accounts.discovery.email);
+  const buyerHeaders = await csrfHeaders(page);
+  const initialPreferences = await (await page.request.get('/api/v1/discovery/preferences')).json();
+  expect(
+    (
+      await page.request.post('/api/v1/discovery/preferences/reset', {
+        headers: buyerHeaders,
+        data: { expected_revision: initialPreferences.revision },
+      })
+    ).status()
+  ).toBe(200);
+  await page.goto('/');
+  const feed = page.getByRole('region', { name: 'Products from stores' });
+  await expect(feed.getByRole('heading', { name: fashion.name, exact: true })).toBeVisible();
+  await expect(feed.getByRole('heading', { name: electronics.name, exact: true })).toBeVisible();
+
+  const openPreferences = async () => {
+    await page.getByRole('button', { name: 'Feed preferences', exact: true }).click();
+    const dialog = page.getByRole('dialog', {
+      name: 'A feed that feels more like you.',
+      exact: true,
+    });
+    await expect(dialog).toBeVisible();
+    return dialog;
+  };
+  let dialog = await openPreferences();
+  await dialog.getByRole('checkbox', { name: 'Fashion', exact: true }).check();
+  await dialog
+    .getByRole('checkbox', { name: 'Personalize from my interests and activity', exact: true })
+    .check();
+  await dialog.getByRole('button', { name: 'Save preferences', exact: true }).click();
+  await expect(dialog).not.toBeVisible();
+  const posts = feed.getByRole('article');
+  await expect(
+    posts.first().getByRole('heading', { name: fashion.name, exact: true })
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Latest', exact: true }).click();
+  await expect(
+    posts.first().getByRole('heading', { name: electronics.name, exact: true })
+  ).toBeVisible();
+  await page.reload();
+  dialog = await openPreferences();
+  await expect(dialog.getByRole('checkbox', { name: 'Fashion', exact: true })).toBeChecked();
+  const persisted = await (await page.request.get('/api/v1/discovery/preferences')).json();
+  expect(persisted.interests).toEqual(['Fashion']);
+  expect(persisted.personalization_enabled).toBe(true);
+
+  await dialog
+    .getByRole('combobox', { name: 'Discovery location', exact: true })
+    .selectOption({ label: 'State' });
+  await dialog
+    .getByRole('combobox', { name: 'Preferred state', exact: true })
+    .selectOption('Lagos');
+  await dialog.getByRole('button', { name: 'Save preferences', exact: true }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(feed.getByRole('heading', { name: fashion.name, exact: true })).toBeVisible();
+  await expect(feed.getByRole('heading', { name: electronics.name, exact: true })).toHaveCount(0);
+
+  await page.context().grantPermissions(['geolocation'], { origin: 'http://127.0.0.1:3011' });
+  await page.context().setGeolocation({ latitude: 6.6018, longitude: 3.3515 });
+  dialog = await openPreferences();
+  await dialog
+    .getByRole('combobox', { name: 'Discovery location', exact: true })
+    .selectOption({ label: 'Near me' });
+  await dialog.getByRole('button', { name: 'Use current location', exact: true }).click();
+  await dialog.getByRole('spinbutton', { name: 'Nearby radius (km)', exact: true }).fill('25');
+  await dialog.getByRole('button', { name: 'Save preferences', exact: true }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(feed.getByRole('heading', { name: fashion.name, exact: true })).toBeVisible();
+  await expect(feed.getByRole('heading', { name: electronics.name, exact: true })).toHaveCount(0);
+  const nearby = await (await page.request.get('/api/v1/discovery/preferences')).json();
+  expect(nearby.latitude).toBeCloseTo(6.6018);
+  expect(nearby.longitude).toBeCloseTo(3.3515);
+  expect(nearby.radius_km).toBe(25);
+  await page.reload();
+  await expect(feed.getByRole('heading', { name: fashion.name, exact: true })).toBeVisible();
+  await expect(feed.getByRole('heading', { name: electronics.name, exact: true })).toHaveCount(0);
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+  }
+  await page.getByRole('button', { name: 'Switch to dark mode', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('main')).not.toContainText(fashion.id);
+  await expect(page.locator('main')).not.toContainText(fashion.store.id);
+  await page.screenshot({ path: '/tmp/martsplaza-discovery-nearby-live-dark.png', fullPage: true });
+
+  dialog = await openPreferences();
+  await dialog.getByRole('button', { name: 'Reset discovery preferences', exact: true }).click();
+  await expect(dialog).not.toBeVisible();
+  const reset = await (await page.request.get('/api/v1/discovery/preferences')).json();
+  expect(reset.interests).toEqual([]);
+  expect(reset.location).toBeNull();
+  expect(reset.state).toBeNull();
+  expect(reset.latitude).toBeNull();
+  await expect(feed.getByRole('heading', { name: electronics.name, exact: true })).toBeVisible();
+  const noLocality = await page.request.get('/api/v1/discovery/products', {
+    params: { location: `No matching locality ${run}`, mode: 'for_you' },
+  });
+  expect(noLocality.ok()).toBe(true);
+  expect((await noLocality.json()).items).toHaveLength(0);
+
+  await page.goto(`/store/${fashion.store.id}`);
+  const availability = page.getByRole('group', { name: 'Store availability', exact: true });
+  await expect(availability).toContainText('Merchant away');
+  await expect(availability).toContainText('Accepting online orders');
+  await expect(availability).toContainText('Physical opening hours provided');
+  await page.getByRole('button', { name: 'About & Hours', exact: true }).click();
+  await expect(page.getByText('mon: Closed', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Catalog Products', exact: true }).click();
+  const scopedResult = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      url.pathname === '/api/v1/discovery/products' &&
+      url.searchParams.get('q') === 'Latest electronics' &&
+      url.searchParams.get('store_id') === fashion.store.id
+    );
+  });
+  await page
+    .getByRole('textbox', { name: `Search ${fashion.store.name}`, exact: true })
+    .fill('Latest electronics');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  expect((await (await scopedResult).json()).items).toHaveLength(0);
+  await expect(feed.getByRole('heading', { name: electronics.name, exact: true })).toHaveCount(0);
+  await expect(feed).toContainText(/this store/i);
+  await expect(page).toHaveURL(new RegExp(`/store/${fashion.store.id}`));
+  await page.getByRole('link', { name: 'Explore other stores', exact: true }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3011/');
+});
+
+test('merchant gallery order and cover persist and buyers can explore only managed product photos', async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.goto('/login');
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.merchant.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(page).toHaveURL(/\/seller$/);
+  const products = (await (await page.request.get('/api/v1/catalog/merchant/products')).json())
+    .items;
+  const product = products.find((item: { name: string }) => item.name === 'Synthetic rice');
+  expect(product).toBeTruthy();
+  const before = await (await page.request.get(`/api/v1/catalog/products/${product.id}`)).json();
+  expect(before.images).toHaveLength(1);
+  const originalPhoto = before.images[0];
+  await page.goto(`/add-product?id=${product.id}`);
+  await page
+    .getByLabel(/^Product photo \(JPEG/)
+    .setInputFiles(resolve(process.cwd(), 'e2e/fixtures/product.png'));
+  const uploadedResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      response.url().endsWith(`/media/merchant/products/${product.id}`)
+  );
+  await page.getByRole('button', { name: 'Upload photo', exact: true }).click();
+  const uploaded = await uploadedResponse;
+  expect(uploaded.status()).toBe(201);
+  const addedPhoto = await uploaded.json();
+  expect(addedPhoto.id).not.toBe(originalPhoto.id);
+  await expect(page.getByRole('button', { name: 'Make photo 2 cover', exact: true })).toBeVisible();
+  const reorderedResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'PATCH' &&
+      response.url().endsWith(`/media/merchant/products/${product.id}/gallery`)
+  );
+  await page.getByRole('button', { name: 'Make photo 2 cover', exact: true }).click();
+  expect((await reorderedResponse).status()).toBe(200);
+  const reordered = await (await page.request.get(`/api/v1/catalog/products/${product.id}`)).json();
+  expect(reordered.images.map((photo: { id: string }) => photo.id)).toEqual([
+    addedPhoto.id,
+    originalPhoto.id,
+  ]);
+  expect(reordered.image_url).toBe(addedPhoto.url);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Remove photo 2', exact: true })).toBeVisible();
+  await page.goto(`/product/${product.id}`);
+  const first = page.getByRole('button', { name: 'View product photo 1', exact: true });
+  const second = page.getByRole('button', { name: 'View product photo 2', exact: true });
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await second.click();
+  await expect(second).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Previous product photo', exact: true }).click();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Next product photo', exact: true }).click();
+  await expect(second).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Enlarge photo', exact: true }).click();
+  const enlarged = page.getByRole('dialog', {
+    name: `${product.name} enlarged product photo`,
+    exact: true,
+  });
+  await expect(enlarged).toBeVisible();
+  await expect(enlarged).toContainText('Photo 2 of 2');
+  await enlarged.getByRole('button', { name: 'Previous enlarged photo', exact: true }).click();
+  await expect(enlarged).toContainText('Photo 1 of 2');
+  await enlarged.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(enlarged).not.toBeVisible();
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+  }
+  await page.screenshot({ path: '/tmp/martsplaza-product-gallery-live.png', fullPage: true });
+  await page.goto(`/add-product?id=${product.id}`);
+  const removedResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'DELETE' &&
+      response.url().includes(`/media/merchant/products/${product.id}/photos/`)
+  );
+  await page.getByRole('button', { name: 'Remove photo 2', exact: true }).click();
+  expect((await removedResponse).status()).toBe(204);
+  const remaining = await (await page.request.get(`/api/v1/catalog/products/${product.id}`)).json();
+  expect(remaining.images.map((photo: { id: string }) => photo.id)).toEqual([addedPhoto.id]);
+  expect((await page.request.get(new URL(originalPhoto.url).pathname)).status()).toBe(404);
+  await page.goto(`/product/${product.id}`);
+  await expect(
+    page.getByRole('button', { name: 'View product photo 1', exact: true })
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'View product photo 2', exact: true })).toHaveCount(
+    0
+  );
 });
