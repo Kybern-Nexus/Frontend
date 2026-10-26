@@ -1,0 +1,57 @@
+/* Generated from design-tokens.json. Shared semantic palette; no route overrides. */
+:root {
+  --paper: #faf8f5;
+  --surface: #ffffff;
+  --ink: #1a1a1a;
+  --muted: #68645e;
+  --line: #e8e4df;
+  --line-strong: #9a958c;
+  --orange: #ad5000;
+  --orange-hover: #773b03;
+  --brand: #d96c06;
+  --peach: #fbf0e6;
+  --lime: #e1e28e;
+  --green: #236747;
+  --green-soft: #ecf7ef;
+  --red: #b42318;
+  --red-soft: #fef3f2;
+  --blue: #175cd3;
+  --action-bg: #ad5000;
+  --action-text: #ffffff;
+  --featured-surface: #25261f;
+  --featured-text: #ffffff;
+  --featured-muted: #d5d2c3;
+  --featured-border: #25261f;
+  --chart-line: #b75a08;
+  --chart-grid: #e8e2d8;
+  --white: var(--surface);
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --paper: #141916;
+  --surface: #1d2420;
+  --ink: #f0f1e9;
+  --muted: #b2baaf;
+  --line: #3c473f;
+  --line-strong: #788873;
+  --orange: #ffb36d;
+  --orange-hover: #ffd0a3;
+  --brand: #f69747;
+  --peach: #382a20;
+  --lime: #e1e28e;
+  --green: #95d7af;
+  --green-soft: #20392c;
+  --red: #ffaaa3;
+  --red-soft: #3c2424;
+  --blue: #9bbdff;
+  --action-bg: #ac4d08;
+  --action-text: #fff7ef;
+  --featured-surface: #313c24;
+  --featured-text: #f1f4df;
+  --featured-muted: #d2ddc0;
+  --featured-border: #68784b;
+  --chart-line: #efa45c;
+  --chart-grid: #65745f;
+  --white: var(--surface);
+  color-scheme: dark;
+}

@@ -1,0 +1,53 @@
+.bag-store {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.bag-subtotal {
+  display: block;
+  font-size: 24px;
+  margin-top: 6px;
+}
+.bag-guide {
+  align-self: start;
+  position: sticky;
+  top: 110px;
+}
+.checkout-ack {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  padding: 16px 0;
+}
+.checkout-ack input {
+  margin-top: 6px;
+  accent-color: var(--orange);
+}
+.payment-status {
+  max-width: 760px;
+  margin: 64px auto;
+}
+.payment-status .flex {
+  flex-wrap: wrap;
+}
+.cart-group .info-box {
+  margin-bottom: 20px;
+}
+.cart-group .card-footer {
+  gap: 20px;
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .bag-guide {
+    position: static;
+  }
+  .payment-status {
+    margin: 24px 0;
+  }
+  .bag-store .pill {
+    font-size: 11px;
+  }
+}

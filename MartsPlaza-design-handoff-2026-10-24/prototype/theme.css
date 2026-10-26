@@ -1,0 +1,354 @@
+.appearance-controls {
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 22px 0 4px;
+  margin: 22px 0 0;
+}
+.appearance-controls legend {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0 7px;
+}
+.appearance-controls > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.appearance-controls button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+}
+.appearance-controls button[aria-pressed='true'] {
+  border-color: var(--orange);
+  background: var(--peach);
+  color: var(--orange);
+  font-weight: 700;
+}
+.appearance-controls small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 13px;
+}
+[data-theme='dark'] body {
+  color: var(--ink);
+  background: var(--paper);
+}
+[data-theme='dark'] .topbar,
+[data-theme='dark'] .brand-cover {
+  background: #111712;
+  color: #f6f4e9;
+}
+[data-theme='dark'] .avatar.dark {
+  background: #303a29;
+  color: var(--lime);
+}
+[data-theme='dark'] #toast {
+  background: #e7eadf;
+  color: #142218;
+}
+[data-theme='dark'] .chip.active,
+[data-theme='dark'] .segmented .active,
+[data-theme='dark'] .inventory-tabs button.active,
+[data-theme='dark'] .btn.dark {
+  background: #dce1d6;
+  color: #172119;
+  border-color: #dce1d6;
+}
+[data-theme='dark'] .btn {
+  background: #ac4d08;
+  border-color: #d37a37;
+  color: #fff7ef;
+}
+[data-theme='dark'] .btn:hover {
+  background: #c15b13;
+  color: white;
+}
+[data-theme='dark'] .btn.secondary {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+[data-theme='dark'] .btn.ghost {
+  background: transparent;
+  color: var(--orange);
+  border-color: transparent;
+}
+[data-theme='dark'] .btn.danger {
+  background: #7d2c28;
+  color: #fff;
+  border-color: #d46f66;
+}
+[data-theme='dark'] input,
+[data-theme='dark'] select,
+[data-theme='dark'] textarea {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+[data-theme='dark'] input::placeholder,
+[data-theme='dark'] textarea::placeholder {
+  color: #a1ab9e;
+}
+[data-theme='dark'] input[type='checkbox'],
+[data-theme='dark'] input[type='radio'] {
+  accent-color: #dd843d;
+}
+[data-theme='dark'] input:disabled,
+[data-theme='dark'] input[readonly] {
+  background: #222b24;
+  color: #c6cfc0;
+}
+[data-theme='dark'] .password-field button {
+  color: var(--orange);
+  background: var(--surface);
+}
+[data-theme='dark'] dialog {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+[data-theme='dark'] dialog::backdrop {
+  background: #000b;
+}
+[data-theme='dark'] .search input {
+  background: transparent;
+  color: var(--ink);
+}
+[data-theme='dark'] .mobile-nav {
+  background: #1b231ef5;
+  border-color: var(--line);
+}
+[data-theme='dark'] .post-icon.saved svg {
+  fill: var(--ink);
+}
+[data-theme='dark'] .post-negotiate,
+[data-theme='dark'] .post-category,
+[data-theme='dark'] .gallery-arrow,
+[data-theme='dark'] .gallery-dots,
+[data-theme='dark'] .gallery-crop-label {
+  background: #1d241fed;
+  color: #f0f1e9;
+  border-color: #788473;
+}
+[data-theme='dark'] .gallery-dots button:before {
+  background: #9aa793;
+}
+[data-theme='dark'] .gallery-dots button[aria-current='true']:before {
+  background: var(--orange);
+}
+[data-theme='dark'] .storefront-product-photo > .pill {
+  background: #1d241fed;
+  color: var(--orange);
+}
+[data-theme='dark'] .money-featured {
+  background: #313c24;
+  border-color: #68784b;
+  color: #f1f4df;
+}
+[data-theme='dark'] .money-featured small {
+  color: #d2ddc0;
+}
+[data-theme='dark'] .reporting-notice {
+  background: #342d1c;
+  color: #f0d49c;
+  border-color: #655532;
+}
+[data-theme='dark'] .sales-chart line {
+  stroke: #3d483f;
+}
+[data-theme='dark'] .sales-chart polyline {
+  stroke: #efa45c;
+}
+[data-theme='dark'] .sales-chart circle {
+  fill: #efa45c;
+}
+[data-theme='dark'] .storefront-hero,
+[data-theme='dark'] .auth-story,
+[data-theme='dark'] .dashboard-share,
+[data-theme='dark'] .feed-intro,
+[data-theme='dark'] .refund-form-aside,
+[data-theme='dark'] .preview-shop-cover {
+  background: #2a3026;
+  border-color: var(--line);
+}
+[data-theme='dark'] .storefront-hero-copy > p,
+[data-theme='dark'] .auth-story > p,
+[data-theme='dark'] .dashboard-share p,
+[data-theme='dark'] .feed-intro p,
+[data-theme='dark'] .refund-form-aside p,
+[data-theme='dark'] .post-caption {
+  color: #c5ccbd;
+}
+[data-theme='dark'] .google-button {
+  background: #f4f2ec;
+  color: #252b24;
+  border-color: #d1d4ca;
+}
+[data-theme='dark'] .store-logo {
+  background: white;
+}
+[data-theme='dark'] .swatch {
+  color: #182015;
+}
+@media (max-width: 760px) {
+  .header-actions {
+    gap: 13px;
+  }
+  .appearance-button {
+    min-width: 24px;
+  }
+  body[data-view='explore'] .logo,
+  body[data-view='explore'] .logo img {
+    width: 130px;
+  }
+}
+
+/* Shared accessible roles. Overview uses the same green/olive palette as all other screens. */
+[data-theme='dark'] .btn {
+  background: var(--action-bg);
+  color: var(--action-text);
+}
+.money-featured {
+  background: var(--featured-surface);
+  color: var(--featured-text);
+  border-color: var(--featured-border);
+}
+.money-featured small {
+  color: var(--featured-muted);
+}
+[data-theme='dark'] .money-featured {
+  background: var(--featured-surface);
+  color: var(--featured-text);
+  border-color: var(--featured-border);
+}
+[data-theme='dark'] .money-featured small {
+  color: var(--featured-muted);
+}
+[data-theme='dark']
+  :is(
+    .money-card,
+    .dashboard-metrics > button,
+    .dashboard-quick-tools > a,
+    .dashboard-quick-tools > button,
+    .report-period,
+    .btn.secondary
+  ) {
+  border-color: var(--line-strong);
+}
+[data-theme='dark']
+  :is(
+    .money-card > span,
+    .dashboard-metrics > button > span,
+    .dashboard-quick-tools > a,
+    .dashboard-quick-tools > button
+  ) {
+  color: var(--ink);
+}
+[data-theme='dark']
+  :is(.money-card small, .dashboard-metrics small, .report-chart-summary > span, .chart-axis) {
+  color: var(--muted);
+}
+[data-theme='dark'] .money-featured small {
+  color: var(--featured-muted);
+}
+.sales-chart polyline {
+  stroke: var(--chart-line);
+}
+.sales-chart circle {
+  fill: var(--chart-line);
+}
+.sales-chart line {
+  stroke: var(--chart-grid);
+}
+[data-theme='dark'] .sales-chart polyline {
+  stroke: var(--chart-line);
+}
+[data-theme='dark'] .sales-chart circle {
+  fill: var(--chart-line);
+}
+[data-theme='dark'] .sales-chart line {
+  stroke: var(--chart-grid);
+}
+.theme-token-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 24px;
+}
+.theme-token-mode {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  min-width: 0;
+}
+.theme-token-mode h3 {
+  margin-bottom: 16px;
+}
+.theme-token-row {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.theme-token-row > i {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #93988d;
+  border-radius: 6px;
+}
+.theme-token-row code {
+  font-size: 10px;
+}
+.theme-component-sample {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid;
+  border-radius: 12px;
+}
+.theme-component-sample p {
+  font-size: 12px;
+  margin: 10px 0;
+}
+.theme-component-sample button {
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+}
+.theme-contrast-list {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  margin-top: 20px;
+}
+.theme-contrast-list > span {
+  padding: 9px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+@media (max-width: 760px) {
+  .theme-token-grid {
+    grid-template-columns: 1fr;
+  }
+  .theme-token-row {
+    font-size: 11px;
+    gap: 8px;
+  }
+  .theme-token-row code {
+    font-size: 10px;
+  }
+}
+[data-theme='dark'] .swatch {
+  color: var(--ink);
+}

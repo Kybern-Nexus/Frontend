@@ -1,0 +1,427 @@
+{
+  "date": "2026-10-24",
+  "source_commit": "ab5923a176a330c1ee046b9f8a39c5c6b35e8c15",
+  "backend_reviewed": "ef74ca49b4e082fc09b4ef78d31995b72f30a7ad",
+  "files": [
+    {
+      "path": "START-HERE.md",
+      "sha256": "921523d807ff48453c4b427c056858a861571953245034ab86236182afcdca04",
+      "bytes": 1546
+    },
+    {
+      "path": "brand-kit/README.md",
+      "sha256": "b291145d8af1e884827b84cfacf119a0fef6739b615ec69e5a1d10259897170d",
+      "bytes": 4898
+    },
+    {
+      "path": "brand-kit/approved-logo.svg",
+      "sha256": "9095716a9c5b255243505eb7a4b14417ec22331552250d9f1f6a616f407ded9e",
+      "bytes": 28029
+    },
+    {
+      "path": "brand-kit/approved-mark.svg",
+      "sha256": "1711a81d884fefd3f4b66c21d000e860ffdf4610b1300fec418ebc01cef6540f",
+      "bytes": 20235
+    },
+    {
+      "path": "brand-kit/component-specification.md",
+      "sha256": "00ec4b0b3c37c221802bb0a8e0143f894df45273aa1483ef8b07521a07426bcc",
+      "bytes": 9256
+    },
+    {
+      "path": "brand-kit/contrast-checks.md",
+      "sha256": "bf607895015d06c492b91ad4d63b08aef99869f649b7f75f82a2b73f3ca6080d",
+      "bytes": 822
+    },
+    {
+      "path": "brand-kit/screen-register.md",
+      "sha256": "96006f3fbf8fda45db34dcfbd1e9f2aa72e0d2228f52c32b0e7cef9ffc0dc989",
+      "bytes": 3364
+    },
+    {
+      "path": "brand-kit/theme-tokens.css",
+      "sha256": "bef97019d79c1efb5c220cfa0c7b49ea92e2aa09e58e3c35336fa80cd864e78b",
+      "bytes": 1120
+    },
+    {
+      "path": "brand-kit/tokens.css",
+      "sha256": "aa2278da61dfc3f441f6887da2c4779b020532c0d72bfa924b3cc757153b126e",
+      "bytes": 2878
+    },
+    {
+      "path": "brand-kit/tokens.json",
+      "sha256": "9a71d660d9a1cc5b4bb7ad9ccc6d3752879cc78f864af221da258b57278db96a",
+      "bytes": 3922
+    },
+    {
+      "path": "implementation-notes/AGENTS.md",
+      "sha256": "1d0699af87b6c6bdb423eeaaba0963a547f94476156b86d3ffd87d5cbb21ca02",
+      "bytes": 850
+    },
+    {
+      "path": "implementation-notes/MERCHANT-VERIFICATION-DESIGN.md",
+      "sha256": "abac113dc51358ce446d1dc8cd44dbffe81c1e64545800199f63837975f33910",
+      "bytes": 4444
+    },
+    {
+      "path": "implementation-notes/MartsPlaza-backend-compatibility-audit.md",
+      "sha256": "62857266566735ac9864e05b6894e01b4edc07c30f272b400ba3ccc8aeb65420",
+      "bytes": 7521
+    },
+    {
+      "path": "implementation-notes/MartsPlaza-merchant-reporting-contract.md",
+      "sha256": "3c3c8b1502bc356b2be3b036f4b93fa218d74cc48950070f0e0209eb3ccab991",
+      "bytes": 2538
+    },
+    {
+      "path": "implementation-notes/MartsPlaza-product-and-design-brief.md",
+      "sha256": "44f1fe1ae942e8021c683aa93604152c964ed861b922128601be230ad3f830fe",
+      "bytes": 24179
+    },
+    {
+      "path": "implementation-notes/README.md",
+      "sha256": "89bf47714e366ac2e7e27dc95ed30431d79c3379e1f71a230fd774c5be60092b",
+      "bytes": 50833
+    },
+    {
+      "path": "implementation-notes/REMAINING-UI-DESIGN.md",
+      "sha256": "69001d6cbef72512bab6be18210038f5fa435a86c951bbaf1bcbe5f85fcc0e78",
+      "bytes": 4145
+    },
+    {
+      "path": "prototype/account-settings.js",
+      "sha256": "29c6bba6594772e51926bdf6cc2e10316309d0aa5dbd340c80b095ebe866389d",
+      "bytes": 7831
+    },
+    {
+      "path": "prototype/account-ui.js",
+      "sha256": "247f57ce3181e56ea92ca2b80b6013fd89f6132a095ac3bb9401ee03b2853169",
+      "bytes": 3023
+    },
+    {
+      "path": "prototype/app.js",
+      "sha256": "17a851393a204f4b21ff7696567c9e65c163c5f51dffd3be1565c3e37d90a555",
+      "bytes": 74678
+    },
+    {
+      "path": "prototype/assets/OFL.txt",
+      "sha256": "995c7199cab65954f545996326755daee7b63cc6b42b06c13da1f9502ab08a99",
+      "bytes": 4402
+    },
+    {
+      "path": "prototype/assets/duravolt.jpg",
+      "sha256": "73669d9bd43bb063d697d0109c901db3041a3fdfab539f0485668d46fe709cc6",
+      "bytes": 44048
+    },
+    {
+      "path": "prototype/assets/fan.jpg",
+      "sha256": "bacf343e71c7759e9bd5d96a7c61d1d92749e7465f894116417bb5b5d10d69ec",
+      "bytes": 59351
+    },
+    {
+      "path": "prototype/assets/image-32.jpg",
+      "sha256": "35903c19b55cc14634d1bd369ec573bed52b5913dc96ebc767fa5c48eca56802",
+      "bytes": 7976
+    },
+    {
+      "path": "prototype/assets/image-33.jpg",
+      "sha256": "4970f63f32e6455efda0efb159960b37eb8b5db04a20a4fa4b34d78deb354e40",
+      "bytes": 15184
+    },
+    {
+      "path": "prototype/assets/image-34.jpg",
+      "sha256": "ee4a5b6d1832ff8594d612856cd1a81eeda81b014e561d190110b20557fa784d",
+      "bytes": 14299
+    },
+    {
+      "path": "prototype/assets/jakarta-400.ttf",
+      "sha256": "076831b98043f50f829b6c91db3be4a844641f1c95bccff5c886ed87c661a852",
+      "bytes": 63336
+    },
+    {
+      "path": "prototype/assets/jakarta-500.ttf",
+      "sha256": "b4fc14ec283d54236fd302cdb92546f98ae0ff061ca5ee23453a02bdf4628791",
+      "bytes": 63404
+    },
+    {
+      "path": "prototype/assets/jakarta-600.ttf",
+      "sha256": "50357df108c5d297ec4ece76aeddf49561f3794f67af077cfc2c711b7a75b439",
+      "bytes": 63412
+    },
+    {
+      "path": "prototype/assets/jakarta-700.ttf",
+      "sha256": "32971ad7976930539a11c79ce91ce84092df7f25c5be716b594601842f10a7ae",
+      "bytes": 63336
+    },
+    {
+      "path": "prototype/assets/jakarta-800.ttf",
+      "sha256": "d9e0ddb4a15a0054ad84b4ded3b4b9f354a0b7df426e21a1363d6933728da9d5",
+      "bytes": 63372
+    },
+    {
+      "path": "prototype/assets/logo.svg",
+      "sha256": "9095716a9c5b255243505eb7a4b14417ec22331552250d9f1f6a616f407ded9e",
+      "bytes": 28029
+    },
+    {
+      "path": "prototype/assets/mark.svg",
+      "sha256": "1711a81d884fefd3f4b66c21d000e860ffdf4610b1300fec418ebc01cef6540f",
+      "bytes": 20235
+    },
+    {
+      "path": "prototype/assets/product-placeholder.svg",
+      "sha256": "2481c86d448d4313f2b6fb2b40dfbb4cc568126ec3354b94da4f9730b3ade583",
+      "bytes": 616
+    },
+    {
+      "path": "prototype/assets/t-shirt.jpg",
+      "sha256": "376ebe09d7e25254fae0959455c7be7b73f0ce83e3f97eabf6558042a897c1b3",
+      "bytes": 35013
+    },
+    {
+      "path": "prototype/auth-flow.css",
+      "sha256": "05c576f0d7fc9a299a1774f550c51fa817c4b7340d28649094dcb119261d0343",
+      "bytes": 3935
+    },
+    {
+      "path": "prototype/auth-flow.js",
+      "sha256": "3ccc4826b8fd7e46cb1ffb4c8bbf02bf0f3fcd6bcc0670ff6caa78b4e552ea2a",
+      "bytes": 16377
+    },
+    {
+      "path": "prototype/buyer-cases.js",
+      "sha256": "1a04b000595b3e198e79d76b97bafe45d14cc64ef51eecd6c1f8725722883306",
+      "bytes": 7581
+    },
+    {
+      "path": "prototype/buyer-orders.css",
+      "sha256": "991df3b304ffc14c209b0b53432a5017fa9dae4a7c52c27f7d5c12dcfe625742",
+      "bytes": 10099
+    },
+    {
+      "path": "prototype/buyer-orders.js",
+      "sha256": "6172830bda67a5d7c7ec58f51fc01a1cf33bc42664c0c96a6d5374fb312c4b19",
+      "bytes": 7159
+    },
+    {
+      "path": "prototype/catalog-ui.js",
+      "sha256": "006bed0603aa940137f5bad6d700307dc369569329c20cbf8ee9470ff8cd54c6",
+      "bytes": 10803
+    },
+    {
+      "path": "prototype/checkout-ui.css",
+      "sha256": "d31c519a4b75f172e8012f4b098791672c4831260126c73983ca87c25737ae51",
+      "bytes": 661
+    },
+    {
+      "path": "prototype/checkout-ui.js",
+      "sha256": "50a6ff1b5ae72c4a70a66eb95c0cfb269edd90d3185d471a2e63f488ac78ce42",
+      "bytes": 6947
+    },
+    {
+      "path": "prototype/conversation-ui.css",
+      "sha256": "06c67e43ed4cc54362275cfac5c7d3522663078f38d1dc1ded0fae5823887de1",
+      "bytes": 4244
+    },
+    {
+      "path": "prototype/conversation-ui.js",
+      "sha256": "f2acb3b73181f4c753169c4e9da03f7b56bbf3b02caeedb8dac4eeebfc864aa8",
+      "bytes": 11495
+    },
+    {
+      "path": "prototype/design-tokens.json",
+      "sha256": "9d42d79cd47e529fbfe750b0518fc5699e6409a110e693d4ed1f95db2fbf376d",
+      "bytes": 1597
+    },
+    {
+      "path": "prototype/help-center.js",
+      "sha256": "e684cd627da9d464f34faa09cf6ddcb28aff1ff654da0e421dd9500b2afcdfca",
+      "bytes": 6534
+    },
+    {
+      "path": "prototype/index.html",
+      "sha256": "e2cfc54f21382559971e75aba6b393cff42ce59a76da079586c88bb5618639c6",
+      "bytes": 2899
+    },
+    {
+      "path": "prototype/media-editor.js",
+      "sha256": "2fa7559ce525c3aa3b78033436c9ca30894e7bd54d83c3719acff67908391ccd",
+      "bytes": 2333
+    },
+    {
+      "path": "prototype/merchant-cases.js",
+      "sha256": "fad545da9170e76bb89138e5c3418c643d5e3eefdf086d9feaa50bdfc874b34d",
+      "bytes": 10197
+    },
+    {
+      "path": "prototype/merchant-dashboard.css",
+      "sha256": "7d128965592c9947f8dbf6d9ab758001b94dd825bc3aa0c90e75ddf422d6351f",
+      "bytes": 9229
+    },
+    {
+      "path": "prototype/merchant-dashboard.js",
+      "sha256": "ba77885ba75bc7027e1139e7ee77c622fcb9ec4c3a73727ce736f327e20520d8",
+      "bytes": 8601
+    },
+    {
+      "path": "prototype/merchant-flows.css",
+      "sha256": "1ca270ff91b26d555caca27d8c0eff296d787fb69cf2b8e4a6bb44742d7e657f",
+      "bytes": 19212
+    },
+    {
+      "path": "prototype/merchant-flows.js",
+      "sha256": "88bc7346ee606dcdbe1f15732fc40b5cbf8b9f3f8fa0125c3472fe5c0e7b7ea2",
+      "bytes": 34750
+    },
+    {
+      "path": "prototype/merchant-fulfilment.js",
+      "sha256": "cc1e633a2cb5ea9db84de759a85a9989723d9694037513874557c3fa533b7dc2",
+      "bytes": 6177
+    },
+    {
+      "path": "prototype/merchant-payouts.js",
+      "sha256": "c3e3e6a6875c9bd38b1b2f50c35c4fbdb02c5b50e594794626e32de7cf3b32ad",
+      "bytes": 5989
+    },
+    {
+      "path": "prototype/merchant-reports.js",
+      "sha256": "08fefdce6c902443be3e7bd251355a09ee307998a2860155f025658a6beb4c89",
+      "bytes": 10284
+    },
+    {
+      "path": "prototype/merchant-verification.js",
+      "sha256": "a83f45694910167af8e1decbf4229b0df2404cc1e7571a67570a25aad92c6141",
+      "bytes": 14908
+    },
+    {
+      "path": "prototype/notifications-ui.js",
+      "sha256": "c54ad251c575921166fdbc1d359a3cabd0cd36c942b8632cbb4cd6ca3fff3228",
+      "bytes": 3799
+    },
+    {
+      "path": "prototype/pickup-ui.js",
+      "sha256": "859e9b05445c6b9edae1e1252d3518b7f1ef35b4cd06f54b87e631e4f88f8fb4",
+      "bytes": 10308
+    },
+    {
+      "path": "prototype/product-detail.css",
+      "sha256": "86500b0849d93ee4829393ca93758ba687b15c0e4e8e44de90c6d6e9d9733817",
+      "bytes": 5948
+    },
+    {
+      "path": "prototype/product-detail.js",
+      "sha256": "f5eb9e13f62af1022eed23cbf452b55d11639b5205b7e07367d365e428117178",
+      "bytes": 10673
+    },
+    {
+      "path": "prototype/product-gallery.js",
+      "sha256": "b8520bfeb583d6353f3faaf7d4450f10d645ead461baecadeb0cedc2be6f292c",
+      "bytes": 3042
+    },
+    {
+      "path": "prototype/purchase-reviews.js",
+      "sha256": "8b6d5b7a56b94e37f50f943bbe12eeec3c1d9615979076aab5a50007fd3562b4",
+      "bytes": 7116
+    },
+    {
+      "path": "prototype/remaining-ui.js",
+      "sha256": "9a57e37fe12ca9867640ab8f58996dbc1d94bc016683042b258622929bf1ce7b",
+      "bytes": 17084
+    },
+    {
+      "path": "prototype/reviews-ui.js",
+      "sha256": "91eb286d695bf1014bc81875f459341e6f85c00d7178d1cbc4b2a95dbc6326d7",
+      "bytes": 5132
+    },
+    {
+      "path": "prototype/saved-ui.js",
+      "sha256": "f132bf887a89ffadf8a6279308c58288bd0fc8ff4b76ca750b02e4fa38eff438",
+      "bytes": 3513
+    },
+    {
+      "path": "prototype/schema-store.js",
+      "sha256": "e91f269b631a0724b9691e5bcec9780fba6ee13269106fcf1e1510875448d91c",
+      "bytes": 10128
+    },
+    {
+      "path": "prototype/search-ui.js",
+      "sha256": "865d6c700b623a9fa5553fe0314dc5ad99abcbfd0d770315e3460a4bf9928a0c",
+      "bytes": 5527
+    },
+    {
+      "path": "prototype/social-feed.js",
+      "sha256": "33850866fb59e614d0d84dc86113f6236fe5d4ecfd8e5ba16c488718934d0d4e",
+      "bytes": 10963
+    },
+    {
+      "path": "prototype/store-review.js",
+      "sha256": "1e5c2251af8fef5416b935a2166202e63609f3b620360c791a1d899ff1b17600",
+      "bytes": 1882
+    },
+    {
+      "path": "prototype/storefront.css",
+      "sha256": "c88326bb9cac129d58456ae27ac7fd6272b15752cf81a393858d53cb1b032f2d",
+      "bytes": 8800
+    },
+    {
+      "path": "prototype/storefront.js",
+      "sha256": "81b9add237329049a5c070bb8cff414184b752b0a68dc228d07e455d8a53d42a",
+      "bytes": 11138
+    },
+    {
+      "path": "prototype/styles.css",
+      "sha256": "0bc75d6479442ae95ca27ca5c433205cfbfb7fc1dd84c62ed7b47dd27d436496",
+      "bytes": 51096
+    },
+    {
+      "path": "prototype/theme-system.js",
+      "sha256": "d9d3c3f2d5ddb51819ba8177a27381dee47d031289342c7f3463127ff42bb8c4",
+      "bytes": 2404
+    },
+    {
+      "path": "prototype/theme-tokens.css",
+      "sha256": "bef97019d79c1efb5c220cfa0c7b49ea92e2aa09e58e3c35336fa80cd864e78b",
+      "bytes": 1120
+    },
+    {
+      "path": "prototype/theme-tokens.js",
+      "sha256": "46bebbff4c2dd8a9f1f9ab091939c96d824bae71e4c6f27fe7e71afb55c8688d",
+      "bytes": 1345
+    },
+    {
+      "path": "prototype/theme.css",
+      "sha256": "fe39872c4e31cb9d4aec7ad0364dc34fe6efe4176768e7913c9d7d355432f776",
+      "bytes": 6634
+    },
+    {
+      "path": "prototype/theme.js",
+      "sha256": "f87be5ba7ac5d9732dba21c4bccf7b9059d9859d7ba67b68d8ae0596ef55200a",
+      "bytes": 1518
+    },
+    {
+      "path": "validation/qa_merchant_cases.py",
+      "sha256": "059cb322698c34070064502c3422c7179a5496acae5d1ff0fe9cf4fa2af718bd",
+      "bytes": 2083
+    },
+    {
+      "path": "validation/qa_pickup.py",
+      "sha256": "1551dc37f141277eecef5dfe885815401ebf4ff484f1078cc8131aee763fdbef",
+      "bytes": 2645
+    },
+    {
+      "path": "validation/qa_purchase_reviews.py",
+      "sha256": "7a10c725c9b87aa6cd605999cbacf4bda41fa6b0319bfdf7e824728893a7d39f",
+      "bytes": 2023
+    },
+    {
+      "path": "validation/qa_remaining_ui.py",
+      "sha256": "36eb2e67ac65bd0fcaba9ffd0df9a90b460492d7e574694266333dbb8b594a9e",
+      "bytes": 4182
+    },
+    {
+      "path": "validation/qa_verification.py",
+      "sha256": "27f5ba927c7c034f0c0c0413553bcaf1598d013f8ae2763da96113c063c92b39",
+      "bytes": 3087
+    }
+  ]
+}
