@@ -112,6 +112,12 @@ export default function FeedDiscoveryRail({ stores }: { stores: FeedStore[] }) {
             Get help
           </span>
         </div>
+        <Link
+          href="/account/preferences"
+          className="text-[var(--orange)] underline inline-block mt-3"
+        >
+          Discovery preferences
+        </Link>
         <p className="text-[10px] mt-2">MartsPlaza · A general-purpose marketplace.</p>
         <small className="text-[10px] text-[var(--muted)]/80 block mt-0.5">
           Likes and saves currently stay on this device.

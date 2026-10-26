@@ -1,0 +1,299 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
+import { MapPin } from 'lucide-react';
+import api from '@/config/axiosConfig';
+import { useAuth } from '@/hooks/useAuth';
+import PlatformHeader from '@/components/navigation/PlatformHeader';
+import PlatformFooter from '@/components/navigation/PlatformFooter';
+import styles from './MerchantDiscoveryLocation.module.css';
+
+type Location = {
+  store_name: string;
+  state: string | null;
+  latitude: number | null;
+  longitude: number | null;
+};
+type Input = Omit<Location, 'store_name'>;
+const path = '/api/v1/discovery/merchant-location';
+function coordinate(text: string, limit: number): number | null {
+  if (!text.trim()) return null;
+  if (!/^-?\d+(?:\.\d+)?$/.test(text.trim())) throw new Error('Enter decimal coordinates.');
+  const value = Number(text);
+  if (!Number.isFinite(value) || Math.abs(value) > limit)
+    throw new Error(`Coordinate must be between −${limit} and ${limit}.`);
+  return value;
+}
+function LocationForm({
+  data,
+  states,
+  saved,
+  editing,
+}: {
+  data: Location;
+  states: string[];
+  saved: (data: Location, cleared: boolean) => void;
+  editing: () => void;
+}) {
+  const [state, setState] = useState(data.state ?? '');
+  const [latitude, setLatitude] = useState(data.latitude?.toString() ?? '');
+  const [longitude, setLongitude] = useState(data.longitude?.toString() ?? '');
+  const [inputError, setInputError] = useState('');
+  const [locating, setLocating] = useState(false);
+  const update = useMutation({
+    mutationFn: async ({ input }: { input: Input; cleared: boolean }) =>
+      (await api.put<Location>(path, input)).data,
+    onSuccess: (result, command) => saved(result, command.cleared),
+  });
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setInputError('');
+    editing();
+    try {
+      const lat = coordinate(latitude, 90);
+      const lon = coordinate(longitude, 180);
+      if ((lat === null) !== (lon === null))
+        throw new Error('Enter both latitude and longitude, or leave both blank.');
+      update.mutate({
+        input: { state: state || null, latitude: lat, longitude: lon },
+        cleared: false,
+      });
+    } catch (error) {
+      setInputError(error instanceof Error ? error.message : 'Review your coordinates.');
+    }
+  }
+  function locate() {
+    setInputError('');
+    editing();
+    if (!navigator.geolocation) {
+      setInputError(
+        'Current location is not available in this browser. You can enter coordinates manually.'
+      );
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLatitude(position.coords.latitude.toFixed(6));
+        setLongitude(position.coords.longitude.toFixed(6));
+        setLocating(false);
+      },
+      () => {
+        setInputError(
+          'Could not read your current location. Allow location access or enter coordinates manually.'
+        );
+        setLocating(false);
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 }
+    );
+  }
+  return (
+    <form onSubmit={submit} aria-label="Store discovery location" className={styles.card}>
+      <div className={styles.identity}>
+        <MapPin size={22} aria-hidden="true" />
+        <h2>{data.store_name}</h2>
+      </div>
+      <p>
+        Help customers find your store. These settings do not change your delivery coverage,
+        collection address or physical opening hours.
+      </p>
+      <fieldset disabled={update.isPending || locating} className={styles.fields}>
+        <legend className={styles.legend}>Where customers can discover your store</legend>
+        <label>
+          Discovery state
+          <select
+            aria-label="Discovery state"
+            value={state}
+            onChange={(event) => {
+              editing();
+              setState(event.target.value);
+            }}
+          >
+            <option value="">Not specified</option>
+            {states.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className={styles.caption}>
+          Choose the state where your store is located. We do not guess it from your address.
+        </p>
+        <h3>Optional store coordinates</h3>
+        <p className={styles.caption}>
+          Coordinates allow nearby discovery. Use your store’s location, not a customer delivery
+          address. Only use current location when you are at your store.
+        </p>
+        <div className={styles.coordinateGrid}>
+          <label>
+            Latitude
+            <input
+              value={latitude}
+              onChange={(event) => {
+                editing();
+                setLatitude(event.target.value);
+              }}
+              inputMode="decimal"
+              maxLength={30}
+              placeholder="For example, 6.5244"
+            />
+          </label>
+          <label>
+            Longitude
+            <input
+              value={longitude}
+              onChange={(event) => {
+                editing();
+                setLongitude(event.target.value);
+              }}
+              inputMode="decimal"
+              maxLength={30}
+              placeholder="For example, 3.3792"
+            />
+          </label>
+        </div>
+        <button type="button" className={styles.secondary} onClick={locate}>
+          Use my current location
+        </button>
+        <p className={styles.notice}>
+          This is merchant-provided information. It does not verify the store’s location or
+          guarantee delivery service.
+        </p>
+        <div className={styles.actions}>
+          <button className={styles.primary} type="submit">
+            Save discovery location
+          </button>
+          <button
+            className={styles.secondary}
+            type="button"
+            onClick={() => {
+              setInputError('');
+              editing();
+              update.mutate({
+                input: { state: null, latitude: null, longitude: null },
+                cleared: true,
+              });
+            }}
+          >
+            Clear discovery location
+          </button>
+        </div>
+      </fieldset>
+      {locating && <p role="status">Reading your current location…</p>}
+      {update.isPending && <p role="status">Saving your discovery location…</p>}
+      {inputError && (
+        <p role="alert" className={styles.error}>
+          {inputError}
+        </p>
+      )}
+      {update.isError && (
+        <p role="alert" className={styles.error}>
+          Could not save discovery location. Check the state and paired coordinates, or refresh and
+          try again.
+        </p>
+      )}
+    </form>
+  );
+}
+export default function MerchantDiscoveryLocation() {
+  const { user, isInitializing } = useAuth();
+  const cache = useQueryClient();
+  const [message, setMessage] = useState('');
+  const key = ['merchant-discovery-location', user?.id];
+  const location = useQuery({
+    queryKey: key,
+    enabled: user?.role === 'MERCHANT' && !isInitializing,
+    queryFn: async () => (await api.get<Location>(path)).data,
+    retry: false,
+    refetchOnWindowFocus: false,
+    gcTime: 0,
+  });
+  const options = useQuery({
+    queryKey: ['discovery-options'],
+    queryFn: async () => (await api.get<{ states: string[] }>('/api/v1/discovery/options')).data,
+    retry: false,
+  });
+  return (
+    <div className={styles.page}>
+      <PlatformHeader />
+      <main className={styles.main}>
+        <Link href="/seller" className={styles.back}>
+          ← Merchant workspace
+        </Link>
+        <span className={styles.eyebrow}>YOUR STORE, FOUND</span>
+        <h1>Discovery location</h1>
+        <p className={styles.subtitle}>Let nearby shoppers find their next good deal with you.</p>
+        {isInitializing ? (
+          <p role="status">Loading your session…</p>
+        ) : user?.role !== 'MERCHANT' ? (
+          <Link href="/login" className={styles.back}>
+            Sign in as a merchant
+          </Link>
+        ) : (
+          <>
+            {(location.isPending || options.isPending) && (
+              <p role="status">Loading discovery location…</p>
+            )}
+            {location.isError && (
+              <div className={styles.card} role="alert">
+                {isAxiosError(location.error) && location.error.response?.status === 404 ? (
+                  <>
+                    Create a store before setting its discovery location.{' '}
+                    <Link href="/create-store" className={styles.back}>
+                      Create your store
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    Discovery location could not be loaded.{' '}
+                    <button
+                      type="button"
+                      className={styles.back}
+                      onClick={() => void location.refetch()}
+                    >
+                      Try again
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+            {options.isError && (
+              <div className={styles.card} role="alert">
+                State options could not be loaded.{' '}
+                <button
+                  type="button"
+                  className={styles.back}
+                  onClick={() => void options.refetch()}
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+            {location.data && options.data && !location.isError && !options.isError && (
+              <LocationForm
+                key={JSON.stringify(location.data)}
+                data={location.data}
+                states={options.data.states}
+                editing={() => setMessage('')}
+                saved={(result, cleared) => {
+                  cache.setQueryData(key, result);
+                  setMessage(cleared ? 'Discovery location cleared.' : 'Discovery location saved.');
+                }}
+              />
+            )}
+            {message && (
+              <p role="status" className={styles.success}>
+                {message}
+              </p>
+            )}
+          </>
+        )}
+      </main>
+      <PlatformFooter />
+    </div>
+  );
+}

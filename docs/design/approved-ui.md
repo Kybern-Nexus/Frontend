@@ -41,3 +41,36 @@ Orders, notifications, global like counts, verified reviews, recommendation and
 location ranking require their tracked APIs; do not invent responses. Likes and
 saves currently stay on this device and are labelled accordingly. This review
 does not claim every prototype screen has been implemented.
+
+## Cart and checkout review (2026-10-25)
+
+The cart and checkout review now follow the approved version 41 `checkout-ui.js`
+and `checkout-ui.css`: store-grouped cards, two-column desktop layout, receiving
+options, sticky clarity/order summary, semantic theme tokens and mobile layout.
+Listed quantities can be updated through the versioned cart API; accepted deal
+quantities stay fixed. Recipient details, fulfilment choices and availability
+checks use actual APIs. These remain nonpayable checkout reviews pending the
+tracked financial/provider dependencies; no sample payment success is enabled.
+Private cart and review routes use no-index metadata.
+
+## Product detail (2026-10-25)
+
+The live product route now follows version 41 `product-detail.js/css`: responsive
+photo/purchase columns, actual merchant identity, options/measures/quantity,
+description and measurement sections, store-only related products and search, managed cover
+enlargement and device saves. Server quotes govern cart and PricePal actions;
+stale/error quotes are not purchase authority. The existing cover-only media API
+is respected; multi-photo galleries, verified reviews and sample badges are not
+represented as completed capabilities.
+
+## Discovery and gallery completion (2026-10-26)
+
+Version 41 feed, search, account preferences, merchant flows and media references
+now drive optional discovery interests/location, explicit nearby controls and
+merchant location facts. Actual preference and discovery APIs provide consent,
+reset and bounded personalization; store search remains exclusive. Likes/saves
+still have device-local UI state, with separate private activity signals only
+when signed-in personalization is enabled. Global counts and verified reviews
+remain future work. The managed gallery now supports real photo upload, cover,
+ordering, removal and enlargement; the historical cover-only limitation above
+is superseded. Backend E-E01-002 records completion and verification boundaries.

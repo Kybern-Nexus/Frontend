@@ -28,42 +28,47 @@ export default function LiveFeedPost({
   const [deviceLikes, setDeviceLikes] = useLocalFinds('martsplaza-liked');
   const [deviceSaves, setDeviceSaves] = useLocalFinds('martsplaza-saved');
   const [negotiating, setNegotiating] = useState(false);
-  const variant = item.variants.find((v) => v.available && v.units.length);
-  const unit = variant?.units[0];
+  const variant = item.variants.find(
+    (v) => v.available && v.units.some((u) => u.available !== false)
+  );
+  const unit = variant?.units.find((u) => u.available !== false);
+  const quantity = unit?.minimum_order_quantity ?? unit?.minimum_quantity;
   const quote = useQuery({
-    queryKey: ['feed-quote', item.id, variant?.id, unit?.id, unit?.minimum_quantity],
+    queryKey: ['feed-quote', item.id, variant?.id, unit?.id, quantity],
     enabled: Boolean(variant && unit),
     retry: false,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await api.get<{ total_minor: number }>(`/api/v1/catalog/products/${item.id}/quote`, {
-          params: { variant_id: variant?.id, unit_id: unit?.id, quantity: unit?.minimum_quantity },
+          signal,
+          params: { variant_id: variant?.id, unit_id: unit?.id, quantity: quantity },
         })
       ).data,
   });
+  const currentQuote = !quote.isFetching && !quote.isError ? quote.data : undefined;
   const image = item.image_url ? publicImagePath(item.image_url) : null;
   const selection =
-    variant && unit && quote.data
+    variant && unit && currentQuote
       ? {
           product_id: item.id,
           variant_id: variant.id,
           unit_id: unit.id,
-          quantity: unit.minimum_quantity,
+          quantity: quantity!,
         }
       : undefined;
   const product: FeedProduct = {
     id: item.id,
     name: item.name,
     storeId: item.store.id,
-    price: quote.data ? quote.data.total_minor / 100 : null,
-    totalMinor: quote.data?.total_minor ?? null,
+    price: currentQuote ? currentQuote.total_minor / 100 : null,
+    totalMinor: currentQuote?.total_minor ?? null,
     category: item.category || 'General',
     image: image || '/assets/product-placeholder.svg',
     images: image ? [image] : [],
     negotiable: item.negotiable,
     description: item.description,
     caption: item.description,
-    unit: unit ? `${unit.minimum_quantity} ${unit.name}` : item.base_unit || 'item',
+    unit: unit ? `${quantity!} ${unit.name}` : item.base_unit || 'item',
     selection,
     source: item,
   };

@@ -24,6 +24,7 @@ import { useLocalFinds } from '@/lib/local-finds';
 import FeedRail from './FeedRail';
 import FeedDiscoveryRail from './FeedDiscoveryRail';
 import FeedPreferencesModal from './FeedPreferencesModal';
+import { useDiscoveryPreferences } from '@/lib/discovery-preferences';
 
 interface SocialFeedProps {
   initialQuery?: string;
@@ -39,25 +40,39 @@ export default function SocialFeed({
   onQueryChange,
 }: SocialFeedProps) {
   const [category, setCategory] = useState<string>('All finds');
-  const [feedView, setFeedView] = useState<'For you' | 'Latest'>('For you');
+  const [feedView, setFeedView] = useState<'For you' | 'Latest'>(storeId ? 'Latest' : 'For you');
   const query = initialQuery;
   const setQuery = (value: string) => onQueryChange?.(value);
-  const locationLabel = 'Across Nigeria';
+  const discovery = useDiscoveryPreferences();
+  const locationLabel = storeId ? 'This store' : discovery.locationLabel;
   const [preferencesOpen, setPreferencesOpen] = useState(false);
 
   const [likedIds, setLikedIds] = useLocalFinds('martsplaza-liked');
   const [savedIds, setSavedIds] = useLocalFinds('martsplaza-saved');
   const catalog = useInfiniteQuery({
-    queryKey: ['social-feed', query, category, storeId, savedOnly, savedOnly ? savedIds : []],
+    queryKey: [
+      'social-feed',
+      discovery.identityKey,
+      query,
+      category,
+      storeId,
+      savedOnly,
+      savedOnly ? savedIds : [],
+      feedView,
+      !storeId && !savedOnly ? discovery.prefs : null,
+    ],
+    enabled: savedOnly || Boolean(storeId) || discovery.ready,
     initialPageParam: 1,
-    queryFn: async ({ pageParam }) =>
+    queryFn: async ({ pageParam, signal }) =>
       savedOnly
         ? {
             items: (
               await Promise.all(
                 savedIds.slice(0, 100).map(async (id) => {
                   try {
-                    return (await api.get<PublicProduct>(`/api/v1/catalog/products/${id}`)).data;
+                    return (
+                      await api.get<PublicProduct>(`/api/v1/catalog/products/${id}`, { signal })
+                    ).data;
                   } catch (error) {
                     if (isAxiosError(error) && error.response?.status === 404) return null;
                     throw error;
@@ -67,18 +82,34 @@ export default function SocialFeed({
             ).filter((p): p is PublicProduct => Boolean(p)),
           }
         : (
-            await api.get<{ items: PublicProduct[] }>(
-              query || category !== 'All finds'
-                ? '/api/v1/search/products'
-                : '/api/v1/catalog/products',
+            await api.get<{ items: PublicProduct[]; personalized: boolean }>(
+              '/api/v1/discovery/products',
               {
+                signal,
                 params: {
                   page: pageParam,
                   size: 20,
                   store_id: storeId,
                   q: query || undefined,
                   category: category === 'All finds' ? undefined : category,
+                  mode: feedView === 'Latest' || storeId ? 'latest' : 'for_you',
+                  ...(!storeId && !discovery.isAuthenticated
+                    ? {
+                        location:
+                          discovery.prefs.latitude !== null
+                            ? undefined
+                            : (discovery.prefs.location ?? ''),
+                        state: discovery.prefs.state || undefined,
+                        latitude: discovery.prefs.latitude ?? undefined,
+                        longitude: discovery.prefs.longitude ?? undefined,
+                        radius_km:
+                          discovery.prefs.latitude !== null ? discovery.prefs.radius_km : undefined,
+                        interests: discovery.prefs.interests,
+                        personalization_enabled: discovery.prefs.personalization_enabled,
+                      }
+                    : {}),
                 },
+                paramsSerializer: { indexes: null },
               }
             )
           ).data,
@@ -87,12 +118,15 @@ export default function SocialFeed({
     retry: false,
   });
   const products = useMemo(
-    () => [
-      ...new Map(
-        (catalog.data?.pages.flatMap((p) => p.items) || []).map((p) => [p.id, p])
-      ).values(),
-    ],
-    [catalog.data]
+    () =>
+      catalog.isError || (!savedOnly && !storeId && !discovery.ready)
+        ? []
+        : [
+            ...new Map(
+              (catalog.data?.pages.flatMap((p) => p.items) || []).map((p) => [p.id, p])
+            ).values(),
+          ],
+    [catalog.data, catalog.isError, savedOnly, storeId, discovery.ready]
   );
   const stores = useMemo<FeedStore[]>(
     () => [
@@ -108,7 +142,7 @@ export default function SocialFeed({
               .slice(0, 2)
               .join('')
               .toUpperCase(),
-            location: 'Nigeria',
+            location: p.store.location || 'Location not provided',
           },
         ])
       ).values(),
@@ -116,6 +150,7 @@ export default function SocialFeed({
     [products]
   );
   const handleLikeToggle = (productId: string, isLiked: boolean) => {
+    if (isLiked) discovery.recordSignal(productId, 'like');
     setLikedIds((prev) => {
       const next = isLiked ? [...prev, productId] : prev.filter((id) => id !== productId);
       return next;
@@ -123,6 +158,7 @@ export default function SocialFeed({
   };
 
   const handleSaveToggle = (productId: string, isSaved: boolean) => {
+    if (isSaved) discovery.recordSignal(productId, 'save');
     setSavedIds((prev) => {
       const next = isSaved ? [...prev, productId] : prev.filter((id) => id !== productId);
       return next;
@@ -136,7 +172,9 @@ export default function SocialFeed({
           (!query || `${p.name} ${p.description}`.toLowerCase().includes(query.toLowerCase())) &&
           (category === 'All finds' || p.category === category)
       )
-    : products;
+    : catalog.isError
+      ? []
+      : products;
   return (
     <>
       <main className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 grid grid-cols-1 md:grid-cols-[180px_minmax(0,1fr)] lg:grid-cols-[190px_minmax(0,590px)_minmax(220px,280px)] gap-6 lg:gap-8 justify-center items-start">
@@ -180,55 +218,102 @@ export default function SocialFeed({
                 Discover products. Meet stores. Find your next favourite.
               </p>
             </div>
-            <button
-              onClick={() => setPreferencesOpen(true)}
-              className="p-2 rounded-xl text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--peach)]/40 border border-[var(--line)] transition-colors shrink-0"
-              aria-label="Feed preferences"
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-            </button>
+            {!storeId && !savedOnly && (
+              <button
+                onClick={() => setPreferencesOpen(true)}
+                className="p-2 rounded-xl text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--peach)]/40 border border-[var(--line)] transition-colors shrink-0"
+                aria-label="Feed preferences"
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           {/* Switches: Feed tabs + Location picker */}
-          <div className="flex items-center justify-between gap-4 border-b border-[var(--line)] mb-4">
-            <div className="flex gap-6" role="group" aria-label="Feed order">
+          {!savedOnly && (
+            <div className="flex items-center justify-between gap-4 border-b border-[var(--line)] mb-4">
+              {query.trim() ? (
+                <p className="py-3 text-xs font-semibold">Search results · relevance</p>
+              ) : (
+                <div className="flex gap-6" role="group" aria-label="Feed order">
+                  {!storeId && (
+                    <button
+                      onClick={() => setFeedView('For you')}
+                      aria-pressed={feedView === 'For you'}
+                      className={`flex items-center gap-2 py-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+                        feedView === 'For you'
+                          ? 'border-[var(--orange)] text-[var(--orange)] font-bold'
+                          : 'border-transparent text-[var(--muted)] hover:text-[var(--ink)]'
+                      }`}
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>For you</span>
+                    </button>
+                  )}
+                  <button
+                    onClick={() => setFeedView('Latest')}
+                    aria-pressed={feedView === 'Latest'}
+                    className={`flex items-center gap-2 py-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+                      feedView === 'Latest'
+                        ? 'border-[var(--orange)] text-[var(--orange)] font-bold'
+                        : 'border-transparent text-[var(--muted)] hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>Latest</span>
+                  </button>
+                </div>
+              )}
+
               <button
-                onClick={() => setFeedView('For you')}
-                aria-pressed={feedView === 'For you'}
-                className={`flex items-center gap-2 py-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
-                  feedView === 'For you'
-                    ? 'border-[var(--orange)] text-[var(--orange)] font-bold'
-                    : 'border-transparent text-[var(--muted)] hover:text-[var(--ink)]'
-                }`}
+                className="flex items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[var(--ink)] transition-colors"
+                aria-label="Marketplace coverage"
+                onClick={() => setPreferencesOpen(true)}
+                disabled={Boolean(storeId)}
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>For you</span>
-              </button>
-              <button
-                onClick={() => setFeedView('Latest')}
-                aria-pressed={feedView === 'Latest'}
-                className={`flex items-center gap-2 py-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
-                  feedView === 'Latest'
-                    ? 'border-[var(--orange)] text-[var(--orange)] font-bold'
-                    : 'border-transparent text-[var(--muted)] hover:text-[var(--ink)]'
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5" />
-                <span>Latest</span>
+                <MapPin className="w-3.5 h-3.5 text-[var(--orange)]" />
+                <span>{locationLabel}</span>
+                <ChevronDown className="w-3 h-3" />
               </button>
             </div>
+          )}
 
-            <button
-              className="flex items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[var(--ink)] transition-colors"
-              aria-label="Marketplace coverage"
-              disabled
-            >
-              <MapPin className="w-3.5 h-3.5 text-[var(--orange)]" />
-              <span>{locationLabel}</span>
-              <ChevronDown className="w-3 h-3" />
-            </button>
-          </div>
-
+          {!savedOnly && !storeId && (
+            <div className="text-[11px] text-[var(--muted)] leading-relaxed mb-4 flex flex-wrap items-center gap-3">
+              <p>
+                {query.trim()
+                  ? 'Search results are ordered by relevance within your selected scope.'
+                  : feedView === 'Latest'
+                    ? 'Newest product listings first.'
+                    : discovery.prefs.personalization_enabled
+                      ? 'For you uses your chosen interests and allowed product activity.'
+                      : 'A general feed to get you started. Choosing interests is optional.'}
+              </p>
+              {locationLabel !== 'Across Nigeria' && (
+                <button
+                  type="button"
+                  className="text-[var(--orange)] underline font-semibold"
+                  disabled={discovery.save.isPending}
+                  onClick={() => {
+                    const { revision: _revision, ...choices } = discovery.prefs;
+                    discovery.save.mutate({
+                      ...choices,
+                      location: null,
+                      state: null,
+                      latitude: null,
+                      longitude: null,
+                      radius_km: 50,
+                    });
+                  }}
+                >
+                  Browse nationwide
+                </button>
+              )}
+              {discovery.save.isError && (
+                <p role="alert">Discovery location could not be changed. Try again.</p>
+              )}
+            </div>
+          )}
           {/* Mobile Category Chips (visible on small screens) */}
           <div className="md:hidden flex gap-2 overflow-x-auto pb-3 mb-4 scrollbar-none">
             {FEED_CATEGORIES.map(({ label }) => {
@@ -266,7 +351,24 @@ export default function SocialFeed({
 
           {/* Feed Post Cards */}
           <div className="flex flex-col gap-6">
-            {catalog.isPending && <p role="status">Loading products…</p>}
+            {!savedOnly && !storeId && discovery.loading && (
+              <p role="status">Loading your discovery preferences…</p>
+            )}
+            {!savedOnly && !storeId && !discovery.loading && !discovery.ready && (
+              <p role="alert">
+                Your discovery preferences could not be loaded.{' '}
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => void discovery.query.refetch()}
+                >
+                  Try again
+                </button>
+              </p>
+            )}
+            {catalog.isPending && (savedOnly || storeId || discovery.ready) && (
+              <p role="status">Loading products…</p>
+            )}
             {catalog.isError && (
               <p role="alert">
                 Products could not be loaded.{' '}
@@ -291,38 +393,45 @@ export default function SocialFeed({
             })}
 
             {/* Empty state */}
-            {!catalog.isPending && !catalog.isError && filteredProducts.length === 0 && (
-              <div className="p-8 sm:p-12 text-center rounded-2xl bg-[var(--surface)] border border-[var(--line)]">
-                <div className="w-12 h-12 rounded-full bg-[var(--peach)] text-[var(--orange)] flex items-center justify-center mx-auto mb-3">
-                  <Search className="w-6 h-6" />
+            {!catalog.isPending &&
+              !catalog.isError &&
+              (savedOnly || storeId || discovery.ready) &&
+              filteredProducts.length === 0 && (
+                <div className="p-8 sm:p-12 text-center rounded-2xl bg-[var(--surface)] border border-[var(--line)]">
+                  <div className="w-12 h-12 rounded-full bg-[var(--peach)] text-[var(--orange)] flex items-center justify-center mx-auto mb-3">
+                    <Search className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-base font-bold text-[var(--ink)]">
+                    {storeId ? 'No matching products in this store' : 'No matching posts just yet'}
+                  </h3>
+                  <p className="text-xs text-[var(--muted)] mt-1.5 max-w-xs mx-auto">
+                    {storeId
+                      ? 'Search and filters apply only to this store. Try another phrase or clear your filters.'
+                      : 'Try another interest category, discovery location or clear your search term.'}
+                  </p>
+                  <button
+                    onClick={() => {
+                      setCategory('All finds');
+                      setQuery('');
+                    }}
+                    className="mt-4 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--action-bg)] text-[var(--action-text)] hover:bg-[var(--orange-hover)] transition-colors cursor-pointer"
+                  >
+                    Show all finds
+                  </button>
                 </div>
-                <h3 className="text-base font-bold text-[var(--ink)]">
-                  No matching posts just yet
-                </h3>
-                <p className="text-xs text-[var(--muted)] mt-1.5 max-w-xs mx-auto">
-                  Try another interest category or clear your search term.
-                </p>
-                <button
-                  onClick={() => {
-                    setCategory('All finds');
-                    setQuery('');
-                  }}
-                  className="mt-4 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--action-bg)] text-[var(--action-text)] hover:bg-[var(--orange-hover)] transition-colors cursor-pointer"
-                >
-                  Show all finds
-                </button>
-              </div>
-            )}
+              )}
 
-            {catalog.hasNextPage && (
-              <button
-                className="rounded-xl border border-[var(--line)] p-3"
-                disabled={catalog.isFetchingNextPage}
-                onClick={() => void catalog.fetchNextPage()}
-              >
-                {catalog.isFetchingNextPage ? 'Loading…' : 'Load more products'}
-              </button>
-            )}
+            {!catalog.isError &&
+              (savedOnly || storeId || discovery.ready) &&
+              catalog.hasNextPage && (
+                <button
+                  className="rounded-xl border border-[var(--line)] p-3"
+                  disabled={catalog.isFetchingNextPage}
+                  onClick={() => void catalog.fetchNextPage()}
+                >
+                  {catalog.isFetchingNextPage ? 'Loading…' : 'Load more products'}
+                </button>
+              )}
             {/* Feed End */}
             {filteredProducts.length > 0 && !catalog.hasNextPage && (
               <div className="text-center py-10 px-4 text-[var(--muted)] border-t border-[var(--line)] mt-4">
@@ -351,12 +460,7 @@ export default function SocialFeed({
       </main>
 
       {/* Preferences Modal */}
-      <FeedPreferencesModal
-        isOpen={preferencesOpen}
-        onClose={() => setPreferencesOpen(false)}
-        currentCategory={category}
-        onSelectCategory={setCategory}
-      />
+      <FeedPreferencesModal isOpen={preferencesOpen} onClose={() => setPreferencesOpen(false)} />
     </>
   );
 }

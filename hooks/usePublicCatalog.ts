@@ -8,14 +8,30 @@ export type PublicProduct = {
   description: string;
   category: string;
   base_unit: string;
+  quantity_kind: string;
+  price_basis_quantity: string;
+  asking_price_minor: number;
+  attributes: Record<string, string>;
+  currency: string;
   image_url: string | null;
+  images?: { id: string; url: string }[];
   negotiable: boolean;
-  store: { id: string; name: string };
+  store: { id: string; name: string; location?: string; accepting_orders?: boolean };
   variants: {
     id: string;
     available: boolean;
+    asking_price_minor: number;
     attributes: Record<string, string>;
-    units: { id: string; name: string; minimum_quantity: string }[];
+    units: {
+      id: string;
+      name: string;
+      description: string;
+      base_units_per_unit: string;
+      minimum_quantity: string;
+      increment: string;
+      minimum_order_quantity?: string;
+      available?: boolean;
+    }[];
   }[];
 };
 

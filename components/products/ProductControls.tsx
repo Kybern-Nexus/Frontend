@@ -2,6 +2,7 @@
 import { FormEvent, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import Image from 'next/image';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
 import ProductImage from '@/components/media/product-image';
@@ -32,6 +33,7 @@ type Variant = {
 export type Product = {
   description: string;
   image_url: string | null;
+  images?: { id: string; url: string }[];
   id: string;
   name: string;
   category: string;
@@ -99,6 +101,136 @@ function data(event: FormEvent<HTMLFormElement>) {
   return new FormData(event.currentTarget);
 }
 
+function ProductPhotos({ product: p, run }: { product: Product; run: Run }) {
+  const pendingUpload = useRef<string | null>(null);
+  const photos = p.images ?? [];
+  function arrange(order: typeof photos) {
+    void run(async () => {
+      await api.patch(`/api/v1/media/merchant/products/${p.id}/gallery`, {
+        expected_version: p.version,
+        asset_ids: order.map((photo) => photo.id),
+        cover_id: order[0]?.id ?? null,
+      });
+    });
+  }
+  return (
+    <section className="space-y-3" aria-label="Product photo gallery">
+      <h3 className="font-semibold">Product photos</h3>
+      <p className="text-sm">
+        Up to eight photos. The first photo is the cover. Photos become public when the product is
+        published.
+      </p>
+      {p.image_url && p.state === 'published' && (
+        <ProductImage source={p.image_url} name={p.name} />
+      )}
+      <ol className="flex flex-wrap gap-3">
+        {photos.map((photo, index) => (
+          <li
+            key={photo.id}
+            className="rounded border border-[var(--line)] p-3 space-y-2 max-w-full"
+          >
+            <Image
+              src={`/api/v1/media/merchant/products/${p.id}/photos/${photo.id}/320.webp`}
+              alt={`Photo ${index + 1} of ${p.name}`}
+              width={96}
+              height={96}
+              unoptimized
+              className="object-contain w-24 h-24"
+            />
+            <p className="font-semibold">
+              Photo {index + 1}
+              {index === 0 ? ' · Cover' : ''}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={button}
+                aria-label={`Move photo ${index + 1} earlier`}
+                disabled={index === 0}
+                onClick={() => {
+                  const order = [...photos];
+                  [order[index - 1], order[index]] = [order[index], order[index - 1]];
+                  arrange(order);
+                }}
+              >
+                Earlier
+              </button>
+              <button
+                type="button"
+                className={button}
+                aria-label={`Move photo ${index + 1} later`}
+                disabled={index === photos.length - 1}
+                onClick={() => {
+                  const order = [...photos];
+                  [order[index], order[index + 1]] = [order[index + 1], order[index]];
+                  arrange(order);
+                }}
+              >
+                Later
+              </button>
+              {index > 0 && (
+                <button
+                  type="button"
+                  className={button}
+                  aria-label={`Make photo ${index + 1} cover`}
+                  onClick={() => arrange([photo, ...photos.filter((item) => item.id !== photo.id)])}
+                >
+                  Make cover
+                </button>
+              )}
+              <button
+                type="button"
+                className={button}
+                aria-label={`Remove photo ${index + 1}`}
+                onClick={() =>
+                  void run(async () => {
+                    await api.delete(`/api/v1/media/merchant/products/${p.id}/photos/${photo.id}`, {
+                      params: { expected_version: p.version },
+                    });
+                  })
+                }
+              >
+                Remove
+              </button>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <form
+        onSubmit={(event) => {
+          const payload = data(event);
+          if (!pendingUpload.current) pendingUpload.current = crypto.randomUUID();
+          payload.set('command_id', pendingUpload.current);
+          payload.set('expected_version', String(p.version));
+          void run(async () => {
+            await api.post(`/api/v1/media/merchant/products/${p.id}`, payload);
+            pendingUpload.current = null;
+          });
+        }}
+        className="space-y-2"
+      >
+        <label className="block">
+          Product photo (JPEG, PNG or WebP; up to 8 MiB)
+          <input
+            className={field}
+            type="file"
+            name="file"
+            accept="image/jpeg,image/png,image/webp"
+            required
+            disabled={photos.length >= 8}
+            onChange={() => {
+              pendingUpload.current = null;
+            }}
+          />
+        </label>
+        <button className={button} disabled={photos.length >= 8}>
+          Upload photo
+        </button>
+      </form>
+    </section>
+  );
+}
+
 export default function ProductControls({ product: p, run }: { product: Product; run: Run }) {
   return (
     <div className="space-y-6">
@@ -127,31 +259,7 @@ export default function ProductControls({ product: p, run }: { product: Product;
         <Link href={`/selling-preferences?product_id=${p.id}`} className="underline">
           Product selling preferences
         </Link>
-        {p.image_url && p.state === 'published' && (
-          <ProductImage source={p.image_url} name={p.name} />
-        )}
-        <form
-          onSubmit={(event) => {
-            const payload = data(event);
-            void run(async () => {
-              await api.post(`/api/v1/media/merchant/products/${p.id}`, payload);
-            });
-          }}
-          className="space-y-2"
-        >
-          <label className="block">
-            Product photo (JPEG, PNG or WebP; up to 8 MiB)
-            <input
-              className={field}
-              type="file"
-              name="file"
-              accept="image/jpeg,image/png,image/webp"
-              required
-            />
-          </label>
-          <button className={button}>Upload photo</button>
-          <p className="text-sm">Images become public when the product is published.</p>
-        </form>
+        <ProductPhotos product={p} run={run} />
         <p>
           Status: <strong>{p.state}</strong> · Prices are per {p.price_basis_quantity} {p.base_unit}
           .

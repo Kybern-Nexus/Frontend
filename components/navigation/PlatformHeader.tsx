@@ -22,6 +22,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import ThemeToggle from '@/components/theme/ThemeToggle';
 import MartsPlazaLogo from './MartsPlazaLogo';
+import { useDiscoveryPreferences } from '@/lib/discovery-preferences';
 
 interface PlatformHeaderProps {
   onSearch?: (query: string) => void;
@@ -46,7 +47,14 @@ export default function PlatformHeader({
   const setQuery = (value: string) => setSearch({ source: currentSearch, value });
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
-  const [locationLabel, setLocationLabel] = useState('Across Nigeria');
+  const discovery = useDiscoveryPreferences();
+  const locationLabel = storeContext
+    ? 'Marketplace preferences'
+    : discovery.query.isError
+      ? 'Preferences unavailable'
+      : discovery.ready
+        ? discovery.locationLabel
+        : 'Discovery preferences';
   const [cartCount, setCartCount] = useState(0);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -96,6 +104,8 @@ export default function PlatformHeader({
     e.preventDefault();
     if (onSearch) {
       onSearch(query);
+    } else if (storeContext) {
+      router.push(`/store/${storeContext.id}${query ? `?q=${encodeURIComponent(query)}` : ''}`);
     } else {
       router.push(query ? `/?q=${encodeURIComponent(query)}` : '/');
     }
@@ -258,12 +268,30 @@ export default function PlatformHeader({
                 </span>
 
                 <Link
+                  href="/account/preferences"
+                  onClick={() => setUserDropdownOpen(false)}
+                  className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
+                >
+                  <Compass className="w-4 h-4 text-[var(--muted)]" />
+                  <span>Discovery preferences</span>
+                </Link>
+                {user.role === 'MERCHANT' && (
+                  <Link
+                    href="/discovery-location"
+                    onClick={() => setUserDropdownOpen(false)}
+                    className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
+                  >
+                    <MapPin className="w-4 h-4 text-[var(--muted)]" />
+                    <span>Store discovery location</span>
+                  </Link>
+                )}
+                <Link
                   href="/user-type"
                   onClick={() => setUserDropdownOpen(false)}
                   className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
                 >
                   <Compass className="w-4 h-4 text-[var(--muted)]" />
-                  <span>Switch Role / Preferences</span>
+                  <span>Switch role</span>
                 </Link>
 
                 <div className="border-t border-[var(--line)] my-1" />
@@ -300,7 +328,9 @@ export default function PlatformHeader({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search marketplace..."
+              aria-label={storeContext ? `Search ${storeContext.name}` : 'Search'}
+              maxLength={100}
+              placeholder={storeContext ? `Search ${storeContext.name}` : 'Search marketplace...'}
               className="w-full bg-transparent text-xs text-[var(--ink)] placeholder-[var(--muted)]/60 focus:outline-none"
             />
             <button
@@ -319,17 +349,24 @@ export default function PlatformHeader({
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-10 sm:h-[50px] flex items-center justify-between text-xs">
             {/* Main Links */}
             <nav
-              className="flex items-center gap-4 sm:gap-6 font-semibold"
+              className={`flex items-center gap-4 sm:gap-6 font-semibold ${storeContext ? 'min-w-0 flex-1' : ''}`}
               aria-label="Main Navigation"
             >
               {storeContext ? (
                 <>
-                  <span className="text-[var(--orange)] font-bold">{storeContext.name}</span>
+                  <span
+                    className="min-w-0 max-w-[240px] truncate text-[var(--orange)] font-bold"
+                    title={storeContext.name}
+                  >
+                    {storeContext.name}
+                  </span>
                   <Link
                     href="/"
-                    className="text-[var(--muted)] hover:text-[var(--ink)] flex items-center gap-1 transition"
+                    className="shrink-0 text-[var(--muted)] hover:text-[var(--ink)] flex items-center gap-1 transition"
                   >
-                    <span>Explore MartsPlaza</span>
+                    <span>
+                      Explore<span className="hidden sm:inline"> MartsPlaza</span>
+                    </span>
                     <ArrowRight className="w-3 h-3" />
                   </Link>
                 </>
@@ -373,14 +410,19 @@ export default function PlatformHeader({
 
             {/* Right: Location & Merchant CTA */}
             <div className="flex items-center gap-3">
-              <button
-                type="button"
+              <Link
+                href="/account/preferences"
+                aria-label={
+                  storeContext
+                    ? 'Marketplace discovery preferences'
+                    : `Change discovery location: ${locationLabel}`
+                }
                 className="inline-flex items-center gap-1.5 text-[var(--muted)] hover:text-[var(--ink)] text-xs transition cursor-pointer"
               >
                 <MapPin className="w-3.5 h-3.5 text-[var(--orange)]" />
                 <span className="hidden sm:inline">{locationLabel}</span>
                 <ChevronDown className="w-3 h-3 opacity-70" />
-              </button>
+              </Link>
 
               <Link
                 href="/create-store"

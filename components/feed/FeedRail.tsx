@@ -16,6 +16,7 @@ import {
   Sparkles,
   BookOpen,
   ArrowRight,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { FEED_CATEGORIES } from '@/lib/sample-catalog';
 
@@ -82,6 +83,13 @@ export default function FeedRail({ currentCategory, onSelectCategory }: FeedRail
           <Bell className="w-4 h-4 text-[var(--muted)]" />
           <span>Notifications</span>
         </span>
+        <Link
+          href="/account/preferences"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs text-[var(--ink)] hover:bg-[var(--peach)]/50 transition-colors"
+        >
+          <SlidersHorizontal className="w-4 h-4 text-[var(--muted)]" />
+          <span>Discovery preferences</span>
+        </Link>
       </nav>
 
       <div className="h-px bg-[var(--line)] my-5 mx-3" />
