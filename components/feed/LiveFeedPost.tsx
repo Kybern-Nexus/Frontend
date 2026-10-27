@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ShoppingBag } from 'lucide-react';
+import { BagIcon } from '@/components/icon/FeedIcons';
 import styles from './feed-post-card.module.css';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
@@ -97,11 +97,20 @@ export default function LiveFeedPost({
     selection,
     source: item,
   };
+  const verifiedStore: FeedStore = {
+    ...store,
+    verified: Boolean(
+      store?.verified ??
+      (item.store.verification_state === 'verified' ||
+        item.store.is_verified === true ||
+        item.store.verified === true)
+    ),
+  };
   return (
     <div ref={cardRef}>
       <FeedPostCard
         product={product}
-        store={store}
+        store={verifiedStore}
         initialLiked={initialLiked ?? deviceLikes.includes(item.id)}
         initialSaved={initialSaved ?? deviceSaves.includes(item.id)}
         onLikeToggle={
@@ -122,7 +131,7 @@ export default function LiveFeedPost({
             item.variants.filter((v) => v.available).length !== 1 ||
             variant?.units.filter((u) => u.available !== false).length !== 1 ? (
             <Link className={styles.primary} href={`/product/${item.id}`}>
-              Choose options <ShoppingBag aria-hidden="true" size={15} />
+              Add to cart <BagIcon size={14} className="shrink-0" />
             </Link>
           ) : selection ? (
             <AddToCart selection={selection} appearance="feed" buttonClassName={styles.primary} />

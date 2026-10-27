@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Store, MapPin, Share2, MessageCircle, ArrowLeft } from 'lucide-react';
+import { Store, MapPin, Share2, ArrowLeft } from 'lucide-react';
+import { ChatIcon } from '@/components/icon/FeedIcons';
 import { toast } from 'react-toastify';
 import PlatformHeader from '@/components/navigation/PlatformHeader';
 import PlatformFooter from '@/components/navigation/PlatformFooter';
@@ -138,7 +139,7 @@ export default function Storefront({
                 href={`/messages?store_id=${store.id}`}
                 className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-extrabold hover:brightness-110 transition cursor-pointer shadow-sm"
               >
-                <MessageCircle className="w-4 h-4" />
+                <ChatIcon size={16} className="w-4 h-4" />
                 <span>Talk Price</span>
               </Link>
             </div>

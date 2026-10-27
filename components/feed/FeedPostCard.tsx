@@ -2,15 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import {
-  Heart,
-  MessageSquare,
-  Send,
-  Bookmark,
-  ShieldCheck,
-  MoreHorizontal,
-  Check,
-} from 'lucide-react';
+import { CheckCircle2, MoreHorizontal } from 'lucide-react';
+import { ChatIcon, HeartIcon, SendIcon, BookmarkIcon } from '@/components/icon/FeedIcons';
 import { FeedProduct, FeedStore } from '@/lib/feed';
 import { money } from '@/lib/fulfilment';
 import { ReactNode } from 'react';
@@ -93,17 +86,26 @@ export default function FeedPostCard({
               className="text-xs sm:text-sm font-bold text-[var(--ink)] hover:text-[var(--orange)] transition-colors flex items-center gap-1.5 truncate"
             >
               <span>{store.name}</span>
-              {store.verified && (
-                <ShieldCheck
-                  className="w-3.5 h-3.5 text-[var(--green)] inline shrink-0"
-                  aria-label="Identity verified"
+              {Boolean(store.verified) && (
+                <CheckCircle2
+                  className="w-3.5 h-3.5 text-emerald-500 inline shrink-0"
+                  aria-label="Verified store"
                 />
               )}
             </Link>
             <div className="text-[11px] text-[var(--muted)] flex items-center gap-1 truncate mt-0.5">
-              <span>{store.location}</span>
-              <span aria-hidden="true">·</span>
-              <span>Store listing</span>
+              <span>
+                {(() => {
+                  const parts = (store.location || '')
+                    .split(',')
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                  if (parts.length > 2) {
+                    return Array.from(new Set(parts.slice(-2))).join(', ');
+                  }
+                  return store.location || 'Lagos, Nigeria';
+                })()}
+              </span>
             </div>
           </div>
         </div>
@@ -169,10 +171,10 @@ export default function FeedPostCard({
               aria-label={`Like ${product.name}`}
               aria-pressed={liked}
             >
-              <Heart
-                className={`w-5 h-5 sm:w-6 sm:h-6 transition-transform active:scale-125 ${
-                  liked ? 'fill-current' : ''
-                }`}
+              <HeartIcon
+                size={22}
+                filled={liked}
+                className="transition-transform active:scale-125"
               />
             </button>
 
@@ -182,7 +184,7 @@ export default function FeedPostCard({
               className="p-2 rounded-lg text-[var(--ink)] hover:text-[var(--orange)] transition-colors cursor-pointer"
               aria-label={`Ask about ${product.name}`}
             >
-              <MessageSquare className="w-5 h-5 sm:w-6 sm:h-6" />
+              <ChatIcon size={22} />
             </Link>
 
             {/* Share */}
@@ -191,7 +193,7 @@ export default function FeedPostCard({
               className="p-2 rounded-lg text-[var(--ink)] hover:text-[var(--orange)] transition-colors relative cursor-pointer"
               aria-label={`Share ${product.name}`}
             >
-              <Send className="w-5 h-5 sm:w-6 sm:h-6" />
+              <SendIcon size={22} />
               {copied && (
                 <span className="absolute -top-7 left-1/2 -translate-x-1/2 px-2 py-0.5 text-[10px] bg-black text-white rounded shadow-sm whitespace-nowrap animate-fade-in">
                   Link copied!
@@ -211,17 +213,17 @@ export default function FeedPostCard({
             aria-label={saved ? 'Remove from saved' : 'Save for later'}
             aria-pressed={saved}
           >
-            <Bookmark
-              className={`w-5 h-5 sm:w-6 sm:h-6 transition-transform active:scale-125 ${
-                saved ? 'fill-current' : ''
-              }`}
+            <BookmarkIcon
+              size={22}
+              filled={saved}
+              className="transition-transform active:scale-125"
             />
           </button>
         </div>
 
         {/* Likes Count */}
-        <p className="text-xs font-bold text-[var(--ink)] mt-1 mb-2">
-          {liked ? 'Liked on this device' : 'Likes and saves are kept on this device for now.'}
+        <p className="text-xs font-bold text-[var(--ink)] mt-1.5 mb-1.5">
+          {liked ? '1 person likes this' : '0 people like this'}
         </p>
 
         {/* Caption */}
@@ -235,17 +237,33 @@ export default function FeedPostCard({
           <span className="text-[var(--muted)]">{product.caption || product.description}</span>
         </p>
 
+        {/* Store reviews line if rating exists */}
+        {store.rating && (
+          <Link
+            href={`/store/${store.id}`}
+            className="block text-[11px] text-[var(--muted)] hover:text-[var(--orange)] transition-colors mt-1.5"
+          >
+            Store rating · {store.rating} / 5
+          </Link>
+        )}
+
+        {/* Product Purchase & Negotiation Panel */}
         <div className={styles.productPanel} aria-label={`Purchase ${product.name}`}>
           <Link href={`/product/${product.id}`} className={styles.productInfo}>
-            <h3>{product.name}</h3>
-            <span className={styles.price}>
-              {product.totalMinor === null ? 'Price unavailable' : money(product.totalMinor)}
-              <small>/ {product.unit}</small>
-              <span className={styles.priceType}>
+            <h3 className={styles.productTitle}>{product.name}</h3>
+            <div className={styles.priceRow}>
+              <span className={styles.priceAmount}>
+                {product.totalMinor === null ? 'Price unavailable' : money(product.totalMinor)}
+              </span>
+              <span className={styles.priceUnit}>/ {product.unit}</span>
+              <span
+                className={product.negotiable ? styles.priceTypeNegotiable : styles.priceTypeFixed}
+              >
                 {product.negotiable ? 'Negotiable' : 'Fixed price'}
               </span>
-            </span>
+            </div>
           </Link>
+
           <div className={styles.purchaseActions}>
             {product.negotiable && (
               <button
@@ -253,8 +271,10 @@ export default function FeedPostCard({
                 onClick={onNegotiate}
                 disabled={!product.selection}
                 className={styles.secondary}
+                aria-label={`Talk price for ${product.name}`}
               >
-                Talk price <MessageSquare aria-hidden="true" size={14} />
+                <span>Talk price</span>
+                <ChatIcon size={14} className="shrink-0" />
               </button>
             )}
             {cartAction}

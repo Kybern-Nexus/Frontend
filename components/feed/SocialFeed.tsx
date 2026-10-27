@@ -24,6 +24,7 @@ import FeedRail from './FeedRail';
 import FeedDiscoveryRail from './FeedDiscoveryRail';
 import FeedPreferencesModal from './FeedPreferencesModal';
 import { useDiscoveryPreferences } from '@/lib/discovery-preferences';
+import { useAuth } from '@/hooks/useAuth';
 
 interface SocialFeedProps {
   initialQuery?: string;
@@ -38,6 +39,7 @@ export default function SocialFeed({
   savedOnly = false,
   onQueryChange,
 }: SocialFeedProps) {
+  const { user } = useAuth();
   const [category, setCategory] = useState<string>('All finds');
   const [feedView, setFeedView] = useState<'For you' | 'Latest'>(storeId ? 'Latest' : 'For you');
   const query = initialQuery;
@@ -168,6 +170,11 @@ export default function SocialFeed({
               .join('')
               .toUpperCase(),
             location: p.store.location || 'Location not provided',
+            verified: Boolean(
+              p.store.verification_state === 'verified' ||
+              p.store.is_verified === true ||
+              p.store.verified === true
+            ),
           },
         ])
       ).values(),
@@ -209,22 +216,24 @@ export default function SocialFeed({
         {/* Center Feed Column */}
         <section className="min-w-0 w-full" aria-label="Products from stores">
           {/* Seller Invitation Banner */}
-          <Link
-            href="/user-type"
-            className="flex items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-[var(--peach)] border border-[var(--line-strong)]/30 mb-6 hover:border-[var(--orange)] transition-colors group"
-          >
-            <div className="min-w-0">
-              <strong className="text-sm sm:text-base font-bold text-[var(--ink)] block">
-                Your products. Your own store.
-              </strong>
-              <small className="text-xs text-[var(--muted)] block mt-1">
-                Reach new customers across Nigeria on MartsPlaza.
-              </small>
-            </div>
-            <span className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--action-bg)] hover:bg-[var(--orange-hover)] text-[var(--action-text)] shrink-0 flex items-center gap-1.5 transition-colors shadow-xs">
-              Open a store <ArrowRight className="w-3.5 h-3.5" />
-            </span>
-          </Link>
+          {user?.role !== 'MERCHANT' && (
+            <Link
+              href="/user-type"
+              className="flex items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-[var(--peach)] border border-[var(--line-strong)]/30 mb-6 hover:border-[var(--orange)] transition-colors group"
+            >
+              <div className="min-w-0">
+                <strong className="text-sm sm:text-base font-bold text-[var(--ink)] block">
+                  Your products. Your own store.
+                </strong>
+                <small className="text-xs text-[var(--muted)] block mt-1">
+                  Reach new customers across Nigeria on MartsPlaza.
+                </small>
+              </div>
+              <span className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--action-bg)] hover:bg-[var(--orange-hover)] text-[var(--action-text)] shrink-0 flex items-center gap-1.5 transition-colors shadow-xs">
+                Open a store <ArrowRight className="w-3.5 h-3.5" />
+              </span>
+            </Link>
+          )}
 
           {/* Heading */}
           <div className="flex items-start justify-between gap-4 mb-5">
@@ -349,7 +358,7 @@ export default function SocialFeed({
                   onClick={() => setCategory(label)}
                   className={`px-3 py-1.5 rounded-full text-xs whitespace-nowrap border shrink-0 transition-colors ${
                     isActive
-                      ? 'bg-[var(--orange)] text-[var(--action-text)] border-[var(--orange)] font-bold'
+                      ? 'bg-[var(--action-bg)] text-[var(--action-text)] border-[var(--action-bg)] font-bold'
                       : 'bg-[var(--surface)] text-[var(--ink)] border-[var(--line)]'
                   }`}
                 >
@@ -430,14 +439,18 @@ export default function SocialFeed({
                     {savedOnly
                       ? 'No saved finds yet'
                       : storeId
-                        ? 'No matching products in this store'
+                        ? query
+                          ? 'No matching products in this store'
+                          : 'Good things are on their way.'
                         : 'No matching posts just yet'}
                   </h3>
                   <p className="text-xs text-[var(--muted)] mt-1.5 max-w-xs mx-auto">
                     {savedOnly
                       ? 'Tap the bookmark icon on any product in the feed to save it here for later.'
                       : storeId
-                        ? 'Search and filters apply only to this store. Try another phrase or clear your filters.'
+                        ? query
+                          ? 'Search and filters apply only to this store. Try another phrase or clear your filters.'
+                          : 'This store hasn’t published any products yet. Check back soon.'
                         : 'Try another interest category, discovery location or clear your search term.'}
                   </p>
                   {savedOnly ? (
@@ -447,6 +460,13 @@ export default function SocialFeed({
                     >
                       Explore the feed
                     </Link>
+                  ) : storeId && !query ? (
+                    <Link
+                      href="/"
+                      className="mt-4 inline-block px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--action-bg)] text-[var(--action-text)] hover:bg-[var(--orange-hover)] transition-colors cursor-pointer"
+                    >
+                      Explore MartsPlaza
+                    </Link>
                   ) : (
                     <button
                       onClick={() => {
@@ -455,7 +475,7 @@ export default function SocialFeed({
                       }}
                       className="mt-4 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--action-bg)] text-[var(--action-text)] hover:bg-[var(--orange-hover)] transition-colors cursor-pointer"
                     >
-                      Show all finds
+                      {storeId ? 'Clear store filters' : 'Show all finds'}
                     </button>
                   )}
                 </div>

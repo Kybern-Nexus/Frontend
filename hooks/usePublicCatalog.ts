@@ -16,7 +16,15 @@ export type PublicProduct = {
   image_url: string | null;
   images?: { id: string; url: string }[];
   negotiable: boolean;
-  store: { id: string; name: string; location?: string; accepting_orders?: boolean };
+  store: {
+    id: string;
+    name: string;
+    location?: string;
+    accepting_orders?: boolean;
+    is_verified?: boolean;
+    verification_state?: string;
+    verified?: boolean;
+  };
   variants: {
     id: string;
     available: boolean;

@@ -2,10 +2,15 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import axios from 'axios';
 import api from '@/config/axiosConfig';
-import Offers from './offers';
+import Offers, { Offer, Agreement, formatOfferDate, money } from './offers';
 import StorePicker from '@/components/stores/store-picker';
+import { SendIcon } from '@/components/icon/FeedIcons';
+import { markConversationAsRead } from '@/hooks/useUnreadConversations';
+import { cartSession } from '@/lib/cart-session';
+import styles from './messages.module.css';
 
 type Thread = {
   id: string;
@@ -14,12 +19,14 @@ type Thread = {
   store_name: string;
   buyer_name: string;
 };
+
 type Review = {
   id: string;
   status: string;
   approved_total_minor: number | null;
   conditions: string | null;
 };
+
 type Negotiation = {
   id: string;
   product_id: string;
@@ -36,6 +43,7 @@ type Negotiation = {
   pricepal_can_act: boolean;
   reviews: Review[];
 };
+
 type Detail = Thread & {
   viewer: 'buyer' | 'seller';
   store_name: string;
@@ -55,6 +63,7 @@ type Detail = Thread & {
   }[];
   negotiations: Negotiation[];
 };
+
 type Product = {
   id: string;
   name: string;
@@ -68,6 +77,15 @@ type Product = {
 function payload(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
   return new FormData(event.currentTarget);
+}
+
+function getStoreInitials(name: string): string {
+  if (!name) return 'ST';
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase();
 }
 
 export default function ConversationWorkspace({ viewerId }: { viewerId: string }) {
@@ -85,7 +103,7 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
   }
   const opening = useRef<string | null>(null);
   const [store, setStore] = useState<{ id: string; name: string } | null>(null);
-  const [message, setMessage] = useState('');
+  const [, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [showStorePicker, setShowStorePicker] = useState(false);
 
@@ -101,6 +119,7 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
     existingStoreThread?.id ||
     (!initialStoreId ? threads.data?.[0]?.id : '') ||
     '';
+
   useEffect(() => {
     if (selected || !initialStoreId || !threads.data || opening.current === initialStoreId) return;
     opening.current = initialStoreId;
@@ -133,42 +152,18 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
     }
   }
 
-  const selectedThread = threads.data?.find((t) => t.id === selected);
-
   return (
-    <main className="mx-auto max-w-7xl p-4 sm:p-6 space-y-6 jakarta">
-      {/* Top Header */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-gray-900">💬 PricePal Negotiation Workspace</h1>
-            <span className="text-xs bg-purple-100 text-purple-800 font-semibold px-2.5 py-0.5 rounded-full border border-purple-200">
-              Store conversations
-            </span>
-          </div>
-          <p className="text-sm text-gray-500 mt-1">
-            Real-time chat with store merchants &amp; automated PricePal negotiation assistant.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Link
-            href="/"
-            className="text-sm text-gray-600 hover:text-emerald-700 px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition"
-          >
-            &larr; Back to Marketplace
-          </Link>
-          <Link
-            href="/selling-preferences"
-            className="text-sm bg-emerald-800 hover:bg-emerald-900 text-white font-medium px-4 py-2 rounded-lg shadow-sm transition"
-          >
-            ⚙️ Selling Preferences
-          </Link>
-        </div>
+    <main className={styles.container}>
+      {/* Page Heading */}
+      <div className={styles.pageTop}>
+        <h1 className={styles.pageTitle}>A conversation goes a long way.</h1>
+        <p className={styles.pageSubtitle}>
+          One relationship with the store. Clear terms for every purchase.
+        </p>
       </div>
 
       {threads.isError && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-amber-900 text-sm">
+        <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 text-amber-500 text-sm mb-4">
           Please{' '}
           <Link href="/login" className="font-semibold underline">
             sign in
@@ -177,26 +172,24 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
         </div>
       )}
 
-      {/* Main Two-Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Conversations List (4 cols) */}
-        <aside className="lg:col-span-4 bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-4">
-          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-            <h2 className="font-bold text-gray-900 text-base">
-              Conversations ({threads.data?.length || 0})
-            </h2>
+      {/* 3-Pane Layout */}
+      <div className={styles.layout}>
+        {/* Left Column: Your stores */}
+        <aside className={styles.inboxSide}>
+          <div className={styles.inboxSideHeader}>
+            <h2>Your stores</h2>
             <button
               type="button"
               onClick={() => setShowStorePicker((prev) => !prev)}
-              className="text-xs bg-emerald-50 text-emerald-800 font-semibold px-2.5 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-100 transition"
+              className="text-xs text-[var(--orange)] font-semibold hover:underline"
             >
               {showStorePicker ? 'Close' : '+ New Chat'}
             </button>
           </div>
 
           {showStorePicker && (
-            <div className="bg-gray-50 rounded-xl p-3 border border-gray-200 space-y-3">
-              <p className="text-xs text-gray-600 font-medium">
+            <div className="p-3 bg-[var(--paper)] border-b border-[var(--line)] space-y-2">
+              <p className="text-xs text-[var(--muted)] font-medium">
                 Find a merchant store to start negotiating:
               </p>
               <form
@@ -215,7 +208,7 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
               >
                 <StorePicker onChange={setStore} />
                 <button
-                  className="w-full bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold py-2 px-3 rounded-lg disabled:opacity-50 transition"
+                  className="w-full bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-semibold py-2 px-3 rounded-lg disabled:opacity-50 transition"
                   disabled={busy || !store}
                 >
                   Start Conversation with Store
@@ -225,68 +218,86 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
           )}
 
           {/* Threads list */}
-          <div className="space-y-2 max-h-[600px] overflow-y-auto">
+          <div className={styles.threadList}>
             {threads.isLoading && (
-              <p className="text-sm text-gray-500 py-4 text-center">Loading conversations…</p>
+              <p className="text-xs text-[var(--muted)] p-4 text-center">Loading conversations…</p>
             )}
             {threads.data?.length === 0 && !threads.isLoading && (
-              <div className="text-center py-8 text-gray-400 text-sm">
-                <span className="text-3xl block mb-2">💬</span>
-                No conversations yet. Click <strong>&ldquo;+ New Chat&rdquo;</strong> or click{' '}
-                <strong>&ldquo;Make an Offer&rdquo;</strong> on any product on the homepage.
+              <div className="text-center py-8 px-4 text-[var(--muted)] text-xs">
+                <span className="text-2xl block mb-2">💬</span>
+                No conversations yet. Click <strong>&ldquo;+ New Chat&rdquo;</strong> or negotiate
+                from any product page.
               </div>
             )}
             {threads.data?.map((t) => {
               const isCurrent = t.id === selected;
+              const initials = getStoreInitials(t.store_name);
               return (
                 <button
                   key={t.id}
                   aria-label={`Open conversation with ${t.store_name} · ${t.buyer_name}`}
                   type="button"
                   onClick={() => setSelected(t.id)}
-                  className={`w-full text-left p-3.5 rounded-xl transition border block ${
-                    isCurrent
-                      ? 'bg-emerald-50/80 border-emerald-600 shadow-sm'
-                      : 'bg-white border-gray-200 hover:border-gray-300 hover:bg-gray-50'
-                  }`}
+                  className={`${styles.threadLink} ${isCurrent ? styles.threadLinkActive : ''}`}
                 >
-                  <div className="flex items-center justify-between mb-1">
-                    <h3
-                      className={`text-sm font-semibold truncate ${isCurrent ? 'text-emerald-900' : 'text-gray-900'}`}
-                    >
-                      🏬 {t.store_name}
-                    </h3>
-                    <span className="text-[10px] bg-purple-100 text-purple-700 font-medium px-1.5 py-0.5 rounded">
-                      PricePal
-                    </span>
+                  <div className={styles.threadAvatar}>{initials}</div>
+                  <div className={styles.threadInfo}>
+                    <strong className={styles.threadName}>{t.store_name}</strong>
+                    <small className={styles.threadCaption}>Ongoing conversation</small>
                   </div>
-                  <p className="text-xs text-gray-500 truncate">Buyer: {t.buyer_name}</p>
                 </button>
               );
             })}
           </div>
+
+          <p className={styles.sideNote}>
+            Product discussions share this store relationship. Each deal has its own selection and
+            terms.
+          </p>
         </aside>
 
-        {/* Right Column: Active Conversation (8 cols) */}
-        <section className="lg:col-span-8">
-          {selected ? (
-            <ThreadWorkspace
-              key={selected}
-              ident={selected}
-              viewerId={viewerId}
-              initialNegId={initialNegId}
-            />
-          ) : (
-            <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center text-gray-500 shadow-sm">
-              <span className="text-4xl block mb-3">💬</span>
-              <h3 className="text-lg font-bold text-gray-800">Select a conversation</h3>
-              <p className="text-sm text-gray-500 mt-1 max-w-md mx-auto">
-                Choose a conversation from the list on the left, or click &ldquo;+ New Chat&rdquo;
-                to start bargaining with a store.
-              </p>
-            </div>
-          )}
-        </section>
+        {/* Center & Right Column */}
+        {selected ? (
+          <ThreadWorkspace
+            key={selected}
+            ident={selected}
+            viewerId={viewerId}
+            initialNegId={initialNegId}
+          />
+        ) : (
+          <>
+            <section className={styles.thread}>
+              <div className={styles.emptyState}>
+                <span className="text-3xl block">💬</span>
+                <h3 className={styles.emptyStateTitle}>Select a store conversation</h3>
+                <p className={styles.emptyStateCaption}>
+                  Choose an ongoing conversation from the list on the left, or click &ldquo;+ New
+                  Chat&rdquo; to start bargaining.
+                </p>
+              </div>
+            </section>
+            <aside className={styles.guide}>
+              <section className={styles.guideCard}>
+                <span className={styles.guideEyebrow}>A CLEAR PATH TO A DEAL</span>
+                <h2 className={styles.guideTitle}>
+                  A conversation.
+                  <br />
+                  Then clear terms.
+                </h2>
+                <ol className={styles.guideSteps}>
+                  <li>Choose the exact option and quantity.</li>
+                  <li>Ask questions or discuss a negotiable price.</li>
+                  <li>Review a structured offer summary.</li>
+                  <li>Explicitly accept, then check out.</li>
+                </ol>
+                <p className={styles.guideNote}>
+                  Delivery terms are acknowledged separately. Payment and any stock reservation
+                  follow the stated policy.
+                </p>
+              </section>
+            </aside>
+          </>
+        )}
       </div>
     </main>
   );
@@ -305,6 +316,12 @@ function ThreadWorkspace({
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [selectedId, setSelected] = useState(initialNegId || '');
+  const router = useRouter();
+  const [reviewingOffer, setReviewingOffer] = useState<Offer | null>(null);
+  const [dealAck, setDealAck] = useState(false);
+  const [acceptingDeal, setAcceptingDeal] = useState(false);
+  const [dealError, setDealError] = useState('');
+
   const [routeNegotiation, setRouteNegotiation] = useState(initialNegId);
   if (routeNegotiation !== initialNegId) {
     setRouteNegotiation(initialNegId);
@@ -327,7 +344,7 @@ function ThreadWorkspace({
   } | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const textInputRef = useRef<HTMLTextAreaElement>(null);
+  const textInputRef = useRef<HTMLInputElement>(null);
 
   const thread = useQuery({
     queryKey: ['conversations', viewerId, ident, page],
@@ -341,6 +358,84 @@ function ThreadWorkspace({
   const data = thread.data;
   const selected = selectedId || data?.negotiations[0]?.id || '';
   const negotiation = data?.negotiations.find((n) => n.id === selected);
+
+  const offersQuery = useQuery({
+    queryKey: ['negotiation-offers', viewerId, negotiation?.id, negotiation?.epoch],
+    queryFn: async () => {
+      if (!negotiation?.id) return null;
+      return (
+        await api.get<{ items: Offer[]; agreement: Agreement | null; has_more: boolean }>(
+          `/api/v1/conversations/negotiations/${negotiation.id}/offers?page=1`
+        )
+      ).data;
+    },
+    enabled: !!negotiation?.id,
+    refetchInterval: 10000,
+    refetchIntervalInBackground: false,
+  });
+
+  async function handleAcceptDeal() {
+    if (!reviewingOffer || !dealAck) return;
+    setAcceptingDeal(true);
+    setDealError('');
+    try {
+      const summaryRes = await api.post<{ offer: Offer; summary_token: string }>(
+        `/api/v1/conversations/offers/${reviewingOffer.id}/summary`
+      );
+      const summaryToken = summaryRes.data.summary_token;
+
+      const acceptRes = await api.post<{ id: string }>(
+        `/api/v1/conversations/offers/${reviewingOffer.id}/accept`,
+        {
+          summary_token: summaryToken,
+          confirmed: true,
+          delivery_terms_acknowledged: true,
+        }
+      );
+      const agreementId = acceptRes.data.id;
+
+      const cart = await cartSession<{ revision: number }>();
+      await api.post(`/api/v1/commerce/cart/agreements/${agreementId}`, {
+        expected_revision: cart.revision,
+      });
+
+      await cache.invalidateQueries({ queryKey: ['negotiation-offers'] });
+      await cache.invalidateQueries({ queryKey: ['conversations'] });
+      await cache.invalidateQueries({ queryKey: ['market-cart'] });
+
+      setReviewingOffer(null);
+      setDealAck(false);
+      router.push('/cart');
+    } catch (err) {
+      setDealError(
+        axios.isAxiosError(err) && typeof err.response?.data?.detail === 'string'
+          ? err.response.data.detail
+          : 'Could not accept this deal. Please refresh and review current terms.'
+      );
+    } finally {
+      setAcceptingDeal(false);
+    }
+  }
+
+  // Store products for right-hand "Keep exploring" card
+  const storeProducts = useQuery({
+    queryKey: ['store-products', data?.store_id],
+    queryFn: async () => {
+      if (!data?.store_id) return [];
+      const res = await api.get<{ items: Product[] }>(
+        `/api/v1/catalog/products?store_id=${data.store_id}`
+      );
+      return res.data.items || [];
+    },
+    enabled: !!data?.store_id,
+  });
+
+  // Mark conversation as read
+  useEffect(() => {
+    if (ident) {
+      markConversationAsRead(ident);
+    }
+  }, [ident]);
 
   // Scroll to bottom on new messages
   useEffect(() => {
@@ -369,603 +464,852 @@ function ThreadWorkspace({
 
   if (!data) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center text-gray-500 shadow-sm">
-        <p className="animate-pulse">
-          {thread.isError ? 'Conversation unavailable.' : 'Loading conversation…'}
-        </p>
-      </div>
+      <>
+        <section className={styles.thread}>
+          <div className={styles.emptyState}>
+            <p className="animate-pulse text-sm text-[var(--muted)]">
+              {thread.isError ? 'Conversation unavailable.' : 'Loading conversation…'}
+            </p>
+          </div>
+        </section>
+        <aside className={styles.guide} />
+      </>
     );
   }
 
   const isBuyer = data.viewer === 'buyer';
+  const storeInitials = getStoreInitials(data.store_name);
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
-      {/* Store & Chat Header */}
-      <div className="bg-gradient-to-r from-gray-50 via-white to-gray-50 border-b border-gray-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-2xl font-bold shrink-0">
-            🏬
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl font-bold text-gray-900">{data.store_name}</h2>
-              <span
-                className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                  data.store_availability.accepting_orders
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-gray-100 text-gray-600'
-                }`}
-              >
-                {data.store_availability.accepting_orders
-                  ? '🟢 Online orders open'
-                  : '⚪ Orders paused'}
-              </span>
-            </div>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Viewing as:{' '}
-              <strong className="text-gray-700">
-                {isBuyer ? 'Buyer (Customer)' : 'Merchant (Store Owner)'}
-              </strong>{' '}
-              · Seller Presence: {data.store_availability.merchant_presence}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {data.assistant?.enabled ? (
-            <span className="text-xs bg-purple-50 text-purple-700 font-semibold px-3 py-1 rounded-full border border-purple-200 flex items-center gap-1.5 shadow-xs">
-              <span>🤖</span>
-              <span>PricePal Assistant Active</span>
-            </span>
-          ) : (
-            <span className="text-xs bg-gray-100 text-gray-600 px-3 py-1 rounded-full">
-              PricePal chat disabled
-            </span>
-          )}
-          <button
-            type="button"
-            className="text-xs text-gray-600 hover:text-emerald-800 p-2 rounded-lg border border-gray-200 hover:bg-gray-100 transition"
-            onClick={() => void thread.refetch()}
-            title="Refresh messages"
-            aria-label="Refresh conversation"
-          >
-            🔄 Refresh
-          </button>
-        </div>
-      </div>
-
-      {/* Active Product Negotiation Banner */}
-      {negotiation ? (
-        <div className="bg-gradient-to-r from-emerald-50 via-white to-purple-50 border-b border-gray-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-3">
-            <span className="text-2xl">🛍️</span>
+    <>
+      {/* Center Column: Thread Workspace */}
+      <section className={styles.thread}>
+        {/* Thread Header */}
+        <div className={styles.threadHeader}>
+          <div className={styles.threadHeaderLeft}>
+            <div className={styles.threadAvatar}>{storeInitials}</div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-gray-900 text-sm">{negotiation.product_name}</span>
-                <span className="text-gray-500">·</span>
-                <span className="text-gray-700 font-medium">{negotiation.variant_name}</span>
-                <span className="bg-gray-200 text-gray-800 px-1.5 py-0.2 rounded font-mono">
-                  Qty: {negotiation.quantity} {negotiation.unit_name}
-                </span>
+              <h3 className={styles.threadHeaderTitle}>{data.store_name}</h3>
+              <div className={styles.threadHeaderCaption}>
+                {data.assistant?.enabled
+                  ? 'Marts · automated store assistant'
+                  : 'Merchant in control · Marts paused'}
               </div>
-              <p className="text-gray-500 mt-0.5">
-                Status: <strong className="text-emerald-800 capitalize">{negotiation.state}</strong>{' '}
-                · Responding:{' '}
-                <strong
-                  className={
-                    negotiation.controller === 'pricepal' ? 'text-purple-700' : 'text-blue-700'
-                  }
-                >
-                  {negotiation.controller === 'pricepal' ? '🤖 PricePal AI' : '🏬 Seller Manual'}
-                </strong>
-              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {data.negotiations.length > 0 && (
-              <select
-                aria-label="Negotiation session"
-                className="rounded-lg border border-gray-300 bg-white text-xs p-1.5 outline-none font-medium text-gray-700"
-                value={selected}
-                onChange={(e) => setSelected(e.target.value)}
+          <div className={styles.threadHeaderActions}>
+            {data.viewer !== 'seller' && (
+              <Link href={`/store/${data.store_id}`} className={styles.viewStoreButton}>
+                View store
+              </Link>
+            )}
+
+            {negotiation && (
+              <button
+                type="button"
+                onClick={() => setActiveTab((curr) => (curr === 'chat' ? 'offers' : 'chat'))}
+                className={styles.dealOffersButton}
               >
-                {data.negotiations.map((n) => (
-                  <option key={n.id} value={n.id}>
-                    {n.product_name} ({n.quantity} {n.unit_name})
-                  </option>
-                ))}
-              </select>
+                <span>{activeTab === 'chat' ? '🤝 View Deal & Offers' : '💬 Back to Chat'}</span>
+              </button>
             )}
 
             <button
               type="button"
-              onClick={() => setActiveTab((curr) => (curr === 'chat' ? 'offers' : 'chat'))}
-              className="bg-emerald-800 hover:bg-emerald-900 text-white font-semibold px-3 py-1.5 rounded-lg shadow-xs transition flex items-center gap-1.5"
+              className={styles.viewStoreButton}
+              onClick={() => void thread.refetch()}
+              title="Refresh messages"
+              aria-label="Refresh conversation"
             >
-              <span>{activeTab === 'chat' ? '🤝 View Deal & Offers' : '💬 Back to Chat'}</span>
+              🔄 Refresh
             </button>
           </div>
         </div>
-      ) : (
-        <div className="bg-gray-50 border-b border-gray-200 p-3 text-xs text-gray-600 flex items-center justify-between">
-          <span>General store inquiry (no active product negotiation selected).</span>
-          {data.negotiations.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setSelected(data.negotiations[0].id)}
-              className="text-emerald-800 font-semibold underline"
-            >
-              Select {data.negotiations[0].product_name} negotiation
-            </button>
-          )}
-        </div>
-      )}
 
-      {/* Main Tab Content */}
-      {activeTab === 'offers' && negotiation ? (
-        <div className="p-5 space-y-6 bg-slate-50 min-h-[500px]">
-          <div className="flex items-center justify-between pb-3 border-b border-gray-200">
-            <div>
-              <h3 className="font-bold text-gray-900 text-lg">
-                🤝 Current Offers &amp; Deal Summary
-              </h3>
-              <p className="text-xs text-gray-500">
-                Review terms, counter-offers, and confirm agreements.
-              </p>
+        {/* Demo / Status Banner */}
+        <div className={styles.demoBanner}>
+          {data.assistant?.enabled
+            ? 'Marts automated store assistant connected · Review terms before accepting.'
+            : 'Scripted design walkthrough · no AI or merchant is connected.'}
+        </div>
+
+        {/* Active Product Negotiation Context */}
+        {negotiation ? (
+          <>
+            <div className={styles.threadContext}>
+              <div className={styles.contextImage}>🛍️</div>
+              <div className={styles.contextDetails}>
+                <Link
+                  href={`/product/${negotiation.product_id}`}
+                  className={styles.contextProductName}
+                >
+                  {negotiation.product_name}
+                </Link>
+                <div className={styles.contextProductMeta}>
+                  {negotiation.variant_name || 'Standard'} · {negotiation.quantity}{' '}
+                  {negotiation.unit_name} · Negotiable
+                </div>
+              </div>
+
+              {data.negotiations.length > 0 && (
+                <select
+                  aria-label="Negotiation session"
+                  className={styles.selectionSelect}
+                  style={{ width: 'auto', minWidth: '150px' }}
+                  value={selected}
+                  onChange={(e) => setSelected(e.target.value)}
+                >
+                  {data.negotiations.map((n) => (
+                    <option key={n.id} value={n.id}>
+                      {n.product_name} ({n.quantity} {n.unit_name})
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={() => setActiveTab('chat')}
-              className="text-xs bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 font-medium px-3 py-1.5 rounded-lg"
-            >
-              &larr; Back to Chat
-            </button>
+
+            {/* Selection Row: Option & Quantity */}
+            <div className={styles.selectionRow}>
+              <label className={styles.selectionField}>
+                Option
+                <select
+                  id="conversation-variant"
+                  className={styles.selectionSelect}
+                  value={negotiation.variant_id}
+                  disabled
+                >
+                  <option value={negotiation.variant_id}>
+                    {negotiation.variant_name || 'Standard'}
+                  </option>
+                </select>
+              </label>
+
+              <label className={styles.selectionField}>
+                Quantity
+                <input
+                  id="conversation-quantity"
+                  type="number"
+                  className={styles.selectionInput}
+                  value={negotiation.quantity}
+                  disabled
+                />
+              </label>
+
+              <small className={styles.selectionCaption}>
+                Changing the selection replaces an unaccepted offer. Accepted cart terms stay
+                intact.
+              </small>
+            </div>
+          </>
+        ) : (
+          <div className={styles.threadContext}>
+            <div className={styles.contextImage}>💬</div>
+            <div className={styles.contextDetails}>
+              <span className={styles.contextProductName}>General Store Conversation</span>
+              <div className={styles.contextProductMeta}>
+                No specific product negotiation active. Start a negotiation below or browse the
+                store.
+              </div>
+            </div>
           </div>
+        )}
 
-          <Offers
-            key={`${negotiation.id}:${requestedSummary?.negotiationId === negotiation.id ? requestedSummary.requestKey : ''}`}
-            negotiation={negotiation}
-            viewer={data.viewer}
-            viewerId={viewerId}
-            requestedSummary={requestedSummary}
-          />
+        {/* Offers Tab or Chat Stream */}
+        {activeTab === 'offers' && negotiation ? (
+          <div className="p-5 space-y-6 bg-[var(--paper)] min-h-[460px] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
+              <div>
+                <h3 className="font-bold text-[var(--ink)] text-base">
+                  🤝 Current Offers &amp; Deal Summary
+                </h3>
+                <p className="text-xs text-[var(--muted)]">
+                  Review terms, counter-offers, and confirm agreements.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('chat')}
+                className={styles.viewStoreButton}
+              >
+                &larr; Back to Chat
+              </button>
+            </div>
 
-          {/* Negotiation Control */}
-          <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
-            <h4 className="font-bold text-gray-900 text-sm">Negotiation control</h4>
-            <div className="flex flex-wrap gap-2">
-              {(data.viewer === 'seller'
-                ? ['takeover', 'manual', 'resume', 'close']
-                : ['close']
-              ).map((action) => (
-                <button
-                  className="rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 px-3 py-1.5 text-xs font-semibold disabled:opacity-50 transition"
-                  key={action}
-                  disabled={busy || negotiation.state !== 'open'}
-                  onClick={() =>
+            <Offers
+              key={`${negotiation.id}:${requestedSummary?.negotiationId === negotiation.id ? requestedSummary.requestKey : ''}`}
+              negotiation={negotiation}
+              viewer={data.viewer}
+              viewerId={viewerId}
+              requestedSummary={requestedSummary}
+            />
+
+            {/* Negotiation Control */}
+            <div className="bg-[var(--surface)] rounded-xl border border-[var(--line)] p-4 space-y-3">
+              <h4 className="font-bold text-[var(--ink)] text-xs">Negotiation control</h4>
+              <div className="flex flex-wrap gap-2">
+                {(data.viewer === 'seller'
+                  ? ['takeover', 'manual', 'resume', 'close']
+                  : ['close']
+                ).map((action) => (
+                  <button
+                    className="rounded-lg bg-[var(--paper)] hover:bg-[var(--line)] text-[var(--ink)] px-3 py-1.5 text-xs font-semibold disabled:opacity-50 transition border border-[var(--line)]"
+                    key={action}
+                    disabled={busy || negotiation.state !== 'open'}
+                    onClick={() =>
+                      void run(async () => {
+                        await api.post(
+                          `/api/v1/conversations/negotiations/${negotiation.id}/control`,
+                          {
+                            action,
+                            expected_epoch: negotiation.epoch,
+                          }
+                        );
+                      })
+                    }
+                  >
+                    {
+                      (
+                        {
+                          takeover: 'Take over from PricePal',
+                          manual: 'Keep manual control',
+                          resume: 'Return control to PricePal',
+                          close: 'Close negotiation',
+                        } as Record<string, string>
+                      )[action]
+                    }
+                  </button>
+                ))}
+              </div>
+
+              {data.viewer === 'buyer' && negotiation.state === 'open' && (
+                <form
+                  className="mt-3 pt-3 border-t border-[var(--line)] space-y-2 text-xs"
+                  onSubmit={(event) => {
+                    payload(event);
                     void run(async () => {
                       await api.post(
-                        `/api/v1/conversations/negotiations/${negotiation.id}/control`,
+                        `/api/v1/conversations/negotiations/${negotiation.id}/reviews`,
                         {
-                          action,
                           expected_epoch: negotiation.epoch,
+                          consent_to_wait: true,
                         }
                       );
-                    })
-                  }
+                    });
+                  }}
                 >
-                  {
-                    (
-                      {
-                        takeover: 'Take over from PricePal',
-                        manual: 'Keep manual control',
-                        resume: 'Return control to PricePal',
-                        close: 'Close negotiation',
-                      } as Record<string, string>
-                    )[action]
-                  }
-                </button>
+                  <label className="flex items-center gap-2 cursor-pointer font-medium text-[var(--ink)]">
+                    <input type="checkbox" required className="rounded text-[var(--orange)]" />
+                    <span>I agree to wait for the human seller to review this offer.</span>
+                  </label>
+                  <button
+                    className="bg-[var(--action-bg)] text-[var(--action-text)] font-semibold px-3 py-1.5 rounded-lg text-xs disabled:opacity-50 transition"
+                    disabled={busy}
+                  >
+                    Request seller review
+                  </button>
+                </form>
+              )}
+
+              {/* Seller reviews */}
+              {negotiation.reviews.map((review) => (
+                <div
+                  key={review.id}
+                  className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 text-xs space-y-2 mt-2"
+                >
+                  <p className="font-semibold text-amber-500">Seller review: {review.status}</p>
+                  {review.approved_total_minor !== null && (
+                    <p className="text-[var(--ink)] font-bold">
+                      Approved Total: ₦{(review.approved_total_minor / 100).toFixed(2)} ·{' '}
+                      {review.conditions}
+                    </p>
+                  )}
+                  {review.status === 'pending' && data.viewer === 'seller' && (
+                    <form
+                      className="space-y-2 pt-2 border-t border-amber-500/20"
+                      onSubmit={(event) => {
+                        const values = payload(event);
+                        const amount = String(values.get('total')).trim();
+                        if (!/^\d+(\.\d{1,2})?$/.test(amount)) {
+                          setMessage('Enter a valid total in naira.');
+                          return;
+                        }
+                        const [whole, decimal = ''] = amount.split('.');
+                        const total = BigInt(whole) * BigInt(100) + BigInt(decimal.padEnd(2, '0'));
+                        if (total <= BigInt(0) || total > BigInt(Number.MAX_SAFE_INTEGER)) {
+                          setMessage('Enter a supported total.');
+                          return;
+                        }
+                        void run(async () => {
+                          await api.post(`/api/v1/conversations/reviews/${review.id}/decision`, {
+                            expected_epoch: negotiation.epoch,
+                            decision: 'approve',
+                            confirmed: true,
+                            total_minor: Number(total),
+                            conditions: String(values.get('conditions')),
+                          });
+                        });
+                      }}
+                    >
+                      <label className="block">
+                        Total for this quantity (₦)
+                        <input
+                          className="w-full rounded border border-[var(--line)] bg-[var(--surface)] p-1.5 mt-1"
+                          name="total"
+                          maxLength={30}
+                          placeholder="e.g. 8500"
+                          required
+                        />
+                      </label>
+                      <label className="block">
+                        Conditions
+                        <input
+                          className="w-full rounded border border-[var(--line)] bg-[var(--surface)] p-1.5 mt-1"
+                          name="conditions"
+                          placeholder="e.g. valid for 24h"
+                          maxLength={1000}
+                        />
+                      </label>
+                      <label className="flex gap-2 items-center">
+                        <input type="checkbox" required />I approve these exact terms for this buyer
+                        and selection.
+                      </label>
+                      <button
+                        className="bg-[var(--action-bg)] text-[var(--action-text)] font-semibold px-3 py-1.5 rounded text-xs"
+                        disabled={busy}
+                      >
+                        Confirm scoped approval
+                      </button>
+                    </form>
+                  )}
+                </div>
               ))}
             </div>
-
-            {data.viewer === 'buyer' && negotiation.state === 'open' && (
-              <form
-                className="mt-3 pt-3 border-t border-gray-100 space-y-2 text-xs"
-                onSubmit={(event) => {
-                  payload(event);
-                  void run(async () => {
-                    await api.post(`/api/v1/conversations/negotiations/${negotiation.id}/reviews`, {
-                      expected_epoch: negotiation.epoch,
-                      consent_to_wait: true,
-                    });
-                  });
-                }}
-              >
-                <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700">
-                  <input type="checkbox" required className="rounded text-emerald-600" />
-                  <span>I agree to wait for the human seller to review this offer.</span>
-                </label>
-                <button
-                  className="bg-purple-700 hover:bg-purple-800 text-white font-semibold px-3 py-1.5 rounded-lg text-xs disabled:opacity-50 transition"
-                  disabled={busy}
-                >
-                  Request seller review
-                </button>
-              </form>
-            )}
-
-            {/* Seller reviews */}
-            {negotiation.reviews.map((review) => (
-              <div
-                key={review.id}
-                className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs space-y-2 mt-2"
-              >
-                <p className="font-semibold text-amber-900">Seller review: {review.status}</p>
-                {review.approved_total_minor !== null && (
-                  <p className="text-emerald-900 font-bold">
-                    Approved Total: ₦{(review.approved_total_minor / 100).toFixed(2)} ·{' '}
-                    {review.conditions}
-                  </p>
-                )}
-                {review.status === 'pending' && data.viewer === 'seller' && (
-                  <form
-                    className="space-y-2 pt-2 border-t border-amber-200"
-                    onSubmit={(event) => {
-                      const values = payload(event);
-                      const amount = String(values.get('total')).trim();
-                      if (!/^\d+(\.\d{1,2})?$/.test(amount)) {
-                        setMessage('Enter a valid total in naira.');
-                        return;
-                      }
-                      const [whole, decimal = ''] = amount.split('.');
-                      const total = BigInt(whole) * BigInt(100) + BigInt(decimal.padEnd(2, '0'));
-                      if (total <= BigInt(0) || total > BigInt(Number.MAX_SAFE_INTEGER)) {
-                        setMessage('Enter a supported total.');
-                        return;
-                      }
-                      void run(async () => {
-                        await api.post(`/api/v1/conversations/reviews/${review.id}/decision`, {
-                          expected_epoch: negotiation.epoch,
-                          decision: 'approve',
-                          confirmed: true,
-                          total_minor: Number(total),
-                          conditions: String(values.get('conditions')),
-                        });
-                      });
-                    }}
+          </div>
+        ) : (
+          /* Chat Stream */
+          <>
+            <div className={styles.chatHistory} aria-label="Conversation messages">
+              {/* Pagination controls if needed */}
+              {page > 1 && (
+                <div className="flex justify-center pb-2">
+                  <button
+                    onClick={() => setPage((p) => p - 1)}
+                    className="text-xs text-[var(--muted)] hover:text-[var(--ink)]"
                   >
-                    <label className="block">
-                      Total for this quantity (₦)
-                      <input
-                        className="w-full rounded border p-1.5 mt-1"
-                        name="total"
-                        maxLength={30}
-                        placeholder="e.g. 8500"
-                        required
-                      />
-                    </label>
-                    <label className="block">
-                      Conditions
-                      <input
-                        className="w-full rounded border p-1.5 mt-1"
-                        name="conditions"
-                        placeholder="e.g. valid for 24h"
-                        maxLength={1000}
-                      />
-                    </label>
-                    <label className="flex gap-2 items-center">
-                      <input type="checkbox" required />I approve these exact terms for this buyer
-                      and selection.
-                    </label>
-                    <button
-                      className="bg-emerald-800 text-white font-semibold px-3 py-1.5 rounded text-xs"
-                      disabled={busy}
-                    >
-                      Confirm scoped approval
-                    </button>
-                  </form>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : (
-        /* Chat View */
-        <div className="flex flex-col h-[600px] bg-slate-50/60">
-          {/* Pagination */}
-          <div className="flex items-center justify-between px-4 py-2 bg-gray-100/70 border-b border-gray-200 text-xs text-gray-500">
-            <button
-              disabled={page === 1}
-              onClick={() => setPage((p) => p - 1)}
-              className="hover:text-emerald-800 disabled:opacity-30 font-medium"
-            >
-              &larr; Newer messages
-            </button>
-            <span className="font-mono text-[11px]">Page {page}</span>
-            <button
-              disabled={data.messages.length < 50}
-              onClick={() => setPage((p) => p + 1)}
-              className="hover:text-emerald-800 disabled:opacity-30 font-medium"
-            >
-              Older messages &rarr;
-            </button>
-          </div>
+                    &larr; Newer messages
+                  </button>
+                </div>
+              )}
 
-          {/* Message Stream */}
-          {/* Role & Color Guide */}
-          <div className="bg-white/90 border-b border-gray-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-600 shrink-0">
-            <div className="flex items-center gap-3">
-              <span className="flex items-center gap-1 font-medium text-emerald-800">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> You
-              </span>
-              <span className="flex items-center gap-1 font-medium text-purple-700">
-                <span className="w-2.5 h-2.5 rounded-full bg-purple-500 inline-block"></span>{' '}
-                PricePal AI (Store Assistant)
-              </span>
-              <span className="flex items-center gap-1 font-medium text-blue-700">
-                <span className="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span>{' '}
-                {isBuyer ? 'Merchant (Store Owner)' : 'Customer (Buyer)'}
-              </span>
-              <span className="flex items-center gap-1 font-medium text-gray-500">
-                <span className="w-2.5 h-2.5 rounded-full bg-gray-400 inline-block"></span> System
-                Notices
-              </span>
-            </div>
-            <span className="font-semibold text-gray-800 bg-gray-100 px-2 py-0.5 rounded">
-              Active Role: {isBuyer ? '🛒 Buyer' : '🏬 Store Owner'}
-            </span>
-          </div>
+              <div className={styles.dateLabel}>SAMPLE CONVERSATION</div>
 
-          <div
-            className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-3"
-            aria-label="Conversation messages"
-          >
-            {data.messages.length === 0 && (
-              <div className="text-center py-16 text-gray-400 text-sm">
-                <span className="text-4xl block mb-2">👋</span>
-                No messages yet. Send an offer or ask a question to begin bargaining!
-              </div>
-            )}
+              {data.messages.length === 0 && (
+                <div className="text-center py-12 text-[var(--muted)] text-xs">
+                  <span className="text-3xl block mb-2">👋</span>
+                  No messages yet. Ask a question or make an offer to start bargaining!
+                </div>
+              )}
 
-            {data.messages.map((m) => {
-              const isSystem = m.author === 'system' || m.author === 'store_update';
-              const isMe =
-                (data.viewer === 'buyer' && m.author === 'buyer') ||
-                (data.viewer === 'seller' && m.author === 'seller');
-              const isPricePal = m.author === 'pricepal';
-              const isSeller = m.author === 'seller';
-              const isBuyer = m.author === 'buyer';
+              {data.messages.map((m) => {
+                const isSystem = m.author === 'system' || m.author === 'store_update';
+                const isBuyer = m.author === 'buyer';
+                const isSeller = m.author === 'seller';
+                const isPricePal = m.author === 'pricepal' || m.author === 'assistant';
 
-              // 1. System notices (centered pill, never styled as a person's speech bubble)
-              if (isSystem) {
+                if (isSystem) {
+                  return (
+                    <div key={m.id} className="flex justify-center my-2 w-full">
+                      <div className="bg-[var(--paper)] border border-[var(--line)] text-[var(--muted)] text-xs px-4 py-1.5 rounded-full flex items-center gap-2 max-w-lg text-center">
+                        <span>ℹ️</span>
+                        <span>{m.text}</span>
+                      </div>
+                    </div>
+                  );
+                }
+
+                let authorLabel = 'Marts · automated';
+                if (isBuyer) {
+                  authorLabel = data.viewer === 'buyer' ? 'You' : data.buyer_name || 'Customer';
+                } else if (isSeller) {
+                  authorLabel =
+                    data.viewer === 'seller' ? 'You · Merchant' : data.store_name || 'Merchant';
+                }
+
                 return (
-                  <div key={m.id} className="flex justify-center my-3 w-full">
-                    <div className="bg-slate-100 border border-slate-200 text-slate-700 text-xs px-4 py-2 rounded-full flex items-center gap-2 shadow-xs max-w-xl text-center">
-                      <span className="text-sm">ℹ️</span>
-                      <span className="font-medium">{m.text}</span>
+                  <div
+                    key={m.id}
+                    className={`${styles.message} ${
+                      isBuyer ? styles.messageBuyer : isSeller ? styles.messageSeller : ''
+                    }`}
+                  >
+                    <div className={styles.messageAuthor}>{authorLabel}</div>
+                    <div className={styles.messageText}>
+                      <p className="whitespace-pre-wrap">{m.text}</p>
+
+                      {m.assistant_status === 'queued' && (
+                        <div className="mt-2 text-xs text-[var(--orange)] animate-pulse flex items-center gap-1.5">
+                          <span className="animate-spin inline-block">⏳</span>
+                          <span>Marts is reviewing your offer…</span>
+                        </div>
+                      )}
+
+                      {/* Inline Proposed Deal Button */}
+                      {m.assistant_action?.kind === 'summary' &&
+                        m.assistant_action.offer_id &&
+                        m.negotiation_id &&
+                        data.viewer === 'buyer' && (
+                          <div className="mt-3 pt-2.5 border-t border-[var(--line)]">
+                            <button
+                              aria-label="Review deal summary"
+                              type="button"
+                              className="w-full bg-[var(--action-bg)] text-[var(--action-text)] font-bold py-2 px-3 rounded-lg text-xs hover:brightness-110 transition flex items-center justify-center gap-2 cursor-pointer"
+                              onClick={() => {
+                                const matched = offersQuery.data?.items.find(
+                                  (o) => o.id === m.assistant_action!.offer_id
+                                );
+                                if (matched) {
+                                  setReviewingOffer(matched);
+                                  setDealAck(false);
+                                  setDealError('');
+                                } else {
+                                  setSelected(m.negotiation_id!);
+                                  setActiveTab('offers');
+                                  setRequestedSummary({
+                                    offerId: m.assistant_action!.offer_id!,
+                                    negotiationId: m.negotiation_id!,
+                                    requestKey: crypto.randomUUID(),
+                                  });
+                                }
+                              }}
+                            >
+                              <span>Review proposed deal</span>
+                            </button>
+                          </div>
+                        )}
                     </div>
                   </div>
                 );
-              }
+              })}
 
-              // 2. Dialogue speech bubbles
-              return (
-                <div
-                  key={m.id}
-                  className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} my-2.5`}
-                >
-                  {/* Sender Label & Role Badge */}
-                  <div className="flex items-center gap-2 mb-1 px-1 text-xs">
-                    {isMe ? (
-                      <span className="font-semibold text-emerald-800 flex items-center gap-1 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                        <span>👤</span>
-                        <span>You ({data.viewer === 'buyer' ? 'Buyer' : 'Store Owner'})</span>
-                      </span>
-                    ) : isPricePal ? (
-                      <span className="inline-flex items-center gap-1 font-semibold text-purple-800 bg-purple-100 px-2.5 py-0.5 rounded-full border border-purple-200 shadow-xs">
-                        <span>🤖</span>
-                        <span>PricePal · store assistant</span>
-                        <span className="text-[10px] text-purple-600 font-normal">
-                          (Automated store assistant)
-                        </span>
-                      </span>
-                    ) : isSeller ? (
-                      <span className="inline-flex items-center gap-1 font-semibold text-blue-800 bg-blue-100 px-2.5 py-0.5 rounded-full border border-blue-200">
-                        <span>🏬</span>
-                        <span>Store Owner ({data.store_name})</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 font-semibold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-200">
-                        <span>👤</span>
-                        <span>Customer (Buyer: {data.buyer_name || 'Buyer'})</span>
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Message Bubble */}
-                  <div
-                    className={`rounded-2xl p-4 max-w-[85%] sm:max-w-[75%] text-sm leading-relaxed shadow-sm ${
-                      isMe
-                        ? 'bg-emerald-700 text-white rounded-tr-xs shadow-md'
-                        : isPricePal
-                          ? 'bg-purple-50/80 border-2 border-purple-200 text-gray-900 rounded-tl-xs shadow-md'
-                          : isSeller
-                            ? 'bg-blue-50/60 border border-blue-200 text-gray-900 rounded-tl-xs'
-                            : 'bg-white border border-gray-200 text-gray-900 rounded-tl-xs'
-                    }`}
-                  >
-                    <p className="whitespace-pre-wrap">{m.text}</p>
-
-                    {/* PricePal Status Notifications */}
-                    {m.assistant_status === 'queued' && (
-                      <div className="mt-2.5 pt-2 border-t border-purple-100 flex items-center gap-2 text-xs text-purple-700 font-medium animate-pulse">
-                        <span className="animate-spin inline-block">⏳</span>
-                        <span>PricePal is reviewing your offer and formulating a response…</span>
-                      </div>
-                    )}
-                    {m.assistant_status === 'discarded' && (
-                      <p className="mt-2 text-xs text-gray-400 italic">
-                        PricePal skipped replying. You can send another message or check the offer
-                        controls.
+              {/* Inline Offer / Agreement Card in Chat Stream (Screenshots 1 & 3) */}
+              {negotiation && (
+                <>
+                  {offersQuery.data?.agreement ? (
+                    <section className={styles.chatOffer}>
+                      <span className={styles.chatOfferEyebrow}>Deal accepted</span>
+                      <h3 className={styles.chatOfferTitle}>{negotiation.product_name}</h3>
+                      <p className={styles.chatOfferSubtitle}>
+                        {offersQuery.data.agreement.terms.variant_name ||
+                          negotiation.variant_name ||
+                          'Standard'}{' '}
+                        · {offersQuery.data.agreement.terms.quantity || negotiation.quantity}{' '}
+                        {offersQuery.data.agreement.terms.unit_name ||
+                          negotiation.unit_name ||
+                          'item'}{' '}
+                        · {money(offersQuery.data.agreement.total_minor)}
                       </p>
-                    )}
+                      <Link className={styles.chatOfferButtonSecondary} href="/cart">
+                        View accepted selection
+                      </Link>
+                      <p
+                        className={styles.chatOfferNotes}
+                        style={{ marginTop: '10px', marginBottom: 0 }}
+                      >
+                        Payment remains a separate step.
+                      </p>
+                    </section>
+                  ) : offersQuery.data?.items?.[0] ? (
+                    (() => {
+                      const latestOffer = offersQuery.data.items[0];
+                      const isExpired =
+                        latestOffer.status === 'expired' || latestOffer.status === 'unavailable';
+                      const qty = Number(latestOffer.terms.quantity || negotiation.quantity || 1);
+                      const pricePerItem =
+                        qty > 0
+                          ? Math.round(latestOffer.total_minor / qty)
+                          : latestOffer.total_minor;
 
-                    {/* Inline Deal Summary Action Button */}
-                    {m.assistant_action?.kind === 'summary' &&
-                      m.assistant_action.offer_id &&
-                      m.negotiation_id &&
-                      data.viewer === 'buyer' && (
-                        <div className="mt-3 pt-3 border-t border-purple-100">
+                      if (data.viewer === 'seller') {
+                        return (
+                          <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl p-4 my-3 text-xs space-y-1.5 max-w-sm">
+                            <strong className="text-[var(--ink)] block">
+                              Buyer-facing offer: {money(latestOffer.total_minor)}
+                            </strong>
+                            <p className="text-[var(--muted)] m-0">
+                              {latestOffer.terms.variant_name || 'Standard'} · {qty}{' '}
+                              {latestOffer.terms.unit_name || 'item'} · expires{' '}
+                              {formatOfferDate(latestOffer.expires_at)}. The buyer must review and
+                              accept; you cannot accept for them.
+                            </p>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <section className={styles.chatOffer}>
+                          <span className={styles.chatOfferEyebrow}>
+                            {isExpired ? 'Expired offer' : 'YOUR CURRENT OFFER'}
+                          </span>
+                          <h3 className={styles.chatOfferTitle}>{negotiation.product_name}</h3>
+                          <p className={styles.chatOfferSubtitle}>
+                            {latestOffer.terms.variant_name ||
+                              negotiation.variant_name ||
+                              'Standard'}{' '}
+                            · {qty} {latestOffer.terms.unit_name || negotiation.unit_name || 'item'}
+                          </p>
+                          <div className={styles.chatOfferPrice}>
+                            {money(latestOffer.total_minor)}
+                          </div>
+                          <div className={styles.chatOfferNotes}>
+                            <div>
+                              {money(pricePerItem)} per {latestOffer.terms.unit_name || 'item'}
+                            </div>
+                            <div>Price valid until {formatOfferDate(latestOffer.expires_at)}.</div>
+                            <div>Delivery confirmed at checkout. Payment secures stock.</div>
+                          </div>
                           <button
-                            aria-label="Review deal summary"
                             type="button"
-                            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow transition-all cursor-pointer"
+                            className={styles.chatOfferButton}
                             onClick={() => {
-                              setSelected(m.negotiation_id!);
-                              setActiveTab('offers');
-                              setRequestedSummary({
-                                offerId: m.assistant_action!.offer_id!,
-                                negotiationId: m.negotiation_id!,
-                                requestKey: crypto.randomUUID(),
-                              });
+                              if (isExpired) {
+                                setActiveTab('offers');
+                              } else {
+                                setReviewingOffer(latestOffer);
+                                setDealAck(false);
+                                setDealError('');
+                              }
                             }}
                           >
-                            <span>📜 Proposed Deal Ready: Click to Review &amp; Accept Deal</span>
+                            {isExpired ? 'Ask for a new offer' : 'Review deal'}
                           </button>
-                        </div>
-                      )}
-                  </div>
+                        </section>
+                      );
+                    })()
+                  ) : null}
+                </>
+              )}
+
+              <div ref={messagesEndRef} />
+            </div>
+
+            {/* Compose Area */}
+            <div className={styles.chatCompose}>
+              {/* Quick Suggestion Chips */}
+              {isBuyer ? (
+                <div className={styles.chatHints}>
+                  {negotiation && (
+                    <button
+                      type="button"
+                      className={styles.hintButton}
+                      onClick={() => handleQuickSuggestion('What is your best price?')}
+                    >
+                      Ask about price
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={styles.hintButton}
+                    onClick={() => handleQuickSuggestion('Tell me more details about this product')}
+                  >
+                    Product details
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.hintButton}
+                    onClick={() => handleQuickSuggestion('Can I speak with the merchant directly?')}
+                  >
+                    Talk to merchant
+                  </button>
                 </div>
-              );
-            })}
-            <div ref={messagesEndRef} />
-          </div>
+              ) : (
+                <div className={styles.chatHints}>
+                  <button
+                    type="button"
+                    className={styles.hintButton}
+                    onClick={() => handleQuickSuggestion('What quantity are you looking to buy?')}
+                  >
+                    Ask quantity
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.hintButton}
+                    onClick={() =>
+                      handleQuickSuggestion('I can offer a discount if you order today.')
+                    }
+                  >
+                    Offer discount
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.hintButton}
+                    onClick={() =>
+                      handleQuickSuggestion('The price listed is our best price for this unit.')
+                    }
+                  >
+                    Best price
+                  </button>
+                </div>
+              )}
 
-          {/* Quick Suggestion Chips for Fast Bargaining */}
-          {isBuyer ? (
-            <div className="px-4 py-2 bg-white/90 border-t border-gray-200 flex items-center gap-2 overflow-x-auto text-xs shrink-0">
-              <span className="text-gray-400 font-medium shrink-0">💡 Quick text:</span>
-              {[
-                'What is your best price?',
-                'Can I get a discount for immediate order?',
-                "I'll take this deal, let's proceed!",
-                'Is delivery included in this offer?',
-              ].map((chip) => (
+              {/* Message Input Form */}
+              <form
+                className={styles.chatForm}
+                onSubmit={(event) => {
+                  const form = event.currentTarget;
+                  const values = payload(event);
+                  const text = String(values.get('text')).trim();
+                  if (!text) return;
+
+                  pending.current ??= {
+                    client_id: crypto.randomUUID(),
+                    text,
+                    negotiation_id: selected || null,
+                    expected_epoch: negotiation?.epoch,
+                  };
+                  setHasPending(true);
+                  void run(async () => {
+                    await api.post(`/api/v1/conversations/${ident}/messages`, pending.current);
+                    pending.current = null;
+                    setHasPending(false);
+                    form.reset();
+                  });
+                }}
+              >
+                <input
+                  ref={textInputRef}
+                  aria-label="Message"
+                  name="text"
+                  required
+                  maxLength={8000}
+                  disabled={hasPending}
+                  placeholder={
+                    isBuyer
+                      ? negotiation
+                        ? 'Ask a question or make an offer…'
+                        : 'Ask about this store or its products…'
+                      : `Reply to customer ${data.buyer_name || 'Buyer'}…`
+                  }
+                  className={styles.chatInput}
+                />
                 <button
-                  key={chip}
-                  type="button"
-                  onClick={() => handleQuickSuggestion(chip)}
-                  className="bg-gray-100 hover:bg-emerald-50 hover:text-emerald-800 text-gray-700 font-medium px-2.5 py-1 rounded-full border border-gray-200 whitespace-nowrap transition cursor-pointer"
+                  type="submit"
+                  aria-label="Send message"
+                  disabled={busy}
+                  className={styles.chatSendButton}
                 >
-                  {chip}
+                  <SendIcon size={18} />
                 </button>
-              ))}
-            </div>
-          ) : (
-            <div className="px-4 py-2 bg-white/90 border-t border-gray-200 flex items-center gap-2 overflow-x-auto text-xs shrink-0">
-              <span className="text-gray-400 font-medium shrink-0">🏬 Quick seller response:</span>
-              {[
-                'What quantity are you looking to buy?',
-                'I can offer a discount if you order today.',
-                'The price listed is our best price for this unit.',
-                'Check our offers tab for the confirmed quote.',
-              ].map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  onClick={() => handleQuickSuggestion(chip)}
-                  className="bg-gray-100 hover:bg-blue-50 hover:text-blue-800 text-gray-700 font-medium px-2.5 py-1 rounded-full border border-gray-200 whitespace-nowrap transition cursor-pointer"
-                >
-                  {chip}
-                </button>
-              ))}
-            </div>
-          )}
+              </form>
 
-          {/* Bottom Message Input Form */}
-          <form
-            className="p-3 sm:p-4 bg-white border-t border-gray-200 flex items-center gap-2 sm:gap-3 shrink-0"
-            onSubmit={(event) => {
-              const form = event.currentTarget;
-              const values = payload(event);
-              const text = String(values.get('text')).trim();
-              if (!text) return;
+              <p className={styles.composeCaption}>
+                Messages alone never accept a deal or authorize a payment.
+              </p>
+            </div>
+          </>
+        )}
 
-              pending.current ??= {
-                client_id: crypto.randomUUID(),
-                text,
-                negotiation_id: selected || null,
-                expected_epoch: negotiation?.epoch,
-              };
-              setHasPending(true);
-              void run(async () => {
-                await api.post(`/api/v1/conversations/${ident}/messages`, pending.current);
-                pending.current = null;
-                setHasPending(false);
-                form.reset();
-              });
-            }}
-          >
-            <textarea
-              ref={textInputRef}
-              aria-label="Message"
-              name="text"
-              rows={1}
-              required
-              maxLength={8000}
-              disabled={hasPending}
-              placeholder={
-                isBuyer
-                  ? `Send offer or message to ${data.store_name} / PricePal…`
-                  : `Reply to customer ${data.buyer_name || 'Buyer'}…`
-              }
-              className="flex-1 rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 resize-none"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  e.currentTarget.form?.requestSubmit();
-                }
+        {/* Start Negotiation Drawer on Another Product */}
+        {data.viewer === 'buyer' && (
+          <div className="border-t border-[var(--line)] p-4 bg-[var(--paper)]">
+            <StartNegotiation
+              storeId={data.store_id}
+              create={async (body) => {
+                await run(async () => {
+                  const response = await api.post<Negotiation>(
+                    `/api/v1/conversations/${ident}/negotiations`,
+                    body
+                  );
+                  setSelected(response.data.id);
+                  setActiveTab('chat');
+                });
               }}
             />
-            <button
-              type="submit"
-              aria-label="Send message"
-              disabled={busy}
-              className="bg-emerald-800 hover:bg-emerald-900 text-white font-semibold px-5 py-2.5 rounded-xl text-sm shadow-sm transition disabled:opacity-50 shrink-0 cursor-pointer"
-            >
-              {hasPending ? 'Sending…' : 'Send'}
-            </button>
-          </form>
-        </div>
-      )}
+          </div>
+        )}
 
-      {/* Start Negotiation on Another Product in this Store */}
-      {data.viewer === 'buyer' && (
-        <div className="border-t border-gray-200 p-4 bg-gray-50">
-          <StartNegotiation
-            storeId={data.store_id}
-            create={async (body) => {
-              await run(async () => {
-                const response = await api.post<Negotiation>(
-                  `/api/v1/conversations/${ident}/negotiations`,
-                  body
-                );
-                setSelected(response.data.id);
-                setActiveTab('chat');
-              });
-            }}
-          />
-        </div>
-      )}
+        {message && (
+          <div className="px-4 py-2 bg-[var(--paper)] text-xs text-[var(--muted)] border-t border-[var(--line)]">
+            {message}
+          </div>
+        )}
+      </section>
 
-      {message && (
-        <div className="px-4 py-2 bg-gray-100 text-xs text-gray-600 border-t border-gray-200">
-          {message}
+      {/* Right Column: Guide & Exploration */}
+      <aside className={styles.guide}>
+        <section className={styles.guideCard}>
+          <span className={styles.guideEyebrow}>A CLEAR PATH TO A DEAL</span>
+          <h2 className={styles.guideTitle}>
+            A conversation.
+            <br />
+            Then clear terms.
+          </h2>
+          <ol className={styles.guideSteps}>
+            <li>Choose the exact option and quantity.</li>
+            <li>Ask questions or discuss a negotiable price.</li>
+            <li>Review a structured offer summary.</li>
+            <li>Explicitly accept, then check out.</li>
+          </ol>
+          <p className={styles.guideNote}>
+            Delivery terms are acknowledged separately. Payment and any stock reservation follow the
+            stated policy.
+          </p>
+          {negotiation ? (
+            <Link href={`/product/${negotiation.product_id}`} className={styles.guideLink}>
+              Review product &rarr;
+            </Link>
+          ) : data.viewer !== 'seller' ? (
+            <Link href={`/store/${data.store_id}`} className={styles.guideLink}>
+              Visit store &rarr;
+            </Link>
+          ) : null}
+        </section>
+
+        {data.viewer !== 'seller' && (
+          <section className={styles.guideCard}>
+            <h3 className={styles.exploreTitle}>Keep exploring this store</h3>
+            <div className="space-y-1">
+              {storeProducts.isLoading && (
+                <p className="text-xs text-[var(--muted)]">Loading store items…</p>
+              )}
+              {storeProducts.data && storeProducts.data.length > 0
+                ? storeProducts.data
+                    .filter((p) => p.id !== negotiation?.product_id)
+                    .slice(0, 5)
+                    .map((prod) => (
+                      <Link
+                        key={prod.id}
+                        href={`/product/${prod.id}`}
+                        className={styles.productLink}
+                      >
+                        <div className={styles.productLinkImage}>🛍️</div>
+                        <span className="truncate flex-1">{prod.name}</span>
+                        <span className={styles.productLinkChevron}>&rarr;</span>
+                      </Link>
+                    ))
+                : !storeProducts.isLoading && (
+                    <p className="text-xs text-[var(--muted)]">
+                      No other published products in this store.
+                    </p>
+                  )}
+            </div>
+          </section>
+        )}
+      </aside>
+
+      {/* Review your deal Modal (Screenshot 3) */}
+      {reviewingOffer && (
+        <div className={styles.modalOverlay} onClick={() => setReviewingOffer(null)}>
+          <div
+            className={styles.modalCard}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="review-deal-modal-title"
+          >
+            <div className={styles.modalHeader}>
+              <div>
+                <h2 id="review-deal-modal-title" className={styles.modalTitle}>
+                  Review your deal
+                </h2>
+                <p className={styles.modalSubtitle}>Check the exact selection before you agree.</p>
+              </div>
+              <button
+                type="button"
+                className={styles.modalCloseButton}
+                onClick={() => setReviewingOffer(null)}
+                aria-label="Close modal"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Deal Summary Box */}
+            <section className={styles.dealSummaryBox}>
+              <h3 className={styles.dealSummaryTitle}>
+                {negotiation?.product_name || reviewingOffer.terms.product_name}
+              </h3>
+              <dl>
+                <div className={styles.dealSummaryRow}>
+                  <dt>Store</dt>
+                  <dd>{data.store_name}</dd>
+                </div>
+                <div className={styles.dealSummaryRow}>
+                  <dt>Option</dt>
+                  <dd>
+                    {reviewingOffer.terms.variant_name || negotiation?.variant_name || 'Standard'}
+                  </dd>
+                </div>
+                <div className={styles.dealSummaryRow}>
+                  <dt>Quantity</dt>
+                  <dd>
+                    {reviewingOffer.terms.quantity || negotiation?.quantity || '1'}{' '}
+                    {reviewingOffer.terms.unit_name || negotiation?.unit_name || 'item'}
+                  </dd>
+                </div>
+                <div className={styles.dealSummaryRow}>
+                  <dt>Goods total</dt>
+                  <dd>{money(reviewingOffer.total_minor)}</dd>
+                </div>
+              </dl>
+              <p className={styles.dealConditionsNote}>
+                {reviewingOffer.terms.conditions
+                  ? `Conditions: ${reviewingOffer.terms.conditions}`
+                  : 'No extra conditions.'}
+              </p>
+              <p className={styles.dealExpiryNote}>
+                Valid until {formatOfferDate(reviewingOffer.expires_at)}. Delivery is not included
+                in this goods total.
+              </p>
+            </section>
+
+            {/* Stock Policy Callout */}
+            <div className={styles.stockPolicyCallout}>
+              {reviewingOffer.terms.stock_policy === 'reserve' ||
+              reviewingOffer.terms.reservation_minutes
+                ? `Accepting reserves this quantity for up to ${reviewingOffer.terms.reservation_minutes ?? 30} minutes. The reservation and price have separate expiry times.`
+                : 'Acceptance does not reserve stock. Payment secures stock under the default policy.'}
+            </div>
+
+            {/* Acknowledgment Checkbox */}
+            <label className={styles.dealAckLabel}>
+              <input
+                type="checkbox"
+                id="deal-terms-ack"
+                className={styles.dealAckCheckbox}
+                checked={dealAck}
+                onChange={(e) => setDealAck(e.target.checked)}
+              />
+              <span>
+                I have reviewed this summary and understand that delivery options, charges and
+                timing are confirmed at checkout.
+              </span>
+            </label>
+
+            {dealError && <p className="text-xs text-red-400 font-semibold mb-3">{dealError}</p>}
+
+            {/* Action Buttons */}
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={styles.modalSecondaryButton}
+                onClick={() => setReviewingOffer(null)}
+              >
+                Keep chatting
+              </button>
+              <button
+                type="button"
+                className={styles.modalPrimaryButton}
+                disabled={!dealAck || acceptingDeal}
+                onClick={handleAcceptDeal}
+              >
+                {acceptingDeal ? 'Accepting…' : 'Accept deal & add to bag'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -997,7 +1341,7 @@ function StartNegotiation({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="text-xs font-semibold text-emerald-800 hover:underline flex items-center gap-1"
+        className="text-xs font-semibold text-[var(--orange)] hover:underline flex items-center gap-1 cursor-pointer"
       >
         <span>
           {open ? '▲ Close product picker' : '▼ Negotiate another product from this merchant'}
@@ -1006,7 +1350,7 @@ function StartNegotiation({
 
       {open && (
         <form
-          className="space-y-3 bg-white rounded-xl border border-gray-200 p-4 mt-2"
+          className="space-y-3 bg-[var(--surface)] rounded-xl border border-[var(--line)] p-4 mt-2"
           onSubmit={(event) => {
             const values = payload(event);
             if (product && variant && unit) {
@@ -1020,12 +1364,12 @@ function StartNegotiation({
             }
           }}
         >
-          <h4 className="font-bold text-gray-900 text-xs">Start New Product Negotiation</h4>
+          <h4 className="font-bold text-[var(--ink)] text-xs">Start New Product Negotiation</h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <label className="block">
+            <label className="block text-[var(--muted)]">
               Product:
               <select
-                className="w-full rounded border p-1.5 mt-1"
+                className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] p-1.5 mt-1"
                 value={product?.id || ''}
                 onChange={(e) => {
                   setProductId(e.target.value);
@@ -1041,10 +1385,10 @@ function StartNegotiation({
               </select>
             </label>
 
-            <label className="block">
+            <label className="block text-[var(--muted)]">
               Variant:
               <select
-                className="w-full rounded border p-1.5 mt-1"
+                className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] p-1.5 mt-1"
                 value={variant?.id || ''}
                 onChange={(e) => {
                   setVariantId(e.target.value);
@@ -1059,10 +1403,10 @@ function StartNegotiation({
               </select>
             </label>
 
-            <label className="block">
+            <label className="block text-[var(--muted)]">
               Unit:
               <select
-                className="w-full rounded border p-1.5 mt-1"
+                className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] p-1.5 mt-1"
                 value={unit?.id || ''}
                 onChange={(e) => setUnitId(e.target.value)}
               >
@@ -1076,7 +1420,7 @@ function StartNegotiation({
           </div>
 
           <div className="flex items-center gap-3">
-            <label className="text-xs">
+            <label className="text-xs text-[var(--muted)] flex items-center">
               Quantity:
               <input
                 name="quantity"
@@ -1085,12 +1429,12 @@ function StartNegotiation({
                 defaultValue={unit?.minimum_quantity || '1'}
                 min={unit?.minimum_quantity || '1'}
                 step={unit?.increment || '1'}
-                className="rounded border p-1.5 ml-2 w-20"
+                className="rounded-lg border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] p-1.5 ml-2 w-20"
               />
             </label>
             <button
               type="submit"
-              className="bg-emerald-800 text-white font-semibold text-xs px-4 py-2 rounded-lg hover:bg-emerald-900 transition"
+              className="bg-[var(--action-bg)] text-[var(--action-text)] font-semibold text-xs px-4 py-2 rounded-lg hover:brightness-110 transition cursor-pointer"
             >
               Start Product Negotiation
             </button>

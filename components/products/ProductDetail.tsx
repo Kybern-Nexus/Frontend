@@ -9,13 +9,13 @@ import {
   ArrowRight,
   Bookmark,
   ChevronRight,
-  MessageCircle,
   Package,
   ShieldCheck,
   Store,
   X,
   ZoomIn,
 } from 'lucide-react';
+import { ChatIcon } from '@/components/icon/FeedIcons';
 import api from '@/config/axiosConfig';
 import PlatformHeader from '@/components/navigation/PlatformHeader';
 import PlatformFooter from '@/components/navigation/PlatformFooter';
@@ -537,7 +537,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
                     disabled={!selection}
                     onClick={() => setNegotiating(true)}
                   >
-                    <MessageCircle size={18} aria-hidden="true" />
+                    <ChatIcon size={18} aria-hidden="true" />
                     Talk price with PricePal
                   </button>
                 )}
@@ -549,7 +549,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
                 )}
               </div>
               <Link className={styles.ask} href={`/messages?store_id=${item.store.id}`}>
-                <MessageCircle size={17} aria-hidden="true" />
+                <ChatIcon size={17} aria-hidden="true" />
                 Ask a product question
               </Link>
               <div className={styles.info}>

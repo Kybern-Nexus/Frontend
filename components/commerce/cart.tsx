@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { ArrowRight, Package, ShieldCheck, ShoppingBag, Store } from 'lucide-react';
+import { BagIcon } from '@/components/icon/FeedIcons';
 import CheckoutShell from './checkout-shell';
 import styles from './checkout.module.css';
 import { useId, useRef, useState, type FormEvent } from 'react';
@@ -113,7 +114,7 @@ export function AddToCart({
         }}
       >
         {mutation.isPending ? 'Adding…' : 'Add to cart'}
-        {appearance === 'feed' && <ShoppingBag aria-hidden="true" size={15} />}
+        {appearance === 'feed' && <BagIcon size={14} className="shrink-0" />}
       </button>
       {(appearance !== 'feed' || message) && (
         <Link className="ml-2 text-xs underline" href="/cart">
@@ -199,10 +200,10 @@ export default function CartWorkspace() {
   const router = useRouter();
   const pendingCommand = useRef<{ fingerprint: string; client_id: string } | null>(null);
   const key = ['market-cart', user?.id ?? 'guest'];
-  const cart = useQuery({
+  const cart = useQuery<Cart>({
     queryKey: key,
     enabled: !isInitializing,
-    queryFn: () => cartSession<Cart>(),
+    queryFn: async (): Promise<Cart> => (await cartSession<Cart>()) as Cart,
     gcTime: 0,
     retry: false,
   });

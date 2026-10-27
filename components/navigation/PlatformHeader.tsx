@@ -6,7 +6,6 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Search,
-  MessageSquare,
   Heart,
   ShoppingBag,
   User,
@@ -19,10 +18,12 @@ import {
   CheckCircle2,
   Bell,
 } from 'lucide-react';
+import { ChatIcon } from '@/components/icon/FeedIcons';
 import { useAuth } from '@/hooks/useAuth';
 import ThemeToggle from '@/components/theme/ThemeToggle';
 import MartsPlazaLogo from './MartsPlazaLogo';
 import { useDiscoveryPreferences } from '@/lib/discovery-preferences';
+import { useUnreadConversations } from '@/hooks/useUnreadConversations';
 
 interface PlatformHeaderProps {
   onSearch?: (query: string) => void;
@@ -56,6 +57,9 @@ export default function PlatformHeader({
         ? discovery.locationLabel
         : 'Discovery preferences';
   const [cartCount, setCartCount] = useState(0);
+  const { unreadCount } = useUnreadConversations();
+  const isMerchant = user?.role === 'MERCHANT';
+  const messagesHref = isMerchant ? '/seller/conversations' : '/messages';
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -70,6 +74,13 @@ export default function PlatformHeader({
     '/user-type',
     '/check-email',
   ].some((route) => pathname?.startsWith(route));
+
+  const isMerchantDashboard =
+    pathname?.startsWith('/seller') ||
+    pathname === '/inventory' ||
+    pathname === '/add-product' ||
+    pathname === '/selling-preferences' ||
+    pathname === '/create-store';
 
   const showContextBar = !hideContextBar;
 
@@ -175,12 +186,24 @@ export default function PlatformHeader({
 
           {/* Messages */}
           <Link
-            href="/messages"
-            className="hidden min-[360px]:flex p-2 sm:px-3 sm:py-2 rounded-xl text-white/90 hover:text-[var(--lime)] hover:bg-white/10 items-center gap-1.5 transition text-xs font-semibold"
+            href={messagesHref}
+            className="relative hidden min-[360px]:flex p-2 sm:px-3 sm:py-2 rounded-xl text-white/90 hover:text-[var(--lime)] hover:bg-white/10 items-center gap-1.5 transition text-xs font-semibold"
             title="Messages"
           >
-            <MessageSquare className="w-4 h-4" />
+            <div className="relative">
+              <ChatIcon size={18} className="w-[18px] h-[18px]" />
+              {unreadCount > 0 && (
+                <span className="xl:hidden absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[var(--action-bg)] text-[var(--action-text)] text-[9px] font-black flex items-center justify-center leading-none">
+                  {unreadCount}
+                </span>
+              )}
+            </div>
             <span className="hidden xl:inline">Messages</span>
+            {unreadCount > 0 && (
+              <span className="hidden xl:flex min-w-4 h-4 px-1 rounded-full bg-[var(--action-bg)] text-[var(--action-text)] text-[10px] font-black items-center justify-center leading-none">
+                {unreadCount}
+              </span>
+            )}
           </Link>
 
           {/* Saved */}
@@ -202,7 +225,7 @@ export default function PlatformHeader({
             <ShoppingBag className="w-4 h-4" />
             <span className="hidden xl:inline">Cart</span>
             {cartCount > 0 && (
-              <span className="absolute top-1 right-1 sm:static w-4 h-4 rounded-full bg-[var(--orange)] text-white text-[10px] font-black flex items-center justify-center leading-none">
+              <span className="absolute top-1 right-1 sm:static w-4 h-4 rounded-full bg-[var(--action-bg)] text-[var(--action-text)] text-[10px] font-black flex items-center justify-center leading-none">
                 {cartCount}
               </span>
             )}
@@ -348,7 +371,7 @@ export default function PlatformHeader({
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-10 sm:h-[50px] flex items-center justify-between text-xs">
             {/* Main Links */}
             <nav
-              className={`flex items-center gap-4 sm:gap-6 font-semibold ${storeContext ? 'min-w-0 flex-1' : ''}`}
+              className={`flex items-center gap-4 sm:gap-6 font-semibold h-full ${storeContext ? 'min-w-0 flex-1' : ''}`}
               aria-label="Main Navigation"
             >
               {storeContext ? (
@@ -373,9 +396,9 @@ export default function PlatformHeader({
                 <>
                   <Link
                     href="/"
-                    className={`transition ${
+                    className={`relative h-full flex items-center transition ${
                       pathname === '/'
-                        ? 'text-[var(--orange)] font-bold'
+                        ? 'text-[var(--ink)] font-bold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[var(--orange)]'
                         : 'text-[var(--muted)] hover:text-[var(--ink)]'
                     }`}
                   >
@@ -383,9 +406,9 @@ export default function PlatformHeader({
                   </Link>
                   <Link
                     href="/orders"
-                    className={`transition ${
-                      pathname === '/orders'
-                        ? 'text-[var(--orange)] font-bold'
+                    className={`relative h-full flex items-center transition ${
+                      pathname === '/orders' || pathname?.startsWith('/orders/')
+                        ? 'text-[var(--ink)] font-bold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[var(--orange)]'
                         : 'text-[var(--muted)] hover:text-[var(--ink)]'
                     }`}
                   >
@@ -394,9 +417,9 @@ export default function PlatformHeader({
                   <span
                     aria-disabled="true"
                     title="Coming soon"
-                    className={`transition ${
+                    className={`relative h-full flex items-center transition ${
                       pathname === '/notifications'
-                        ? 'text-[var(--orange)] font-bold'
+                        ? 'text-[var(--ink)] font-bold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[var(--orange)]'
                         : 'text-[var(--muted)] hover:text-[var(--ink)]'
                     }`}
                   >
@@ -422,13 +445,24 @@ export default function PlatformHeader({
                 <ChevronDown className="w-3 h-3 opacity-70" />
               </Link>
 
-              <Link
-                href="/create-store"
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--action-bg)] text-[var(--action-text)] text-[11px] font-extrabold hover:brightness-110 transition shadow-2xs"
-              >
-                <span>Open a store</span>
-                <ArrowRight className="w-3 h-3" />
-              </Link>
+              {!isMerchantDashboard &&
+                (isMerchant ? (
+                  <Link
+                    href="/seller"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--action-bg)] text-[var(--action-text)] text-[11px] font-extrabold hover:brightness-110 transition shadow-2xs"
+                  >
+                    <span>View store</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </Link>
+                ) : (
+                  <Link
+                    href="/create-store"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--action-bg)] text-[var(--action-text)] text-[11px] font-extrabold hover:brightness-110 transition shadow-2xs"
+                  >
+                    <span>Open a store</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </Link>
+                ))}
             </div>
           </div>
         </div>

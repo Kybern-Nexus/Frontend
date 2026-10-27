@@ -105,9 +105,9 @@
 }
 
 .stepButtonActive .stepNum {
-  background: var(--orange);
-  color: white;
-  border-color: var(--orange);
+  background: var(--action-bg);
+  color: var(--action-text);
+  border-color: var(--action-bg);
 }
 
 .stepButtonComplete .stepNum {
@@ -418,9 +418,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px solid var(--orange);
-  background: var(--orange);
-  color: white;
+  border: 1px solid var(--action-bg);
+  background: var(--action-bg);
+  color: var(--action-text);
   min-height: 44px;
   padding: 10px 22px;
   font-size: 13px;

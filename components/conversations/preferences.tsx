@@ -1,18 +1,28 @@
 'use client';
-import { FormEvent, useState } from 'react';
+
+import React, { FormEvent, useState } from 'react';
+import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, Check } from 'lucide-react';
 import api from '@/config/axiosConfig';
+import styles from './MartsSettings.module.css';
+
+type PriorityKey = 'protect_margin' | 'close_sales' | 'new_customers' | 'loyalty' | 'larger_orders';
+
+type StyleKey = 'balanced' | 'firm' | 'flexible';
+
 type Rules = {
-  priorities: string[];
-  style: string;
+  priorities: PriorityKey[];
+  style: StyleKey;
   automatic_sales: boolean;
   below_minimum_review_bps: number;
   handback_minutes: number;
-  stock_policy: string;
+  stock_policy: 'payment' | 'agreement_reservation';
   reservation_minutes: number;
-  offer_hours: number;
+  offer_hours: 24;
   large_order_minimum_base: string | null;
 };
+
 type Policy = {
   version: number;
   rules: Rules;
@@ -20,7 +30,7 @@ type Policy = {
   product_name: string | null;
   product_base_unit: string | null;
 };
-const field = 'block rounded border p-2';
+
 export default function Preferences({
   productId,
   viewerId,
@@ -29,7 +39,8 @@ export default function Preferences({
   viewerId: string;
 }) {
   const cache = useQueryClient();
-  const [message, setMessage] = useState('');
+  const [statusMessage, setStatusMessage] = useState<string>('');
+
   const policy = useQuery({
     queryKey: ['selling-policy', viewerId, productId ?? 'store'],
     queryFn: async () =>
@@ -39,206 +50,285 @@ export default function Preferences({
             (productId ? '?product_id=' + encodeURIComponent(productId) : '')
         )
       ).data,
+    retry: false,
   });
+
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-6">
-      <h1 className="text-3xl font-semibold">Selling preferences</h1>
-      <p>
-        {productId
-          ? `Product preferences: ${policy.data?.product_name ?? 'Loading product…'}`
-          : 'Store-wide preferences'}
-      </p>
-      <p>
-        Defaults apply until you save your preferences. Product minimum prices remain private and
-        are managed in inventory.
-      </p>
+    <div className={styles.container}>
+      {/* Page Header */}
+      <div className={styles.pageTop}>
+        <div>
+          <span className={styles.eyebrow}>Your instructions. Your control.</span>
+          <h1 className={styles.title}>Let Marts know your way</h1>
+          <p className={styles.subheading}>
+            {productId && policy.data?.product_name
+              ? `Overrides for ${policy.data.product_name}. Other items use store defaults.`
+              : 'Store defaults apply unless a product has its own override.'}
+          </p>
+        </div>
+        <div className={styles.topBadge}>{productId ? 'Product override' : 'Store defaults'}</div>
+      </div>
+
+      {policy.isPending && <p className="text-sm text-[var(--muted)]">Loading Marts settings…</p>}
+
+      {policy.isError && (
+        <p className="text-sm text-red-500" role="alert">
+          Unable to load settings. Please refresh the page to retry.
+        </p>
+      )}
+
       {policy.data && (
         <PolicyForm
           key={policy.data.version}
           policy={policy.data}
+          productId={productId}
+          statusMessage={statusMessage}
           save={async (rules) => {
             try {
               await api.put('/api/v1/conversations/policies', {
-                expected_version: policy.data!.version,
+                expected_version: policy.data.version,
                 product_id: productId ?? null,
                 rules,
               });
               await cache.invalidateQueries({ queryKey: ['selling-policy'] });
-              setMessage('Preferences saved.');
+              setStatusMessage('Settings saved successfully.');
+              setTimeout(() => setStatusMessage(''), 4000);
             } catch {
-              setMessage('Could not save. Refresh the preferences and try again.');
+              setStatusMessage('Could not save settings. Please retry.');
             }
           }}
         />
       )}
-      <p role="status">{message}</p>
-    </main>
+    </div>
   );
 }
-function PolicyForm({ policy, save }: { policy: Policy; save: (rules: Rules) => Promise<void> }) {
-  const [priorities, setPriorities] = useState(policy.rules.priorities);
+
+function PolicyForm({
+  policy,
+  productId,
+  statusMessage,
+  save,
+}: {
+  policy: Policy;
+  productId?: string;
+  statusMessage: string;
+  save: (rules: Rules) => Promise<void>;
+}) {
   const [busy, setBusy] = useState(false);
-  const choices: Record<string, string> = {
-    protect_margin: 'Protect margins',
-    close_sales: 'Close sales',
-    new_customers: 'Attract new customers',
-    loyalty: 'Reward loyalty',
-    larger_orders: 'Encourage larger orders',
-  };
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const percent = String(data.get('range'));
-    if (!/^\d+(\.\d{1,2})?$/.test(percent)) return;
-    const [whole, decimal = ''] = percent.split('.');
+  const [automaticSales, setAutomaticSales] = useState(policy.rules.automatic_sales);
+  const [sellingStyle, setSellingStyle] = useState<StyleKey>(policy.rules.style || 'balanced');
+  const [firstPriority, setFirstPriority] = useState<PriorityKey>(
+    policy.rules.priorities[0] || 'protect_margin'
+  );
+  const [stockPolicy, setStockPolicy] = useState<'payment' | 'agreement_reservation'>(
+    policy.rules.stock_policy || 'payment'
+  );
+
+  const allPriorities: PriorityKey[] = [
+    'protect_margin',
+    'close_sales',
+    'new_customers',
+    'loyalty',
+    'larger_orders',
+  ];
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
     setBusy(true);
+
+    // Reorder priorities so that firstPriority is first, maintaining uniqueness
+    const reorderedPriorities = [
+      firstPriority,
+      ...allPriorities.filter((p) => p !== firstPriority),
+    ];
+
     try {
       await save({
-        priorities,
-        style: String(data.get('style')),
-        automatic_sales: data.has('automatic'),
-        below_minimum_review_bps: Number(whole) * 100 + Number(decimal.padEnd(2, '0')),
-        handback_minutes: Number(data.get('handback')),
-        stock_policy: String(data.get('stock')),
-        reservation_minutes: Number(data.get('reservation')),
+        priorities: reorderedPriorities,
+        style: sellingStyle,
+        automatic_sales: automaticSales,
+        below_minimum_review_bps: policy.rules.below_minimum_review_bps ?? 0,
+        handback_minutes: policy.rules.handback_minutes ?? 10,
+        stock_policy: stockPolicy,
+        reservation_minutes: policy.rules.reservation_minutes ?? 30,
         offer_hours: 24,
-        large_order_minimum_base: policy.product_base_unit
-          ? String(data.get('large-order') ?? '').trim() || null
-          : null,
+        large_order_minimum_base: productId ? policy.rules.large_order_minimum_base : null,
       });
     } finally {
       setBusy(false);
     }
   }
+
   return (
-    <form className="space-y-4" onSubmit={submit}>
-      <p>
-        {policy.uses_defaults ? 'Using defaults' : 'Saved preferences'} · Version {policy.version}
-      </p>
-      <fieldset>
-        <legend>Selling priorities (choose several; listed in priority order)</legend>
-        {Object.entries(choices).map(([key, label]) => (
-          <label className="block" key={key}>
+    <div className={styles.twoCol}>
+      {/* Left Column: Settings Form */}
+      <form onSubmit={handleSubmit} className={styles.formCard}>
+        {/* 1. Sell within my instructions */}
+        <div className={styles.settingGroup}>
+          <div className={styles.settingRow}>
+            <div>
+              <h3 className={styles.settingTitle}>Sell within my instructions</h3>
+              <p className={styles.settingDesc}>
+                Marts can negotiate inside your authority while you’re away.
+              </p>
+            </div>
             <input
               type="checkbox"
-              checked={priorities.includes(key)}
-              onChange={(e) =>
-                setPriorities((p) => (e.target.checked ? [...p, key] : p.filter((x) => x !== key)))
-              }
+              className={styles.switch}
+              checked={automaticSales}
+              onChange={(e) => setAutomaticSales(e.target.checked)}
+              aria-label="Sell within my instructions"
             />
-            {label}
-          </label>
-        ))}
-        {priorities.map((p, i) => (
-          <p key={p}>
-            {i + 1}. {choices[p]}{' '}
-            <button
-              type="button"
-              disabled={i === 0}
-              onClick={() =>
-                setPriorities((items) => {
-                  const copy = [...items];
-                  [copy[i - 1], copy[i]] = [copy[i], copy[i - 1]];
-                  return copy;
-                })
-              }
+          </div>
+        </div>
+
+        {/* 2. How do you like to sell? */}
+        <div className={styles.settingGroup}>
+          <h3 className={styles.settingTitle}>How do you like to sell?</h3>
+
+          <label className={styles.fieldLabel}>
+            Selling style
+            <select
+              className={styles.selectInput}
+              value={sellingStyle}
+              onChange={(e) => setSellingStyle(e.target.value as StyleKey)}
             >
-              Move up
-            </button>
+              <option value="balanced">Balanced</option>
+              <option value="firm">Protect margins (Firm)</option>
+              <option value="flexible">Close sales sooner (Flexible)</option>
+            </select>
+          </label>
+
+          <label className={styles.fieldLabel}>
+            First priority
+            <select
+              className={styles.selectInput}
+              value={firstPriority}
+              onChange={(e) => setFirstPriority(e.target.value as PriorityKey)}
+            >
+              <option value="protect_margin">Protect margins</option>
+              <option value="close_sales">Close sales</option>
+              <option value="new_customers">Welcome new customers</option>
+              <option value="loyalty">Reward loyalty</option>
+              <option value="larger_orders">Larger orders</option>
+            </select>
+          </label>
+        </div>
+
+        {/* 3. Stock policy */}
+        <div className={styles.settingGroup}>
+          <h3 className={styles.settingTitle}>Stock policy</h3>
+
+          <div className={styles.radioList}>
+            <label
+              className={`${styles.radioCard} ${
+                stockPolicy === 'payment' ? styles.radioCardSelected : ''
+              }`}
+            >
+              <input
+                type="radio"
+                name="stock_policy"
+                value="payment"
+                checked={stockPolicy === 'payment'}
+                onChange={() => setStockPolicy('payment')}
+                className={styles.radioInput}
+              />
+              <div>
+                <strong className={styles.radioTitle}>Payment secures stock</strong>
+                <small className={styles.radioDesc}>
+                  Default. An agreement alone does not reserve quantity.
+                </small>
+              </div>
+            </label>
+
+            <label
+              className={`${styles.radioCard} ${
+                stockPolicy === 'agreement_reservation' ? styles.radioCardSelected : ''
+              }`}
+            >
+              <input
+                type="radio"
+                name="stock_policy"
+                value="agreement_reservation"
+                checked={stockPolicy === 'agreement_reservation'}
+                onChange={() => setStockPolicy('agreement_reservation')}
+                className={styles.radioInput}
+              />
+              <div>
+                <strong className={styles.radioTitle}>Reserve after agreement</strong>
+                <small className={styles.radioDesc}>
+                  Sample optional policy: reserve for 30 minutes. Price validity remains separate.
+                </small>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        {/* 4. When the merchant steps in */}
+        <div className={styles.settingGroup}>
+          <h3 className={styles.settingTitle}>When the merchant steps in</h3>
+          <p className={styles.settingDesc}>
+            Taking over pauses Marts. Explicit manual control prevents automatic handback. The
+            default inactivity period is 10 minutes, subject to applicable authority and store
+            availability.
           </p>
-        ))}
-      </fieldset>
-      <label>
-        Sales style
-        <select className={field} name="style" defaultValue={policy.rules.style}>
-          <option value="balanced">Balanced</option>
-          <option value="firm">Firm</option>
-          <option value="flexible">Flexible</option>
-        </select>
-      </label>
-      {policy.product_base_unit ? (
-        <label className="block">
-          Large-order threshold ({policy.product_base_unit})
-          <input
-            className={field}
-            name="large-order"
-            type="number"
-            min="0.000001"
-            step="0.000001"
-            defaultValue={policy.rules.large_order_minimum_base ?? ''}
-          />
-          <span className="block text-sm">
-            Leave blank to disable. When “Encourage larger orders” is selected, quantities at or
-            above this threshold may receive better pricing within your minimum. Pack sizes are
-            converted to {policy.product_base_unit}; the threshold applies to this product only.
-          </span>
-        </label>
-      ) : (
-        <p>Set quantity thresholds in each product’s selling preferences from inventory.</p>
-      )}
-      <label className="block">
-        <input type="checkbox" name="automatic" defaultChecked={policy.rules.automatic_sales} />
-        Allow automatic sales within authorized boundaries
-      </label>
-      <label>
-        Below-minimum review range (%)
-        <input
-          className={field}
-          name="range"
-          type="number"
-          min="0"
-          max="100"
-          step="0.01"
-          defaultValue={policy.rules.below_minimum_review_bps / 100}
-          required
-        />
-      </label>
-      <p>
-        Zero disables automatic below-minimum review. Seller approval is always required for an
-        exception.
-      </p>
-      <label>
-        Seller inactivity handback (minutes)
-        <input
-          className={field}
-          name="handback"
-          type="number"
-          min="1"
-          max="1440"
-          defaultValue={policy.rules.handback_minutes}
-          required
-        />
-      </label>
-      <label>
-        Stock policy
-        <select className={field} name="stock" defaultValue={policy.rules.stock_policy}>
-          <option value="payment">Payment secures stock (default)</option>
-          <option value="agreement_reservation">Reserve after agreement</option>
-        </select>
-      </label>
-      <p>
-        With the default, accepting an offer does not hold stock. Optional reservations expire if
-        the order remains unpaid.
-      </p>
-      <label>
-        Reservation duration (minutes)
-        <input
-          className={field}
-          name="reservation"
-          type="number"
-          min="1"
-          max="1440"
-          defaultValue={policy.rules.reservation_minutes}
-          required
-        />
-      </label>
-      <p>Each offer expires after 24 hours. Manual control suppresses automatic handback.</p>
-      <button
-        className="rounded bg-emerald-800 px-4 py-2 text-white"
-        disabled={busy || priorities.length === 0}
-      >
-        Save preferences
-      </button>
-    </form>
+
+          <div className={styles.infoBox}>
+            {policy.rules.below_minimum_review_bps > 0
+              ? `Below-minimum automatic review range is configured at ${policy.rules.below_minimum_review_bps / 100}%. A seller can approve a specific exception; Marts cannot approve one on its own.`
+              : 'No below-minimum automatic review range is configured. A seller can approve a specific exception; Marts cannot approve one on its own.'}
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="flex items-center gap-4 pt-2">
+          <button type="submit" disabled={busy} className={styles.saveBtn}>
+            {busy ? 'Saving…' : 'Save preview settings'}
+            <Check className="w-4 h-4 ml-1" />
+          </button>
+          {statusMessage && (
+            <span className="text-xs font-semibold text-[var(--orange)]" role="status">
+              {statusMessage}
+            </span>
+          )}
+        </div>
+      </form>
+
+      {/* Right Column: Cards */}
+      <aside className="space-y-6">
+        <section className={styles.sideCard}>
+          <h3 className={styles.sideTitle}>Private means private</h3>
+          <p className={styles.sideText}>
+            Effective private minimums and exception gaps belong only in your authorized merchant
+            tools. They never appear in buyer-facing offers.
+          </p>
+          <Link href="/inventory" className={styles.sideLink}>
+            Edit product pricing <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </section>
+
+        <section className={styles.sideCard}>
+          <h3 className={styles.sideTitle}>Visible defaults</h3>
+          <ul className={styles.defaultsList}>
+            <li className={styles.defaultsItem}>
+              Offer validity · {policy.rules.offer_hours || 24} hours
+            </li>
+            <li className={styles.defaultsItem}>
+              Optional reservation · {policy.rules.reservation_minutes || 30} minutes
+            </li>
+            <li className={styles.defaultsItem}>
+              Seller inactivity · {policy.rules.handback_minutes || 10} minutes
+            </li>
+            <li className={styles.defaultsItem}>
+              Below-minimum review range ·{' '}
+              {policy.rules.below_minimum_review_bps > 0
+                ? `${policy.rules.below_minimum_review_bps / 100}%`
+                : 'Unset'}
+            </li>
+          </ul>
+          <div className={styles.dashedBox}>Settings are saved only in this browser.</div>
+        </section>
+      </aside>
+    </div>
   );
 }

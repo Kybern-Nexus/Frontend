@@ -4,8 +4,10 @@ import React from 'react';
 import Link from 'next/link';
 
 import MartsPlazaLogo from './MartsPlazaLogo';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function PlatformFooter() {
+  const { user } = useAuth();
   return (
     <footer className="border-t border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] py-12 px-4 sm:px-6 lg:px-8 mt-12 transition-colors">
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-center md:text-left">
@@ -26,9 +28,15 @@ export default function PlatformFooter() {
           <Link href="/" className="hover:text-[var(--orange)] transition">
             Explore
           </Link>
-          <Link href="/create-store" className="hover:text-[var(--orange)] transition">
-            Open a store
-          </Link>
+          {user?.role === 'MERCHANT' ? (
+            <Link href="/seller" className="hover:text-[var(--orange)] transition">
+              Merchant Workspace
+            </Link>
+          ) : (
+            <Link href="/create-store" className="hover:text-[var(--orange)] transition">
+              Open a store
+            </Link>
+          )}
           <Link href="/messages" className="hover:text-[var(--orange)] transition">
             Conversations
           </Link>

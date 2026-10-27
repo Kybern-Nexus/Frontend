@@ -2,13 +2,11 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Sparkles, ChevronRight, MessageSquare, ArrowRight } from 'lucide-react';
+import { Sparkles, ChevronRight, ArrowRight } from 'lucide-react';
+import { ChatIcon } from '@/components/icon/FeedIcons';
 import type { FeedStore } from '@/lib/feed';
-import StorePicker from '@/components/stores/store-picker';
-import { useRouter } from 'next/navigation';
 
 export default function FeedDiscoveryRail({ stores }: { stores: FeedStore[] }) {
-  const router = useRouter();
   return (
     <aside className="sticky top-[88px] pt-1 hidden lg:block min-w-0">
       {/* Intro Card */}
@@ -38,13 +36,6 @@ export default function FeedDiscoveryRail({ stores }: { stores: FeedStore[] }) {
           <span className="text-[10px] text-[var(--muted)]">Stores in this feed</span>
         </div>
 
-        <div className="my-3 text-xs">
-          <StorePicker
-            onChange={(store) => {
-              if (store) router.push(`/store/${store.id}`);
-            }}
-          />
-        </div>
         <div className="flex flex-col divide-y divide-[var(--line)]">
           {stores.map((store) => (
             <Link
@@ -73,17 +64,17 @@ export default function FeedDiscoveryRail({ stores }: { stores: FeedStore[] }) {
         </div>
       </section>
 
-      {/* PricePal Conversation Help Card */}
+      {/* PricePal / Marts Conversation Help Card */}
       <div className="py-5 my-4 border-y border-[var(--line)]">
         <div className="flex items-start gap-2.5 text-[var(--ink)]">
-          <MessageSquare className="w-4 h-4 text-[var(--orange)] shrink-0 mt-0.5" />
+          <ChatIcon size={16} className="text-[var(--orange)] shrink-0 mt-0.5" />
           <strong className="text-xs font-bold leading-snug">
             Good conversations make good deals.
           </strong>
         </div>
         <p className="text-[11px] text-[var(--muted)] leading-relaxed mt-2.5">
-          PricePal helps you talk price on negotiable products. You’ll always review clear terms
-          before agreeing.
+          Marts helps you talk price on negotiable products. You’ll always review clear terms before
+          agreeing.
         </p>
         <Link
           href="/messages"
@@ -96,31 +87,15 @@ export default function FeedDiscoveryRail({ stores }: { stores: FeedStore[] }) {
       {/* Discovery Footer */}
       <div className="text-[11px] text-[var(--muted)] leading-relaxed mt-4">
         <div className="flex items-center gap-2">
-          <span
-            aria-disabled="true"
-            title="Coming soon"
-            className="hover:text-[var(--ink)] underline"
-          >
-            About MartsPlaza
-          </span>
+          <span>About the design</span>
           <span>·</span>
-          <span
-            aria-disabled="true"
-            title="Coming soon"
-            className="hover:text-[var(--ink)] underline"
-          >
-            Get help
-          </span>
+          <span>Get help</span>
         </div>
-        <Link
-          href="/account/preferences"
-          className="text-[var(--orange)] underline inline-block mt-3"
-        >
-          Discovery preferences
-        </Link>
-        <p className="text-[10px] mt-2">MartsPlaza · A general-purpose marketplace.</p>
+        <p className="text-[10px] mt-2 text-[var(--muted)]">
+          MartsPlaza · A general-purpose marketplace.
+        </p>
         <small className="text-[10px] text-[var(--muted)]/80 block mt-0.5">
-          Likes and saves currently stay on this device.
+          Likes are public. Saved finds are private.
         </small>
       </div>
     </aside>

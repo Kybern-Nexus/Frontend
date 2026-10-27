@@ -7,7 +7,6 @@ import api from '@/config/axiosConfig';
 import {
   Home,
   Heart,
-  MessageSquare,
   ShoppingBag,
   Bell,
   LayoutGrid,
@@ -18,9 +17,10 @@ import {
   Sparkles,
   BookOpen,
   ArrowRight,
-  SlidersHorizontal,
 } from 'lucide-react';
+import { ChatIcon } from '@/components/icon/FeedIcons';
 import { FEED_CATEGORIES } from '@/lib/sample-catalog';
+import { useAuth } from '@/hooks/useAuth';
 
 interface FeedRailProps {
   currentCategory: string;
@@ -56,6 +56,8 @@ export default function FeedRail({ currentCategory, onSelectCategory }: FeedRail
       ? [{ label: 'All finds' }, ...categoriesQuery.data.map((cat) => ({ label: cat.name }))]
       : FEED_CATEGORIES;
 
+  const { user } = useAuth();
+
   return (
     <aside className="sticky top-[88px] min-w-0 pt-1 hidden md:block">
       {/* Title */}
@@ -84,7 +86,7 @@ export default function FeedRail({ currentCategory, onSelectCategory }: FeedRail
           href="/messages"
           className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs text-[var(--ink)] hover:bg-[var(--peach)]/50 transition-colors"
         >
-          <MessageSquare className="w-4 h-4 text-[var(--muted)]" />
+          <ChatIcon size={16} className="w-4 h-4 text-[var(--muted)]" />
           <span>Conversations</span>
         </Link>
         <Link
@@ -100,13 +102,6 @@ export default function FeedRail({ currentCategory, onSelectCategory }: FeedRail
         >
           <Bell className="w-4 h-4 text-[var(--muted)]" />
           <span>Notifications</span>
-        </Link>
-        <Link
-          href="/account/preferences"
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs text-[var(--ink)] hover:bg-[var(--peach)]/50 transition-colors"
-        >
-          <SlidersHorizontal className="w-4 h-4 text-[var(--muted)]" />
-          <span>Discovery preferences</span>
         </Link>
       </nav>
 
@@ -140,20 +135,22 @@ export default function FeedRail({ currentCategory, onSelectCategory }: FeedRail
       </div>
 
       {/* Merchant Promo */}
-      <Link
-        href="/user-type"
-        className="mt-6 p-3 flex items-center gap-2.5 rounded-xl bg-[var(--peach)] border border-[var(--line-strong)]/30 text-[var(--ink)] hover:border-[var(--orange)] transition-colors group block"
-      >
-        <div className="w-8 h-8 rounded-lg bg-[var(--surface)] text-[var(--orange)] flex items-center justify-center shrink-0 shadow-sm border border-[var(--line)]">
-          <Sparkles className="w-4 h-4" />
-        </div>
-        <div className="text-[10px] leading-tight">
-          <span className="text-[var(--muted)]">Got something to sell?</span>
-          <strong className="block text-xs text-[var(--orange)] mt-0.5 group-hover:underline flex items-center gap-1 font-bold">
-            Open your store <ArrowRight className="w-3 h-3 inline" />
-          </strong>
-        </div>
-      </Link>
+      {user?.role !== 'MERCHANT' && (
+        <Link
+          href="/user-type"
+          className="mt-6 p-3 flex items-center gap-2.5 rounded-xl bg-[var(--peach)] border border-[var(--line-strong)]/30 text-[var(--ink)] hover:border-[var(--orange)] transition-colors group block"
+        >
+          <div className="w-8 h-8 rounded-lg bg-[var(--surface)] text-[var(--orange)] flex items-center justify-center shrink-0 shadow-sm border border-[var(--line)]">
+            <Sparkles className="w-4 h-4" />
+          </div>
+          <div className="text-[10px] leading-tight">
+            <span className="text-[var(--muted)]">Got something to sell?</span>
+            <strong className="block text-xs text-[var(--orange)] mt-0.5 group-hover:underline flex items-center gap-1 font-bold">
+              Open your store <ArrowRight className="w-3 h-3 inline" />
+            </strong>
+          </div>
+        </Link>
+      )}
     </aside>
   );
 }

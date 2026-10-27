@@ -3,10 +3,14 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutGrid, Heart, MessageSquare, Package } from 'lucide-react';
+import { GridIcon, HeartIcon, ChatIcon, BoxIcon } from '@/components/icon/FeedIcons';
+import { useAuth } from '@/hooks/useAuth';
+import { useUnreadConversations } from '@/hooks/useUnreadConversations';
 
 export default function MobileNavBar() {
   const pathname = usePathname();
+  const { user } = useAuth();
+  const { unreadCount } = useUnreadConversations();
 
   // Hide on auth routes
   const isAuthRoute =
@@ -20,11 +24,15 @@ export default function MobileNavBar() {
 
   if (isAuthRoute) return null;
 
+  const isMerchant = user?.role === 'MERCHANT';
+  const messagesHref = isMerchant ? '/seller/conversations' : '/messages';
+  const ordersHref = isMerchant ? '/seller/orders' : '/orders';
+
   const links = [
-    { href: '/', label: 'Discover', icon: LayoutGrid },
-    { href: '/saved', label: 'Saved', icon: Heart },
-    { href: '/messages', label: 'Messages', icon: MessageSquare },
-    { href: '/cart', label: 'Cart', icon: Package },
+    { href: '/', label: 'Discover', icon: GridIcon, isDiscover: true },
+    { href: '/saved', label: 'Saved', icon: HeartIcon, isSaved: true },
+    { href: messagesHref, label: 'Messages', icon: ChatIcon, isMessages: true },
+    { href: ordersHref, label: 'Orders', icon: BoxIcon, isOrders: true },
   ];
 
   return (
@@ -32,12 +40,17 @@ export default function MobileNavBar() {
       className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/95 backdrop-blur-md border-t border-[var(--line)] flex items-center justify-around py-2 px-2 shadow-lg"
       aria-label="Mobile Bottom Navigation"
     >
-      {links.map(({ href, label, icon: Icon }) => {
-        const isActive = pathname === href;
+      {links.map(({ href, label, icon: Icon, isDiscover, isMessages, isOrders }) => {
+        const isActive =
+          (isDiscover && (pathname === '/' || pathname === '/explore')) ||
+          (isMessages &&
+            (pathname === '/messages' || pathname.startsWith('/seller/conversations'))) ||
+          (isOrders && (pathname.startsWith('/orders') || pathname.startsWith('/seller/orders'))) ||
+          pathname === href;
 
         return (
           <Link
-            key={href}
+            key={label}
             href={href}
             className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl transition ${
               isActive
@@ -45,7 +58,14 @@ export default function MobileNavBar() {
                 : 'text-[var(--muted)] hover:text-[var(--ink)]'
             }`}
           >
-            <Icon className="w-5 h-5 mb-0.5" />
+            <div className="relative">
+              <Icon size={20} className="w-5 h-5 mb-0.5" />
+              {isMessages && unreadCount > 0 && (
+                <span className="absolute -top-1 -right-2 w-3.5 h-3.5 rounded-full bg-[var(--action-bg)] text-[var(--action-text)] text-[9px] font-black flex items-center justify-center leading-none">
+                  {unreadCount}
+                </span>
+              )}
+            </div>
             <span className="text-[10px]">{label}</span>
           </Link>
         );

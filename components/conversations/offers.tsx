@@ -5,7 +5,7 @@ import axios from 'axios';
 import { AddToCart } from '@/components/commerce/cart';
 import api from '@/config/axiosConfig';
 
-type Terms = {
+export type Terms = {
   product_name: string;
   variant_name: string;
   quantity: string;
@@ -15,7 +15,7 @@ type Terms = {
   stock_policy: string;
   reservation_minutes?: number;
 };
-type Offer = {
+export type Offer = {
   id: string;
   issuer: string;
   total_minor: number;
@@ -24,7 +24,7 @@ type Offer = {
   status: string;
   created_at: string;
 };
-type Agreement = {
+export type Agreement = {
   id: string;
   total_minor: number;
   terms: Terms;
@@ -34,8 +34,8 @@ type Agreement = {
   reservation_expires_at: string | null;
   reservation_state: string | null;
 };
-type Summary = { offer: Offer; summary_token: string };
-type Negotiation = {
+export type Summary = { offer: Offer; summary_token: string };
+export type Negotiation = {
   id: string;
   epoch: number;
   policy_token: string;
@@ -43,27 +43,47 @@ type Negotiation = {
   pricepal_can_act: boolean;
   reviews: { id: string; status: string; conditions: string | null }[];
 };
-function money(value: number) {
+
+export function formatOfferDate(time: string | number | Date): string {
+  try {
+    return (
+      new Date(time).toLocaleString('en-NG', {
+        day: 'numeric',
+        month: 'short',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone: 'Africa/Lagos',
+      }) + ' WAT'
+    );
+  } catch {
+    return new Date(time).toLocaleString();
+  }
+}
+
+export function money(value: number | bigint) {
   const amount = BigInt(value);
   return `₦${(amount / BigInt(100)).toLocaleString('en-NG')}.${(amount % BigInt(100)).toString().padStart(2, '0')}`;
 }
+
 function TermsCard({ offer }: { offer: Pick<Offer, 'terms' | 'total_minor' | 'expires_at'> }) {
   return (
-    <div className="space-y-2">
-      <p className="font-semibold">
+    <div className="space-y-1.5 text-xs text-[var(--ink)]">
+      <p className="font-extrabold text-[var(--ink)] text-sm">
         {offer.terms.product_name} · {offer.terms.variant_name}
       </p>
-      <p>
+      <p className="text-base font-black text-[var(--ink)]">
         {offer.terms.quantity} {offer.terms.unit_name} · {money(offer.total_minor)}
       </p>
-      {offer.terms.conditions && <p>Conditions: {offer.terms.conditions}</p>}
-      <p>{offer.terms.delivery_note}</p>
-      <p>Valid until {new Date(offer.expires_at).toLocaleString()}</p>
-      <p>
+      {offer.terms.conditions && (
+        <p className="text-[var(--muted)]">Conditions: {offer.terms.conditions}</p>
+      )}
+      <p className="text-[var(--muted)]">{offer.terms.delivery_note}</p>
+      <p className="text-[var(--muted)]">Valid until {formatOfferDate(offer.expires_at)}</p>
+      <div className="rounded-lg bg-[var(--surface)] border border-[var(--line)] p-2.5 text-[11px] text-[var(--muted)] mt-2">
         {offer.terms.stock_policy === 'payment'
           ? 'Payment secures stock. This agreement does not hold stock; availability is checked again at checkout.'
           : `Accepting reserves this quantity for up to ${offer.terms.reservation_minutes ?? 30} minutes. The reservation and price have separate expiry times.`}
-      </p>
+      </div>
     </div>
   );
 }
@@ -222,54 +242,101 @@ export default function Offers({
     });
   }
   return (
-    <section aria-label="Offers and deal summaries" className="space-y-4 rounded border p-4">
-      <h3 className="font-semibold">Offers and agreements</h3>
-      {requested.isFetching && <p role="status">Preparing your deal summary…</p>}
-      {requested.isError && !requestedDismissed && (
-        <p>That summary is no longer available. Refresh the offers and review the current terms.</p>
+    <section
+      aria-label="Offers and deal summaries"
+      className="space-y-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6"
+    >
+      <div className="flex items-center justify-between pb-2 border-b border-[var(--line)]">
+        <h3 className="text-base font-extrabold text-[var(--ink)]">Offers and agreements</h3>
+        {offers.isFetching && (
+          <span className="text-xs text-[var(--orange)] animate-pulse">Refreshing…</span>
+        )}
+      </div>
+
+      {requested.isFetching && (
+        <p role="status" className="text-xs text-[var(--orange)] animate-pulse">
+          Preparing your deal summary…
+        </p>
       )}
-      {offers.isError && <p>Offers could not be loaded. Refresh the conversation to try again.</p>}
+      {requested.isError && !requestedDismissed && (
+        <p className="text-xs text-[var(--muted)]">
+          That summary is no longer available. Refresh the offers and review the current terms.
+        </p>
+      )}
+      {offers.isError && (
+        <p className="text-xs text-red-400">
+          Offers could not be loaded. Refresh the conversation to try again.
+        </p>
+      )}
+
       {viewer === 'buyer' &&
         negotiation.state === 'open' &&
         (negotiation.pricepal_can_act || pending) && (
-          <form onSubmit={requestOffer} className="space-y-2">
-            <label>
+          <form
+            onSubmit={requestOffer}
+            className="space-y-3 rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 text-xs"
+          >
+            <label className="block text-[var(--ink)] font-semibold">
               Your offer (₦, optional)
-              <input name="bid" className="block rounded border p-2" disabled={pending} />
+              <input
+                name="bid"
+                placeholder="e.g. 85000"
+                className="mt-1 block w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] p-2 text-xs text-[var(--ink)] outline-none focus:border-[var(--orange)]"
+                disabled={pending}
+              />
             </label>
-            <p>Leave blank to ask for a price. Requesting an offer does not accept a deal.</p>
-            <label className="block">
-              <input name="ready_if_approved" type="checkbox" disabled={pending} /> I’m ready to buy
-              if the seller approves my offer.
+            <p className="text-[var(--muted)]">
+              Leave blank to ask for a price. Requesting an offer does not accept a deal.
+            </p>
+            <label className="flex items-center gap-2 cursor-pointer text-[var(--ink)]">
+              <input
+                name="ready_if_approved"
+                type="checkbox"
+                className="rounded accent-[var(--orange)]"
+                disabled={pending}
+              />
+              <span>I’m ready to buy if the seller approves my offer.</span>
             </label>
-            <label className="block">
-              <input name="consent_to_wait" type="checkbox" disabled={pending} /> I’m willing to
-              wait for seller review of this offer.
+            <label className="flex items-center gap-2 cursor-pointer text-[var(--ink)]">
+              <input
+                name="consent_to_wait"
+                type="checkbox"
+                className="rounded accent-[var(--orange)]"
+                disabled={pending}
+              />
+              <span>I’m willing to wait for seller review of this offer.</span>
             </label>
-            <p>
+            <p className="text-[11px] text-[var(--muted)]">
               These confirmations do not accept a deal, guarantee seller approval or hold stock.
             </p>
-            <button className="rounded bg-emerald-800 p-2 text-white" disabled={busy}>
-              {pending ? 'Retry offer request' : 'Request price offer'}
-            </button>
-            {pending && (
+            <div className="flex gap-2 pt-1">
               <button
-                type="button"
+                className="rounded-lg bg-[var(--action-bg)] text-[var(--action-text)] px-4 py-2 font-bold hover:brightness-110 transition disabled:opacity-50"
                 disabled={busy}
-                onClick={() => {
-                  command.current = null;
-                  setPending(false);
-                  setMessage('Request cleared. Check existing offers before creating another.');
-                }}
               >
-                Clear request after checking offers
+                {pending ? 'Retry offer request' : 'Request price offer'}
               </button>
-            )}
+              {pending && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] px-3 py-2 text-xs font-semibold hover:bg-[var(--line)]"
+                  onClick={() => {
+                    command.current = null;
+                    setPending(false);
+                    setMessage('Request cleared. Check existing offers before creating another.');
+                  }}
+                >
+                  Clear request after checking offers
+                </button>
+              )}
+            </div>
           </form>
         )}
+
       {viewer === 'seller' && negotiation.state === 'open' && (
         <form
-          className="space-y-3 rounded border p-3"
+          className="space-y-3 rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 text-xs"
           onSubmit={(event) => {
             event.preventDefault();
             if (sellerCommand.current?.review_id) {
@@ -309,49 +376,60 @@ export default function Offers({
             });
           }}
         >
-          <h4 className="font-semibold">Make a seller offer</h4>
-          <label className="block">
+          <h4 className="font-extrabold text-[var(--ink)] text-xs uppercase tracking-wider text-[var(--orange)]">
+            Make a seller offer
+          </h4>
+          <label className="block text-[var(--ink)] font-semibold">
             Seller price (₦)
             <input
               name="seller-price"
-              className="block rounded border p-2"
+              className="mt-1 block w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] p-2 text-xs text-[var(--ink)] outline-none focus:border-[var(--orange)]"
               maxLength={20}
               disabled={sellerPending}
               required
             />
           </label>
-          <label className="block">
+          <label className="block text-[var(--ink)] font-semibold">
             Offer conditions
             <input
               name="seller-conditions"
-              className="block rounded border p-2"
+              className="mt-1 block w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] p-2 text-xs text-[var(--ink)] outline-none focus:border-[var(--orange)]"
               maxLength={1000}
               disabled={sellerPending}
             />
           </label>
-          <label className="block">
-            <input type="checkbox" required /> I authorize this exact price, selected product,
-            quantity and conditions for this buyer for 24 hours. This does not change my product
-            minimum.
+          <label className="flex items-start gap-2 cursor-pointer text-[var(--ink)]">
+            <input type="checkbox" required className="mt-0.5 rounded accent-[var(--orange)]" />
+            <span>
+              I authorize this exact price, selected product, quantity and conditions for this buyer
+              for 24 hours. This does not change my product minimum.
+            </span>
           </label>
-          <button disabled={busy} className="underline">
-            {sellerPending ? 'Retry seller offer' : 'Issue seller offer'}
-          </button>
-          {sellerPending && (
+          <div className="flex gap-2 pt-1">
             <button
-              type="button"
               disabled={busy}
-              onClick={() => {
-                sellerCommand.current = null;
-                setSellerPending(false);
-                setMessage('Check existing offers before confirming again.');
-              }}
+              className="rounded-lg bg-[var(--action-bg)] text-[var(--action-text)] px-4 py-2 font-bold hover:brightness-110 transition disabled:opacity-50"
             >
-              Clear seller request after checking offers
+              {sellerPending ? 'Retry seller offer' : 'Issue seller offer'}
             </button>
-          )}
+            {sellerPending && (
+              <button
+                type="button"
+                disabled={busy}
+                className="rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] px-3 py-2 text-xs font-semibold hover:bg-[var(--line)]"
+                onClick={() => {
+                  sellerCommand.current = null;
+                  setSellerPending(false);
+                  setMessage('Check existing offers before confirming again.');
+                }}
+              >
+                Clear seller request after checking offers
+              </button>
+            )}
+          </div>
         </form>
       )}
+
       {viewer === 'seller' &&
         negotiation.state === 'open' &&
         negotiation.reviews
@@ -359,7 +437,7 @@ export default function Offers({
           .map((review) => (
             <form
               key={review.id}
-              className="space-y-2 rounded border p-3"
+              className="space-y-3 rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 text-xs"
               onSubmit={(event) => {
                 event.preventDefault();
                 if (sellerCommand.current && sellerCommand.current.review_id !== review.id) {
@@ -386,43 +464,65 @@ export default function Offers({
                 });
               }}
             >
-              <p>
+              <p className="font-semibold text-[var(--ink)]">
                 Approved terms: {review.conditions || 'This selected product and quantity only.'}
               </p>
-              <label>
-                <input type="checkbox" required /> I confirm these conditions are satisfied and
-                authorize these exact terms for this buyer and quantity for the next 24 hours.
+              <label className="flex items-start gap-2 cursor-pointer text-[var(--ink)]">
+                <input type="checkbox" required className="mt-0.5 rounded accent-[var(--orange)]" />
+                <span>
+                  I confirm these conditions are satisfied and authorize these exact terms for this
+                  buyer and quantity for the next 24 hours.
+                </span>
               </label>
-              <button disabled={busy} className="underline">
-                Confirm terms and issue seller offer
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  sellerCommand.current = null;
-                  setSellerPending(false);
-                  setMessage('Check offer history before confirming again.');
-                }}
-              >
-                Clear request after checking history
-              </button>
+              <div className="flex gap-2 pt-1">
+                <button
+                  disabled={busy}
+                  className="rounded-lg bg-[var(--action-bg)] text-[var(--action-text)] px-4 py-2 font-bold hover:brightness-110 transition disabled:opacity-50"
+                >
+                  Confirm terms and issue seller offer
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] px-3 py-2 text-xs font-semibold hover:bg-[var(--line)]"
+                  onClick={() => {
+                    sellerCommand.current = null;
+                    setSellerPending(false);
+                    setMessage('Check offer history before confirming again.');
+                  }}
+                >
+                  Clear request after checking history
+                </button>
+              </div>
             </form>
           ))}
+
       {offers.data?.items.map((offer) => (
-        <article key={offer.id} className="space-y-3 rounded border p-3">
-          <p>
-            {offer.issuer === 'seller' ? 'Seller offer' : 'PricePal offer'} ·{' '}
-            {offer.status.replaceAll('_', ' ')}
-          </p>
-          <p>Issued {new Date(offer.created_at).toLocaleString()}</p>
+        <article
+          key={offer.id}
+          className="space-y-3 rounded-xl border border-[var(--line)] bg-[var(--paper)] p-5 transition hover:border-[var(--line-strong)]"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-[var(--orange)] uppercase tracking-wider">
+              {offer.issuer === 'seller' ? 'Seller offer' : 'PricePal offer'} ·{' '}
+              {offer.status.replaceAll('_', ' ')}
+            </span>
+            <span className="text-xs text-[var(--muted)]">
+              Issued {formatOfferDate(offer.created_at)}
+            </span>
+          </div>
+
           <TermsCard offer={offer} />
+
           {offer.status === 'unavailable' && (
-            <p>Refresh or ask the seller for current terms and availability.</p>
+            <p className="text-xs text-[var(--muted)]">
+              Refresh or ask the seller for current terms and availability.
+            </p>
           )}
+
           {viewer === 'buyer' && offer.status === 'active' && (
             <button
-              className="underline"
+              className="rounded-lg bg-[var(--action-bg)] text-[var(--action-text)] px-4 py-2 text-xs font-bold hover:brightness-110 transition cursor-pointer"
               disabled={busy}
               onClick={() =>
                 void run(async () => {
@@ -438,22 +538,30 @@ export default function Offers({
           )}
         </article>
       ))}
-      <div className="flex gap-3">
-        <button type="button" disabled={busy || page === 1} onClick={() => setPage((p) => p - 1)}>
+
+      <div className="flex gap-3 pt-2">
+        <button
+          type="button"
+          disabled={busy || page === 1}
+          onClick={() => setPage((p) => p - 1)}
+          className="rounded-lg border border-[var(--line)] bg-[var(--paper)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--line-strong)] transition disabled:opacity-40"
+        >
           Newer offers
         </button>
         <button
           type="button"
           disabled={busy || !offers.data?.has_more}
           onClick={() => setPage((p) => p + 1)}
+          className="rounded-lg border border-[var(--line)] bg-[var(--paper)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--line-strong)] transition disabled:opacity-40"
         >
           Older offers
         </button>
       </div>
+
       {summary && (
         <form
           aria-label="Deal summary"
-          className="space-y-3 rounded border-2 border-emerald-700 p-4"
+          className="space-y-4 rounded-2xl border-2 border-[var(--orange)] bg-[var(--paper)] p-6 shadow-xl"
           onSubmit={(event) => {
             event.preventDefault();
             void run(async () => {
@@ -469,42 +577,82 @@ export default function Offers({
             });
           }}
         >
-          <h4 className="font-semibold">Confirm your deal summary</h4>
+          <div className="flex items-center justify-between">
+            <h4 className="font-extrabold text-[var(--orange)] text-sm uppercase tracking-wider">
+              Confirm your deal summary
+            </h4>
+            <button
+              type="button"
+              className="text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+              disabled={busy}
+              onClick={closeSummary}
+            >
+              ✕ Cancel
+            </button>
+          </div>
+
           <TermsCard offer={summary.offer} />
-          <label className="block">
-            <input type="checkbox" required /> I accept the product, quantity, price and conditions
-            shown above.
-          </label>
-          <label className="block">
-            <input type="checkbox" required /> I understand delivery or pickup and any charges must
-            be confirmed before payment, and I understand the stock policy shown above.
-          </label>
-          <button disabled={busy} className="rounded bg-emerald-800 p-2 text-white">
-            Accept price agreement
-          </button>
-          <button type="button" disabled={busy} onClick={closeSummary}>
-            Cancel summary
-          </button>
+
+          <div className="space-y-2 pt-2 border-t border-[var(--line)] text-xs text-[var(--ink)]">
+            <label className="flex items-start gap-2 cursor-pointer">
+              <input type="checkbox" required className="mt-0.5 rounded accent-[var(--orange)]" />
+              <span>I accept the product, quantity, price and conditions shown above.</span>
+            </label>
+            <label className="flex items-start gap-2 cursor-pointer">
+              <input type="checkbox" required className="mt-0.5 rounded accent-[var(--orange)]" />
+              <span>
+                I understand delivery or pickup and any charges must be confirmed before payment,
+                and I understand the stock policy shown above.
+              </span>
+            </label>
+          </div>
+
+          <div className="flex gap-3 pt-2">
+            <button
+              disabled={busy}
+              className="rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] px-5 py-2.5 text-xs font-bold hover:brightness-110 transition disabled:opacity-50"
+            >
+              Accept price agreement
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={closeSummary}
+              className="rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink)] px-4 py-2 text-xs font-semibold hover:bg-[var(--line)] transition"
+            >
+              Cancel summary
+            </button>
+          </div>
         </form>
       )}
+
       {offers.data?.agreement && (
-        <article className="space-y-3 rounded bg-emerald-50 p-3">
-          <h4 className="font-semibold">Price agreement · {offers.data.agreement.status}</h4>
+        <article className="space-y-3 rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-5 text-[var(--ink)]">
+          <h4 className="font-extrabold text-emerald-400 text-sm">
+            Price agreement · {offers.data.agreement.status}
+          </h4>
           <TermsCard offer={offers.data.agreement} />
           {offers.data.agreement.reservation_expires_at && (
-            <p role="status">
+            <p role="status" className="text-xs text-emerald-300">
               {offers.data.agreement.stock_secured
                 ? 'Stock reserved until '
                 : 'Reservation no longer active. Original deadline: '}
-              {new Date(offers.data.agreement.reservation_expires_at).toLocaleString()}. The agreed
-              price remains valid until its own expiry, subject to availability.
+              {formatOfferDate(offers.data.agreement.reservation_expires_at)}. The agreed price
+              remains valid until its own expiry, subject to availability.
             </p>
           )}
-          <p>Delivery terms and payment are still required to complete a purchase.</p>
+          <p className="text-xs text-[var(--muted)]">
+            Delivery terms and payment are still required to complete a purchase.
+          </p>
           {viewer === 'buyer' && <AddToCart agreementId={offers.data.agreement.id} />}
         </article>
       )}
-      <p role="status">{message}</p>
+
+      {message && (
+        <p role="status" className="text-xs text-[var(--orange)] font-semibold">
+          {message}
+        </p>
+      )}
     </section>
   );
 }

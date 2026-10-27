@@ -1,12 +1,15 @@
 'use client';
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Package } from 'lucide-react';
+import { ArrowRight, Package } from 'lucide-react';
+import { BoxIcon } from '@/components/icon/FeedIcons';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { money } from '@/lib/fulfilment';
+import { publicImagePath } from '@/components/media/product-image';
 import CheckoutShell from './checkout-shell';
 import styles from './checkout.module.css';
 import orderStyles from './orders.module.css';
@@ -15,6 +18,59 @@ import {
   fulfilmentEventLabel,
   type FulfilmentTracking,
 } from './fulfilment-lifecycle';
+
+export type BuyerOrderBucket =
+  'All' | 'In progress' | 'Needs attention' | 'Completed' | 'Cancelled';
+
+export function buyerOrderBucket(
+  order: Order
+): 'In progress' | 'Needs attention' | 'Completed' | 'Cancelled' {
+  if (order.status === 'cancelled' || order.status === 'expired') {
+    return 'Cancelled';
+  }
+  if (order.recovery_required || order.status === 'refund_required') {
+    return 'Needs attention';
+  }
+  if (
+    order.status === 'paid' ||
+    order.status === 'refunded' ||
+    Boolean(order.fulfilment_tracking?.handover_verified)
+  ) {
+    return 'Completed';
+  }
+  return 'In progress';
+}
+
+function renderStatusBadge(order: Order) {
+  const bucket = buyerOrderBucket(order);
+  if (bucket === 'Completed') {
+    return <span className={orderStyles.badgeCompleted}>Completed</span>;
+  }
+  if (bucket === 'Cancelled') {
+    return <span className={orderStyles.badgeCancelled}>Cancelled</span>;
+  }
+  if (bucket === 'Needs attention') {
+    return <span className={orderStyles.badgeAttention}>Needs attention</span>;
+  }
+  return <span className={orderStyles.badgeInProgress}>In progress</span>;
+}
+
+export function formatOrderPlacedDate(dateStr: string): string {
+  try {
+    const d = new Date(dateStr);
+    const day = d.toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'Africa/Lagos' });
+    const month = d.toLocaleDateString('en-GB', { month: 'short', timeZone: 'Africa/Lagos' });
+    const hours = d.toLocaleTimeString('en-GB', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: false,
+      timeZone: 'Africa/Lagos',
+    });
+    return `Placed ${day} ${month}, ${hours} WAT`;
+  } catch {
+    return `Placed ${new Date(dateStr).toLocaleDateString()}`;
+  }
+}
 
 type Order = {
   id: string;
@@ -70,6 +126,7 @@ type Order = {
       quantity: string;
       unit_name: string;
       total_minor: number;
+      product_image?: string | null;
     }[];
   };
 };
@@ -113,18 +170,18 @@ function Selections({ order }: { order: Order }) {
 export default function Orders({ orderId }: { orderId?: string }) {
   const { user, isInitializing } = useAuth();
   const [page, setPage] = useState(1);
-  const [state, setState] = useState('all');
+  const [selectedFilter, setSelectedFilter] = useState<BuyerOrderBucket>('All');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [confirm, setConfirm] = useState(false);
   const cache = useQueryClient();
   const listing = useQuery({
-    queryKey: ['checkout-orders', user?.id, page, state, query],
+    queryKey: ['checkout-orders', user?.id, page, query],
     enabled: Boolean(user) && !isInitializing && !orderId,
     queryFn: async () =>
       (
         await api.get<{ items: Order[]; total: number; page_size: number }>(path, {
-          params: { page, state, q: query },
+          params: { page, state: 'all', q: query },
         })
       ).data,
     retry: false,
@@ -168,6 +225,20 @@ export default function Orders({ orderId }: { orderId?: string }) {
     link.click();
     URL.revokeObjectURL(url);
   }
+
+  const allOrders = listing.data?.items ?? [];
+  const counts = {
+    All: listing.data?.total ?? allOrders.length,
+    'In progress': allOrders.filter((o) => buyerOrderBucket(o) === 'In progress').length,
+    'Needs attention': allOrders.filter((o) => buyerOrderBucket(o) === 'Needs attention').length,
+    Completed: allOrders.filter((o) => buyerOrderBucket(o) === 'Completed').length,
+    Cancelled: allOrders.filter((o) => buyerOrderBucket(o) === 'Cancelled').length,
+  };
+  const displayedOrders = allOrders.filter((o) => {
+    if (selectedFilter === 'All') return true;
+    return buyerOrderBucket(o) === selectedFilter;
+  });
+
   return (
     <CheckoutShell>
       <main className={styles.main}>
@@ -177,8 +248,12 @@ export default function Orders({ orderId }: { orderId?: string }) {
             <h1>{orderId ? 'Your order' : 'Your orders'}</h1>
             <p className={styles.caption}>Keep up with each store, every step of the way.</p>
           </div>
-          <Link href={orderId ? '/orders' : '/'} className={styles.link}>
-            {orderId ? 'All your orders' : 'Discover more'}
+          <Link
+            href={orderId ? '/orders' : '/'}
+            className="inline-flex items-center gap-1.5 text-[var(--orange)] font-semibold text-sm hover:underline"
+          >
+            <span>{orderId ? 'All your orders' : 'Discover more'}</span>
+            <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
         {isInitializing ? (
@@ -191,42 +266,47 @@ export default function Orders({ orderId }: { orderId?: string }) {
           <>
             {!orderId && (
               <div className={orderStyles.tools}>
-                <form role="search" aria-label="Search your orders" onSubmit={find}>
-                  <label>
-                    Find an order
+                <form
+                  role="search"
+                  aria-label="Search your orders"
+                  onSubmit={find}
+                  className={orderStyles.searchForm}
+                >
+                  <label className={orderStyles.searchLabel}>
+                    <span>Find an order</span>
                     <input
                       type="search"
                       placeholder="Order number, store or product"
                       maxLength={100}
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
+                      className={orderStyles.searchInput}
                     />
                   </label>
-                  <button className={styles.button}>Search</button>
+                  <button type="submit" className={orderStyles.searchButton}>
+                    Search
+                  </button>
                 </form>
                 <div className={orderStyles.tabs} role="group" aria-label="Filter orders">
-                  {[
-                    'all',
-                    'unpaid',
-                    'payment_pending',
-                    'paid',
-                    'cancelled',
-                    'expired',
-                    'refund_required',
-                    'refunded',
-                  ].map((value) => (
-                    <button
-                      key={value}
-                      className={styles.pill}
-                      aria-pressed={state === value}
-                      onClick={() => {
-                        setState(value);
-                        setPage(1);
-                      }}
-                    >
-                      {value === 'all' ? 'All' : names[value as keyof typeof names]}
-                    </button>
-                  ))}
+                  {(
+                    ['All', 'In progress', 'Needs attention', 'Completed', 'Cancelled'] as const
+                  ).map((tab) => {
+                    const isActive = selectedFilter === tab;
+                    return (
+                      <button
+                        key={tab}
+                        type="button"
+                        className={`${orderStyles.tab} ${isActive ? orderStyles.tabActive : ''}`}
+                        aria-pressed={isActive}
+                        onClick={() => {
+                          setSelectedFilter(tab);
+                        }}
+                      >
+                        <span>{tab}</span>
+                        <span className={orderStyles.tabCount}>{counts[tab]}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -238,47 +318,145 @@ export default function Orders({ orderId }: { orderId?: string }) {
             )}
             {!orderId && listing.data && !listing.isError && (
               <>
-                <p className={styles.caption}>{listing.data.total} matching orders</p>
-                {listing.data.items.length === 0 ? (
-                  <section className={styles.card}>
-                    <h2 className="font-bold text-xl">
-                      {query || state !== 'all'
-                        ? 'No matching orders'
-                        : 'Your first good find is still out there'}
-                    </h2>
-                    <p>Your checkout submissions will appear here.</p>
-                    <Link href="/" className={styles.link}>
-                      Explore products
-                    </Link>
+                {allOrders.length === 0 ? (
+                  query ? (
+                    <section className={orderStyles.emptyFilterCard}>
+                      <h2 className="font-bold text-xl">No orders found</h2>
+                      <p className="text-[var(--muted)] text-sm">
+                        Try another store, product or order number.
+                      </p>
+                      <button
+                        type="button"
+                        className={orderStyles.clearFiltersButton}
+                        onClick={() => {
+                          setSelectedFilter('All');
+                          setSearch('');
+                          setQuery('');
+                          setPage(1);
+                        }}
+                      >
+                        Show all orders
+                      </button>
+                    </section>
+                  ) : (
+                    <section className="text-center py-12 px-6 max-w-lg mx-auto">
+                      <div className="w-[70px] h-[70px] rounded-[20px] bg-[var(--peach)] text-[var(--orange)] flex items-center justify-center mx-auto mb-6">
+                        <BoxIcon size={28} className="w-7 h-7" />
+                      </div>
+                      <h2 className="text-2xl sm:text-3xl font-extrabold text-[var(--ink)] mb-3 tracking-tight">
+                        Your first good find is still out there
+                      </h2>
+                      <p className="text-xs sm:text-sm text-[var(--muted)] mb-6 max-w-sm mx-auto leading-relaxed">
+                        Your orders will appear here after checkout. Try a sample to explore the
+                        journey.
+                      </p>
+                      <Link
+                        href="/"
+                        className="inline-block px-6 py-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:brightness-110 transition shadow-sm"
+                      >
+                        Load a sample order
+                      </Link>
+                    </section>
+                  )
+                ) : displayedOrders.length === 0 ? (
+                  <section className={orderStyles.emptyFilterCard}>
+                    <h2 className="font-bold text-xl">No orders found</h2>
+                    <p className="text-[var(--muted)] text-sm">
+                      Try another store, product or order number.
+                    </p>
+                    <button
+                      type="button"
+                      className={orderStyles.clearFiltersButton}
+                      onClick={() => {
+                        setSelectedFilter('All');
+                        setSearch('');
+                        setQuery('');
+                        setPage(1);
+                      }}
+                    >
+                      Show all orders
+                    </button>
                   </section>
                 ) : (
-                  <div className={styles.stack}>
-                    {listing.data.items.map((item) => (
-                      <article className={styles.card} key={item.id}>
-                        <div className={styles.storeHead}>
+                  <div className={orderStyles.orderList}>
+                    {displayedOrders.map((item) => (
+                      <article className={orderStyles.orderCard} key={item.id}>
+                        <div className={orderStyles.orderTop}>
                           <div>
-                            <p className={styles.caption}>{item.snapshot.store_name}</p>
-                            <h2 className="font-bold">{item.reference}</h2>
-                            <p className={styles.caption}>
-                              Created {new Date(item.created_at).toLocaleString()}
+                            <span className={orderStyles.storeLink}>
+                              {item.snapshot.store_name}
+                            </span>
+                            <h3 className={orderStyles.orderRef}>{item.reference}</h3>
+                            <p className={orderStyles.orderDate}>
+                              {formatOrderPlacedDate(item.created_at)}
                             </p>
                           </div>
-                          <span className={styles.pill}>{names[item.status]}</span>
+                          {renderStatusBadge(item)}
                         </div>
-                        <Selections order={item} />
-                        <div className={orderStyles.footer}>
+                        <div className={orderStyles.preview}>
+                          {item.snapshot.items.slice(0, 3).map((line) => {
+                            const img = line.product_image
+                              ? publicImagePath(line.product_image)
+                              : null;
+                            return (
+                              <div className={orderStyles.item} key={line.key}>
+                                <div className={orderStyles.imageWrapper}>
+                                  {img ? (
+                                    <Image
+                                      src={img}
+                                      alt={line.product_name}
+                                      width={70}
+                                      height={78}
+                                      className={orderStyles.thumbnail}
+                                    />
+                                  ) : (
+                                    <span className={orderStyles.imageFallback}>
+                                      <Package className="w-6 h-6" aria-hidden="true" />
+                                    </span>
+                                  )}
+                                </div>
+                                <div className={orderStyles.itemInfo}>
+                                  <strong className={orderStyles.itemName}>
+                                    <Link
+                                      href={`/product/${line.product_id}`}
+                                      className="hover:underline"
+                                    >
+                                      {line.product_name}
+                                    </Link>
+                                  </strong>
+                                  <small className={orderStyles.itemMeta}>
+                                    {line.quantity} {line.unit_name || 'item'} ·{' '}
+                                    {line.variant_name || 'Standard'}
+                                  </small>
+                                </div>
+                              </div>
+                            );
+                          })}
+                          {item.snapshot.items.length > 3 && (
+                            <p className={orderStyles.moreSelections}>
+                              + {item.snapshot.items.length - 3} more selections
+                            </p>
+                          )}
+                        </div>
+                        <div className={orderStyles.cardFooter}>
                           <div>
-                            <p className={styles.caption}>
+                            <span className={orderStyles.fulfilmentLabel}>
                               {item.snapshot.fulfilment.method === 'pickup'
                                 ? 'Store pickup'
-                                : 'Seller delivery'}
-                            </p>
-                            <strong>
-                              Goods subtotal: {money(item.snapshot.merchandise_subtotal_minor)}
+                                : 'Delivery'}{' '}
+                              · {item.snapshot.items.length} selection
+                              {item.snapshot.items.length === 1 ? '' : 's'}
+                            </span>
+                            <strong className={orderStyles.totalPrice}>
+                              {money(
+                                item.payment_total_minor ??
+                                  item.snapshot.known_total_minor ??
+                                  item.snapshot.merchandise_subtotal_minor
+                              )}
                             </strong>
                           </div>
-                          <Link className={styles.link} href={`/orders/${item.id}`}>
-                            View order {item.reference}
+                          <Link className={orderStyles.viewOrderButton} href={`/orders/${item.id}`}>
+                            View order <ArrowRight className="w-4 h-4" />
                           </Link>
                         </div>
                       </article>
@@ -286,13 +464,13 @@ export default function Orders({ orderId }: { orderId?: string }) {
                   </div>
                 )}
                 <nav className={orderStyles.pagination} aria-label="Order pages">
-                  <button disabled={page === 1} onClick={() => setPage(page - 1)}>
+                  <button disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
                     Previous orders
                   </button>
                   <span>Page {page}</span>
                   <button
-                    disabled={page * listing.data.page_size >= listing.data.total}
-                    onClick={() => setPage(page + 1)}
+                    disabled={page * (listing.data?.page_size ?? 20) >= (listing.data?.total ?? 0)}
+                    onClick={() => setPage((p) => p + 1)}
                   >
                     More orders
                   </button>

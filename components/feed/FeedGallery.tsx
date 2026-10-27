@@ -3,7 +3,8 @@
 import React, { useState, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { MessageSquare, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChatIcon } from '@/components/icon/FeedIcons';
 import { FeedProduct } from '@/lib/feed';
 
 interface FeedGalleryProps {
@@ -17,6 +18,7 @@ export default function FeedGallery({ product }: FeedGalleryProps) {
       : [product.image || '/assets/product-placeholder.svg'];
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
   const trackRef = useRef<HTMLDivElement>(null);
 
   const scrollToIndex = (index: number) => {
@@ -58,37 +60,60 @@ export default function FeedGallery({ product }: FeedGalleryProps) {
         tabIndex={0}
         aria-label="Scroll product images"
       >
-        {images.map((src, i) => (
-          <Link
-            key={i}
-            href={`/product/${product.id}`}
-            className="flex-[0_0_100%] w-full min-w-0 relative overflow-hidden snap-start block"
-            aria-label={`View ${product.name}, image ${i + 1} of ${images.length}`}
-          >
-            <div className="w-full h-full relative">
-              <Image
-                src={src}
-                loader={
-                  src.startsWith('/api/v1/media/public/')
-                    ? ({ src, width }) =>
-                        src.replace(
-                          /\/(320|768|1600)\.webp$/,
-                          `/${width <= 320 ? 320 : width <= 768 ? 768 : 1600}.webp`
-                        )
-                    : undefined
-                }
-                alt={`${product.name} — photo ${i + 1}`}
-                fill
-                sizes="(max-width: 768px) 100vw, 590px"
-                className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-              />
-            </div>
-          </Link>
-        ))}
+        {images.map((src, i) => {
+          const isPlaceholder = !src || src.includes('product-placeholder') || failedImages[i];
+
+          return (
+            <Link
+              key={i}
+              href={`/product/${product.id}`}
+              className="flex-[0_0_100%] w-full min-w-0 relative overflow-hidden snap-start block"
+              aria-label={`View ${product.name}, image ${i + 1} of ${images.length}`}
+            >
+              <div className="w-full h-full relative">
+                {isPlaceholder ? (
+                  <div className="w-full h-full flex flex-col items-center justify-center bg-[var(--surface)] text-[var(--muted)] p-6 select-none border border-[var(--line)]">
+                    <div className="w-[90px] h-[75px] rounded-[18px] border-2 border-[var(--line-strong)]/60 flex flex-col items-center justify-center mb-3 relative">
+                      <div className="w-3.5 h-3.5 rounded-full border-2 border-[var(--line-strong)]/60 absolute top-3 left-4" />
+                      <svg
+                        className="w-12 h-7 text-[var(--line-strong)]/60 stroke-current fill-none stroke-2 absolute bottom-2"
+                        viewBox="0 0 48 24"
+                      >
+                        <path d="M4 20 L16 8 L24 16 L32 10 L44 20" />
+                      </svg>
+                    </div>
+                    <p className="text-sm font-bold text-[var(--ink)]">Product photo unavailable</p>
+                    <p className="text-xs text-[var(--muted)] mt-1">
+                      Ask the store for more details
+                    </p>
+                  </div>
+                ) : (
+                  <Image
+                    src={src}
+                    loader={
+                      src.startsWith('/api/v1/media/public/')
+                        ? ({ src, width }) =>
+                            src.replace(
+                              /\/(320|768|1600)\.webp$/,
+                              `/${width <= 320 ? 320 : width <= 768 ? 768 : 1600}.webp`
+                            )
+                        : undefined
+                    }
+                    onError={() => setFailedImages((prev) => ({ ...prev, [i]: true }))}
+                    alt={`${product.name} — photo ${i + 1}`}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 590px"
+                    className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  />
+                )}
+              </div>
+            </Link>
+          );
+        })}
       </div>
 
       {/* Category Pill */}
-      <span className="absolute top-3.5 left-4 z-10 px-3 py-1 text-[11px] font-semibold rounded-full bg-[var(--surface)]/85 text-[var(--ink)] backdrop-blur-md border border-[var(--line)] shadow-xs pointer-events-none">
+      <span className="absolute top-3.5 left-4 z-10 px-3 py-1 text-[11px] font-semibold rounded-full bg-[#161a18]/85 text-white backdrop-blur-md border border-white/15 shadow-xs pointer-events-none capitalize">
         {product.category}
       </span>
 
@@ -139,10 +164,10 @@ export default function FeedGallery({ product }: FeedGalleryProps) {
         </>
       )}
 
-      {/* Negotiable Badge */}
+      {/* Negotiable Badge - Only rendered when product is negotiable */}
       {product.negotiable && (
-        <div className="absolute bottom-4 left-4 z-10 px-3 py-1.5 rounded-lg bg-[var(--surface)]/90 text-[var(--ink)] backdrop-blur-md border border-[var(--line)] shadow-xs flex items-center gap-1.5 text-xs font-semibold pointer-events-none">
-          <MessageSquare className="w-3.5 h-3.5 text-[var(--orange)]" />
+        <div className="absolute bottom-4 left-4 z-10 px-3 py-1.5 rounded-lg bg-[#161a18]/90 text-white backdrop-blur-md border border-white/15 shadow-xs flex items-center gap-2 text-xs font-semibold pointer-events-none">
+          <ChatIcon size={14} className="text-white/90 shrink-0" />
           <span>A little room to talk price</span>
         </div>
       )}

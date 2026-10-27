@@ -204,8 +204,8 @@
   padding: 12px 22px;
   font-size: 13px;
   font-weight: 700;
-  color: #ffffff;
-  background: var(--orange, #ea6f08);
+  color: var(--action-text, #ffffff);
+  background: var(--action-bg, #ac4d08);
   border-radius: 10px;
   text-decoration: none;
   box-shadow: 0 2px 8px rgba(234, 111, 8, 0.25);
@@ -215,7 +215,7 @@
 }
 
 .primaryBtn:hover {
-  background: #d66405;
+  background: var(--orange-hover, #773b03);
   transform: translateY(-1px);
 }
 

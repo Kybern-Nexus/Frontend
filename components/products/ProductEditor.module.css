@@ -360,8 +360,8 @@
   bottom: 0;
   left: 0;
   right: 0;
-  background: var(--orange, #ea6f08);
-  color: #ffffff;
+  background: var(--action-bg, #ac4d08);
+  color: var(--action-text, #ffffff);
   font-size: 9px;
   font-weight: 700;
   text-align: center;
@@ -712,9 +712,9 @@
   font-size: 13px;
   font-weight: 700;
   border-radius: 10px;
-  background: var(--orange, #ea6f08);
+  background: var(--action-bg, #ac4d08);
   border: none;
-  color: #ffffff;
+  color: var(--action-text, #ffffff);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -724,7 +724,7 @@
 }
 
 .btnPrimary:hover:not(:disabled) {
-  background: #d66405;
+  background: var(--orange-hover, #773b03);
   transform: translateY(-1px);
 }
 

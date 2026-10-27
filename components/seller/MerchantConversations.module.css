@@ -346,18 +346,20 @@
 }
 
 .messageSeller {
-  align-self: flex-end;
+  align-self: flex-start;
 }
 
 .messageSeller .messageAuthor {
-  text-align: right;
+  text-align: left;
+  color: var(--orange);
 }
 
 .messageSeller .messageText {
-  background: var(--peach);
-  border-color: rgba(173, 80, 0, 0.25);
+  background: var(--surface);
+  border-color: rgba(234, 88, 12, 0.35);
+  border-left: 3px solid var(--orange);
   color: var(--ink);
-  border-radius: 12px 2px 12px 12px;
+  border-radius: 0 14px 14px 14px;
 }
 
 .chatCompose {

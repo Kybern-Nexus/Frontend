@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useState, useId, FormEvent } from 'react';
+import React, { useState, useEffect, useId, FormEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Send, ChevronRight, ArrowRight, MessageSquare } from 'lucide-react';
+import { Send, ChevronRight, ArrowRight } from 'lucide-react';
+import { ChatIcon } from '@/components/icon/FeedIcons';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
+import { markConversationAsRead } from '@/hooks/useUnreadConversations';
 import styles from './MerchantConversations.module.css';
 
 interface StoreData {
@@ -120,6 +122,12 @@ export default function MerchantConversations() {
 
   // Active thread ID: user selection, or first existing thread
   const activeThreadId = selectedThreadId || (threads.length > 0 ? threads[0].id : '');
+
+  useEffect(() => {
+    if (activeThreadId) {
+      markConversationAsRead(activeThreadId);
+    }
+  }, [activeThreadId]);
 
   // 3. Fetch active conversation details if thread exists
   const detailQuery = useQuery({
@@ -361,7 +369,7 @@ export default function MerchantConversations() {
                     const isBuyer = msg.author === 'buyer';
                     const isSeller = msg.author === 'seller';
                     let authorLabel = 'Marts · automated';
-                    if (isBuyer) authorLabel = 'Customer';
+                    if (isBuyer) authorLabel = conversation.buyer_name || 'Customer';
                     if (isSeller) authorLabel = 'You · Merchant';
 
                     let messageClass = styles.message;
@@ -422,7 +430,7 @@ export default function MerchantConversations() {
             </>
           ) : (
             <div className={styles.emptyThread}>
-              <MessageSquare className="w-10 h-10 text-[var(--muted)] opacity-40 mb-2" />
+              <ChatIcon size={40} className="w-10 h-10 text-[var(--muted)] opacity-40 mb-2" />
               <h3 className={styles.emptyThreadTitle}>No conversation selected</h3>
               <p className={styles.emptyThreadText}>
                 When customers contact your store or initiate offers on products, their

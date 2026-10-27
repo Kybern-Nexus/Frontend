@@ -9,7 +9,6 @@ import {
   LayoutGrid,
   Store as StoreIcon,
   Package,
-  MessageSquare,
   ShoppingBag,
   ShieldCheck,
   Sparkles,
@@ -25,6 +24,7 @@ import {
   Share2,
   Check,
 } from 'lucide-react';
+import { ChatIcon } from '@/components/icon/FeedIcons';
 import api from '@/config/axiosConfig';
 import { money } from '@/lib/fulfilment';
 import type { Product } from '@/components/products/ProductControls';
@@ -760,7 +760,7 @@ export default function MerchantDashboard() {
               { href: '/add-product', label: 'Add product', icon: Plus },
               { href: '/inventory', label: 'Manage inventory', icon: Package },
               { href: '/seller/orders', label: 'Review orders', icon: ShoppingBag },
-              { href: '/seller/conversations', label: 'Conversations', icon: MessageSquare },
+              { href: '/seller/conversations', label: 'Conversations', icon: ChatIcon },
               { href: '/selling-preferences', label: 'Marts settings', icon: Sparkles },
               { href: `/store/${store.data.id}`, label: 'Share store', icon: Share2 },
             ].map((tool) => {
@@ -829,7 +829,7 @@ export default function MerchantDashboard() {
                   activity.
                 </p>
                 <Link href="/seller/conversations" className={styles.primaryBtn}>
-                  <MessageSquare className="w-4 h-4" /> Open conversations
+                  <ChatIcon size={16} className="w-4 h-4" /> Open conversations
                 </Link>
               </section>
 

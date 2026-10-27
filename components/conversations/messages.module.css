@@ -1,0 +1,920 @@
+.container {
+  width: min(1320px, 94%);
+  margin: 32px auto 60px;
+  min-height: 80vh;
+}
+
+.pageTop {
+  margin-bottom: 24px;
+}
+
+.pageTitle {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  color: var(--ink);
+  margin: 0 0 6px 0;
+}
+
+.pageSubtitle {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 280px;
+  gap: 0;
+  min-height: 650px;
+}
+
+.inboxSide {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 16px 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.inboxSideHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.inboxSideHeader h2 {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0;
+}
+
+.threadList {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.threadLink {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  border-top: none;
+  border-right: none;
+  border-left: 3px solid transparent;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.threadLink:hover {
+  background: var(--paper);
+}
+
+.threadLinkActive {
+  background: rgba(234, 88, 12, 0.12);
+  border-left-color: var(--orange);
+}
+
+.threadAvatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--peach);
+  color: var(--orange);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 14px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.threadInfo {
+  min-width: 0;
+  flex: 1;
+}
+
+.threadName {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+.threadCaption {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+  display: block;
+}
+
+.sideNote {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.7;
+  padding: 18px 20px;
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+}
+
+.thread {
+  border: 1px solid var(--line);
+  border-left: 0;
+  border-radius: 0 16px 16px 0;
+  overflow: hidden;
+  background: var(--surface);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.threadHeader {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.threadHeaderLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.threadHeaderTitle {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0;
+}
+
+.threadHeaderCaption {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.threadHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.viewStoreButton {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.viewStoreButton:hover {
+  background: var(--paper);
+  border-color: var(--ink);
+}
+
+.dealOffersButton {
+  background: var(--action-bg);
+  color: var(--action-text);
+  border: none;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: filter 0.15s ease;
+}
+
+.dealOffersButton:hover {
+  filter: brightness(1.1);
+}
+
+.demoBanner {
+  font-size: 11px;
+  line-height: 1.8;
+  background: rgba(234, 88, 12, 0.12);
+  color: var(--orange);
+  padding: 9px 24px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 500;
+}
+
+.threadContext {
+  padding: 12px 24px;
+  background: var(--paper);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.contextImage {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--surface);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.contextDetails {
+  flex: 1;
+  min-width: 0;
+}
+
+.contextProductName {
+  font-weight: 750;
+  color: var(--ink);
+  text-decoration: none;
+  display: block;
+  font-size: 13px;
+}
+
+.contextProductName:hover {
+  text-decoration: underline;
+}
+
+.contextProductMeta {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.selectionRow {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--line);
+  align-items: flex-start;
+}
+
+.selectionField {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  flex: 1;
+  min-width: 110px;
+}
+
+.selectionInput,
+.selectionSelect {
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+  outline: none;
+}
+
+.selectionInput:focus,
+.selectionSelect:focus {
+  border-color: var(--orange);
+}
+
+.selectionCaption {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.6;
+  flex-basis: 100%;
+  margin-top: 4px;
+}
+
+.chatHistory {
+  padding: 24px;
+  flex: 1;
+  max-height: 480px;
+  min-height: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dateLabel {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
+.message {
+  max-width: 82%;
+  align-self: flex-start;
+}
+
+.messageAuthor {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.messageText {
+  font-size: 13px;
+  line-height: 1.7;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 12px 16px;
+  border-radius: 0 14px 14px 14px;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.messageSeller {
+  align-self: flex-start;
+}
+
+.messageSeller .messageAuthor {
+  color: var(--orange);
+}
+
+.messageSeller .messageText {
+  background: var(--surface);
+  border-color: rgba(234, 88, 12, 0.35);
+  border-left: 3px solid var(--orange);
+}
+
+.messageBuyer {
+  align-self: flex-end;
+}
+
+.messageBuyer .messageAuthor {
+  text-align: right;
+}
+
+.messageBuyer .messageText {
+  background: #2b1f16;
+  color: #fce7db;
+  border-color: rgba(234, 88, 12, 0.25);
+  border-radius: 14px 0 14px 14px;
+}
+
+:global([data-theme='light']) .messageBuyer .messageText {
+  background: var(--peach);
+  color: #7c2d12;
+  border-color: rgba(234, 88, 12, 0.25);
+}
+
+.chatCompose {
+  padding: 16px 24px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.chatHints {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.hintButton {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.hintButton:hover {
+  border-color: var(--orange);
+  color: var(--orange);
+}
+
+.chatForm {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.chatInput {
+  flex: 1;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 11px 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  outline: none;
+}
+
+.chatInput:focus {
+  border-color: var(--orange);
+}
+
+.chatSendButton {
+  background: var(--action-bg);
+  color: var(--action-text);
+  border: none;
+  border-radius: 10px;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+  flex-shrink: 0;
+}
+
+.chatSendButton:hover {
+  filter: brightness(1.1);
+}
+
+.composeCaption {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 10px;
+}
+
+.guide {
+  padding-left: 24px;
+  display: grid;
+  align-content: start;
+  gap: 20px;
+}
+
+.guideCard {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 22px;
+}
+
+.guideEyebrow {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--orange);
+  display: block;
+}
+
+.guideTitle {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--ink);
+  margin: 10px 0 14px;
+}
+
+.guideSteps {
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.8;
+  margin: 14px 0;
+}
+
+.guideSteps li {
+  padding: 3px 0;
+}
+
+.guideNote {
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin: 14px 0;
+}
+
+.guideLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--orange);
+  text-decoration: none;
+}
+
+.guideLink:hover {
+  text-decoration: underline;
+}
+
+.exploreTitle {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0 0 14px;
+}
+
+.productLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.productLink:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+
+.productLink:hover {
+  color: var(--orange);
+}
+
+.productLinkImage {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--paper);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.productLinkChevron {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.emptyState {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 48px 24px;
+  text-align: center;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+}
+
+.emptyStateTitle {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0;
+}
+
+.emptyStateCaption {
+  font-size: 13px;
+  color: var(--muted);
+  max-width: 440px;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.chatOffer {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  max-width: 380px;
+  width: 100%;
+  background: var(--surface);
+  margin: 12px 0;
+  align-self: flex-start;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.chatOfferEyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--orange);
+  display: block;
+  margin-bottom: 8px;
+}
+
+.chatOfferTitle {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0 0 2px 0;
+}
+
+.chatOfferSubtitle {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 14px 0;
+}
+
+.chatOfferPrice {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--ink);
+  margin: 0 0 8px 0;
+  letter-spacing: -0.5px;
+}
+
+.chatOfferNotes {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 0 0 16px 0;
+}
+
+.chatOfferButton {
+  background: var(--action-bg);
+  color: var(--action-text);
+  border: none;
+  border-radius: 10px;
+  padding: 12px;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  display: block;
+  text-decoration: none;
+  transition: filter 0.15s ease;
+}
+
+.chatOfferButton:hover {
+  filter: brightness(1.1);
+}
+
+.chatOfferButtonSecondary {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 12px;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  display: block;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.chatOfferButtonSecondary:hover {
+  background: var(--surface);
+  border-color: var(--orange);
+}
+
+/* Modal styles for Review your deal */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modalCard {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  max-width: 480px;
+  width: 100%;
+  padding: 24px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  position: relative;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modalHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.modalTitle {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0 0 4px 0;
+}
+
+.modalSubtitle {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.modalCloseButton {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.15s ease;
+}
+
+.modalCloseButton:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.dealSummaryBox {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px;
+  margin: 16px 0;
+  background: var(--paper);
+}
+
+.dealSummaryTitle {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0 0 14px 0;
+}
+
+.dealSummaryRow {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.dealSummaryRow dt {
+  color: var(--muted);
+}
+
+.dealSummaryRow dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: right;
+}
+
+.dealConditionsNote {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 14px 0 6px 0;
+}
+
+.dealExpiryNote {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.stockPolicyCallout {
+  background: #2a201a;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 16px 0;
+  font-size: 12px;
+  color: #fce7db;
+  line-height: 1.6;
+}
+
+:global([data-theme='light']) .stockPolicyCallout {
+  background: var(--peach);
+  color: #7c2d12;
+}
+
+.dealAckLabel {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--ink);
+  line-height: 1.5;
+  margin: 18px 0;
+  cursor: pointer;
+}
+
+.dealAckCheckbox {
+  margin-top: 3px;
+  accent-color: var(--orange);
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.modalActions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.modalSecondaryButton {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 11px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.modalSecondaryButton:hover {
+  background: var(--paper);
+}
+
+.modalPrimaryButton {
+  background: var(--action-bg);
+  color: var(--action-text);
+  border: none;
+  border-radius: 10px;
+  padding: 11px 20px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: 1;
+  text-align: center;
+  transition: filter 0.15s ease;
+}
+
+.modalPrimaryButton:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.modalPrimaryButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 1250px) {
+  .layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+  .guide {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .layout {
+    display: block;
+  }
+  .inboxSide {
+    display: none;
+  }
+  .thread {
+    border-left: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .chatHints {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+  }
+  .hintButton {
+    white-space: nowrap;
+  }
+}

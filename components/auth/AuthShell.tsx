@@ -3,7 +3,8 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { MessageSquare, ShoppingBag, ArrowLeft } from 'lucide-react';
+import { ShoppingBag, ArrowLeft } from 'lucide-react';
+import { ChatIcon } from '@/components/icon/FeedIcons';
 import { useAuth } from '@/hooks/useAuth';
 import PlatformHeader from '@/components/navigation/PlatformHeader';
 import PlatformFooter from '@/components/navigation/PlatformFooter';
@@ -98,7 +99,7 @@ export default function AuthShell({
                   className="w-full h-[260px] lg:h-[280px] object-cover"
                 />
                 <div className="absolute bottom-3 left-3 right-3 flex items-center gap-2.5 bg-[var(--story-bubble-bg)] backdrop-blur-md rounded-[10px] p-3 text-[11px] font-bold text-[var(--ink)] border border-[var(--line)] shadow-sm">
-                  <MessageSquare className="w-3.5 h-3.5 text-[var(--orange)] shrink-0" />
+                  <ChatIcon size={14} className="w-3.5 h-3.5 text-[var(--orange)] shrink-0" />
                   <span>A little conversation goes a long way.</span>
                 </div>
               </div>

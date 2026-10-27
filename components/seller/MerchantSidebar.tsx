@@ -6,10 +6,7 @@ import Image from 'next/image';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
-  LayoutGrid,
   Home,
-  Package,
-  MessageSquare,
   ShoppingBag,
   Store,
   ShieldAlert,
@@ -18,8 +15,8 @@ import {
   ShieldCheck,
   Bell,
   HelpCircle,
-  ArrowUpRight,
 } from 'lucide-react';
+import { ChatIcon, GridIcon, BoxIcon } from '@/components/icon/FeedIcons';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import styles from './MerchantDashboard.module.css';
@@ -69,6 +66,7 @@ export default function MerchantSidebar() {
     pathname.startsWith('/seller/orders') && !orderType && orderFilter !== 'dispute';
   const isSettings = [
     '/selling-preferences',
+    '/seller/marts-settings',
     '/discovery-location',
     '/fulfilment',
     '/promotions',
@@ -79,13 +77,13 @@ export default function MerchantSidebar() {
   const isHelpActive = pathname === '/messages' && isHelp;
 
   const navItems = [
-    { href: '/seller', label: 'Overview', icon: LayoutGrid, active: isOverview },
+    { href: '/seller', label: 'Overview', icon: GridIcon, active: isOverview },
     { href: '/create-store', label: 'Store setup', icon: Home, active: isStoreSetup },
-    { href: '/inventory', label: 'Products & stock', icon: Package, active: isInventory },
+    { href: '/inventory', label: 'Products & stock', icon: BoxIcon, active: isInventory },
     {
       href: '/seller/conversations',
       label: 'Conversations',
-      icon: MessageSquare,
+      icon: ChatIcon,
       active: isConversations,
     },
     { href: '/seller/orders', label: 'Orders', icon: ShoppingBag, active: isStandardOrders },
@@ -153,13 +151,6 @@ export default function MerchantSidebar() {
           </Link>
         );
       })}
-
-      <div className={styles.sidebarBottomDivider}>
-        <Link href={store ? `/store/${store.id}` : '/seller'} className={styles.sidebarLink}>
-          <ArrowUpRight className={styles.sidebarLinkIcon} />
-          <span>View storefront</span>
-        </Link>
-      </div>
     </aside>
   );
 }
