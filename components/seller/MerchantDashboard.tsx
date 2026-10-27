@@ -172,6 +172,7 @@ export default function MerchantDashboard() {
       <nav className={styles.dashboardQuickTools} aria-label="Merchant tools">
         {[
           ['/inventory', 'Manage my inventory'],
+          ['/seller/orders', 'Orders and fulfilment'],
           ['/selling-preferences', 'PricePal settings'],
           ['/fulfilment', 'Delivery and pickup'],
           ['/promotions', 'Store promotions'],

@@ -10,6 +10,7 @@ const guestHashes = new Set<string>();
 // than exceeding the production sign-in budget with fixture logins.
 let merchantCookies: Cookie[] = [];
 let checkoutBuyerCookies: Cookie[] = [];
+let fulfilmentOrder: { id: string; reference: string } | null = null;
 const backend = resolve(process.cwd(), '../Backend');
 function fixture(mode: string) {
   return execFileSync(
@@ -1579,10 +1580,10 @@ test('product detail quotes real variant and measure selections and never purcha
   await expect(quantity).toHaveValue('0.5');
   await expect(total).toContainText('₦500.00');
   await quantity.fill('0.25');
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('main').getByRole('alert')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add to cart', exact: true })).toHaveCount(0);
   await quantity.fill('0.75');
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('main').getByRole('alert')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add to cart', exact: true })).toHaveCount(0);
   await quantity.fill('1.5');
   await expect(total).toContainText('₦1,500.00');
@@ -1645,7 +1646,7 @@ test('product detail quotes real variant and measure selections and never purcha
     route.fulfill({ status: 503, json: { detail: 'Synthetic selection quote outage' } })
   );
   await quantity.fill('2.5');
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('main').getByRole('alert')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add to cart', exact: true })).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Talk price with PricePal', exact: true })
@@ -2530,5 +2531,243 @@ test('merchant reservation policy secures real agreement stock through checkout 
     await policy.selectOption('payment');
     await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Preferences saved.');
+  }
+});
+
+test('paid order timeline uses ledger-backed preparation and never claims pickup or fund release', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90000);
+  await page.context().addCookies(checkoutBuyerCookies);
+  const products = (await (await page.request.get('/api/v1/catalog/products')).json()).items;
+  const product = products.find((p: { name: string }) => p.name === 'Synthetic rice');
+  expect(product).toBeTruthy();
+  await page.goto(`/product/${product.id}`);
+  const adding = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().endsWith('/commerce/cart/items')
+  );
+  await page.getByRole('button', { name: 'Add to cart', exact: true }).click();
+  expect((await adding).status()).toBe(200);
+  await page.goto('/cart');
+  const choice = page.getByRole('form', { name: `Checkout options from ${product.store.name}` });
+  await choice
+    .getByRole('combobox', { name: `Fulfilment for ${product.store.name}`, exact: true })
+    .selectOption('pickup');
+  await choice
+    .getByRole('button', { name: `Review checkout from ${product.store.name}`, exact: true })
+    .click();
+  await page
+    .getByRole('checkbox', { name: 'I understand this order will be unpaid.', exact: true })
+    .check();
+  const submitting = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/submit')
+  );
+  await page.getByRole('button', { name: 'Create unpaid order', exact: true }).click();
+  const unpaid = await (await submitting).json();
+  expect(unpaid.fulfilment_tracking).toBeNull();
+  await expect(page).toHaveURL(`http://127.0.0.1:3011/orders/${unpaid.id}`);
+  // Internal isolated fixture supplies synthetic trusted adapter observations;
+  // the public payment route remains unavailable and makes no provider call.
+  const paid = JSON.parse(fixture('fulfilment').trim().split('\n').at(-1)!);
+  fulfilmentOrder = { id: paid.id, reference: paid.reference };
+  expect(paid.id).toBe(unpaid.id);
+  expect(paid.provider_calls).toBe(0);
+  const merchantContext = await browser.newContext();
+  try {
+    await merchantContext.addCookies(merchantCookies);
+    const merchant = await merchantContext.newPage();
+    await merchant.goto('/seller/orders');
+    await expect(
+      merchant.getByRole('heading', { name: 'Your store orders', exact: true })
+    ).toBeVisible();
+    await merchant.getByRole('link', { name: paid.reference, exact: true }).click();
+    await expect(
+      merchant.getByRole('heading', { name: paid.reference, exact: true })
+    ).toBeVisible();
+    const form = merchant.getByRole('form', { name: 'Check and pack this order' });
+    await form
+      .getByRole('checkbox', {
+        name: 'I checked the ordered products and quantities.',
+        exact: true,
+      })
+      .check();
+    await form
+      .getByRole('checkbox', { name: 'The goods are packed and ready.', exact: true })
+      .check();
+    const packing = merchant.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/pack')
+    );
+    await form.getByRole('button', { name: 'Mark items packed', exact: true }).click();
+    const result = await packing;
+    expect(result.status()).toBe(200);
+    const updated = await result.json();
+    expect(updated.tracking.state).toBe('packed');
+    expect(updated.tracking.release_clock_started).toBe(false);
+    expect(updated.funds_released).toBe(false);
+    await expect(merchant.getByRole('status')).toContainText('Fulfilment activity recorded.');
+    await expect(merchant.locator('main')).not.toContainText(paid.id);
+    for (const width of [320, 390, 1440]) {
+      await merchant.setViewportSize({ width, height: 1000 });
+      expect(
+        await merchant.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+      ).toBe(true);
+    }
+    await merchant.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => merchant.evaluate(() => window.scrollY)).toBe(0);
+    await merchant.screenshot({ path: '/tmp/martsplaza-t02-merchant-order.png', fullPage: true });
+  } finally {
+    await merchantContext.close();
+  }
+  await page.goto(`/orders/${paid.id}`);
+  const timeline = page.getByRole('region', { name: 'Fulfilment timeline' });
+  await expect(timeline).toBeVisible();
+  await expect(timeline).toContainText('Payment confirmed · preparing');
+  await expect(timeline).toContainText('Seller packed your items');
+  await expect(timeline).toContainText('Delivery or collection has not been verified');
+  await expect(timeline).not.toContainText('Seller recorded dispatch');
+  const saved = await (await page.request.get(`/api/v1/commerce/orders/${paid.id}`)).json();
+  expect(saved.fulfilment_tracking.pickup_ready_notified).toBe(false);
+  expect(saved.fulfilment_tracking.collection_deadline).toBeNull();
+  expect(saved.fulfilment_tracking.release_clock_started).toBe(false);
+  await expect(page.locator('main')).not.toContainText(paid.id);
+  await expect(page.locator('main')).not.toContainText('Payment deadline:');
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+  }
+  await page.screenshot({ path: '/tmp/martsplaza-t02-preparing-order.png', fullPage: true });
+});
+
+test('pickup notice starts the real collection window and a private buyer code verifies physical handover', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90000);
+  expect(fulfilmentOrder).not.toBeNull();
+  const order = fulfilmentOrder!;
+  await page.context().addCookies(checkoutBuyerCookies);
+  const merchantContext = await browser.newContext();
+  try {
+    await merchantContext.addCookies(merchantCookies);
+    const merchant = await merchantContext.newPage();
+    await merchant.goto(`/seller/orders/${order.id}`);
+    const ready = merchant.waitForResponse(
+      (response) => response.request().method() === 'POST' && response.url().endsWith('/ready')
+    );
+    await merchant.getByRole('button', { name: 'Mark ready for collection', exact: true }).click();
+    expect((await ready).status()).toBe(200);
+    await expect(
+      merchant.getByRole('region', { name: 'Pickup and handover actions' })
+    ).toContainText('The collection clock has not started');
+    await page.goto(`/orders/${order.id}`);
+    const before = (await (await page.request.get(`/api/v1/commerce/orders/${order.id}`)).json())
+      .fulfilment_tracking;
+    expect(before.ready_notice_pending).toBe(true);
+    expect(before.pickup_ready_notified).toBe(false);
+    expect(before.collection_deadline).toBeNull();
+    expect(before.release_clock_started).toBe(false);
+    const notice = page.waitForResponse(
+      (response) => response.request().method() === 'POST' && response.url().endsWith('/notice')
+    );
+    await page
+      .getByRole('button', { name: 'I have seen the collection notice', exact: true })
+      .click();
+    const noticeResponse = await notice;
+    expect(noticeResponse.status()).toBe(200);
+    const noticed = (await noticeResponse.json()).tracking;
+    expect(noticed.pickup_ready_notified).toBe(true);
+    expect(noticed.collection_deadline).toBeTruthy();
+    expect(noticed.release_clock_started).toBe(false);
+    await expect(page.getByRole('region', { name: 'Your fulfilment actions' })).toContainText(
+      'Collect by:'
+    );
+    await page.bringToFront();
+    const issuance = page.waitForResponse(
+      (response) => response.request().method() === 'POST' && response.url().endsWith('/code')
+    );
+    await page.getByRole('button', { name: 'Get handover code', exact: true }).click();
+    const issued = await issuance;
+    expect(issued.status()).toBe(200);
+    const secret = await issued.json();
+    expect(/^\d{8}$/.test(secret.code)).toBe(true);
+    const code = page.getByLabel('Your handover code', { exact: true });
+    expect((await code.innerText()) === `${secret.code.slice(0, 4)} ${secret.code.slice(4)}`).toBe(
+      true
+    );
+    await expect(page.getByRole('region', { name: 'Private handover code' })).toContainText(
+      'Share this only as all the ordered goods are physically handed to you.'
+    );
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 1000 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true
+      );
+    }
+    await page.getByRole('button', { name: 'Hide handover code', exact: true }).click();
+    await expect(page.getByLabel('Your handover code', { exact: true })).toHaveCount(0);
+    const dto = await (await page.request.get(`/api/v1/commerce/orders/${order.id}`)).json();
+    expect(JSON.stringify(dto).includes(secret.code)).toBe(false);
+    expect(dto.fulfilment_tracking.handover_verified).toBe(false);
+    await merchant.bringToFront();
+    await merchant.reload();
+    const handover = merchant.getByRole('form', { name: 'Verify physical handover' });
+    await handover
+      .getByLabel('Buyer handover code', { exact: true })
+      .fill(secret.code === '00000000' ? '11111111' : '00000000');
+    await handover
+      .getByRole('checkbox', {
+        name: 'I am physically handing all the ordered goods to the buyer.',
+        exact: true,
+      })
+      .check();
+    const invalidCode = merchant.waitForResponse(
+      (response) => response.request().method() === 'POST' && response.url().endsWith('/handover')
+    );
+    await handover.getByRole('button', { name: 'Verify handover', exact: true }).click();
+    expect((await invalidCode).status()).toBe(400);
+    await expect(
+      merchant.getByRole('region', { name: 'Pickup and handover actions' }).getByRole('alert')
+    ).toBeVisible();
+    const afterInvalid = await (
+      await merchant.request.get(`/api/v1/commerce/fulfilments/merchant/${order.id}`)
+    ).json();
+    expect(afterInvalid.tracking.handover_verified).toBe(false);
+    await handover.getByLabel('Buyer handover code', { exact: true }).fill(secret.code);
+    const verifying = merchant.waitForResponse(
+      (response) => response.request().method() === 'POST' && response.url().endsWith('/handover')
+    );
+    await handover.getByRole('button', { name: 'Verify handover', exact: true }).click();
+    const verified = await verifying;
+    expect(verified.status()).toBe(200);
+    const result = await verified.json();
+    expect(result.tracking.handover_verified).toBe(true);
+    expect(result.tracking.release_clock_started).toBe(true);
+    expect(result.tracking.confirmation_due_at).toBeTruthy();
+    expect(result.funds_released).toBe(false);
+    await expect(
+      merchant.getByRole('region', { name: 'Pickup and handover actions' })
+    ).toContainText('Physical handover verified');
+    await expect(merchant.getByRole('form', { name: 'Verify physical handover' })).toHaveCount(0);
+    expect((await merchant.locator('main').innerText()).includes(secret.code)).toBe(false);
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Your fulfilment actions' })).toContainText(
+      'Physical handover verified'
+    );
+    await expect(page.getByRole('region', { name: 'Your fulfilment actions' })).toContainText(
+      'Product quality, disputes and payment release are separate.'
+    );
+    await expect(page.getByRole('region', { name: 'Fulfilment timeline' })).toContainText(
+      'Buyer acknowledged collection notice'
+    );
+    await expect(page.getByRole('button', { name: 'Get handover code', exact: true })).toHaveCount(
+      0
+    );
+    await expect(page.locator('main')).not.toContainText(order.id);
+    await page.screenshot({ path: '/tmp/martsplaza-t02-verified-handover.png', fullPage: true });
+  } finally {
+    await merchantContext.close();
   }
 });

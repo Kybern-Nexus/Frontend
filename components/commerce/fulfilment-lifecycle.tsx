@@ -1,0 +1,554 @@
+'use client';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { isAxiosError } from 'axios';
+import api from '@/config/axiosConfig';
+import styles from './checkout.module.css';
+import formStyles from './merchant-orders.module.css';
+import orderStyles from './orders.module.css';
+
+export type FulfilmentTracking = {
+  state: 'preparing' | 'packed' | 'dispatched';
+  method: 'pickup' | 'delivery';
+  revision: number;
+  lifecycle_revision: number;
+  action_due_at: string;
+  effective_due_at: string;
+  deadline_missed: boolean;
+  payment_blocked: boolean;
+  handover_verified: boolean;
+  handover_at: string | null;
+  ready_notice_pending: boolean;
+  pickup_ready_at: string | null;
+  pickup_ready_notified: boolean;
+  collection_deadline: string | null;
+  collection_reminder_due: boolean;
+  confirmation_due_at: string | null;
+  release_clock_started: boolean;
+  cancellation_requested: boolean;
+  refund_execution_pending: boolean;
+  extension: {
+    until: string;
+    reason: string;
+    status: 'pending' | 'accepted' | 'declined' | 'expired';
+  } | null;
+  actions: string[];
+  buyer_actions: string[];
+  timeline: {
+    kind: string;
+    occurred_at: string;
+    carrier?: string;
+    tracking_reference?: string;
+    until?: string;
+  }[];
+};
+const base = '/api/v1/commerce/fulfilments';
+function failure(error: unknown) {
+  return isAxiosError(error) && typeof error.response?.data?.detail === 'string'
+    ? error.response.data.detail
+    : 'The result could not be confirmed. Refresh this order before retrying.';
+}
+function DateLabel({ value }: { value: string }) {
+  return <time dateTime={value}>{new Date(value).toLocaleString()}</time>;
+}
+export function fulfilmentEventLabel(kind: string) {
+  return (
+    (
+      {
+        payment_confirmed: 'Payment confirmed · preparing',
+        packed: 'Seller packed your items',
+        dispatched: 'Seller recorded dispatch',
+        ready: 'Ready for collection',
+        notice: 'Buyer acknowledged collection notice',
+        extension_proposed: 'New deadline proposed',
+        extension_accepted: 'Buyer accepted the new deadline',
+        extension_declined: 'Buyer declined the new deadline',
+        cancel_requested: 'Cancellation and refund review requested',
+        handover_verified: 'Physical handover verified',
+      } as { [kind: string]: string }
+    )[kind] ?? 'Fulfilment activity recorded'
+  );
+}
+export function LifecycleStatus({
+  tracking,
+  merchant = false,
+}: {
+  tracking: FulfilmentTracking;
+  merchant?: boolean;
+}) {
+  return (
+    <div className={orderStyles.lifecycle}>
+      {tracking.pickup_ready_at && (
+        <p>
+          <strong>Ready for collection:</strong> <DateLabel value={tracking.pickup_ready_at} />
+        </p>
+      )}
+      {tracking.method === 'pickup' &&
+        tracking.pickup_ready_at &&
+        !tracking.pickup_ready_notified &&
+        !tracking.cancellation_requested && (
+          <p className={styles.notice}>
+            The collection clock has not started. Buyer acknowledgement of the readiness notice is
+            still needed.
+          </p>
+        )}
+      {tracking.collection_reminder_due && tracking.collection_deadline && (
+        <p role="status" className={styles.notice}>
+          <strong>Collection reminder</strong>:{' '}
+          {merchant ? 'the buyer is due to collect by ' : 'collect your order by '}
+          <DateLabel value={tracking.collection_deadline} />.{' '}
+          {merchant
+            ? 'Follow up with the buyer about collection arrangements.'
+            : 'Contact the store if you need to discuss collection arrangements.'}
+        </p>
+      )}
+      {tracking.collection_deadline && (
+        <p>
+          <strong>Collect by:</strong> <DateLabel value={tracking.collection_deadline} />
+        </p>
+      )}
+      {!tracking.collection_deadline &&
+        !tracking.pickup_ready_at &&
+        tracking.effective_due_at !== tracking.action_due_at && (
+          <p>
+            <strong>Agreed deadline:</strong> <DateLabel value={tracking.effective_due_at} />
+          </p>
+        )}
+      {tracking.extension && (
+        <div className={styles.notice}>
+          <strong>
+            {tracking.extension.status === 'pending'
+              ? 'New deadline awaiting buyer decision'
+              : tracking.extension.status === 'accepted'
+                ? 'Buyer accepted the new deadline'
+                : tracking.extension.status === 'expired'
+                  ? 'The proposed deadline has expired'
+                  : 'Buyer declined the new deadline'}
+          </strong>
+          <p>
+            Proposed deadline: <DateLabel value={tracking.extension.until} />
+          </p>
+          <p>{tracking.extension.reason}</p>
+        </div>
+      )}
+      {tracking.cancellation_requested && (
+        <p role="status" className={styles.notice}>
+          Cancellation requested.{' '}
+          {tracking.refund_execution_pending
+            ? 'Refund execution is pending; money has not been confirmed returned.'
+            : 'Review this order’s refund status before taking further action.'}
+        </p>
+      )}
+      {tracking.handover_verified && (
+        <div className={styles.notice}>
+          <strong>Physical handover verified</strong>
+          {tracking.handover_at && (
+            <p>
+              <DateLabel value={tracking.handover_at} />
+            </p>
+          )}
+          {tracking.confirmation_due_at && (
+            <p>
+              Receipt confirmation review due: <DateLabel value={tracking.confirmation_due_at} />
+            </p>
+          )}
+          <p>
+            Handover records physical receipt of the goods. Product quality, disputes and payment
+            release are separate.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+function useCommand(
+  role: 'merchant' | 'buyer',
+  orderId: string,
+  revision: number,
+  onRefresh: () => Promise<void>
+) {
+  const pending = useRef(false);
+  const command = useRef<{ signature: string; clientId: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  async function run(action: string, fields: object = {}) {
+    if (pending.current) return false;
+    pending.current = true;
+    setBusy(true);
+    setError('');
+    setStatus('');
+    const signature = JSON.stringify([action, revision, fields]);
+    if (command.current?.signature !== signature)
+      command.current = { signature, clientId: crypto.randomUUID() };
+    try {
+      await api.post(`${base}/${role}/${orderId}/${action}`, {
+        client_id: command.current.clientId,
+        expected_revision: revision,
+        ...fields,
+      });
+      command.current = null;
+      setStatus('Fulfilment activity recorded.');
+      await onRefresh().catch(() =>
+        setError(
+          'Activity was recorded, but the latest order could not be refreshed. Reload before taking another action.'
+        )
+      );
+      return true;
+    } catch (error) {
+      setError(failure(error));
+      await onRefresh().catch(() => {});
+      return false;
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+  return { run, busy, error, status, setError };
+}
+export function BuyerLifecycle({
+  orderId,
+  tracking,
+  onRefresh,
+  disabled = false,
+}: {
+  orderId: string;
+  tracking: FulfilmentTracking;
+  onRefresh: () => Promise<void>;
+  disabled?: boolean;
+}) {
+  const action = useCommand('buyer', orderId, tracking.lifecycle_revision, onRefresh);
+  const [cancelConfirmed, setCancelConfirmed] = useState(false);
+  const [secret, setSecret] = useState<{ code: string; expires_at: string } | null>(null);
+  const [issued, setIssued] = useState(false);
+  const [issuing, setIssuing] = useState(false);
+  const issuePending = useRef(false);
+  const codeCommand = useRef<{ revision: number; clientId: string } | null>(null);
+  useEffect(() => {
+    function hide() {
+      if (document.visibilityState !== 'visible') setSecret(null);
+    }
+    function pageHidden() {
+      setSecret(null);
+    }
+    document.addEventListener('visibilitychange', hide);
+    window.addEventListener('pagehide', pageHidden);
+    return () => {
+      document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('pagehide', pageHidden);
+    };
+  }, []);
+  useEffect(() => {
+    if (!secret) return;
+    const timer = window.setTimeout(
+      () => setSecret(null),
+      Math.max(0, new Date(secret.expires_at).getTime() - Date.now())
+    );
+    return () => window.clearTimeout(timer);
+  }, [secret]);
+  async function issue() {
+    if (issuePending.current) return;
+    issuePending.current = true;
+    setIssuing(true);
+    action.setError('');
+    setSecret(null);
+    if (codeCommand.current?.revision !== tracking.lifecycle_revision)
+      codeCommand.current = {
+        revision: tracking.lifecycle_revision,
+        clientId: crypto.randomUUID(),
+      };
+    try {
+      const result = (
+        await api.post<{ code: string; expires_at: string }>(`${base}/buyer/${orderId}/code`, {
+          client_id: codeCommand.current.clientId,
+          expected_revision: tracking.lifecycle_revision,
+        })
+      ).data;
+      if (document.visibilityState === 'visible') setSecret(result);
+      setIssued(true);
+      codeCommand.current = null;
+      await onRefresh();
+    } catch (error) {
+      action.setError(failure(error));
+      await onRefresh().catch(() => {});
+    } finally {
+      issuePending.current = false;
+      setIssuing(false);
+    }
+  }
+  const busy = action.busy || issuing || disabled;
+  const actions = tracking.buyer_actions ?? [];
+  return (
+    <section
+      className={`${styles.card} ${orderStyles.lifecycle}`}
+      aria-label="Your fulfilment actions"
+    >
+      <h2 className="font-bold text-xl">Receiving your order</h2>
+      <LifecycleStatus tracking={tracking} />
+      {actions.includes('notice') && (
+        <div className={styles.check}>
+          <h3 className="font-semibold">Your order is ready to collect</h3>
+          <p>
+            Read the collection location and arrangements above. Acknowledging this notice starts
+            your seven-day collection window.
+          </p>
+          <button
+            type="button"
+            className={styles.button}
+            disabled={busy}
+            onClick={() => void action.run('notice')}
+          >
+            I have seen the collection notice
+          </button>
+        </div>
+      )}
+      {actions.includes('accept_extension') && tracking.extension && (
+        <div className={styles.check}>
+          <p>
+            Choose whether to accept the proposed deadline. The existing deadline remains in place
+            until you agree.
+          </p>
+          <div className={orderStyles.actionRow}>
+            <button
+              type="button"
+              className={styles.button}
+              disabled={busy}
+              onClick={() => void action.run('extension', { accept: true })}
+            >
+              Accept new deadline
+            </button>
+            <button
+              type="button"
+              className={`${styles.button} ${styles.secondary}`}
+              disabled={busy}
+              onClick={() => void action.run('extension', { accept: false })}
+            >
+              Decline new deadline
+            </button>
+          </div>
+        </div>
+      )}
+      {actions.includes('cancel') && (
+        <div className={styles.check}>
+          <label className={formStyles.ack}>
+            <input
+              type="checkbox"
+              checked={cancelConfirmed}
+              onChange={(event) => setCancelConfirmed(event.target.checked)}
+              disabled={busy}
+            />
+            Request cancellation for this overdue order.
+          </label>
+          <button
+            type="button"
+            className={`${styles.button} ${styles.secondary}`}
+            disabled={busy || !cancelConfirmed}
+            onClick={() => void action.run('cancel')}
+          >
+            Request cancellation and refund review
+          </button>
+          <p className={styles.caption}>
+            This requests cancellation and refund handling. It does not confirm money has been
+            returned.
+          </p>
+        </div>
+      )}
+      {actions.includes('code') && (
+        <section className={styles.check} aria-label="Private handover code">
+          <h3 className="font-semibold">Your handover code</h3>
+          <p>
+            Share this only as all the ordered goods are physically handed to you. The code confirms
+            physical receipt, not product quality or payment release.
+          </p>
+          {secret ? (
+            <>
+              <output className={orderStyles.handoverCode} aria-label="Your handover code">
+                {secret.code.slice(0, 4)} {secret.code.slice(4)}
+              </output>
+              <p className={styles.caption}>
+                Code expires <DateLabel value={secret.expires_at} />.
+              </p>
+              <button type="button" className={styles.link} onClick={() => setSecret(null)}>
+                Hide handover code
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className={styles.button}
+              disabled={busy}
+              onClick={() => void issue()}
+            >
+              {issuing
+                ? 'Getting your code…'
+                : issued
+                  ? 'Issue a new handover code'
+                  : 'Get handover code'}
+            </button>
+          )}
+          <p className={styles.caption}>
+            A new code replaces the previous one. Codes are private and expire after fifteen
+            minutes; requests are limited.
+          </p>
+        </section>
+      )}
+      {!actions.length && !tracking.cancellation_requested && !tracking.handover_verified && (
+        <p className={styles.caption}>You’ll see the next action here when this order is ready.</p>
+      )}
+      {action.error && (
+        <p role="alert" className={orderStyles.actionError}>
+          {action.error}
+        </p>
+      )}
+      {action.status && <p role="status">{action.status}</p>}
+    </section>
+  );
+}
+export function MerchantLifecycle({
+  orderId,
+  tracking,
+  onRefresh,
+  disabled = false,
+}: {
+  orderId: string;
+  tracking: FulfilmentTracking;
+  onRefresh: () => Promise<void>;
+  disabled?: boolean;
+}) {
+  const action = useCommand('merchant', orderId, tracking.lifecycle_revision, onRefresh);
+  const busy = action.busy || disabled;
+  const [cancelConfirmed, setCancelConfirmed] = useState(false);
+  async function extension(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const date = new Date(String(fields.get('until')));
+    if (!Number.isFinite(date.getTime())) {
+      action.setError('Choose a valid proposed date and time.');
+      return;
+    }
+    await action.run('extension', {
+      until: date.toISOString(),
+      reason: String(fields.get('reason')).trim(),
+    });
+  }
+  async function handover(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const code = String(fields.get('code')).replace(/\s/g, '');
+    if (!/^\d{8}$/.test(code)) {
+      action.setError('Enter the buyer’s eight-digit handover code.');
+      return;
+    }
+    if (await action.run('handover', { code })) form.reset();
+  }
+  const actions = tracking.actions ?? [];
+  return (
+    <section
+      className={`${styles.card} ${orderStyles.lifecycle}`}
+      aria-label="Pickup and handover actions"
+    >
+      <h2 className="font-bold text-xl">Collection and handover</h2>
+      <LifecycleStatus tracking={tracking} merchant />
+      {actions.includes('ready') && (
+        <div className={styles.check}>
+          <p>
+            The packed goods are ready at the collection location. Marking ready creates a durable
+            collection notice; the collection clock starts when the buyer acknowledges that notice.
+          </p>
+          <button
+            type="button"
+            className={styles.button}
+            disabled={busy}
+            onClick={() => void action.run('ready')}
+          >
+            Mark ready for collection
+          </button>
+        </div>
+      )}
+      {actions.includes('extension') && (
+        <form className={formStyles.form} aria-label="Propose a new deadline" onSubmit={extension}>
+          <h3 className="font-semibold">Agree a new deadline</h3>
+          <p>
+            The promised time has passed. Propose a new date within seven days; the buyer must
+            accept it before the deadline changes.
+          </p>
+          <label>
+            Proposed date and time
+            <input type="datetime-local" name="until" required disabled={busy} />
+          </label>
+          <p className={styles.caption}>Enter the time in your device’s local timezone.</p>
+          <label>
+            Reason for the new deadline
+            <textarea name="reason" required minLength={3} maxLength={500} disabled={busy} />
+          </label>
+          <button className={styles.button} disabled={busy}>
+            Propose new deadline
+          </button>
+        </form>
+      )}
+      {actions.includes('cancel') && (
+        <div className={styles.check}>
+          <label className={formStyles.ack}>
+            <input
+              type="checkbox"
+              checked={cancelConfirmed}
+              onChange={(event) => setCancelConfirmed(event.target.checked)}
+              disabled={busy}
+            />
+            Request cancellation after the missed collection deadline.
+          </label>
+          <button
+            type="button"
+            className={`${styles.button} ${styles.secondary}`}
+            disabled={busy || !cancelConfirmed}
+            onClick={() => void action.run('cancel')}
+          >
+            Request cancellation and refund review
+          </button>
+          <p className={styles.caption}>
+            A cancellation request pauses fulfilment and requests refund handling. It does not
+            confirm the buyer has received a refund.
+          </p>
+        </div>
+      )}
+      {actions.includes('handover') && (
+        <form className={formStyles.form} onSubmit={handover} aria-label="Verify physical handover">
+          <h3 className="font-semibold">Confirm physical handover</h3>
+          <p>
+            Ask for the buyer’s code only while all ordered goods are physically handed to them.
+          </p>
+          <label>
+            Buyer handover code
+            <input
+              name="code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              required
+              pattern="[0-9 ]{8,12}"
+              maxLength={12}
+              disabled={busy}
+            />
+          </label>
+          <label className={formStyles.ack}>
+            <input name="physical" type="checkbox" required disabled={busy} />I am physically
+            handing all the ordered goods to the buyer.
+          </label>
+          <button className={styles.button} disabled={busy}>
+            Verify handover
+          </button>
+          <p className={styles.caption}>
+            Code attempts are limited. Verification records physical receipt; quality, disputes and
+            payment release remain separate.
+          </p>
+        </form>
+      )}
+      {action.error && (
+        <p role="alert" className={orderStyles.actionError}>
+          {action.error}
+        </p>
+      )}
+      {action.status && <p role="status">{action.status}</p>}
+    </section>
+  );
+}

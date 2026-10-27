@@ -132,3 +132,38 @@ there is no sample paid progress, wallet balance or payment-success button.
 Consumed holds are labelled allocated after confirmation. Internal IDs stay in
 transport only. The browser flow verifies actual stock, owned checkout,
 cancellation and non-revival of an accepted deal at mobile/desktop widths.
+
+## T-02 first buyer timeline slice (2026-10-26)
+
+The same local handover's `buyer-orders.js`, `merchant-fulfilment.js` and semantic
+card/timeline patterns guide the paid order timeline. Actual API payment,
+packing and seller-recorded dispatch events are shown with dates; sample
+fulfilled stages, maps, proof codes and release states are not substituted.
+The original preparation/dispatch deadline remains visible; a paid order no
+longer shows a fresh payment deadline. Pickup notification, verified handover
+and financial-release states remain unavailable until their owning workflows
+exist. Public merchant action UI/API is the next slice, not claimed here.
+
+## T-02 merchant queue and action boundary
+
+The local handover's `merchant-fulfilment.js`, merchant order queue and semantic
+card/timeline patterns now underpin `/seller/orders` and its order detail. Selection
+checks, optional carrier/tracking inputs, handover-to-carrier acknowledgment,
+summary, activity and responsive columns use real owned API records. The buyer's
+handover proof is not collected by this dispatch form. Public order references and
+product/customer names replace prototype/raw identifiers. No sample financial
+balances, tracking claims, pickup notices or verified receipt are fabricated.
+
+## T-02 readiness, deadline decisions and handover (2026-10-27)
+
+The same handover's `pickup-ui.js` guides collection readiness, visible deadlines
+and the private handover card. Buyer and merchant orders now consume the real
+lifecycle API: merchant-ready, explicit buyer notice acknowledgment/seven-day
+collection clock, final-48-hour in-app reminder, proposed deadline/accept/decline,
+overdue cancellation/refund-execution requests and buyer-held physical proof.
+Codes appear only through an explicit private request and disappear on
+backgrounding/expiry; the merchant's separate handover form verifies them at
+physical receipt. Invalid proofs, stale revisions and pending execution remain
+honest errors/statuses. Physical handover displays its confirmation-review window,
+never quality acceptance or automatic money release. GIGL and evidenced external
+notifications/refund execution remain deferred to their named owning workflows.

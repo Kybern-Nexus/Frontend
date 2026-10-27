@@ -10,6 +10,11 @@ import { money } from '@/lib/fulfilment';
 import CheckoutShell from './checkout-shell';
 import styles from './checkout.module.css';
 import orderStyles from './orders.module.css';
+import {
+  BuyerLifecycle,
+  fulfilmentEventLabel,
+  type FulfilmentTracking,
+} from './fulfilment-lifecycle';
 
 type Order = {
   id: string;
@@ -36,6 +41,7 @@ type Order = {
     expires_at: string;
     stock_secured: boolean;
   }[];
+  fulfilment_tracking?: FulfilmentTracking | null;
   created_at: string;
   expires_at: string;
   retention_expires_at: string | null;
@@ -331,7 +337,70 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       The seller can prepare this order only after payment is confirmed.
                     </p>
                   </section>
-                  <section className={styles.notice} aria-label="Unpaid order status">
+                  {order.fulfilment_tracking && (
+                    <section className={styles.card} aria-label="Fulfilment timeline">
+                      <h2 className="font-bold text-xl">Your order’s progress</h2>
+                      <p className={styles.caption}>
+                        {order.fulfilment_tracking.method === 'pickup'
+                          ? 'Preparation promised by'
+                          : 'Dispatch promised by'}{' '}
+                        <time dateTime={order.fulfilment_tracking.action_due_at}>
+                          {new Date(order.fulfilment_tracking.action_due_at).toLocaleString()}
+                        </time>
+                      </p>
+                      {order.fulfilment_tracking.deadline_missed && (
+                        <p role="status">
+                          The promised time has passed. Review the available deadline or
+                          cancellation actions below.
+                        </p>
+                      )}
+                      {order.fulfilment_tracking.payment_blocked && (
+                        <p role="alert">
+                          A payment issue needs review before fulfilment can continue.
+                        </p>
+                      )}
+                      <ol className={orderStyles.timeline}>
+                        {order.fulfilment_tracking.timeline.map((event, index) => (
+                          <li key={`${event.kind}:${index}`}>
+                            <strong>{fulfilmentEventLabel(event.kind)}</strong>
+                            <time dateTime={event.occurred_at}>
+                              {new Date(event.occurred_at).toLocaleString()}
+                            </time>
+                            {event.carrier && <span>Carrier: {event.carrier}</span>}
+                            {event.tracking_reference && (
+                              <span>Tracking reference: {event.tracking_reference}</span>
+                            )}
+                          </li>
+                        ))}
+                      </ol>
+                      <p className={styles.caption}>
+                        {order.fulfilment_tracking.handover_verified
+                          ? 'Handover verified.'
+                          : 'Delivery or collection has not been verified. Packing and dispatch do not confirm receipt or release payment.'}
+                      </p>
+                    </section>
+                  )}
+                  {order.fulfilment_tracking && (
+                    <BuyerLifecycle
+                      orderId={order.id}
+                      tracking={order.fulfilment_tracking}
+                      disabled={detail.isFetching}
+                      onRefresh={async () => {
+                        await cache.invalidateQueries({
+                          queryKey: ['checkout-order', user?.id, orderId],
+                        });
+                        await cache.invalidateQueries({ queryKey: ['checkout-orders', user?.id] });
+                      }}
+                    />
+                  )}
+                  <section
+                    className={styles.notice}
+                    aria-label={
+                      ['unpaid', 'cancelled', 'expired'].includes(order.status)
+                        ? 'Unpaid order status'
+                        : 'Order status'
+                    }
+                  >
                     <p>
                       {order.message}{' '}
                       {order.status === 'unpaid' &&
@@ -399,13 +468,17 @@ export default function Orders({ orderId }: { orderId?: string }) {
                   <p className={styles.caption}>
                     {order.payment_status === 'unavailable'
                       ? 'Final payment charges still need confirmation. No payment has been taken.'
-                      : 'Payment result: ' +
-                        order.payment_status +
-                        '. Do not pay again while the result is uncertain.'}
+                      : order.payment_status === 'confirmed'
+                        ? 'Payment confirmed.'
+                        : order.payment_status === 'refunded'
+                          ? 'Refund confirmed.'
+                          : 'This payment needs confirmation or review. Do not pay again.'}
                   </p>
-                  <p className={styles.caption}>
-                    Payment deadline: {new Date(order.expires_at).toLocaleString()}
-                  </p>
+                  {['unpaid', 'payment_pending'].includes(order.status) && (
+                    <p className={styles.caption}>
+                      Payment deadline: {new Date(order.expires_at).toLocaleString()}
+                    </p>
+                  )}
                   {order.status === 'unpaid' && (
                     <section className={styles.check} aria-label="Order availability">
                       <h3 className="font-semibold">Check current availability</h3>
