@@ -1,8 +1,10 @@
 'use client';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
+import { Info, ChevronRight, ArrowLeft } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { money } from '@/lib/fulfilment';
@@ -10,6 +12,7 @@ import CheckoutShell from './checkout-shell';
 import styles from './checkout.module.css';
 import orders from './orders.module.css';
 import formStyles from './merchant-orders.module.css';
+import queueStyles from './MerchantOrdersQueue.module.css';
 import {
   MerchantLifecycle,
   fulfilmentEventLabel,
@@ -156,22 +159,32 @@ function Action({ item, onSaved }: { item: Record; onSaved: (item: Record) => vo
 
 export default function MerchantOrders({ orderId }: { orderId?: string }) {
   const { user, isInitializing } = useAuth();
+  const searchParams = useSearchParams();
+  const isPickup = searchParams?.get('type') === 'pickup';
+  const isDispute = searchParams?.get('filter') === 'dispute';
+  const initialParam = searchParams?.get('filter') || searchParams?.get('state') || 'all';
+  const validInitial = ['all', 'preparing', 'packed', 'dispatched', 'dispute'].includes(
+    initialParam
+  )
+    ? initialParam
+    : 'all';
   const cache = useQueryClient();
   const [page, setPage] = useState(1);
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState(validInitial);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [saved, setSaved] = useState('');
   const enabled = Boolean(user && user.role === 'MERCHANT' && !isInitializing);
+  const backendState = filter === 'dispute' ? 'all' : filter;
   const listing = useQuery({
-    queryKey: ['merchant-orders', user?.id, page, filter, query],
+    queryKey: ['merchant-orders', user?.id, page, backendState, query],
     enabled: enabled && !orderId,
     retry: false,
     gcTime: 0,
     queryFn: async () =>
       (
         await api.get<{ items: Record[]; total: number; page_size: number }>(path, {
-          params: { page, state: filter, q: query },
+          params: { page, state: backendState, q: query },
         })
       ).data,
   });
@@ -185,243 +198,373 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
   });
   const item = detail.data;
   return (
-    <CheckoutShell>
-      <main className={styles.main}>
+    <div>
+      {orderId && (
         <div className={styles.top}>
           <div>
             <span className={styles.eyebrow}>Store fulfilment</span>
-            <h1>{orderId ? 'Prepare this order' : 'Your store orders'}</h1>
+            <h1>Prepare this order</h1>
             <p>Keep the right goods moving, with a clear record of every step.</p>
           </div>
-          <Link className={styles.link} href={orderId ? '/seller/orders' : '/seller'}>
-            {orderId ? 'Back to order queue' : 'Merchant dashboard'} →
+          <Link className={styles.link} href="/seller/orders">
+            Back to order queue →
           </Link>
         </div>
-        {isInitializing ? (
-          <p role="status">Checking your session…</p>
-        ) : !enabled ? (
-          <p>
-            Please <Link href="/login">sign in as a merchant</Link> to view store orders.
-          </p>
-        ) : (
-          <>
-            {(orderId ? detail : listing).isPending && <p role="status">Loading your orders…</p>}
-            {(orderId ? detail : listing).isError && (
-              <p role="alert">
-                {message((orderId ? detail : listing).error)}{' '}
-                <button onClick={() => void (orderId ? detail.refetch() : listing.refetch())}>
-                  Try again
-                </button>
-              </p>
-            )}
-            {!orderId && (
-              <>
-                <form
-                  className={formStyles.search}
-                  role="search"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    setQuery(search);
-                    setPage(1);
-                  }}
-                >
-                  <label>
-                    Find an order
-                    <input
-                      type="search"
-                      maxLength={100}
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                      placeholder="Order number or product"
-                    />
-                  </label>
-                  <label>
-                    Stage
-                    <select
-                      value={filter}
-                      onChange={(event) => {
-                        setFilter(event.target.value);
-                        setPage(1);
-                      }}
-                    >
-                      <option value="all">All stages</option>
-                      <option value="preparing">Preparing</option>
-                      <option value="packed">Packed</option>
-                      <option value="dispatched">Dispatch recorded</option>
-                    </select>
-                  </label>
-                  <button className={`${styles.button} ${styles.secondary}`}>Search orders</button>
-                </form>
-                {listing.data && !listing.isError && (
-                  <>
-                    <div className={styles.stack}>
-                      {listing.data.items.length === 0 ? (
-                        <section className={styles.card}>
-                          <h2 className="font-bold text-xl">No orders here yet</h2>
-                          <p>
-                            Confirmed paid orders with allocated items appear here. Try another
-                            search if you expected an order.
-                          </p>
-                        </section>
-                      ) : (
-                        listing.data.items.map((row) => (
-                          <article key={row.id} className={styles.card}>
-                            <div className={styles.storeHead}>
-                              <div>
-                                <h2 className="font-bold text-xl">
-                                  <Link href={`/seller/orders/${row.id}`}>{row.reference}</Link>
-                                </h2>
-                                <p>
-                                  {row.buyer_name} ·{' '}
-                                  {row.fulfilment.method === 'pickup'
-                                    ? 'Store pickup'
-                                    : 'Merchant delivery'}
-                                </p>
+      )}
+      {isInitializing ? (
+        <p role="status">Checking your session…</p>
+      ) : !enabled ? (
+        <p>
+          Please <Link href="/login">sign in as a merchant</Link> to view store orders.
+        </p>
+      ) : (
+        <>
+          {(orderId ? detail : listing).isPending && <p role="status">Loading your orders…</p>}
+          {(orderId ? detail : listing).isError && (
+            <p role="alert">
+              {message((orderId ? detail : listing).error)}{' '}
+              <button onClick={() => void (orderId ? detail.refetch() : listing.refetch())}>
+                Try again
+              </button>
+            </p>
+          )}
+          {!orderId && (
+            <>
+              {isPickup ? (
+                /* Pickup Orders View */
+                <div className={queueStyles.container}>
+                  <div className={queueStyles.pageTop}>
+                    <div>
+                      <span className={queueStyles.eyebrow}>A GOOD FIND, READY TO COLLECT</span>
+                      <h1 className={queueStyles.title}>Pickup orders</h1>
+                      <p className={queueStyles.subheading}>
+                        Prepare, notify and confirm physical handover.
+                      </p>
+                    </div>
+                  </div>
+
+                  <section className={queueStyles.card}>
+                    <div className={queueStyles.cardHeader}>
+                      <h2 className={queueStyles.cardTitle}>Collection queue</h2>
+                    </div>
+
+                    <div className={queueStyles.ordersLedger}>
+                      {listing.data?.items.filter((i) => i.fulfilment.method === 'pickup')
+                        .length ? (
+                        listing.data.items
+                          .filter((i) => i.fulfilment.method === 'pickup')
+                          .map((row) => (
+                            <Link
+                              key={row.id}
+                              href={`/seller/orders/${row.id}`}
+                              className={queueStyles.orderRow}
+                            >
+                              <div className={queueStyles.orderMain}>
+                                <span className={queueStyles.orderRef}>{row.reference}</span>
+                                <span className={queueStyles.orderSub}>
+                                  {row.items[0]?.product_name || 'Store item'}
+                                </span>
                               </div>
-                              <span className={styles.pill}>{stage(row)}</span>
-                            </div>
-                            <p>
-                              {row.items
-                                .map(
-                                  (line) =>
-                                    `${line.product_name} · ${line.quantity} ${line.unit_name}`
-                                )
-                                .join(', ')}
-                            </p>
-                            <Link className={styles.link} href={`/seller/orders/${row.id}`}>
-                              Prepare order {row.reference} →
+                              <div className={queueStyles.orderRight}>
+                                <span
+                                  className={`${queueStyles.orderPill} ${queueStyles.orderPillOrange}`}
+                                >
+                                  {stage(row)}
+                                </span>
+                                <ChevronRight className={queueStyles.orderChevron} />
+                              </div>
                             </Link>
-                          </article>
-                        ))
+                          ))
+                      ) : (
+                        <div className={queueStyles.emptyState}>
+                          <p>No pickup orders found.</p>
+                        </div>
                       )}
                     </div>
-                    <nav className={orders.pagination} aria-label="Order pages">
-                      <button disabled={page === 1} onClick={() => setPage(page - 1)}>
-                        Previous orders
-                      </button>
-                      <span>Page {page}</span>
-                      <button
-                        disabled={page * listing.data.page_size >= listing.data.total}
-                        onClick={() => setPage(page + 1)}
-                      >
-                        More orders
-                      </button>
-                    </nav>
-                  </>
-                )}
-              </>
-            )}
-            {orderId && item && !detail.isError && (
-              <div className={styles.columns}>
-                <div className={styles.stack}>
-                  <section className={styles.card}>
-                    <div className={styles.storeHead}>
-                      <div>
-                        <span className={styles.eyebrow}>{item.store_name}</span>
-                        <h2 className="font-bold text-xl">{item.reference}</h2>
-                        <p>{item.buyer_name}</p>
-                      </div>
-                      <span className={styles.pill}>{stage(item)}</span>
-                    </div>
-                    <div className={orders.preview}>
-                      {item.items.map((line, index) => (
-                        <div className={orders.item} key={index}>
-                          <div>
-                            <h3 className="font-semibold">{line.product_name}</h3>
-                            <p>
-                              {line.variant_name} · {line.quantity} {line.unit_name}
-                            </p>
-                          </div>
-                          <strong>{money(line.total_minor)}</strong>
-                        </div>
-                      ))}
-                    </div>
-                    <p className={styles.notice}>
-                      Preparing or dispatching goods does not confirm buyer receipt or release
-                      payment.
-                    </p>
-                  </section>
-                  <section className={styles.card}>
-                    {saved && <p role="status">{saved}</p>}
-                    <Action
-                      key={`${item.id}:${item.tracking.revision}`}
-                      item={item}
-                      onSaved={(next) => {
-                        cache.setQueryData(['merchant-order', user?.id, orderId], next);
-                        void cache.invalidateQueries({ queryKey: ['merchant-orders'] });
-                        setSaved('Fulfilment activity recorded.');
-                      }}
-                    />
-                  </section>
-                  <MerchantLifecycle
-                    orderId={item.id}
-                    tracking={item.tracking}
-                    disabled={detail.isFetching}
-                    onRefresh={async () => {
-                      await cache.invalidateQueries({
-                        queryKey: ['merchant-order', user?.id, orderId],
-                      });
-                      await cache.invalidateQueries({ queryKey: ['merchant-orders'] });
-                    }}
-                  />
-                  <section className={styles.card} aria-label="Store order timeline">
-                    <h2 className="font-bold text-xl">Order activity</h2>
-                    <ol className={orders.timeline}>
-                      {item.tracking.timeline.map((event, index) => (
-                        <li key={`${event.kind}:${index}`}>
-                          <strong>{fulfilmentEventLabel(event.kind)}</strong>
-                          <time dateTime={event.occurred_at}>
-                            {new Date(event.occurred_at).toLocaleString()}
-                          </time>
-                          {event.carrier && <span>Carrier: {event.carrier}</span>}
-                          {event.tracking_reference && (
-                            <span>Tracking reference: {event.tracking_reference}</span>
-                          )}
-                        </li>
-                      ))}
-                    </ol>
                   </section>
                 </div>
-                <aside
-                  className={`${styles.card} ${formStyles.summary}`}
-                  aria-label="Fulfilment summary"
-                >
-                  <h2 className="font-bold text-xl">Order summary</h2>
-                  <p>
-                    Goods and fulfilment: <strong>{money(item.known_total_minor)}</strong>
+              ) : isDispute ? (
+                /* Order Issues & Returns View */
+                <div className={queueStyles.container}>
+                  <div className={queueStyles.pageTop}>
+                    <div>
+                      <span className={queueStyles.eyebrow}>TAKE CARE OF WHAT NEEDS CARE</span>
+                      <h1 className={queueStyles.title}>Order issues &amp; returns</h1>
+                      <p className={queueStyles.subheading}>
+                        Review affected items, respond clearly and track the next step.
+                      </p>
+                    </div>
+                    <Link href="/seller/orders" className={queueStyles.topRightLink}>
+                      All orders →
+                    </Link>
+                  </div>
+
+                  <section className={queueStyles.card}>
+                    <div className={queueStyles.cardHeader}>
+                      <h2 className={queueStyles.cardTitle}>Your store&apos;s cases</h2>
+                    </div>
+
+                    <div className={queueStyles.ordersLedger}>
+                      {listing.data?.items.filter(
+                        (i) => i.tracking.cancellation_requested || i.tracking.payment_blocked
+                      ).length ? (
+                        listing.data.items
+                          .filter(
+                            (i) => i.tracking.cancellation_requested || i.tracking.payment_blocked
+                          )
+                          .map((row) => (
+                            <Link
+                              key={row.id}
+                              href={`/seller/orders/${row.id}`}
+                              className={queueStyles.orderRow}
+                            >
+                              <div className={queueStyles.orderMain}>
+                                <span className={queueStyles.orderRef}>{row.reference}</span>
+                                <span className={queueStyles.orderSub}>
+                                  {row.buyer_name} · {row.items[0]?.product_name || 'Product'}
+                                </span>
+                              </div>
+                              <div className={queueStyles.orderRight}>
+                                <span
+                                  className={`${queueStyles.orderPill} ${queueStyles.orderPillOrange}`}
+                                >
+                                  Open
+                                </span>
+                                <span className={queueStyles.orderAmount}>
+                                  {money(row.known_total_minor)}
+                                </span>
+                              </div>
+                            </Link>
+                          ))
+                      ) : (
+                        <div className={queueStyles.emptyState}>
+                          <p>No open order issues or disputes.</p>
+                        </div>
+                      )}
+                    </div>
+                    <p className={queueStyles.cardFootnote}>
+                      Goods amounts cover the affected quantity only. Pending cases do not decide a
+                      refund or release proceeds.
+                    </p>
+                  </section>
+                </div>
+              ) : (
+                /* Default Order Queues View */
+                <div className={queueStyles.container}>
+                  <div className={queueStyles.pageTop}>
+                    <div>
+                      <Link href="/seller" className={queueStyles.backLink}>
+                        <ArrowLeft className="w-3.5 h-3.5" /> Merchant overview
+                      </Link>
+                      <h1 className={queueStyles.title}>Order queues</h1>
+                    </div>
+                  </div>
+
+                  {/* Orders to take care of */}
+                  <section className={queueStyles.card}>
+                    <div className={queueStyles.cardHeader}>
+                      <h2 className={queueStyles.cardTitle}>Orders to take care of</h2>
+                      <div className={queueStyles.cardLinks}>
+                        <Link href="/seller/orders?type=pickup" className={queueStyles.cardLink}>
+                          Pickup orders →
+                        </Link>
+                        <Link href="/seller/orders" className={queueStyles.cardLink}>
+                          View all →
+                        </Link>
+                      </div>
+                    </div>
+
+                    <div className={queueStyles.queuesList}>
+                      <Link href="/seller/orders?stage=preparing" className={queueStyles.queueRow}>
+                        <span className={queueStyles.queueLabel}>Awaiting fulfilment</span>
+                        <div className={queueStyles.queueRight}>
+                          <span className={queueStyles.queueCount}>
+                            {listing.data?.items.filter((i) => i.tracking.state === 'preparing')
+                              .length || 0}
+                          </span>
+                          <ChevronRight className={queueStyles.queueChevron} />
+                        </div>
+                      </Link>
+
+                      <Link href="/seller/orders?stage=dispatched" className={queueStyles.queueRow}>
+                        <span className={queueStyles.queueLabel}>In progress</span>
+                        <div className={queueStyles.queueRight}>
+                          <span className={queueStyles.queueCount}>
+                            {listing.data?.items.filter(
+                              (i) =>
+                                i.tracking.state === 'dispatched' ||
+                                i.tracking.state === 'packed' ||
+                                i.tracking.handover_verified
+                            ).length || 0}
+                          </span>
+                          <ChevronRight className={queueStyles.queueChevron} />
+                        </div>
+                      </Link>
+
+                      <Link href="/seller/orders?filter=dispute" className={queueStyles.queueRow}>
+                        <span className={queueStyles.queueLabel}>Disputed</span>
+                        <div className={queueStyles.queueRight}>
+                          <span className={queueStyles.queueCount}>
+                            {listing.data?.items.filter(
+                              (i) => i.tracking.cancellation_requested || i.tracking.payment_blocked
+                            ).length || 0}
+                          </span>
+                          <ChevronRight className={queueStyles.queueChevron} />
+                        </div>
+                      </Link>
+                    </div>
+                  </section>
+
+                  {/* All orders */}
+                  <section className={queueStyles.card}>
+                    <div className={queueStyles.cardHeader}>
+                      <h2 className={queueStyles.cardTitle}>All orders</h2>
+                    </div>
+
+                    <div className={queueStyles.ordersLedger}>
+                      {listing.data?.items.length ? (
+                        listing.data.items.map((row) => (
+                          <Link
+                            key={row.id}
+                            href={`/seller/orders/${row.id}`}
+                            className={queueStyles.orderRow}
+                          >
+                            <div className={queueStyles.orderMain}>
+                              <span className={queueStyles.orderRef}>{row.reference}</span>
+                              <span className={queueStyles.orderSub}>
+                                {row.buyer_name} · {row.items[0]?.product_name || 'Purchased goods'}
+                              </span>
+                            </div>
+                            <span className={queueStyles.orderPill}>{stage(row)}</span>
+                            <div className={queueStyles.orderRight}>
+                              <span className={queueStyles.orderAmount}>
+                                {money(row.known_total_minor)}
+                              </span>
+                              <ChevronRight className={queueStyles.orderChevron} />
+                            </div>
+                          </Link>
+                        ))
+                      ) : (
+                        <div className={queueStyles.emptyState}>
+                          <p>No orders received yet.</p>
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                </div>
+              )}
+            </>
+          )}
+          {orderId && item && !detail.isError && (
+            <div className={styles.columns}>
+              <div className={styles.stack}>
+                <section className={styles.card}>
+                  <div className={styles.storeHead}>
+                    <div>
+                      <span className={styles.eyebrow}>{item.store_name}</span>
+                      <h2 className="font-bold text-xl">{item.reference}</h2>
+                      <p>{item.buyer_name}</p>
+                    </div>
+                    <span className={styles.pill}>{stage(item)}</span>
+                  </div>
+                  <div className={orders.preview}>
+                    {item.items.map((line, index) => (
+                      <div className={orders.item} key={index}>
+                        <div>
+                          <h3 className="font-semibold">{line.product_name}</h3>
+                          <p>
+                            {line.variant_name} · {line.quantity} {line.unit_name}
+                          </p>
+                        </div>
+                        <strong>{money(line.total_minor)}</strong>
+                      </div>
+                    ))}
+                  </div>
+                  <p className={styles.notice}>
+                    Preparing or dispatching goods does not confirm buyer receipt or release
+                    payment.
                   </p>
-                  <p>
-                    {item.fulfilment.method === 'pickup' ? 'Prepare pickup by' : 'Dispatch by'}
-                    <br />
-                    <time dateTime={item.tracking.action_due_at}>
-                      {new Date(item.tracking.action_due_at).toLocaleString()}
-                    </time>
-                  </p>
-                  {item.fulfilment.address ? (
-                    <address>
-                      {item.fulfilment.address.recipient}
-                      <br />
-                      {item.fulfilment.address.phone}
-                      <br />
-                      {item.fulfilment.address.line}
-                      <br />
-                      {item.fulfilment.address.city}, {item.fulfilment.address.state}
-                    </address>
-                  ) : (
-                    <p>{item.fulfilment.terms.address}</p>
-                  )}
-                  <Link className={styles.link} href="/inventory">
-                    View inventory →
-                  </Link>
-                  <Link className={styles.link} href="/messages">
-                    Store conversations →
-                  </Link>
-                </aside>
+                </section>
+                <section className={styles.card}>
+                  {saved && <p role="status">{saved}</p>}
+                  <Action
+                    key={`${item.id}:${item.tracking.revision}`}
+                    item={item}
+                    onSaved={(next) => {
+                      cache.setQueryData(['merchant-order', user?.id, orderId], next);
+                      void cache.invalidateQueries({ queryKey: ['merchant-orders'] });
+                      setSaved('Fulfilment activity recorded.');
+                    }}
+                  />
+                </section>
+                <MerchantLifecycle
+                  orderId={item.id}
+                  tracking={item.tracking}
+                  disabled={detail.isFetching}
+                  onRefresh={async () => {
+                    await cache.invalidateQueries({
+                      queryKey: ['merchant-order', user?.id, orderId],
+                    });
+                    await cache.invalidateQueries({ queryKey: ['merchant-orders'] });
+                  }}
+                />
+                <section className={styles.card} aria-label="Store order timeline">
+                  <h2 className="font-bold text-xl">Order activity</h2>
+                  <ol className={orders.timeline}>
+                    {item.tracking.timeline.map((event, index) => (
+                      <li key={`${event.kind}:${index}`}>
+                        <strong>{fulfilmentEventLabel(event.kind)}</strong>
+                        <time dateTime={event.occurred_at}>
+                          {new Date(event.occurred_at).toLocaleString()}
+                        </time>
+                        {event.carrier && <span>Carrier: {event.carrier}</span>}
+                        {event.tracking_reference && (
+                          <span>Tracking reference: {event.tracking_reference}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                </section>
               </div>
-            )}
-          </>
-        )}
-      </main>
-    </CheckoutShell>
+              <aside
+                className={`${styles.card} ${formStyles.summary}`}
+                aria-label="Fulfilment summary"
+              >
+                <h2 className="font-bold text-xl">Order summary</h2>
+                <p>
+                  Goods and fulfilment: <strong>{money(item.known_total_minor)}</strong>
+                </p>
+                <p>
+                  {item.fulfilment.method === 'pickup' ? 'Prepare pickup by' : 'Dispatch by'}
+                  <br />
+                  <time dateTime={item.tracking.action_due_at}>
+                    {new Date(item.tracking.action_due_at).toLocaleString()}
+                  </time>
+                </p>
+                {item.fulfilment.address ? (
+                  <address>
+                    {item.fulfilment.address.recipient}
+                    <br />
+                    {item.fulfilment.address.phone}
+                    <br />
+                    {item.fulfilment.address.line}
+                    <br />
+                    {item.fulfilment.address.city}, {item.fulfilment.address.state}
+                  </address>
+                ) : (
+                  <p>{item.fulfilment.terms.address}</p>
+                )}
+                <Link className={styles.link} href="/inventory">
+                  View inventory →
+                </Link>
+                <Link className={styles.link} href="/messages">
+                  Store conversations →
+                </Link>
+              </aside>
+            </div>
+          )}
+        </>
+      )}
+    </div>
   );
 }

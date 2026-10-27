@@ -2,6 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
+import api from '@/config/axiosConfig';
 import {
   Home,
   Heart,
@@ -36,6 +38,24 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
 };
 
 export default function FeedRail({ currentCategory, onSelectCategory }: FeedRailProps) {
+  const categoriesQuery = useQuery({
+    queryKey: ['public-categories'],
+    staleTime: 60000,
+    queryFn: async () => {
+      try {
+        const res = await api.get<{ name: string; slug: string }[]>('/api/v1/category/');
+        return res.data;
+      } catch {
+        return [];
+      }
+    },
+  });
+
+  const categories =
+    categoriesQuery.data && categoriesQuery.data.length > 0
+      ? [{ label: 'All finds' }, ...categoriesQuery.data.map((cat) => ({ label: cat.name }))]
+      : FEED_CATEGORIES;
+
   return (
     <aside className="sticky top-[88px] min-w-0 pt-1 hidden md:block">
       {/* Title */}
@@ -74,14 +94,13 @@ export default function FeedRail({ currentCategory, onSelectCategory }: FeedRail
           <ShoppingBag className="w-4 h-4 text-[var(--muted)]" />
           <span>My orders</span>
         </Link>
-        <span
-          aria-disabled="true"
-          title="Coming soon"
+        <Link
+          href="/notifications"
           className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs text-[var(--ink)] hover:bg-[var(--peach)]/50 transition-colors"
         >
           <Bell className="w-4 h-4 text-[var(--muted)]" />
           <span>Notifications</span>
-        </span>
+        </Link>
         <Link
           href="/account/preferences"
           className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs text-[var(--ink)] hover:bg-[var(--peach)]/50 transition-colors"
@@ -98,7 +117,7 @@ export default function FeedRail({ currentCategory, onSelectCategory }: FeedRail
         Find Your Interests
       </div>
       <div className="flex flex-col gap-1">
-        {FEED_CATEGORIES.map(({ label }) => {
+        {categories.map(({ label }) => {
           const isActive = currentCategory === label;
           return (
             <button

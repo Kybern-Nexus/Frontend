@@ -1,0 +1,279 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.pageTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.eyebrow {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--orange);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  display: block;
+}
+
+.backLink {
+  color: var(--orange);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  transition: opacity 0.15s ease;
+}
+
+.backLink:hover {
+  opacity: 0.85;
+}
+
+.title {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.subheading {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.topRightLink {
+  color: var(--orange);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: opacity 0.15s ease;
+  align-self: flex-start;
+}
+
+.topRightLink:hover {
+  opacity: 0.85;
+}
+
+.noticeBanner {
+  background: var(--peach);
+  color: var(--orange);
+  border: 1px solid rgba(173, 80, 0, 0.25);
+  border-radius: 12px;
+  padding: 13px 20px;
+  font-size: 12px;
+  line-height: 1.6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cardTitle {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+
+.cardLinks {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.cardLink {
+  color: var(--orange);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: opacity 0.15s;
+}
+
+.cardLink:hover {
+  opacity: 0.8;
+}
+
+.queuesList {
+  display: flex;
+  flex-direction: column;
+}
+
+.queueRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--ink);
+  font-size: 13.5px;
+  transition: opacity 0.15s;
+}
+
+.queueRow:last-child {
+  border-bottom: none;
+}
+
+.queueRow:hover {
+  opacity: 0.85;
+}
+
+.queueLabel {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.queueRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.queueCount {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.queueChevron {
+  color: var(--muted);
+  width: 15px;
+  height: 15px;
+}
+
+.ordersLedger {
+  display: flex;
+  flex-direction: column;
+}
+
+.orderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--ink);
+  transition: opacity 0.15s;
+  gap: 16px;
+}
+
+.orderRow:last-child {
+  border-bottom: none;
+}
+
+.orderRow:hover {
+  opacity: 0.85;
+}
+
+.orderMain {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.orderRef {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.orderSub {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.orderPill {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.orderPillOrange {
+  background: var(--peach);
+  color: var(--orange);
+  border-color: rgba(173, 80, 0, 0.35);
+}
+
+.orderPillGreen {
+  background: var(--green-soft);
+  color: var(--green);
+  border-color: var(--green);
+}
+
+.orderRight {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.orderAmount {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.orderChevron {
+  color: var(--muted);
+  width: 15px;
+  height: 15px;
+}
+
+.cardFootnote {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 16px 0 0;
+}
+
+.emptyState {
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}

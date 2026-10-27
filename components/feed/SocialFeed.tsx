@@ -13,10 +13,9 @@ import {
   Search,
   Store,
 } from 'lucide-react';
-import { FEED_CATEGORIES } from '@/lib/sample-catalog';
 import type { FeedStore } from '@/lib/feed';
 import type { PublicProduct } from '@/hooks/usePublicCatalog';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
 import { isAxiosError } from 'axios';
 import LiveFeedPost from './LiveFeedPost';
@@ -46,6 +45,32 @@ export default function SocialFeed({
   const discovery = useDiscoveryPreferences();
   const locationLabel = storeId ? 'This store' : discovery.locationLabel;
   const [preferencesOpen, setPreferencesOpen] = useState(false);
+
+  const categoriesQuery = useQuery({
+    queryKey: ['public-categories'],
+    staleTime: 60000,
+    queryFn: async () => {
+      try {
+        const res = await api.get<{ name: string; slug: string }[]>('/api/v1/category/');
+        return res.data;
+      } catch {
+        return [];
+      }
+    },
+  });
+
+  const categoryChips =
+    categoriesQuery.data && categoriesQuery.data.length > 0
+      ? [{ label: 'All finds' }, ...categoriesQuery.data.map((cat) => ({ label: cat.name }))]
+      : [
+          { label: 'All finds' },
+          { label: 'Fashion' },
+          { label: 'Home & living' },
+          { label: 'Electronics' },
+          { label: 'Food & groceries' },
+          { label: 'Beauty' },
+          { label: 'Books & more' },
+        ];
 
   const [likedIds, setLikedIds] = useLocalFinds('martsplaza-liked');
   const [savedIds, setSavedIds] = useLocalFinds('martsplaza-saved');
@@ -316,7 +341,7 @@ export default function SocialFeed({
           )}
           {/* Mobile Category Chips (visible on small screens) */}
           <div className="md:hidden flex gap-2 overflow-x-auto pb-3 mb-4 scrollbar-none">
-            {FEED_CATEGORIES.map(({ label }) => {
+            {categoryChips.map(({ label }) => {
               const isActive = category === label;
               return (
                 <button
@@ -402,22 +427,37 @@ export default function SocialFeed({
                     <Search className="w-6 h-6" />
                   </div>
                   <h3 className="text-base font-bold text-[var(--ink)]">
-                    {storeId ? 'No matching products in this store' : 'No matching posts just yet'}
+                    {savedOnly
+                      ? 'No saved finds yet'
+                      : storeId
+                        ? 'No matching products in this store'
+                        : 'No matching posts just yet'}
                   </h3>
                   <p className="text-xs text-[var(--muted)] mt-1.5 max-w-xs mx-auto">
-                    {storeId
-                      ? 'Search and filters apply only to this store. Try another phrase or clear your filters.'
-                      : 'Try another interest category, discovery location or clear your search term.'}
+                    {savedOnly
+                      ? 'Tap the bookmark icon on any product in the feed to save it here for later.'
+                      : storeId
+                        ? 'Search and filters apply only to this store. Try another phrase or clear your filters.'
+                        : 'Try another interest category, discovery location or clear your search term.'}
                   </p>
-                  <button
-                    onClick={() => {
-                      setCategory('All finds');
-                      setQuery('');
-                    }}
-                    className="mt-4 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--action-bg)] text-[var(--action-text)] hover:bg-[var(--orange-hover)] transition-colors cursor-pointer"
-                  >
-                    Show all finds
-                  </button>
+                  {savedOnly ? (
+                    <Link
+                      href="/"
+                      className="mt-4 inline-block px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--action-bg)] text-[var(--action-text)] hover:bg-[var(--orange-hover)] transition-colors cursor-pointer"
+                    >
+                      Explore the feed
+                    </Link>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setCategory('All finds');
+                        setQuery('');
+                      }}
+                      className="mt-4 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--action-bg)] text-[var(--action-text)] hover:bg-[var(--orange-hover)] transition-colors cursor-pointer"
+                    >
+                      Show all finds
+                    </button>
+                  )}
                 </div>
               )}
 

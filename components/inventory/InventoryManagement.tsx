@@ -1,33 +1,77 @@
 'use client';
-import { useState } from 'react';
+
+import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
+import { Plus, Package, X } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import { catalogPage, available } from '@/lib/merchant-catalog';
 import { money } from '@/lib/fulfilment';
 import ProductImage from '@/components/media/product-image';
+import type { Product } from '@/components/products/ProductControls';
 import styles from './InventoryManagement.module.css';
+
 export default function InventoryManagement() {
   const cache = useQueryClient();
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+
+  // Stock movement modal state
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [selectedVariantId, setSelectedVariantId] = useState<string>('');
+  const [movementKind, setMovementKind] = useState<
+    'restock' | 'external_sale' | 'damage' | 'correction'
+  >('restock');
+  const [movementQty, setMovementQty] = useState('1');
+  const [movementReason, setMovementReason] = useState('');
+  const [movementError, setMovementError] = useState('');
+  const [movementBusy, setMovementBusy] = useState(false);
+
   const query = useQuery({
     queryKey: ['catalog', 'page', page],
     queryFn: () => catalogPage(page),
     retry: false,
   });
+
   const products = query.data?.items || [];
-  const filtered = products.filter(
-    (p) =>
-      (filter === 'All' || p.state.toLowerCase() === filter.toLowerCase()) &&
+
+  const isLowStockProduct = (p: Product) =>
+    p.variants.some((v) => {
+      const avail = Number(available(v.on_hand_base, v.reserved_base));
+      return Number.isFinite(avail) && avail < 5;
+    });
+
+  const lowStockVariantCount = products.reduce((acc, p) => {
+    return (
+      acc +
+      p.variants.filter((v) => {
+        const avail = Number(available(v.on_hand_base, v.reserved_base));
+        return Number.isFinite(avail) && avail < 5;
+      }).length
+    );
+  }, 0);
+
+  const filtered = products.filter((p) => {
+    const matchesFilter =
+      filter === 'All' ||
+      (filter === 'Low stock'
+        ? isLowStockProduct(p)
+        : p.state.toLowerCase() === filter.toLowerCase());
+
+    const matchesSearch =
+      !search ||
       `${p.name} ${p.variants.map((v) => v.sku).join(' ')}`
         .toLowerCase()
-        .includes(search.toLowerCase())
-  );
+        .includes(search.toLowerCase());
+
+    return matchesFilter && matchesSearch;
+  });
+
   async function archive(id: string, version: number, state: string) {
     setBusy(true);
     setMessage('');
@@ -49,8 +93,70 @@ export default function InventoryManagement() {
       setBusy(false);
     }
   }
+
+  function openStockModal(p: Product) {
+    setSelectedProduct(p);
+    setSelectedVariantId(p.variants[0]?.id || '');
+    setMovementKind('restock');
+    setMovementQty('1');
+    setMovementReason('');
+    setMovementError('');
+  }
+
+  function closeStockModal() {
+    setSelectedProduct(null);
+    setSelectedVariantId('');
+    setMovementError('');
+  }
+
+  async function handleStockSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!selectedProduct || !selectedVariantId) return;
+
+    const variant = selectedProduct.variants.find((v) => v.id === selectedVariantId);
+    if (!variant) return;
+
+    const unit = variant.units?.[0];
+    if (!unit) {
+      setMovementError('No base unit found for this variant.');
+      return;
+    }
+
+    setMovementBusy(true);
+    setMovementError('');
+
+    try {
+      await api.post(`/api/v1/catalog/merchant/variants/${variant.id}/movements`, {
+        command_id: crypto.randomUUID(),
+        unit_id: unit.id,
+        kind: movementKind,
+        quantity: movementQty,
+        reason: movementReason || 'Stock adjustment from inventory',
+        expected_version: variant.version,
+      });
+
+      await cache.invalidateQueries({ queryKey: ['catalog'] });
+      closeStockModal();
+      setMessage('Stock movement recorded.');
+    } catch (err) {
+      const detail = isAxiosError(err) ? err.response?.data?.detail : null;
+      setMovementError(
+        typeof detail === 'string'
+          ? detail
+          : 'Could not record stock movement. Please check the values and retry.'
+      );
+    } finally {
+      setMovementBusy(false);
+    }
+  }
+
+  const handleSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setSearch(searchInput.trim());
+  };
+
   return (
-    <div className={styles.container}>
+    <div>
       <div className={styles.pageTop}>
         <div>
           <span className={styles.eyebrow}>YOUR SHELVES, ONLINE</span>
@@ -60,31 +166,50 @@ export default function InventoryManagement() {
           </p>
         </div>
         <Link href="/add-product" className={styles.addBtn}>
-          + Add product
+          <Plus className="w-4 h-4 mr-1 inline" /> Add product
         </Link>
-        <button className={styles.addBtn} onClick={() => void query.refetch()} disabled={busy}>
-          Refresh inventory
-        </button>
       </div>
+
+      {/* Summary Cards */}
       <div className={styles.inventorySummary}>
-        {[
-          ['Products on this page', products.length],
-          ['Published', products.filter((p) => p.state === 'published').length],
-          ['Drafts', products.filter((p) => p.state === 'draft').length],
-        ].map(([label, n]) => (
-          <div className={styles.summaryCard} key={label}>
-            <span className={styles.summaryLabel}>{label}</span>
-            <strong className={styles.summaryValue}>{query.isError ? '—' : n}</strong>
-          </div>
-        ))}
+        <div className={styles.summaryCard}>
+          <span className={styles.summaryLabel}>Products</span>
+          <strong className={styles.summaryValue}>{query.isError ? '—' : products.length}</strong>
+        </div>
+        <div className={styles.summaryCard}>
+          <span className={styles.summaryLabel}>Published</span>
+          <strong className={styles.summaryValue}>
+            {query.isError ? '—' : products.filter((p) => p.state === 'published').length}
+          </strong>
+        </div>
+        <div className={styles.summaryCard}>
+          <span className={styles.summaryLabel}>Drafts</span>
+          <strong className={styles.summaryValue}>
+            {query.isError ? '—' : products.filter((p) => p.state === 'draft').length}
+          </strong>
+        </div>
+        <div className={styles.summaryCard}>
+          <span className={styles.summaryLabel}>Low-stock variants</span>
+          <strong className={styles.summaryValue}>
+            {query.isError ? '—' : lowStockVariantCount}
+          </strong>
+        </div>
       </div>
-      {message && <p role="status">{message}</p>}
+
+      {message && (
+        <p role="status" className="text-xs font-semibold text-[var(--orange)] mb-4">
+          {message}
+        </p>
+      )}
+
+      {/* Main Catalog Card */}
       <section className={styles.cardSection}>
         <div className={styles.inventoryTools}>
           <nav className={styles.inventoryTabs} aria-label="Inventory filters">
-            {['All', 'Published', 'Draft', 'Archived'].map((tab) => (
+            {['All', 'Published', 'Draft', 'Archived', 'Low stock'].map((tab) => (
               <button
                 key={tab}
+                type="button"
                 className={`${styles.tabBtn} ${filter === tab ? styles.tabBtnActive : ''}`}
                 onClick={() => setFilter(tab)}
               >
@@ -92,109 +217,285 @@ export default function InventoryManagement() {
               </button>
             ))}
           </nav>
-          <input
-            aria-label="Search products"
-            placeholder="Search this page by product or SKU…"
-            className={styles.searchInput}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+
+          <form onSubmit={handleSearchSubmit} className={styles.searchForm}>
+            <input
+              aria-label="Search products or SKU"
+              placeholder="Search product or SKU"
+              className={styles.searchInput}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+            />
+            <button type="submit" className={styles.tabBtn}>
+              Search
+            </button>
+          </form>
         </div>
+
         {query.isPending && (
           <p role="status" className={styles.emptyState}>
             Loading your products…
           </p>
         )}
+
         {query.isError && (
           <div role="alert" className={styles.emptyState}>
-            Inventory could not be loaded. <Link href="/create-store">Check your store setup</Link>
-            <button onClick={() => void query.refetch()}>Try again</button>
+            <p>Inventory could not be loaded.</p>
+            <button
+              type="button"
+              className="underline text-[var(--orange)] mt-2"
+              onClick={() => void query.refetch()}
+            >
+              Try again
+            </button>
           </div>
         )}
+
         {!query.isPending && !query.isError && filtered.length === 0 && (
-          <div className={styles.emptyState}>No products match this view.</div>
+          <div className={styles.emptyState}>
+            <h3>No products match this view.</h3>
+            <p>Try another filter or add your first product.</p>
+            {filter !== 'All' || search ? (
+              <button
+                type="button"
+                className={styles.tabBtn}
+                onClick={() => {
+                  setFilter('All');
+                  setSearch('');
+                  setSearchInput('');
+                }}
+              >
+                Show all products
+              </button>
+            ) : null}
+          </div>
         )}
-        {!query.isError &&
-          filtered.map((p) => (
-            <article key={p.id} className="p-5 border-b border-[var(--line)]">
-              <div className="flex gap-4 justify-between flex-wrap">
-                <div>
-                  <h2 className="font-bold text-lg">{p.name}</h2>
-                  <p>
-                    {p.category} · {p.state}
-                  </p>
-                  <p>
-                    {money(p.asking_price_minor)} per {p.price_basis_quantity} {p.base_unit} ·{' '}
-                    {p.negotiable ? 'Negotiable' : 'Fixed price'}
-                  </p>
-                </div>
-                {p.image_url && p.state === 'published' && (
-                  <div className="w-20">
-                    <ProductImage source={p.image_url} name={p.name} />
+
+        {!query.isError && (
+          <div className={styles.catalogList}>
+            {filtered.map((p) => (
+              <article key={p.id} className={styles.catalogProduct}>
+                <div className={styles.productHead}>
+                  <div className={styles.productThumb}>
+                    {p.image_url ? (
+                      <ProductImage source={p.image_url} name={p.name} />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-[var(--muted)]">
+                        <Package className="w-7 h-7" />
+                      </div>
+                    )}
                   </div>
+
+                  <div className={styles.productMeta}>
+                    <Link href={`/add-product?id=${p.id}`}>
+                      <h3 className={styles.productTitle}>{p.name}</h3>
+                    </Link>
+                    <div className={styles.pillsRow}>
+                      <span
+                        className={`${styles.pill} ${
+                          p.state === 'published'
+                            ? styles.pillPublished
+                            : p.state === 'draft'
+                              ? styles.pillDraft
+                              : styles.pillArchived
+                        }`}
+                      >
+                        {p.state}
+                      </span>
+                      <span className={styles.pill}>
+                        {p.negotiable ? 'Negotiable' : 'Fixed price'}
+                      </span>
+                      <span className={styles.pill}>
+                        {p.quantity_kind === 'measured' ? 'Measured goods' : 'Counted items'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <strong className={styles.productPrice}>{money(p.asking_price_minor)}</strong>
+                </div>
+
+                {p.variants.length > 0 && (
+                  <details className={styles.variantsDetails}>
+                    <summary className={styles.variantsSummary}>
+                      ▶ {p.variants.length} variant{p.variants.length === 1 ? '' : 's'} · View stock
+                      by SKU
+                    </summary>
+                    <div className={styles.variantsList}>
+                      {p.variants.map((v) => {
+                        const avail = available(v.on_hand_base, v.reserved_base);
+                        return (
+                          <div key={v.id} className={styles.variantRow}>
+                            <span>
+                              <strong>{Object.values(v.attributes).join(' · ') || v.sku}</strong>
+                              <small>SKU {v.sku}</small>
+                            </span>
+                            <span>
+                              {v.on_hand_base} {p.base_unit} on hand
+                              <br />
+                              <small>
+                                {v.reserved_base} reserved · {avail} available
+                              </small>
+                            </span>
+                            <strong>{money(v.asking_price_minor || p.asking_price_minor)}</strong>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </details>
                 )}
-              </div>
-              <div className="overflow-x-auto mt-3">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr>
-                      {['Option / SKU', 'On hand', 'Reserved', 'Available'].map((h) => (
-                        <th key={h} className="p-2">
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {p.variants.map((v) => (
-                      <tr key={v.id}>
-                        <th className="p-2">{Object.values(v.attributes).join(' · ') || v.sku}</th>
-                        <td>
-                          {v.on_hand_base} {p.base_unit}
-                        </td>
-                        <td>
-                          {v.reserved_base} {p.base_unit}
-                        </td>
-                        <td>
-                          {available(v.on_hand_base, v.reserved_base)} {p.base_unit}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="flex flex-wrap gap-4 mt-4">
-                <Link href={`/add-product?id=${p.id}`} className={styles.addBtn}>
-                  Edit {p.name}
-                </Link>
-                <Link href={`/add-product?id=${p.id}#stock`} className="underline">
-                  Record stock change
-                </Link>
-                <Link href={`/selling-preferences?product_id=${p.id}`} className="underline">
-                  Product selling preferences
-                </Link>
-                <button
-                  disabled={busy}
-                  className="underline"
-                  onClick={() => void archive(p.id, p.version, p.state)}
-                >
-                  {p.state === 'archived' ? 'Restore as draft' : 'Archive product'}
-                </button>
-              </div>
-            </article>
-          ))}
+
+                <div className={styles.catalogActions}>
+                  <Link href={`/add-product?id=${p.id}`} className={styles.actionLink}>
+                    Edit product
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => openStockModal(p)}
+                    className={styles.actionLink}
+                  >
+                    Record stock movement
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void archive(p.id, p.version, p.state)}
+                    className={`${styles.actionLink} ${p.state === 'archived' ? '' : styles.actionLinkDanger}`}
+                  >
+                    {p.state === 'archived' ? 'Restore as draft' : 'Archive'}
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
-      <div className="flex gap-3 mt-4">
-        <button disabled={page === 1 || query.isFetching} onClick={() => setPage((p) => p - 1)}>
+
+      {/* Pagination */}
+      <div className="flex items-center gap-3 mt-4">
+        <button
+          type="button"
+          disabled={page === 1 || query.isFetching}
+          onClick={() => setPage((p) => p - 1)}
+          className={styles.tabBtn}
+        >
           Previous products
         </button>
+        <span className="text-xs text-[var(--muted)]">Page {page}</span>
         <button
+          type="button"
           disabled={products.length < 20 || query.isFetching}
           onClick={() => setPage((p) => p + 1)}
+          className={styles.tabBtn}
         >
           Next products
         </button>
       </div>
+
+      {/* Record Stock Movement Modal */}
+      {selectedProduct && (
+        <div className={styles.modalBackdrop} onClick={closeStockModal}>
+          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modalHead}>
+              <h2 className={styles.modalTitle}>Record stock movement</h2>
+              <button
+                type="button"
+                className={styles.modalCloseBtn}
+                onClick={closeStockModal}
+                aria-label="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleStockSubmit} className={styles.modalForm}>
+              <p className="text-xs text-[var(--muted)] mb-2">
+                Update stock on hand for <strong>{selectedProduct.name}</strong>.
+              </p>
+
+              {selectedProduct.variants.length > 1 && (
+                <div className={styles.modalField}>
+                  <label htmlFor="variant_select">Option / variant</label>
+                  <select
+                    id="variant_select"
+                    value={selectedVariantId}
+                    onChange={(e) => setSelectedVariantId(e.target.value)}
+                  >
+                    {selectedProduct.variants.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {Object.values(v.attributes).join(' · ') || v.sku} (SKU: {v.sku})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div className={styles.modalField}>
+                <label htmlFor="movement_kind">Movement type</label>
+                <select
+                  id="movement_kind"
+                  value={movementKind}
+                  onChange={(e) =>
+                    setMovementKind(
+                      e.target.value as 'restock' | 'external_sale' | 'damage' | 'correction'
+                    )
+                  }
+                >
+                  <option value="restock">Restock (goods received)</option>
+                  <option value="external_sale">External sale (sold off-platform)</option>
+                  <option value="damage">Damage / loss</option>
+                  <option value="correction">Signed correction</option>
+                </select>
+              </div>
+
+              <div className={styles.modalField}>
+                <label htmlFor="movement_qty">Quantity in {selectedProduct.base_unit}</label>
+                <input
+                  id="movement_qty"
+                  type="text"
+                  inputMode="decimal"
+                  required
+                  value={movementQty}
+                  onChange={(e) => setMovementQty(e.target.value)}
+                  placeholder="e.g. 1"
+                />
+                <small>Use exact decimals. Counted stock must use whole items.</small>
+              </div>
+
+              <div className={styles.modalField}>
+                <label htmlFor="movement_reason">Reason</label>
+                <input
+                  id="movement_reason"
+                  required
+                  maxLength={500}
+                  value={movementReason}
+                  onChange={(e) => setMovementReason(e.target.value)}
+                  placeholder="e.g. New shipment arrived"
+                />
+              </div>
+
+              {movementError && (
+                <p className="text-xs text-red-500 font-semibold" role="alert">
+                  {movementError}
+                </p>
+              )}
+
+              <div className={styles.modalActions}>
+                <button
+                  type="button"
+                  className={styles.tabBtn}
+                  onClick={closeStockModal}
+                  disabled={movementBusy}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className={styles.addBtn} disabled={movementBusy}>
+                  {movementBusy ? 'Recording…' : 'Record movement'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

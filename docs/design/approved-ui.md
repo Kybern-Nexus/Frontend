@@ -1,7 +1,7 @@
 # Approved MartsPlaza UI reference
 
 Use the product owner's interactive design preview as the visual reference for
-UI work: https://martsplaza-design-preview.cuddlymochi19.chatgpt.site
+UI work: <https://martsplaza-design-preview.cuddlymochi19.chatgpt.site>
 
 The integration review on 2026-10-24 used Sites version **41**, source commit
 `3195cd56e4e05857af720120fc2307a3800d781d`. The owner supplied this URL after the
@@ -167,3 +167,28 @@ physical receipt. Invalid proofs, stale revisions and pending execution remain
 honest errors/statuses. Physical handover displays its confirmation-review window,
 never quality acceptance or automatic money release. GIGL and evidenced external
 notifications/refund execution remain deferred to their named owning workflows.
+
+## Seller dashboard and merchant workspace layout alignment (2026-10-27)
+
+The seller dashboard at `/seller` has been updated to achieve full parity with
+the approved prototype handoff (`merchant-dashboard.js` and `styles.css`):
+
+1. **Merchant workspace layout**: Embedded the persistent `205px` left sidebar
+   with store identity badge, active Overview link, and full merchant navigation
+   (Store setup, Products & stock, Conversations, Orders, Pickup orders, Order issues,
+   Marts settings, Proceeds, Bank & verification, Notifications, Help & support, and View storefront).
+2. **Store card**: Status pills (`Store active`, `You’re available/away`, `Online orders enabled/paused`)
+   and a compact `Manage availability` button.
+3. **Availability modal**: Replaced the previous inline form with an accessible modal dialog
+   to update presence and order acceptance via API without disrupting the dashboard structure.
+4. **Verification prompt**: Restored the prominent payout readiness card with shield icon,
+   `Bank account: Verified · Identity & business: Approved` summary, and `Manage verification →` link.
+5. **Reporting notice & money cards grid**: Restored the approved reporting disclaimer and
+   four-card grid (featuring the dark olive `Available to withdraw` card with lime arrow,
+   alongside `Pending proceeds`, `Payouts processing`, and `Disputed / held`).
+6. **Sales performance & order queues**: Restored the SVG performance trend chart with period selector,
+   along with order queues (Awaiting fulfilment, In progress, Disputed) and catalog health summaries.
+7. **Workspace sidebar persistence across all seller views**: Lifted the persistent sidebar into
+   `MerchantWorkspaceShell` inside `app/(seller)/layout.tsx` so all seller routes (`/seller`, `/inventory`,
+   `/seller/orders`, `/create-store`, `/add-product`, `/selling-preferences`, `/seller/payouts`, `/seller/verification`)
+   maintain the persistent sidebar, route-aware active state highlighting, and approved design styling.

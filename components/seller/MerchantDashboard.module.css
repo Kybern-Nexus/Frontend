@@ -1,3 +1,153 @@
+.workspace {
+  display: grid;
+  grid-template-columns: 205px 1fr;
+  max-width: 1440px;
+  margin: 0 auto;
+  min-height: calc(100vh - 175px);
+  width: 100%;
+}
+
+.workspaceSidebar {
+  border-right: 1px solid var(--line, #e2e8e4);
+  background: var(--surface, #ffffff);
+  padding: 28px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+:global(.dark) .workspaceSidebar {
+  background: #141916;
+  border-color: #3c473f;
+}
+
+.sidebarStoreCard {
+  padding: 0 8px 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink, #141916);
+}
+
+:global(.dark) .sidebarStoreCard {
+  color: #f0f1e9;
+}
+
+.sidebarStoreCard small {
+  font-size: 10px;
+  display: block;
+  color: var(--muted, #65756a);
+  margin-top: 2px;
+  font-weight: 500;
+}
+
+:global(.dark) .sidebarStoreCard small {
+  color: #9aa89f;
+}
+
+.sidebarStoreAvatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #25261f;
+  color: #e1e28e;
+  font-size: 13px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  text-transform: lowercase;
+}
+
+.sidebarLink {
+  padding: 10px 12px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+  border-radius: 8px;
+  color: var(--ink, #141916);
+  text-decoration: none;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+:global(.dark) .sidebarLink {
+  color: #f0f1e9;
+}
+
+.sidebarLink:hover {
+  background: var(--paper, #f7f9f6);
+}
+
+:global(.dark) .sidebarLink:hover {
+  background: #1d2420;
+}
+
+.sidebarLinkActive {
+  color: var(--orange, #ea6f08) !important;
+  background: var(--peach, #fbf0e6) !important;
+  font-weight: 700;
+}
+
+:global(.dark) .sidebarLinkActive {
+  color: #ea6f08 !important;
+  background: #2a221b !important;
+}
+
+.sidebarLinkIcon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.sidebarBottomDivider {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--line, #e2e8e4);
+}
+
+:global(.dark) .sidebarBottomDivider {
+  border-color: #3c473f;
+}
+
+.workspaceMain {
+  padding: 32px 36px 80px;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    display: block;
+  }
+  .workspaceSidebar {
+    padding: 12px 16px;
+    flex-direction: row;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--line, #e2e8e4);
+    border-right: 0;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .sidebarStoreCard {
+    display: none;
+  }
+  .sidebarLink {
+    font-size: 11px;
+    padding: 8px 12px;
+  }
+  .sidebarBottomDivider {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .workspaceMain {
+    padding: 24px 16px 80px;
+  }
+}
+
 .container {
   max-width: 1200px;
   margin: 0 auto;
@@ -213,25 +363,86 @@
   color: var(--orange, #ea6f08);
 }
 
+.storeCardRight {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.dashboardVerificationPrompt {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 26px;
+  border: 1px solid var(--line, #e2e8e4);
+  border-radius: 16px;
+  background: var(--surface, #ffffff);
+  margin-bottom: 20px;
+}
+
+:global(.dark) .dashboardVerificationPrompt {
+  background: #1d2420;
+  border-color: #3c473f;
+}
+
+.verificationIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(234, 111, 8, 0.1);
+  color: var(--orange, #ea6f08);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.verificationBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.verificationBody h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink, #141916);
+  margin: 0 0 4px;
+}
+
+:global(.dark) .verificationBody h2 {
+  color: #f0f1e9;
+}
+
+.verificationBody p {
+  font-size: 13px;
+  color: var(--muted, #65756a);
+  margin: 0;
+  line-height: 1.5;
+}
+
+:global(.dark) .verificationBody p {
+  color: #9aa89f;
+}
+
 /* Reporting Notice */
 .reportingNotice {
   display: flex;
   gap: 12px;
   align-items: center;
-  background: rgba(234, 111, 8, 0.08);
-  border: 1px solid rgba(234, 111, 8, 0.2);
+  background: #fbf5e8;
+  border: 1px solid #ebd8b6;
   border-radius: 10px;
   padding: 12px 18px;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--ink, #141916);
-  margin-bottom: 24px;
+  color: #5c441c;
+  margin-bottom: 20px;
 }
 
 :global(.dark) .reportingNotice {
-  background: rgba(234, 111, 8, 0.12);
-  color: #f0f1e9;
-  border-color: #ea6f08;
+  background: #2b2c24;
+  border-color: #444539;
+  color: #d5d2c3;
 }
 
 /* Money Grid */
@@ -278,23 +489,49 @@
 }
 
 .moneyFeatured {
-  background: var(--ink, #141916);
-  color: #ffffff;
-  border-color: var(--ink, #141916);
+  background: #25261f !important;
+  color: #ffffff !important;
+  border-color: #383a30 !important;
 }
 
 :global(.dark) .moneyFeatured {
-  background: #141916;
-  border-color: var(--orange, #ea6f08);
+  background: #25261f !important;
+  border-color: #383a30 !important;
+}
+
+.moneyFeatured .moneyHeader {
+  color: #ffffff !important;
+}
+
+.moneyFeatured .moneyHeader svg {
+  color: #e1e28e !important;
+}
+
+.moneyFeatured .moneyAmount {
+  color: #ffffff !important;
+}
+
+.moneyFeatured .moneyDesc {
+  color: #d5d2c3 !important;
 }
 
 .moneyHeader {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted, #65756a);
+}
+
+:global(.dark) .moneyHeader {
+  color: #9aa89f;
+}
+
+.moneyHeader svg {
+  width: 15px;
+  height: 15px;
+  color: var(--orange, #ea6f08);
 }
 
 .moneyFeatured .moneyHeader {
@@ -883,4 +1120,153 @@
   justify-content: flex-end;
   gap: 10px;
   margin-top: 16px;
+}
+
+/* Top Products */
+.reportTopProducts {
+  margin-bottom: 28px;
+}
+
+.reportProductRow {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  border-top: 1px solid var(--line, #e2e8e4);
+  padding: 16px 0;
+  font-size: 13px;
+  text-decoration: none;
+  color: var(--ink, #141916);
+}
+
+:global(.dark) .reportProductRow {
+  border-color: #3c473f;
+  color: #f0f1e9;
+}
+
+.reportProductRow:first-of-type {
+  margin-top: 16px;
+}
+
+.reportProductRowRank {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted, #65756a);
+  width: 20px;
+  text-align: center;
+}
+
+.reportProductRowImg {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--paper, #f7f9f6);
+  flex-shrink: 0;
+}
+
+.reportProductRowMeta {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.reportProductRowMeta strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reportProductRowMeta small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted, #65756a);
+  margin-top: 4px;
+}
+
+.reportProductRowTotal {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink, #141916);
+  white-space: nowrap;
+}
+
+:global(.dark) .reportProductRowTotal {
+  color: #f0f1e9;
+}
+
+/* Stock Attention */
+.dashboardStock {
+  margin-bottom: 28px;
+}
+
+.dashboardStockList {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+}
+
+.dashboardStockItem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line, #e2e8e4);
+}
+
+:global(.dark) .dashboardStockItem {
+  border-color: #3c473f;
+}
+
+.dashboardStockImg {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--paper, #f7f9f6);
+  flex-shrink: 0;
+}
+
+.dashboardStockMeta {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.dashboardStockMeta strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink, #141916);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:global(.dark) .dashboardStockMeta strong {
+  color: #f0f1e9;
+}
+
+.dashboardStockMeta small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted, #65756a);
+  margin-top: 4px;
+}
+
+.emptyStateNotice {
+  font-size: 13px;
+  color: var(--muted, #65756a);
+  padding: 16px 0;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.chartDot {
+  cursor: pointer;
+  transition: r 0.2s ease;
+}
+
+.chartDot:hover {
+  r: 6;
 }
