@@ -258,7 +258,7 @@ const list = [
       </svg>
     ),
     title: 'Smart Negotiation Assistant',
-    text: 'Say goodbye to back-and-forth with buyers—PricePal automatically accepts fair offers and smartly negotiates when offers fall below your minimum price. It saves you time, keeps your pricing flexible, and helps you close deals faster without the stress.',
+    text: 'Say goodbye to back-and-forth with buyers—Marts automatically accepts fair offers and smartly negotiates when offers fall below your minimum price. It saves you time, keeps your pricing flexible, and helps you close deals faster without the stress.',
   },
 ];
 

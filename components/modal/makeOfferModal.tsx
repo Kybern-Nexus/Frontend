@@ -90,7 +90,7 @@ export default function MakeOfferModal({
       return;
     submitting.current = true;
     setIsLoading(true);
-    setStatusMessage('Connecting with merchant & PricePal…');
+    setStatusMessage('Connecting with merchant & Marts…');
 
     try {
       if (!conversation.current) {
@@ -124,7 +124,7 @@ export default function MakeOfferModal({
       });
       const conversationId = conversation.current;
       const negotiationId = negotiation.current;
-      toast.success('Offer submitted! Redirecting to PricePal conversation…');
+      toast.success('Offer submitted! Redirecting to Marts conversation…');
       closeModal?.();
       const targetUrl = negotiationId
         ? `/messages?conversation_id=${conversationId}&negotiation_id=${negotiationId}`
@@ -132,7 +132,7 @@ export default function MakeOfferModal({
       router.push(targetUrl);
     } catch (err: unknown) {
       if (isAxiosError(err) && err.response?.status === 401) {
-        toast.info('Please sign in as a buyer to submit an offer and negotiate with PricePal.');
+        toast.info('Please sign in as a buyer to submit an offer and negotiate with Marts.');
         router.push('/login');
       } else {
         const errorDetail =
@@ -231,7 +231,7 @@ export default function MakeOfferModal({
               </div>
               <p className="text-[12px] font-[400] text-(--gray-400)">
                 Your selected store may use&nbsp;
-                <span className="font-[600] text-(--gray-700)">PricePal</span>{' '}
+                <span className="font-[600] text-(--gray-700)">Marts</span>{' '}
               </p>
             </div>
 

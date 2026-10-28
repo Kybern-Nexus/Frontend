@@ -255,7 +255,7 @@ export default function FulfilmentSettings() {
     gcTime: 0,
   });
   return (
-    <main className="mx-auto max-w-3xl space-y-5 p-6">
+    <section className="mx-auto max-w-3xl space-y-5 p-6">
       <h1 className="text-3xl font-bold">Delivery and pickup</h1>
       <Link href="/inventory" className="underline">
         Inventory
@@ -273,6 +273,6 @@ export default function FulfilmentSettings() {
           onSaved={() => setSavedMessage('Fulfilment settings saved.')}
         />
       )}
-    </main>
+    </section>
   );
 }

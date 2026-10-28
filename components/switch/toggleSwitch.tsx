@@ -11,16 +11,13 @@ interface ToggleSwitchProps extends SwitchProps {
   darkUncheckedColor?: string;
 }
 
-export default function ToggleSwitch({
-  checkedColor = '#fbf0e6',
-  uncheckedColor = '#f0f0f0',
-  darkCheckedColor = '#2ECA45',
-  darkUncheckedColor = '#fbf0e6',
-  ...props
-}: ToggleSwitchProps) {
-  const IOSSwitch = styled((props: SwitchProps) => (
-    <Switch focusVisibleClassName=".Mui-focusVisible" disableRipple {...props} />
-  ))(({ theme }) => ({
+const IOSSwitch = styled(Switch, {
+  shouldForwardProp: (prop) =>
+    !['checkedColor', 'uncheckedColor', 'darkCheckedColor', 'darkUncheckedColor'].includes(
+      String(prop)
+    ),
+})<ToggleSwitchProps>(
+  ({ theme, checkedColor, uncheckedColor, darkCheckedColor, darkUncheckedColor }) => ({
     width: 42,
     height: 26,
     padding: 0,
@@ -73,7 +70,31 @@ export default function ToggleSwitch({
         backgroundColor: darkUncheckedColor,
       }),
     },
-  }));
+  })
+);
 
-  return <FormControlLabel control={<IOSSwitch sx={{ m: 1 }} {...props} />} label="" />;
+export default function ToggleSwitch({
+  checkedColor = '#fbf0e6',
+  uncheckedColor = '#f0f0f0',
+  darkCheckedColor = '#2ECA45',
+  darkUncheckedColor = '#fbf0e6',
+  ...props
+}: ToggleSwitchProps) {
+  return (
+    <FormControlLabel
+      control={
+        <IOSSwitch
+          focusVisibleClassName=".Mui-focusVisible"
+          disableRipple
+          checkedColor={checkedColor}
+          uncheckedColor={uncheckedColor}
+          darkCheckedColor={darkCheckedColor}
+          darkUncheckedColor={darkUncheckedColor}
+          sx={{ m: 1 }}
+          {...props}
+        />
+      }
+      label=""
+    />
+  );
 }

@@ -4,6 +4,9 @@ import { createHash, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 
+// These integration journeys intentionally share one seeded store and ordered setup.
+test.describe.configure({ mode: 'serial' });
+
 const run = randomUUID();
 const guestHashes = new Set<string>();
 // Reuse a real authenticated merchant session across the final two flows rather
@@ -36,6 +39,7 @@ let accounts: Record<
 async function cartButtonFromFeed(page: Page) {
   const feed = page.getByRole('region', { name: 'Products from stores' });
   await expect(feed.getByRole('article').first()).toBeVisible();
+  await expect(feed.getByRole('link', { name: 'Add to cart', exact: true })).toHaveCount(0);
   const choose = feed.getByRole('link', { name: 'Choose options', exact: true }).first();
   if (await choose.isVisible()) {
     await choose.click();
@@ -220,6 +224,7 @@ test('sign-in budgets preserve Retry-After through the browser proxy', async ({ 
 test('merchant catalog shares exact bulk stock, protects floors and retries once', async ({
   page,
 }) => {
+  test.setTimeout(60000);
   await page.goto('/login');
   await page.getByLabel('Email address', { exact: true }).fill(accounts.merchant.email);
   await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
@@ -307,11 +312,43 @@ test('merchant catalog shares exact bulk stock, protects floors and retries once
   expect(imageResponse.status()).toBe(200);
   expect(imageResponse.headers()['cache-control']).toBe('public, max-age=300');
   expect(imageResponse.headers()['set-cookie']).toBeUndefined();
+  await page.unroute('**/api/v1/catalog/merchant/variants/*/movements');
+  await page.goto('/inventory');
+  await page.getByRole('button', { name: 'Record stock movement', exact: true }).click();
+  const movement = page.getByRole('dialog', { name: 'Record stock movement', exact: true });
+  await movement.getByLabel('Movement type', { exact: true }).selectOption('restock');
+  await movement.getByLabel('Quantity in kg', { exact: true }).fill('0.5');
+  await movement.getByLabel('Reason', { exact: true }).fill('Synthetic inventory retry probe');
+  const stockCommands: object[] = [];
+  let uncertainStock = true;
+  await page.route('**/api/v1/catalog/merchant/variants/*/movements', async (route) => {
+    stockCommands.push(route.request().postDataJSON());
+    if (uncertainStock) {
+      uncertainStock = false;
+      expect((await route.fetch()).status()).toBe(201);
+      await route.abort('failed');
+    } else await route.continue();
+  });
+  await movement.getByRole('button', { name: 'Record movement', exact: true }).click();
+  await expect(movement.getByRole('alert')).toContainText('not confirmed');
+  await expect(movement.getByLabel('Quantity in kg', { exact: true })).toBeDisabled();
+  await movement.getByRole('button', { name: 'Retry same movement', exact: true }).click();
+  await expect(movement).toHaveCount(0);
+  expect(stockCommands).toHaveLength(2);
+  expect(stockCommands[0]).toEqual(stockCommands[1]);
+  const stockAfter = await (
+    await page.request.get(`/api/v1/catalog/merchant/products/${product.id}`)
+  ).json();
+  expect(
+    stockAfter.variants.find((item: { id: string }) => item.id === variant.id).on_hand_base
+  ).toBe('6.5');
   fixture('project');
   await page.goto('/');
   await page.getByRole('textbox', { name: 'Search', exact: true }).fill('Synthetic rice');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Synthetic rice', exact: true })).toBeVisible();
+  await page.goto('/messages');
+  await page.getByRole('button', { name: '+ New Chat', exact: true }).click();
   await page
     .getByRole('textbox', { name: 'Find a store by name' })
     .fill('No matching synthetic store');
@@ -322,7 +359,7 @@ test('store conversation survives separate negotiations and seller confirmation 
   page,
   browser,
 }) => {
-  test.setTimeout(60000);
+  test.setTimeout(90000);
   const sellerContext = await browser.newContext();
   await sellerContext.route('**/*', (route) =>
     new URL(route.request().url()).origin === 'http://127.0.0.1:3011'
@@ -408,7 +445,9 @@ test('store conversation survives separate negotiations and seller confirmation 
       .click();
     await expect(sellerOffers.getByRole('status')).toHaveText('Seller offer issued for 24 hours.');
     await seller.getByRole('button', { name: 'Keep manual control', exact: true }).click();
-    await expect(seller.getByText('🏬 Seller Manual', { exact: true })).toBeVisible();
+    await expect(
+      seller.getByText('Merchant in control · Marts paused', { exact: true })
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Refresh conversation', exact: true }).click();
     await expect(page.getByText('Seller review: approved', { exact: true })).toBeVisible();
     const buyerOffers = page.getByRole('region', { name: 'Offers and deal summaries' });
@@ -423,6 +462,43 @@ test('store conversation survives separate negotiations and seller confirmation 
     expect(result.negotiations[0].reviews[0].reserves_stock).toBe(false);
     expect(result.negotiations[0].reviews[0].creates_agreement).toBe(false);
     await page.getByRole('button', { name: 'Close negotiation', exact: true }).click();
+    await showChat(page);
+    await expect(page.getByText('This negotiation is closed.', { exact: false })).toBeVisible();
+    await page.getByLabel('Message', { exact: true }).fill('Buyer after closed deal');
+    const followupCommands: unknown[] = [];
+    await page.route(`**/api/v1/conversations/${thread.id}/messages`, async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      followupCommands.push(route.request().postDataJSON());
+      if (followupCommands.length === 1) {
+        const committed = await route.fetch();
+        expect(committed.status()).toBe(201);
+        await route.abort('failed');
+      } else await route.continue();
+    });
+    await page.getByRole('button', { name: 'Send message', exact: true }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Could not confirm the change' })
+    ).toBeVisible();
+    await expect(page.getByLabel('Message', { exact: true })).toBeDisabled();
+    const buyerFollowup = page.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' && r.url().endsWith(`/conversations/${thread.id}/messages`)
+    );
+    await page.getByRole('button', { name: 'Send message', exact: true }).click();
+    expect((await buyerFollowup).status()).toBe(201);
+    expect(followupCommands).toHaveLength(2);
+    expect(followupCommands[1]).toEqual(followupCommands[0]);
+    await page.unroute(`**/api/v1/conversations/${thread.id}/messages`);
+    const buyerHistory = await (
+      await page.request.get(`/api/v1/conversations/${thread.id}`)
+    ).json();
+    expect(
+      buyerHistory.messages.filter((m: { text: string }) => m.text === 'Buyer after closed deal')
+    ).toHaveLength(1);
+    expect(
+      buyerHistory.messages.find((m: { text: string }) => m.text === 'Buyer after closed deal')
+        .negotiation_id
+    ).toBeNull();
     await startNegotiation(page);
     await expect
       .poll(
@@ -449,9 +525,49 @@ test('store conversation survives separate negotiations and seller confirmation 
       privateCatalog.items.find((p: { id: string }) => p.id === product.id).private_minimum_minor
     ).toBe(80000);
     await seller.goto('/selling-preferences');
+    const prioritiesBefore = (
+      await (await seller.request.get('/api/v1/conversations/policies')).json()
+    ).rules.priorities as string[];
     await seller.getByRole('checkbox', { name: 'Reward loyalty', exact: true }).check();
     await seller.getByRole('button', { name: 'Save preferences', exact: true }).click();
     await expect(seller.getByRole('status')).toContainText('Preferences saved.');
+    const prioritiesAfter = (
+      await (await seller.request.get('/api/v1/conversations/policies')).json()
+    ).rules.priorities as string[];
+    expect([...prioritiesAfter].sort()).toEqual(
+      [...new Set([...prioritiesBefore, 'loyalty'])].sort()
+    );
+    await seller.goto('/seller/conversations');
+    await seller.getByRole('button').filter({ hasText: detail.buyer_name }).first().click();
+    await seller
+      .getByRole('combobox', { name: 'Product negotiation', exact: true })
+      .selectOption(first.id);
+    await seller.getByLabel('Message', { exact: true }).fill('Seller after closed deal');
+    const sellerFollowup = seller.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' && r.url().endsWith(`/conversations/${thread.id}/messages`)
+    );
+    await seller.getByRole('button', { name: 'Send message', exact: true }).click();
+    expect((await sellerFollowup).status()).toBe(201);
+    const sellerHistory = await (
+      await seller.request.get(`/api/v1/conversations/${thread.id}`)
+    ).json();
+    expect(
+      sellerHistory.messages.find((m: { text: string }) => m.text === 'Seller after closed deal')
+        .negotiation_id
+    ).toBeNull();
+    expect(sellerHistory.negotiations.find((n: { id: string }) => n.id === first.id).state).toBe(
+      'closed'
+    );
+    await seller
+      .getByRole('link', { name: 'Review offers and seller requests →', exact: true })
+      .click();
+    await expect(seller).toHaveURL(
+      new RegExp(`/messages\\?conversation_id=${thread.id}&negotiation_id=${first.id}`)
+    );
+    await expect(
+      seller.getByRole('heading', { name: product.store.name, exact: true })
+    ).toBeVisible();
   } finally {
     await sellerContext.close();
   }
@@ -591,7 +707,7 @@ test('merchant creates a store with manual location and a managed logo', async (
   expect(image.headers()['content-type']).toBe('image/webp');
   expect(await (await page.request.get('/api/config')).json()).not.toHaveProperty('placesApiKey');
   await page.goto('/seller');
-  await page.getByRole('link', { name: 'Manage my inventory' }).click();
+  await page.getByRole('link', { name: 'Products & stock', exact: true }).click();
   await expect(page).toHaveURL(/\/inventory$/);
 });
 
@@ -602,9 +718,11 @@ test('merchant configures and clears a product quantity threshold by name', asyn
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:3011/seller');
   await page.goto('/inventory');
-  await page.getByRole('link', { name: 'Product selling preferences', exact: true }).click();
+  await page
+    .getByRole('link', { name: 'Selling preferences for Synthetic rice', exact: true })
+    .click();
   await expect(
-    page.getByText('Product preferences: Synthetic rice', { exact: true })
+    page.getByText('Overrides for Synthetic rice. Other items use store defaults.', { exact: true })
   ).toBeVisible();
   await page.getByRole('checkbox', { name: 'Encourage larger orders', exact: true }).check();
   await page
@@ -752,9 +870,10 @@ test('seller can directly offer a scoped price without a buyer review request', 
   }
 });
 
-test('PricePal replies have clear attribution, clarify okay and require explicit deal acceptance', async ({
+test('Marts replies have clear attribution, clarify okay and require explicit deal acceptance', async ({
   page,
 }) => {
+  test.setTimeout(60000);
   await page.goto('/login');
   await page.getByLabel('Email address', { exact: true }).fill(accounts.returning.email);
   await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
@@ -783,7 +902,7 @@ test('PricePal replies have clear attribution, clarify okay and require explicit
     await page.getByRole('button', { name: 'Refresh conversation', exact: true }).click();
   }
   await say('Can I have a price?');
-  await expect(messages.getByText('PricePal · store assistant', { exact: true })).toHaveCount(1);
+  await expect(messages.getByText('Marts · automated', { exact: true })).toHaveCount(1);
   await expect(messages).toContainText('Stock is not held by this conversation.');
   await say('Okay');
   await expect(messages).toContainText('Would you like to take the current offer?');
@@ -792,10 +911,13 @@ test('PricePal replies have clear attribution, clarify okay and require explicit
   ).toHaveCount(0);
   await say("I'll take the deal");
   await messages.getByRole('button', { name: 'Review deal summary', exact: true }).click();
-  const summary = offers.getByRole('form', { name: 'Deal summary' });
+  const summary = page.getByRole('dialog', { name: 'Review your deal', exact: true });
   await expect(summary).toBeVisible();
+  await expect(summary).toContainText(
+    'Acceptance does not reserve stock. Payment secures stock under the default policy.'
+  );
   await expect(
-    summary.getByRole('checkbox', { name: 'I accept the product', exact: false })
+    summary.getByRole('checkbox', { name: 'I have reviewed this summary', exact: false })
   ).not.toBeChecked();
   const selectionId = await page
     .getByRole('combobox', { name: 'Negotiation session', exact: true })
@@ -805,9 +927,32 @@ test('PricePal replies have clear attribution, clarify okay and require explicit
   ).json();
   expect(state.agreement).toBeNull();
   await expect(page.locator('main')).not.toContainText(selectionId);
-  await summary.getByRole('button', { name: 'Cancel summary', exact: true }).click();
+  await summary.getByRole('button', { name: 'Keep chatting', exact: true }).click();
   await say('simulate unavailable');
   await expect(messages).toContainText('I couldn’t work through that message right now.');
+  await messages.getByRole('button', { name: 'Review deal summary', exact: true }).click();
+  await expect(summary).toBeVisible();
+  let acceptCalls = 0;
+  let cartCalls = 0;
+  await page.route('**/api/v1/conversations/offers/*/accept', (route) => {
+    acceptCalls += 1;
+    return route.continue();
+  });
+  await page.route('**/api/v1/commerce/cart/agreements/*', (route) => {
+    cartCalls += 1;
+    return cartCalls === 1
+      ? route.fulfill({ status: 503, json: { detail: 'Synthetic cart outage' } })
+      : route.continue();
+  });
+  await summary
+    .getByRole('checkbox', { name: 'I have reviewed this summary', exact: false })
+    .check();
+  await summary.getByRole('button', { name: 'Accept deal & add to bag', exact: true }).click();
+  await expect(summary.getByRole('alert')).toContainText('The deal was accepted');
+  await summary.getByRole('button', { name: 'Retry add to bag', exact: true }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3011/cart');
+  expect(acceptCalls).toBe(1);
+  expect(cartCalls).toBe(2);
 });
 
 test('homepage offers stay with the selected product and stop if negotiation creation fails', async ({
@@ -847,7 +992,7 @@ test('homepage offers stay with the selected product and stop if negotiation cre
   await page.goto('/');
   const feed = page.getByRole('region', { name: 'Products from stores' });
   await expect(feed.getByRole('img', { name: `${product.name} — photo 1` })).toBeVisible();
-  await feed.getByRole('button', { name: 'Talk price', exact: true }).click();
+  await feed.getByRole('button', { name: `Talk price for ${product.name}`, exact: true }).click();
   await page.getByPlaceholder('e.g 10,000').fill('500');
   await page.getByRole('button', { name: 'Submit Offer', exact: true }).click();
   await expect(
@@ -1256,7 +1401,7 @@ test('approved feed routes use live products, device saves and honest failures o
   const purchasePanel = post.getByLabel(`Purchase ${product.name}`, { exact: true });
   await expect(purchasePanel).toBeVisible();
   await expect(
-    purchasePanel.getByRole('button', { name: 'Talk price', exact: true })
+    purchasePanel.getByRole('button', { name: `Talk price for ${product.name}`, exact: true })
   ).toBeVisible();
   await expect(
     purchasePanel.getByRole('link', { name: 'Choose options', exact: true })
@@ -1327,14 +1472,19 @@ test('merchant dashboard persists availability and inventory never falls back to
     );
   });
   await page.reload();
+  await expect(page.getByLabel('Store proceeds overview', { exact: true })).toContainText(
+    'Available proceeds'
+  );
   await expect(
-    page.getByText('Payment reporting is not available yet.', { exact: true }).first()
+    page.getByRole('link', { name: 'View proceeds breakdown →', exact: true })
   ).toBeVisible();
   await expect(page.getByText('Fake cached merchant', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Manage availability', exact: true }).click();
   await page.getByLabel('Accept online orders', { exact: true }).uncheck();
   await page.getByRole('button', { name: 'Save availability', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Availability saved.' })).toBeVisible();
   await page.reload();
+  await page.getByRole('button', { name: 'Manage availability', exact: true }).click();
   await expect(page.getByLabel('Accept online orders', { exact: true })).not.toBeChecked();
   await page.getByLabel('Accept online orders', { exact: true }).check();
   await page.getByRole('button', { name: 'Save availability', exact: true }).click();
@@ -1649,7 +1799,7 @@ test('product detail quotes real variant and measure selections and never purcha
   await expect(page.locator('main').getByRole('alert')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add to cart', exact: true })).toHaveCount(0);
   await expect(
-    page.getByRole('button', { name: 'Talk price with PricePal', exact: true })
+    page.getByRole('button', { name: 'Talk price with Marts', exact: true })
   ).toBeDisabled();
   await expect(total).not.toContainText('₦1,800.00');
   await page.unroute(`**/api/v1/catalog/products/${product.id}/quote?**`);
@@ -2133,7 +2283,7 @@ test('merchant promotion persists and buyer explicitly reviews its real discount
   expect(merchantCookies.length).toBeGreaterThan(0);
   await page.context().addCookies(merchantCookies);
   await page.goto('/seller');
-  await page.getByRole('link', { name: 'Store promotions', exact: true }).click();
+  await page.goto('/promotions');
   const form = page.getByRole('form', { name: 'Store promotion settings' });
   await form.getByLabel('Enable this store promotion', { exact: true }).check();
   await form.getByLabel('Promotion title', { exact: true }).fill('Synthetic launch savings');
@@ -2353,7 +2503,7 @@ test('buyer submits one unpaid order once, keeps other stores, downloads details
   await page.getByRole('link', { name: 'All your orders', exact: true }).click();
   await page
     .getByRole('group', { name: 'Filter orders' })
-    .getByRole('button', { name: 'Cancelled', exact: true })
+    .getByRole('button', { name: /^Cancelled\s*\d*$/ })
     .click();
   await page
     .getByRole('search', { name: 'Search your orders' })
@@ -2394,8 +2544,8 @@ test('merchant reservation policy secures real agreement stock through checkout 
   const product = products.find((p: { name: string }) => p.name === 'Synthetic rice');
   expect(product).toBeTruthy();
   await page.goto(`/selling-preferences?product_id=${product.id}`);
-  const policy = page.getByRole('combobox', { name: /^Stock policy/ });
-  await policy.selectOption('agreement_reservation');
+  const policy = page.getByRole('radio', { name: /^Reserve after agreement/ });
+  await policy.check();
   await page
     .getByRole('spinbutton', { name: 'Reservation duration (minutes)', exact: true })
     .fill('30');
@@ -2528,7 +2678,7 @@ test('merchant reservation policy secures real agreement stock through checkout 
   } finally {
     await buyerContext.close();
     await page.reload();
-    await policy.selectOption('payment');
+    await page.getByRole('radio', { name: /^Payment secures stock/ }).check();
     await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Preferences saved.');
   }
@@ -2579,9 +2729,9 @@ test('paid order timeline uses ledger-backed preparation and never claims pickup
     const merchant = await merchantContext.newPage();
     await merchant.goto('/seller/orders');
     await expect(
-      merchant.getByRole('heading', { name: 'Your store orders', exact: true })
+      merchant.getByRole('heading', { name: 'Order queues', exact: true })
     ).toBeVisible();
-    await merchant.getByRole('link', { name: paid.reference, exact: true }).click();
+    await merchant.getByRole('link').filter({ hasText: paid.reference }).first().click();
     await expect(
       merchant.getByRole('heading', { name: paid.reference, exact: true })
     ).toBeVisible();
@@ -2645,7 +2795,7 @@ test('pickup notice starts the real collection window and a private buyer code v
   page,
   browser,
 }) => {
-  test.setTimeout(90000);
+  test.setTimeout(120000);
   expect(fulfilmentOrder).not.toBeNull();
   const order = fulfilmentOrder!;
   await page.context().addCookies(checkoutBuyerCookies);
@@ -2767,6 +2917,149 @@ test('pickup notice starts the real collection window and a private buyer code v
     );
     await expect(page.locator('main')).not.toContainText(order.id);
     await page.screenshot({ path: '/tmp/martsplaza-t02-verified-handover.png', fullPage: true });
+    const proceedsBefore = await (await merchant.request.get('/api/v1/commerce/proceeds')).json();
+    const receiptRegion = page.getByRole('region', { name: 'Confirm item receipt', exact: true });
+    await expect(receiptRegion).toBeVisible();
+    await receiptRegion
+      .getByRole('checkbox', { name: 'Received Synthetic rice · Premium white · kg', exact: true })
+      .check();
+    await receiptRegion
+      .getByLabel('Quantity received (Synthetic rice · Premium white · kg)', { exact: false })
+      .fill('0.25');
+    await receiptRegion
+      .getByRole('checkbox', {
+        name: 'I physically received and checked the selected items, and I am satisfied with those items.',
+        exact: true,
+      })
+      .check();
+    const receiptResponse = page.waitForResponse(
+      (response) => response.request().method() === 'POST' && response.url().endsWith('/receipt')
+    );
+    await receiptRegion
+      .getByRole('button', { name: 'Confirm selected item receipt', exact: true })
+      .click();
+    const receiptResult = await receiptResponse;
+    expect(receiptResult.status()).toBe(200);
+    let receiptData = (await receiptResult.json()).receipt_confirmation;
+    expect(receiptData.items[0].confirmed_quantity).toBe('0.25');
+    expect(receiptData.items[0].remaining_quantity).toBe('0.25');
+    await expect(receiptRegion).toContainText('Already confirmed: 0.25 kg');
+    await receiptRegion
+      .getByRole('checkbox', { name: 'Received Synthetic rice · Premium white · kg', exact: true })
+      .check();
+    await expect(
+      receiptRegion.getByLabel('Quantity received (Synthetic rice · Premium white · kg)', {
+        exact: false,
+      })
+    ).toHaveValue('0.25');
+    await receiptRegion
+      .getByRole('checkbox', {
+        name: 'I physically received and checked the selected items, and I am satisfied with those items.',
+        exact: true,
+      })
+      .check();
+    const remainingReceipt = page.waitForResponse(
+      (response) => response.request().method() === 'POST' && response.url().endsWith('/receipt')
+    );
+    await receiptRegion
+      .getByRole('button', { name: 'Confirm selected item receipt', exact: true })
+      .click();
+    const remainingResult = await remainingReceipt;
+    expect(remainingResult.status()).toBe(200);
+    receiptData = (await remainingResult.json()).receipt_confirmation;
+    expect(receiptData.release_enabled).toBe(false);
+    expect(
+      receiptData.items.every(
+        (item: { remaining_quantity: string }) => item.remaining_quantity === '0'
+      )
+    ).toBe(true);
+    await expect(receiptRegion).toContainText('Receipt has been recorded for all items.');
+    await expect(receiptRegion).toContainText('Payment release remains pending');
+    const proceedsAfter = await (await merchant.request.get('/api/v1/commerce/proceeds')).json();
+    expect(proceedsAfter.held_minor).toBe(proceedsBefore.held_minor);
+    expect(proceedsAfter.available_minor).toBe(proceedsBefore.available_minor);
+    expect(proceedsAfter.withdrawals_enabled).toBe(false);
+    await page.reload();
+    await expect(
+      page.getByRole('region', { name: 'Confirm item receipt', exact: true })
+    ).toContainText('Receipt has been recorded for all items.');
+    await page.screenshot({ path: '/tmp/martsplaza-t03-receipt-confirmed.png', fullPage: true });
+    // A private isolated fixture records trusted synthetic provider facts; no public bypass.
+    const release = JSON.parse(fixture('release').trim().split('\n').at(-1)!);
+    expect(release.recorded).toBe(true);
+    expect(release.provider_calls).toBe(0);
+    await page.reload();
+    await expect(receiptRegion).toContainText('Payment release recorded');
+    await expect(receiptRegion).toContainText('Bank payout is separate.');
+    const releasedOrder = await (
+      await page.request.get(`/api/v1/commerce/orders/${order.id}`)
+    ).json();
+    expect(
+      releasedOrder.receipt_confirmation.items.every(
+        (item: { released_quantity: string; quantity: string }) =>
+          item.released_quantity === item.quantity
+      )
+    ).toBe(true);
+    const releasedMerchant = await (
+      await merchant.request.get(`/api/v1/commerce/fulfilments/merchant/${order.id}`)
+    ).json();
+    expect(releasedMerchant.funds_released).toBe(true);
+    const releasedProceeds = await (await merchant.request.get('/api/v1/commerce/proceeds')).json();
+    expect(BigInt(releasedProceeds.available_minor)).toBeGreaterThan(
+      BigInt(proceedsAfter.available_minor)
+    );
+    expect(BigInt(releasedProceeds.held_minor)).toBeLessThan(BigInt(proceedsAfter.held_minor));
+    expect(releasedProceeds.withdrawals_enabled).toBe(false);
+    await page.screenshot({ path: '/tmp/martsplaza-t03-release-recorded.png', fullPage: true });
+    expect(JSON.parse(fixture('payout').trim().split('\n').at(-1)!).provider_calls).toBe(0);
+    await merchant.goto('/seller/proceeds');
+    await expect(
+      merchant.getByRole('heading', { name: 'Your payouts', exact: true })
+    ).toBeVisible();
+    await expect(
+      merchant.getByRole('button', { name: 'Request payout', exact: true })
+    ).toBeDisabled();
+    await expect(merchant.getByRole('region', { name: 'Payout availability' })).toContainText(
+      'Identity and bank verification are not available yet'
+    );
+    const payoutHistory = merchant.getByRole('region', { name: 'Payout history', exact: true });
+    await expect(payoutHistory.getByRole('article')).toHaveCount(20);
+    await payoutHistory.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(payoutHistory.getByRole('article')).toHaveCount(1);
+    await expect(payoutHistory).toContainText('Page 2');
+    await payoutHistory.getByRole('button', { name: 'Previous', exact: true }).click();
+    await expect(payoutHistory.getByRole('article')).toHaveCount(20);
+    const payoutRows = await (await merchant.request.get('/api/v1/commerce/payouts')).json();
+    expect(payoutRows.total).toBe(21);
+    await expect(payoutHistory).toContainText(payoutRows.items[0].reference);
+    await expect(merchant.locator('main')).not.toContainText(payoutRows.items[0].id);
+    await expect(merchant.locator('main')).not.toContainText('synthetic-browser-beneficiary');
+    const csrf = await (await merchant.request.get('/api/v1/auth/csrf')).json();
+    const deniedPayout = await merchant.request.post('/api/v1/commerce/payouts', {
+      headers: { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': csrf.csrf_token },
+      data: { client_id: randomUUID(), amount_minor: 1000 },
+    });
+    expect(deniedPayout.status()).toBe(503);
+    expect((await (await merchant.request.get('/api/v1/commerce/payouts')).json()).total).toBe(21);
+    for (const width of [320, 390, 1440]) {
+      await merchant.setViewportSize({ width, height: 1000 });
+      expect(
+        await merchant.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+      ).toBe(true);
+    }
+    await merchant.screenshot({ path: '/tmp/martsplaza-t03-proceeds.png', fullPage: true });
+    await merchant.route('**/api/v1/commerce/proceeds', (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ detail: 'Synthetic outage' }),
+      })
+    );
+    await merchant.reload();
+    await expect(
+      merchant.getByRole('alert').filter({ hasText: 'Proceeds could not be loaded' })
+    ).toBeVisible();
+    await expect(merchant.getByLabel('Store proceeds balances', { exact: true })).toHaveCount(0);
   } finally {
     await merchantContext.close();
   }

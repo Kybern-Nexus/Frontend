@@ -7,8 +7,6 @@ import { isAxiosError } from 'axios';
 import { MapPin } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
-import PlatformHeader from '@/components/navigation/PlatformHeader';
-import PlatformFooter from '@/components/navigation/PlatformFooter';
 import styles from './MerchantDiscoveryLocation.module.css';
 
 type Location = {
@@ -218,9 +216,8 @@ export default function MerchantDiscoveryLocation() {
     retry: false,
   });
   return (
-    <div className={styles.page}>
-      <PlatformHeader />
-      <main className={styles.main}>
+    <div>
+      <section className={styles.main}>
         <Link href="/seller" className={styles.back}>
           ← Merchant workspace
         </Link>
@@ -292,8 +289,7 @@ export default function MerchantDiscoveryLocation() {
             )}
           </>
         )}
-      </main>
-      <PlatformFooter />
+      </section>
     </div>
   );
 }

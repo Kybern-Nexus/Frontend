@@ -3,25 +3,27 @@
 import React from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ShieldCheck, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import styles from './MerchantDashboard.module.css';
 
-interface StoreData {
-  id: string;
+interface EligibilityData {
   store_name: string;
-  verification_state: 'unverified' | 'pending' | 'verified';
-  location: string;
+  status: string;
+  withdrawals_enabled: boolean;
+  verification_available: boolean;
+  message: string;
 }
 
 export default function MerchantVerification() {
   const { user, isInitializing } = useAuth();
 
-  const storeQuery = useQuery({
-    queryKey: ['store', user?.id],
-    enabled: Boolean(user) && !isInitializing,
-    queryFn: async () => (await api.get<StoreData>('/api/v1/store/store')).data,
+  const eligibilityQuery = useQuery({
+    queryKey: ['payout-eligibility', user?.id],
+    enabled: user?.role === 'MERCHANT' && !isInitializing,
+    queryFn: async () =>
+      (await api.get<EligibilityData>('/api/v1/commerce/payouts/eligibility')).data,
     retry: false,
   });
 
@@ -49,11 +51,6 @@ export default function MerchantVerification() {
     );
   }
 
-  const store = storeQuery.data;
-  const status = store?.verification_state || 'unverified';
-  const isVerified = status === 'verified';
-  const isPending = status === 'pending';
-
   return (
     <div className={styles.container}>
       <div className="mb-4">
@@ -71,7 +68,7 @@ export default function MerchantVerification() {
           <span className={styles.eyebrow}>A little trust goes a long way</span>
           <h1 className={styles.dashboardTitle}>Bank account & verification</h1>
           <p className={styles.subheading}>
-            Set up where your payouts go and verify who is behind your store.
+            Check the availability of bank account and identity verification.
           </p>
         </div>
       </div>
@@ -82,23 +79,27 @@ export default function MerchantVerification() {
             <div className="flex items-center justify-between gap-4 mb-4">
               <div>
                 <span className={styles.eyebrow}>Payout readiness</span>
-                <h2 className="text-lg font-bold text-[var(--ink)]">
-                  {isVerified
-                    ? 'Your store is verified for payouts'
-                    : isPending
-                      ? 'Your verification is under review'
-                      : 'Let’s get your store payout-ready'}
-                </h2>
+                <h2 className="text-lg font-bold text-[var(--ink)]">Payout verification status</h2>
               </div>
-              <span
-                className={`${styles.pill} ${
-                  isVerified ? styles.pillGreen : isPending ? styles.pillOrange : ''
-                }`}
-              >
-                {isVerified ? 'Verified' : isPending ? 'Pending review' : 'Unverified'}
-              </span>
+              <span className={styles.pill}>Unavailable</span>
             </div>
 
+            {eligibilityQuery.isPending ? (
+              <p role="status">Checking payout verification…</p>
+            ) : eligibilityQuery.isError ? (
+              <div role="alert">
+                <p>Unable to check payout verification.</p>
+                <button
+                  type="button"
+                  className={styles.storefrontLink}
+                  onClick={() => void eligibilityQuery.refetch()}
+                >
+                  Try again
+                </button>
+              </div>
+            ) : (
+              <p role="status">{eligibilityQuery.data?.message}</p>
+            )}
             <p className="text-xs text-[var(--muted)] leading-relaxed mb-6">
               Bank account validation and identity checks protect your earnings and maintain trust
               across the MartsPlaza marketplace. Both checks must be completed before funds can be
@@ -114,20 +115,11 @@ export default function MerchantVerification() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-[var(--ink)]">Payout bank account</h3>
-                    <span
-                      className={`${styles.pill} ${
-                        isVerified ? styles.pillGreen : isPending ? styles.pillOrange : ''
-                      }`}
-                    >
-                      {isVerified ? 'Verified' : isPending ? 'In review' : 'Pending'}
-                    </span>
+                    <span className={styles.pill}>Not available</span>
                   </div>
                   <p className="text-xs text-[var(--muted)] mt-1">
-                    {isVerified
-                      ? 'Your settlement bank account is active and verified for automated payouts.'
-                      : isPending
-                        ? 'Your bank account details are currently undergoing verification.'
-                        : 'Connect your corporate or merchant business account to receive proceeds.'}
+                    Bank account verification is not available yet. No account details are collected
+                    here.
                   </p>
                 </div>
               </div>
@@ -140,20 +132,11 @@ export default function MerchantVerification() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-[var(--ink)]">Identity & business</h3>
-                    <span
-                      className={`${styles.pill} ${
-                        isVerified ? styles.pillGreen : isPending ? styles.pillOrange : ''
-                      }`}
-                    >
-                      {isVerified ? 'Approved' : isPending ? 'In review' : 'Pending'}
-                    </span>
+                    <span className={styles.pill}>Not available</span>
                   </div>
                   <p className="text-xs text-[var(--muted)] mt-1">
-                    {isVerified
-                      ? 'Merchant legal identity and representative verification is complete.'
-                      : isPending
-                        ? 'Merchant legal registration and identification documents are being checked.'
-                        : 'Submit your business registration (CAC) or government identity documents.'}
+                    Identity verification is not available yet. Store verification badges do not
+                    confirm payout eligibility.
                   </p>
                 </div>
               </div>
@@ -163,25 +146,20 @@ export default function MerchantVerification() {
               <Link href="/seller/payouts" className={styles.storefrontLink}>
                 View payouts & proceeds →
               </Link>
-              {isVerified && (
-                <Link href="/seller/payouts" className={styles.primaryBtn}>
-                  Request a payout
-                </Link>
-              )}
             </div>
           </section>
         </div>
 
         <aside className="space-y-6">
           <section className={styles.card}>
-            <h3 className="text-sm font-bold text-[var(--ink)] mb-2">Selling while pending</h3>
+            <h3 className="text-sm font-bold text-[var(--ink)] mb-2">Keep building your store</h3>
             <p className="text-xs text-[var(--muted)] leading-relaxed">
-              Store setup, product catalog listing, and order preparations can continue normally
-              while verification checks are underway.
+              You can set up your store and manage your catalog while payout verification is
+              unavailable.
             </p>
             <p className="text-xs text-[var(--muted)] leading-relaxed mt-2">
-              Proceeds will safely accumulate in your double-entry ledger until verification is
-              fully finalized.
+              Payment, proceeds release and bank payout each have separate eligibility checks. A
+              store badge does not enable withdrawals.
             </p>
             <Link
               href="/inventory"
@@ -194,8 +172,8 @@ export default function MerchantVerification() {
           <section className={styles.card}>
             <h3 className="text-sm font-bold text-[var(--ink)] mb-2">Compliance & Privacy</h3>
             <p className="text-xs text-[var(--muted)] leading-relaxed">
-              All identity information is processed according to NDPR regulations and strict
-              financial data compliance guidelines.
+              Do not send identity documents or bank details through conversations. Secure
+              verification instructions will appear here when the service is available.
             </p>
           </section>
         </aside>

@@ -1,12 +1,10 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 export default function VerifySuccessIcon() {
-  const [animateCheck, setAnimateCheck] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
-    setAnimateCheck(true);
     const timer = setTimeout(() => {
       router.push('/login');
     }, 3000);
@@ -15,7 +13,7 @@ export default function VerifySuccessIcon() {
   return (
     <>
       <div className="flex items-center justify-center pt-14">
-        <div className={`${animateCheck ? 'check-circle animate-check' : 'check-circle'}`}>
+        <div className="check-circle animate-check">
           <svg className="check-icon" viewBox="0 0 52 52">
             <path
               d="M14.1 27.2l7.1 7.2 16.7-16.8"

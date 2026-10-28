@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -31,6 +31,18 @@ export default function InventoryManagement() {
   const [movementReason, setMovementReason] = useState('');
   const [movementError, setMovementError] = useState('');
   const [movementBusy, setMovementBusy] = useState(false);
+  const movementInFlight = useRef(false);
+  const [pendingMovement, setPendingMovement] = useState<{
+    variantId: string;
+    body: {
+      command_id: string;
+      unit_id: string;
+      kind: typeof movementKind;
+      quantity: string;
+      reason: string;
+      expected_version: number;
+    };
+  } | null>(null);
 
   const query = useQuery({
     queryKey: ['catalog', 'page', page],
@@ -95,6 +107,7 @@ export default function InventoryManagement() {
   }
 
   function openStockModal(p: Product) {
+    if (movementInFlight.current || pendingMovement) return;
     setSelectedProduct(p);
     setSelectedVariantId(p.variants[0]?.id || '');
     setMovementKind('restock');
@@ -104,6 +117,7 @@ export default function InventoryManagement() {
   }
 
   function closeStockModal() {
+    if (movementInFlight.current || pendingMovement) return;
     setSelectedProduct(null);
     setSelectedVariantId('');
     setMovementError('');
@@ -111,41 +125,62 @@ export default function InventoryManagement() {
 
   async function handleStockSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!selectedProduct || !selectedVariantId) return;
-
+    if (movementInFlight.current || !selectedProduct || !selectedVariantId) return;
     const variant = selectedProduct.variants.find((v) => v.id === selectedVariantId);
     if (!variant) return;
-
-    const unit = variant.units?.[0];
-    if (!unit) {
-      setMovementError('No base unit found for this variant.');
+    // The input is labelled in base units, so a package conversion is not valid.
+    const unit = variant.units.find(
+      (item) => item.active && /^1(?:\.0+)?$/.test(item.base_units_per_unit)
+    );
+    if (!pendingMovement && !unit) {
+      setMovementError(
+        'No active selling measure equals one base unit. Configure a base-unit measure before recording this adjustment.'
+      );
       return;
     }
-
-    setMovementBusy(true);
-    setMovementError('');
-
-    try {
-      await api.post(`/api/v1/catalog/merchant/variants/${variant.id}/movements`, {
+    const command = pendingMovement || {
+      variantId: variant.id,
+      body: {
         command_id: crypto.randomUUID(),
-        unit_id: unit.id,
+        unit_id: unit!.id,
         kind: movementKind,
         quantity: movementQty,
         reason: movementReason || 'Stock adjustment from inventory',
         expected_version: variant.version,
-      });
-
-      await cache.invalidateQueries({ queryKey: ['catalog'] });
-      closeStockModal();
-      setMessage('Stock movement recorded.');
-    } catch (err) {
-      const detail = isAxiosError(err) ? err.response?.data?.detail : null;
-      setMovementError(
-        typeof detail === 'string'
-          ? detail
-          : 'Could not record stock movement. Please check the values and retry.'
+      },
+    };
+    movementInFlight.current = true;
+    setPendingMovement(command);
+    setMovementBusy(true);
+    setMovementError('');
+    try {
+      await api.post(
+        `/api/v1/catalog/merchant/variants/${command.variantId}/movements`,
+        command.body
       );
+      setPendingMovement(null);
+      setSelectedProduct(null);
+      setSelectedVariantId('');
+      setMessage('Stock movement recorded.');
+      void cache.invalidateQueries({ queryKey: ['catalog'] });
+    } catch (err) {
+      const status = isAxiosError(err) ? err.response?.status : undefined;
+      const detail = isAxiosError(err) ? err.response?.data?.detail : null;
+      if (status && status >= 400 && status < 500 && status !== 408 && status !== 429) {
+        setPendingMovement(null);
+        setMovementError(
+          typeof detail === 'string'
+            ? detail
+            : 'Stock movement was not accepted. Review the values and refresh stock before trying again.'
+        );
+        void cache.invalidateQueries({ queryKey: ['catalog'] });
+      } else {
+        setMovementError(
+          'The stock change is not confirmed. Keep this dialog open and retry the same movement to check safely.'
+        );
+      }
     } finally {
+      movementInFlight.current = false;
       setMovementBusy(false);
     }
   }
@@ -348,6 +383,13 @@ export default function InventoryManagement() {
                   <Link href={`/add-product?id=${p.id}`} className={styles.actionLink}>
                     Edit product
                   </Link>
+                  <Link
+                    href={`/selling-preferences?product_id=${p.id}`}
+                    className={styles.actionLink}
+                    aria-label={`Selling preferences for ${p.name}`}
+                  >
+                    Selling preferences
+                  </Link>
                   <button
                     type="button"
                     onClick={() => openStockModal(p)}
@@ -394,14 +436,23 @@ export default function InventoryManagement() {
       {/* Record Stock Movement Modal */}
       {selectedProduct && (
         <div className={styles.modalBackdrop} onClick={closeStockModal}>
-          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+          <div
+            className={styles.modalCard}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="stock-movement-title"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className={styles.modalHead}>
-              <h2 className={styles.modalTitle}>Record stock movement</h2>
+              <h2 id="stock-movement-title" className={styles.modalTitle}>
+                Record stock movement
+              </h2>
               <button
                 type="button"
                 className={styles.modalCloseBtn}
                 onClick={closeStockModal}
                 aria-label="Close"
+                disabled={movementBusy || Boolean(pendingMovement)}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -417,6 +468,7 @@ export default function InventoryManagement() {
                   <label htmlFor="variant_select">Option / variant</label>
                   <select
                     id="variant_select"
+                    disabled={movementBusy || Boolean(pendingMovement)}
                     value={selectedVariantId}
                     onChange={(e) => setSelectedVariantId(e.target.value)}
                   >
@@ -433,6 +485,7 @@ export default function InventoryManagement() {
                 <label htmlFor="movement_kind">Movement type</label>
                 <select
                   id="movement_kind"
+                  disabled={movementBusy || Boolean(pendingMovement)}
                   value={movementKind}
                   onChange={(e) =>
                     setMovementKind(
@@ -451,6 +504,7 @@ export default function InventoryManagement() {
                 <label htmlFor="movement_qty">Quantity in {selectedProduct.base_unit}</label>
                 <input
                   id="movement_qty"
+                  disabled={movementBusy || Boolean(pendingMovement)}
                   type="text"
                   inputMode="decimal"
                   required
@@ -465,6 +519,7 @@ export default function InventoryManagement() {
                 <label htmlFor="movement_reason">Reason</label>
                 <input
                   id="movement_reason"
+                  disabled={movementBusy || Boolean(pendingMovement)}
                   required
                   maxLength={500}
                   value={movementReason}
@@ -484,12 +539,16 @@ export default function InventoryManagement() {
                   type="button"
                   className={styles.tabBtn}
                   onClick={closeStockModal}
-                  disabled={movementBusy}
+                  disabled={movementBusy || Boolean(pendingMovement)}
                 >
                   Cancel
                 </button>
                 <button type="submit" className={styles.addBtn} disabled={movementBusy}>
-                  {movementBusy ? 'Recording…' : 'Record movement'}
+                  {movementBusy
+                    ? 'Recording…'
+                    : pendingMovement
+                      ? 'Retry same movement'
+                      : 'Record movement'}
                 </button>
               </div>
             </form>

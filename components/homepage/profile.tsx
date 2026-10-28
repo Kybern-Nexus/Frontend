@@ -25,10 +25,10 @@ export default function Profile() {
         <Link
           href="/messages"
           className="flex items-center gap-[6px] text-white hover:text-(--secondary-400) transition-colors text-[15px] font-[500] px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20"
-          title="Open buyer-store conversations and PricePal negotiations"
+          title="Open buyer-store conversations and Marts negotiations"
         >
           <span>💬</span>
-          <span>Messages &amp; PricePal</span>
+          <span>Messages &amp; Marts</span>
         </Link>
 
         {/* profile dropdown */}
@@ -91,14 +91,14 @@ export default function Profile() {
                       onClick={() => setOpen(false)}
                       className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 font-medium text-emerald-800"
                     >
-                      💬 Messages &amp; Negotiations (PricePal)
+                      💬 Messages &amp; Negotiations (Marts)
                     </Link>
                     <Link
                       href="/selling-preferences"
                       onClick={() => setOpen(false)}
                       className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100"
                     >
-                      ⚙️ Merchant Selling Preferences (PricePal)
+                      ⚙️ Merchant Selling Preferences (Marts)
                     </Link>
                     <Link
                       href="/fulfilment"
@@ -184,7 +184,7 @@ export default function Profile() {
                       onClick={() => setOpen(false)}
                       className="block px-4 py-2 text-emerald-800 hover:bg-gray-100 font-medium"
                     >
-                      💬 Test Messages &amp; PricePal
+                      💬 Test Messages &amp; Marts
                     </Link>
                     <Link
                       href="/create-store"

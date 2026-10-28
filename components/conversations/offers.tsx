@@ -504,7 +504,7 @@ export default function Offers({
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[var(--orange)] uppercase tracking-wider">
-              {offer.issuer === 'seller' ? 'Seller offer' : 'PricePal offer'} ·{' '}
+              {offer.issuer === 'seller' ? 'Seller offer' : 'Marts offer'} ·{' '}
               {offer.status.replaceAll('_', ' ')}
             </span>
             <span className="text-xs text-[var(--muted)]">

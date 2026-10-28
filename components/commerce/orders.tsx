@@ -13,6 +13,7 @@ import { publicImagePath } from '@/components/media/product-image';
 import CheckoutShell from './checkout-shell';
 import styles from './checkout.module.css';
 import orderStyles from './orders.module.css';
+import ReceiptConfirmation, { type ReceiptConfirmationData } from './receipt-confirmation';
 import {
   BuyerLifecycle,
   fulfilmentEventLabel,
@@ -98,6 +99,7 @@ type Order = {
     stock_secured: boolean;
   }[];
   fulfilment_tracking?: FulfilmentTracking | null;
+  receipt_confirmation?: ReceiptConfirmationData | null;
   created_at: string;
   expires_at: string;
   retention_expires_at: string | null;
@@ -347,14 +349,14 @@ export default function Orders({ orderId }: { orderId?: string }) {
                         Your first good find is still out there
                       </h2>
                       <p className="text-xs sm:text-sm text-[var(--muted)] mb-6 max-w-sm mx-auto leading-relaxed">
-                        Your orders will appear here after checkout. Try a sample to explore the
-                        journey.
+                        Your orders will appear here after checkout. Explore products from stores to
+                        find your next purchase.
                       </p>
                       <Link
                         href="/"
                         className="inline-block px-6 py-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:brightness-110 transition shadow-sm"
                       >
-                        Load a sample order
+                        Explore marketplace
                       </Link>
                     </section>
                   )
@@ -455,7 +457,11 @@ export default function Orders({ orderId }: { orderId?: string }) {
                               )}
                             </strong>
                           </div>
-                          <Link className={orderStyles.viewOrderButton} href={`/orders/${item.id}`}>
+                          <Link
+                            className={orderStyles.viewOrderButton}
+                            href={`/orders/${item.id}`}
+                            aria-label={`View order ${item.reference}`}
+                          >
                             View order <ArrowRight className="w-4 h-4" />
                           </Link>
                         </div>
@@ -562,6 +568,19 @@ export default function Orders({ orderId }: { orderId?: string }) {
                     <BuyerLifecycle
                       orderId={order.id}
                       tracking={order.fulfilment_tracking}
+                      disabled={detail.isFetching}
+                      onRefresh={async () => {
+                        await cache.invalidateQueries({
+                          queryKey: ['checkout-order', user?.id, orderId],
+                        });
+                        await cache.invalidateQueries({ queryKey: ['checkout-orders', user?.id] });
+                      }}
+                    />
+                  )}
+                  {order.receipt_confirmation && (
+                    <ReceiptConfirmation
+                      orderId={order.id}
+                      data={order.receipt_confirmation}
                       disabled={detail.isFetching}
                       onRefresh={async () => {
                         await cache.invalidateQueries({

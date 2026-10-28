@@ -64,7 +64,7 @@ export default function FeedDiscoveryRail({ stores }: { stores: FeedStore[] }) {
         </div>
       </section>
 
-      {/* PricePal / Marts Conversation Help Card */}
+      {/* Marts / Marts Conversation Help Card */}
       <div className="py-5 my-4 border-y border-[var(--line)]">
         <div className="flex items-start gap-2.5 text-[var(--ink)]">
           <ChatIcon size={16} className="text-[var(--orange)] shrink-0 mt-0.5" />

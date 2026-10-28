@@ -2,7 +2,7 @@
 // const nextConfig = {};
 
 // next.config.mjs
-export default {
+const nextConfig = {
   output: 'standalone',
   async redirects() {
     return [
@@ -17,7 +17,7 @@ export default {
       source,
       destination:
         source === '/conversations'
-          ? '/seller/conversations'
+          ? '/messages'
           : source === '/store'
             ? '/seller'
             : ['/explore', '/home'].includes(source)
@@ -47,3 +47,5 @@ export default {
     ],
   },
 };
+
+export default nextConfig;

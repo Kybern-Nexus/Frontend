@@ -482,3 +482,65 @@
   color: var(--red);
   line-height: 1.7;
 }
+
+.receiptForm {
+  display: grid;
+  gap: 18px;
+}
+.receiptForm fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.receiptForm legend {
+  font-size: 14px;
+  font-weight: 750;
+  margin-bottom: 16px;
+}
+.receiptItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.receiptItem input,
+.receiptAck input {
+  flex-shrink: 0;
+  margin-top: 5px;
+  accent-color: var(--orange);
+}
+.receiptItem > span {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.receiptQuantities {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.receiptAck {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  line-height: 1.8;
+  font-size: 13px;
+}
+.receiptQuantities input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}

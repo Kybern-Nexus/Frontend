@@ -91,7 +91,7 @@ export default function Preferences({
                 rules,
               });
               await cache.invalidateQueries({ queryKey: ['selling-policy'] });
-              setStatusMessage('Settings saved successfully.');
+              setStatusMessage('Preferences saved.');
               setTimeout(() => setStatusMessage(''), 4000);
             } catch {
               setStatusMessage('Could not save settings. Please retry.');
@@ -120,6 +120,17 @@ function PolicyForm({
   const [firstPriority, setFirstPriority] = useState<PriorityKey>(
     policy.rules.priorities[0] || 'protect_margin'
   );
+  const [selectedPriorities, setSelectedPriorities] = useState<PriorityKey[]>(
+    policy.rules.priorities
+  );
+  const [threshold, setThreshold] = useState(policy.rules.large_order_minimum_base ?? '');
+  const [reservationMinutes, setReservationMinutes] = useState(
+    String(policy.rules.reservation_minutes)
+  );
+  const [handbackMinutes, setHandbackMinutes] = useState(String(policy.rules.handback_minutes));
+  const [reviewPercent, setReviewPercent] = useState(
+    String(policy.rules.below_minimum_review_bps / 100)
+  );
   const [stockPolicy, setStockPolicy] = useState<'payment' | 'agreement_reservation'>(
     policy.rules.stock_policy || 'payment'
   );
@@ -136,10 +147,12 @@ function PolicyForm({
     e.preventDefault();
     setBusy(true);
 
-    // Reorder priorities so that firstPriority is first, maintaining uniqueness
+    const chosen = selectedPriorities.length
+      ? selectedPriorities
+      : ['protect_margin' as PriorityKey];
     const reorderedPriorities = [
-      firstPriority,
-      ...allPriorities.filter((p) => p !== firstPriority),
+      ...chosen.filter((key) => key === firstPriority),
+      ...chosen.filter((key) => key !== firstPriority),
     ];
 
     try {
@@ -147,12 +160,12 @@ function PolicyForm({
         priorities: reorderedPriorities,
         style: sellingStyle,
         automatic_sales: automaticSales,
-        below_minimum_review_bps: policy.rules.below_minimum_review_bps ?? 0,
-        handback_minutes: policy.rules.handback_minutes ?? 10,
+        below_minimum_review_bps: Math.round(Number(reviewPercent) * 100),
+        handback_minutes: Number(handbackMinutes),
         stock_policy: stockPolicy,
-        reservation_minutes: policy.rules.reservation_minutes ?? 30,
+        reservation_minutes: Number(reservationMinutes),
         offer_hours: 24,
-        large_order_minimum_base: productId ? policy.rules.large_order_minimum_base : null,
+        large_order_minimum_base: productId ? threshold.trim() || null : null,
       });
     } finally {
       setBusy(false);
@@ -204,7 +217,13 @@ function PolicyForm({
             <select
               className={styles.selectInput}
               value={firstPriority}
-              onChange={(e) => setFirstPriority(e.target.value as PriorityKey)}
+              onChange={(e) => {
+                const value = e.target.value as PriorityKey;
+                setFirstPriority(value);
+                setSelectedPriorities((current) =>
+                  current.includes(value) ? current : [...current, value]
+                );
+              }}
             >
               <option value="protect_margin">Protect margins</option>
               <option value="close_sales">Close sales</option>
@@ -214,6 +233,57 @@ function PolicyForm({
             </select>
           </label>
         </div>
+
+        <fieldset className={styles.settingGroup}>
+          <legend className={styles.settingTitle}>Selling priorities</legend>
+          <p className={styles.settingDesc}>
+            Choose one or more. If none is selected, protecting your margin is the default.
+          </p>
+          {allPriorities.map((key) => (
+            <label className={styles.fieldLabel} key={key}>
+              <span className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={selectedPriorities.includes(key)}
+                  onChange={(event) => {
+                    const next = event.target.checked
+                      ? [...selectedPriorities, key]
+                      : selectedPriorities.filter((item) => item !== key);
+                    setSelectedPriorities(next);
+                    if (!next.includes(firstPriority))
+                      setFirstPriority(next[0] ?? 'protect_margin');
+                  }}
+                />
+                {
+                  {
+                    protect_margin: 'Protect margins',
+                    close_sales: 'Close sales',
+                    new_customers: 'Welcome new customers',
+                    loyalty: 'Reward loyalty',
+                    larger_orders: 'Encourage larger orders',
+                  }[key]
+                }
+              </span>
+            </label>
+          ))}
+          {productId && (
+            <label className={styles.fieldLabel}>
+              Large-order threshold ({policy.product_base_unit ?? 'base units'})
+              <input
+                className={styles.selectInput}
+                type="number"
+                min="0.000001"
+                max="1000000000000"
+                step="0.000001"
+                value={threshold}
+                onChange={(event) => setThreshold(event.target.value)}
+              />
+              <span className={styles.settingDesc}>
+                Leave empty to clear this product’s quantity threshold.
+              </span>
+            </label>
+          )}
+        </fieldset>
 
         {/* 3. Stock policy */}
         <div className={styles.settingGroup}>
@@ -257,12 +327,29 @@ function PolicyForm({
               <div>
                 <strong className={styles.radioTitle}>Reserve after agreement</strong>
                 <small className={styles.radioDesc}>
-                  Sample optional policy: reserve for 30 minutes. Price validity remains separate.
+                  Optional policy: reserve for the configured duration. Price validity remains
+                  separate.
                 </small>
               </div>
             </label>
           </div>
         </div>
+
+        {stockPolicy === 'agreement_reservation' && (
+          <label className={styles.fieldLabel}>
+            Reservation duration (minutes)
+            <input
+              className={styles.selectInput}
+              type="number"
+              min="1"
+              max="1440"
+              step="1"
+              required
+              value={reservationMinutes}
+              onChange={(event) => setReservationMinutes(event.target.value)}
+            />
+          </label>
+        )}
 
         {/* 4. When the merchant steps in */}
         <div className={styles.settingGroup}>
@@ -273,6 +360,32 @@ function PolicyForm({
             availability.
           </p>
 
+          <label className={styles.fieldLabel}>
+            Seller handback delay (minutes)
+            <input
+              className={styles.selectInput}
+              type="number"
+              min="1"
+              max="1440"
+              step="1"
+              required
+              value={handbackMinutes}
+              onChange={(event) => setHandbackMinutes(event.target.value)}
+            />
+          </label>
+          <label className={styles.fieldLabel}>
+            Below-minimum seller review range (%)
+            <input
+              className={styles.selectInput}
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              required
+              value={reviewPercent}
+              onChange={(event) => setReviewPercent(event.target.value)}
+            />
+          </label>
           <div className={styles.infoBox}>
             {policy.rules.below_minimum_review_bps > 0
               ? `Below-minimum automatic review range is configured at ${policy.rules.below_minimum_review_bps / 100}%. A seller can approve a specific exception; Marts cannot approve one on its own.`
@@ -283,7 +396,7 @@ function PolicyForm({
         {/* Actions */}
         <div className="flex items-center gap-4 pt-2">
           <button type="submit" disabled={busy} className={styles.saveBtn}>
-            {busy ? 'Saving…' : 'Save preview settings'}
+            {busy ? 'Saving…' : 'Save preferences'}
             <Check className="w-4 h-4 ml-1" />
           </button>
           {statusMessage && (
@@ -326,7 +439,9 @@ function PolicyForm({
                 : 'Unset'}
             </li>
           </ul>
-          <div className={styles.dashedBox}>Settings are saved only in this browser.</div>
+          <div className={styles.dashedBox}>
+            Saved preferences apply to your store across devices.
+          </div>
         </section>
       </aside>
     </div>

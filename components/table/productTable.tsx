@@ -35,20 +35,14 @@ export default function ProductTable({
   const [selectAllChecked, setSelectAllChecked] = useState<boolean>(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<LocalProduct | null>(null);
-  const [localProducts, setLocalProducts] = useState<LocalProduct[]>([]);
-
-  useEffect(() => {
-    const stored = JSON.parse(localStorage.getItem('localProducts') || '[]');
-    setLocalProducts(stored);
-  }, []);
-
-  // reset checkbox
-  useEffect(() => {
+  const [previousReset, setPreviousReset] = useState(resetSelection);
+  if (previousReset !== resetSelection) {
+    setPreviousReset(resetSelection);
     if (resetSelection) {
       setSelected([]);
       setSelectAllChecked(false);
     }
-  }, [resetSelection]);
+  }
 
   useEffect(() => {
     const selectedProducts = products.filter((p) => selected.includes(p.id));
@@ -79,9 +73,6 @@ export default function ProductTable({
 
   const handleConfirmDelete = () => {
     if (!productToDelete) return;
-    const updated = localProducts.filter((p) => p.id !== productToDelete.id);
-    localStorage.setItem('localProducts', JSON.stringify(updated));
-    setLocalProducts(updated);
     onDeleteProduct(productToDelete.id);
     handleCloseDeleteModal();
   };
@@ -114,11 +105,6 @@ export default function ProductTable({
       return newSelected;
     });
   };
-
-  useEffect(() => {
-    const selectedProducts = products.filter((p) => selected.includes(p.id));
-    onSelectionChange(selectedProducts);
-  }, [selected, products, onSelectionChange]);
 
   return (
     <>

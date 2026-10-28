@@ -33,9 +33,9 @@ export default function MerchantSidebar() {
   const searchParams = useSearchParams();
 
   const storeQuery = useQuery({
-    queryKey: ['store', user?.id],
-    enabled: Boolean(user) && !isInitializing,
-    queryFn: async () => (await api.get<StoreData>('/api/v1/store/store')).data,
+    queryKey: ['merchant-sidebar-store', user?.id],
+    enabled: user?.role === 'MERCHANT' && !isInitializing,
+    queryFn: async () => (await api.get<{ data: StoreData }>('/api/v1/store/store')).data.data,
     retry: false,
     staleTime: 60000,
   });
@@ -74,7 +74,7 @@ export default function MerchantSidebar() {
   const isPayouts = pathname === '/seller/payouts';
   const isVerification = pathname === '/seller/verification';
   const isNotifications = pathname === '/notifications';
-  const isHelpActive = pathname === '/messages' && isHelp;
+  const isHelpActive = pathname === '/seller/help';
 
   const navItems = [
     { href: '/seller', label: 'Overview', icon: GridIcon, active: isOverview },
@@ -109,7 +109,7 @@ export default function MerchantSidebar() {
     },
     { href: '/notifications', label: 'Notifications', icon: Bell, active: isNotifications },
     {
-      href: '/messages?help=true',
+      href: '/seller/help',
       label: 'Help & support',
       icon: HelpCircle,
       active: isHelpActive,
@@ -133,11 +133,22 @@ export default function MerchantSidebar() {
           <span className={styles.sidebarStoreAvatar}>{storeInitials}</span>
         )}
         <div className="min-w-0">
-          <strong className="block truncate text-sm">{store?.store_name || 'My Store'}</strong>
+          <strong className="block truncate text-sm">
+            {store?.store_name || (storeQuery.isPending ? 'Loading store…' : 'Store unavailable')}
+          </strong>
           <small>Merchant workspace</small>
         </div>
       </div>
 
+      {storeQuery.isError && (
+        <button
+          type="button"
+          className={styles.sidebarLink}
+          onClick={() => void storeQuery.refetch()}
+        >
+          Retry store details
+        </button>
+      )}
       {navItems.map((item) => {
         const Icon = item.icon;
         return (

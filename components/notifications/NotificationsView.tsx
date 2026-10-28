@@ -41,7 +41,9 @@ export default function NotificationsView() {
 
   const markReadMutation = useMutation({
     mutationFn: async (notificationId: string) => {
-      await api.post(`/api/v1/notifications/read?notification_id=${notificationId}`);
+      await api.post('/api/v1/notifications/read', undefined, {
+        params: { notification_id: notificationId },
+      });
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['notifications', user?.id] });
@@ -59,7 +61,7 @@ export default function NotificationsView() {
 
   const deleteMutation = useMutation({
     mutationFn: async (notificationId: string) => {
-      await api.delete(`/api/v1/notifications/delete/${notificationId}`);
+      await api.delete(`/api/v1/notifications/delete/${encodeURIComponent(notificationId)}`);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['notifications', user?.id] });
@@ -146,6 +148,9 @@ export default function NotificationsView() {
         </button>
       </div>
 
+      {(markReadMutation.isError || markAllReadMutation.isError || deleteMutation.isError) && (
+        <p role="alert">Unable to update your notifications. Please try again.</p>
+      )}
       {isLoading ? (
         <p className="text-sm text-[var(--muted)] py-8 text-center">Loading notifications…</p>
       ) : isError ? (

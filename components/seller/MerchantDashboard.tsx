@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -27,6 +27,9 @@ import {
 import { ChatIcon } from '@/components/icon/FeedIcons';
 import api from '@/config/axiosConfig';
 import { money } from '@/lib/fulfilment';
+import { formatProceedsMoney } from '@/lib/proceeds';
+import MerchantBenefits from './MerchantBenefits';
+import { useAuth } from '@/hooks/useAuth';
 import type { Product } from '@/components/products/ProductControls';
 import styles from './MerchantDashboard.module.css';
 
@@ -77,6 +80,7 @@ type MerchantOrderItem = {
   tracking: {
     state: 'preparing' | 'packed' | 'dispatched';
     cancellation_requested?: boolean;
+    payment_blocked?: boolean;
     handover_verified?: boolean;
     pickup_ready_at?: string | null;
     pickup_ready_notified?: boolean;
@@ -97,6 +101,7 @@ type MerchantBenefit = {
 };
 
 export default function MerchantDashboard() {
+  const { user } = useAuth();
   const cache = useQueryClient();
   const [availabilityModalOpen, setAvailabilityModalOpen] = useState(false);
   const [presence, setPresence] = useState<'available' | 'away'>('away');
@@ -105,10 +110,46 @@ export default function MerchantDashboard() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copyError, setCopyError] = useState('');
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!availabilityModalOpen) return;
+    const previous = document.activeElement;
+    const element = dialog.current;
+    const focusable = () =>
+      Array.from(
+        element?.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]'
+        ) ?? []
+      );
+    focusable()[0]?.focus();
+    function keydown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setAvailabilityModalOpen(false);
+      }
+      if (event.key !== 'Tab') return;
+      const nodes = focusable();
+      const first = nodes[0];
+      const last = nodes.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    }
+    element?.addEventListener('keydown', keydown);
+    return () => {
+      element?.removeEventListener('keydown', keydown);
+      if (previous instanceof HTMLElement) previous.focus();
+    };
+  }, [availabilityModalOpen]);
 
   // 1. Fetch Store Profile
   const store = useQuery({
-    queryKey: ['merchant-dashboard-store'],
+    queryKey: ['merchant-dashboard-store', user?.id],
     retry: false,
     queryFn: async () => {
       try {
@@ -128,7 +169,7 @@ export default function MerchantDashboard() {
 
   // 2. Fetch Catalog Products (Up to 100 for live dashboard metrics)
   const products = useQuery({
-    queryKey: ['catalog', 'dashboard'],
+    queryKey: ['catalog', 'dashboard', user?.id],
     enabled: Boolean(store.data),
     retry: false,
     queryFn: async () => {
@@ -141,7 +182,7 @@ export default function MerchantDashboard() {
 
   // 3. Fetch Real Accounting Proceeds
   const proceeds = useQuery({
-    queryKey: ['merchant-dashboard-proceeds'],
+    queryKey: ['merchant-dashboard-proceeds', user?.id],
     enabled: Boolean(store.data),
     retry: false,
     queryFn: async () => {
@@ -150,7 +191,7 @@ export default function MerchantDashboard() {
         return res.data;
       } catch (e) {
         if (isAxiosError(e) && (e.response?.status === 404 || e.response?.status === 403)) {
-          return null;
+          throw e;
         }
         throw e;
       }
@@ -159,18 +200,18 @@ export default function MerchantDashboard() {
 
   // 4. Fetch Real Merchant Orders & Fulfilments
   const fulfilments = useQuery({
-    queryKey: ['merchant-dashboard-fulfilments'],
+    queryKey: ['merchant-dashboard-fulfilments', user?.id],
     enabled: Boolean(store.data),
     retry: false,
     queryFn: async () => {
       try {
         const res = await api.get<FulfilmentsResponse>('/api/v1/commerce/fulfilments/merchant', {
-          params: { page: 1, page_size: 100 },
+          params: { page: 1 },
         });
         return res.data;
       } catch (e) {
         if (isAxiosError(e) && (e.response?.status === 404 || e.response?.status === 403)) {
-          return { store_name: '', items: [], total: 0, page: 1, page_size: 20 };
+          throw e;
         }
         throw e;
       }
@@ -179,7 +220,7 @@ export default function MerchantDashboard() {
 
   // 5. Fetch Launch Commission Benefits
   const benefits = useQuery({
-    queryKey: ['merchant-dashboard-benefits'],
+    queryKey: ['merchant-dashboard-benefits', user?.id],
     enabled: Boolean(store.data),
     retry: false,
     queryFn: async () => {
@@ -205,7 +246,7 @@ export default function MerchantDashboard() {
         merchant_presence: presence,
         accepting_orders: acceptingOrders,
       });
-      await cache.invalidateQueries({ queryKey: ['merchant-dashboard-store'] });
+      await cache.invalidateQueries({ queryKey: ['merchant-dashboard-store', user?.id] });
       setMessage('Availability saved.');
       setTimeout(() => {
         setAvailabilityModalOpen(false);
@@ -218,12 +259,17 @@ export default function MerchantDashboard() {
     }
   }
 
-  function handleCopyStoreLink() {
+  async function handleCopyStoreLink() {
     if (!store.data?.id) return;
-    const url = `${window.location.origin}/store/${store.data.id}`;
-    void navigator.clipboard.writeText(url);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
+    setCopyError('');
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/store/${store.data.id}`);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setCopiedLink(false);
+      setCopyError('The link could not be copied. Open your storefront to copy its address.');
+    }
   }
 
   const storeInitials = (
@@ -236,44 +282,38 @@ export default function MerchantDashboard() {
       : 'MS'
   ).toUpperCase();
 
-  // Compute real financial numbers from backend ledger
-  const availableMinor = proceeds.data?.available_minor ? Number(proceeds.data.available_minor) : 0;
-  const pendingMinor = proceeds.data?.held_minor ? Number(proceeds.data.held_minor) : 0;
-  const processingMinor = proceeds.data?.processing_minor
-    ? Number(proceeds.data.processing_minor)
-    : 0;
-  const disputedMinor = proceeds.data?.disputed_minor ? Number(proceeds.data.disputed_minor) : 0;
-
+  // Missing or failed financial reads must not become apparently real zero balances.
+  const financial = !proceeds.isError && !proceeds.isPending ? proceeds.data : null;
   const moneyCards = [
     {
-      label: 'Available to withdraw',
-      amount: money(availableMinor),
-      desc: 'Released, undisputed proceeds',
+      label: 'Available proceeds',
+      amount: formatProceedsMoney(financial?.available_minor),
+      desc: 'Released proceeds; bank payout is separate',
       href: '/seller/payouts',
       featured: true,
     },
     {
       label: 'Pending proceeds',
-      amount: money(pendingMinor),
+      amount: formatProceedsMoney(financial?.held_minor),
       desc: 'Awaiting release conditions',
       href: '/seller/payouts',
     },
     {
       label: 'Payouts processing',
-      amount: money(processingMinor),
+      amount: formatProceedsMoney(financial?.processing_minor),
       desc: 'Already requested for bank payout',
       href: '/seller/payouts',
     },
     {
       label: 'Disputed / held',
-      amount: money(disputedMinor),
+      amount: formatProceedsMoney(financial?.disputed_minor),
       desc: 'Affected goods awaiting resolution',
       href: '/seller/orders?filter=dispute',
     },
   ];
 
   // Compute real catalog numbers
-  const catalogItems = products.data?.items || [];
+  const catalogItems = !products.isError && !products.isPending ? products.data?.items || [] : [];
   const publishedCount = catalogItems.filter((p) => p.state === 'published').length;
   const draftCount = catalogItems.filter((p) => p.state === 'draft').length;
   const totalProducts = catalogItems.length;
@@ -305,29 +345,32 @@ export default function MerchantDashboard() {
     .slice(0, 4);
 
   // Compute real order queues from backend fulfilments
-  const orderItems = fulfilments.data?.items || [];
+  const orderItems =
+    !fulfilments.isError && !fulfilments.isPending ? fulfilments.data?.items || [] : [];
   const awaitingCount = orderItems.filter(
     (o) => o.tracking?.state === 'preparing' || o.tracking?.state === 'packed'
   ).length;
   const inProgressCount = orderItems.filter(
     (o) => o.tracking?.state === 'dispatched' && !o.tracking?.handover_verified
   ).length;
-  const disputedCount = orderItems.filter((o) => o.tracking?.cancellation_requested).length;
+  const disputedCount = null; // T-04 owns authoritative item disputes, not cancellation flags.
 
   // Compute real sales within report period and dynamic chart points
   const [referenceTime] = useState(() => Date.now());
   const periodOrders = orderItems.filter((o) => {
     if (!o.created_at) return false;
+    if (o.tracking.cancellation_requested || o.tracking.payment_blocked) return false;
     const orderTime = new Date(o.created_at).getTime();
     return referenceTime - orderTime <= reportPeriod * 24 * 60 * 60 * 1000;
   });
   const totalPeriodSalesMinor = periodOrders.reduce(
-    (sum, o) => sum + (o.known_total_minor || 0),
-    0
+    (sum, o) => sum + BigInt(o.known_total_minor || 0),
+    BigInt(0)
   );
   const avgOrderMinor = periodOrders.length
-    ? Math.round(totalPeriodSalesMinor / periodOrders.length)
-    : 0;
+    ? (totalPeriodSalesMinor + BigInt(Math.floor(periodOrders.length / 2))) /
+      BigInt(periodOrders.length)
+    : BigInt(0);
 
   // Dynamic sales chart points computed from actual orders
   const chartLength = reportPeriod === 1 ? 1 : reportPeriod;
@@ -340,7 +383,10 @@ export default function MerchantDashboard() {
       const t = new Date(o.created_at).getTime();
       return t >= dayStart && t < dayEnd;
     });
-    const dayTotalMinor = dayOrders.reduce((sum, o) => sum + (o.known_total_minor || 0), 0);
+    const dayTotalMinor = dayOrders.reduce(
+      (sum, o) => sum + BigInt(o.known_total_minor || 0),
+      BigInt(0)
+    );
     return {
       dayIndex,
       dayTotalMinor,
@@ -348,35 +394,34 @@ export default function MerchantDashboard() {
       label: dayIndex === 0 ? 'Today' : `${dayIndex}d ago`,
     };
   });
-  const maxDaySalesMinor = Math.max(1, ...chartPoints.map((p) => p.dayTotalMinor));
+  const maxDaySalesMinor = Math.max(1, ...chartPoints.map((p) => Number(p.dayTotalMinor)));
   const chartWidth = 660;
   const chartHeight = 150;
   const chartCoords = chartPoints.map((p, i) => {
     const x = chartLength === 1 ? chartWidth / 2 : 18 + (i * (chartWidth - 36)) / (chartLength - 1);
-    const y = chartHeight - 12 - (p.dayTotalMinor / maxDaySalesMinor) * (chartHeight - 30);
+    const y = chartHeight - 12 - (Number(p.dayTotalMinor) / maxDaySalesMinor) * (chartHeight - 30);
     return { ...p, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
   });
   const polylinePoints = chartCoords.map((c) => `${c.x},${c.y}`).join(' ');
   const polygonPoints = `${polylinePoints} ${chartLength === 1 ? chartWidth / 2 : chartWidth - 18},160 ${chartLength === 1 ? chartWidth / 2 : 18},160`;
 
-  // Real top products from actual items in period orders
-  const topProductsMap = new Map<string, { name: string; qty: number; totalMinor: number }>();
-  for (const order of periodOrders) {
-    for (const line of order.items || []) {
-      const name = line.product_name;
-      const existing = topProductsMap.get(name) || { name, qty: 0, totalMinor: 0 };
-      existing.qty += parseFloat(line.quantity) || 1;
-      existing.totalMinor += line.total_minor || 0;
-      topProductsMap.set(name, existing);
-    }
-  }
-  const topProductsList = Array.from(topProductsMap.values())
+  // Individual recorded lines preserve units and never fabricate whole-store rankings.
+  const topProductsList = periodOrders
+    .flatMap((order) =>
+      (order.items || []).map((line) => ({
+        name: line.product_name,
+        reference: order.reference,
+        quantity: line.quantity,
+        unit: line.unit_name || '',
+        totalMinor: line.total_minor,
+      }))
+    )
     .sort((a, b) => b.totalMinor - a.totalMinor)
     .slice(0, 5);
 
   // Dynamic Verification Status
-  const isVerified = store.data?.verification_state === 'verified';
-  const isPending = store.data?.verification_state === 'pending';
+  const isVerified = false; // A public store badge cannot authorize KYC or bank payouts.
+  const isPending = false; // Payout verification is not available until accepted provider integration.
 
   // Dynamic Next Steps based on live store facts
   const tasks = [];
@@ -392,12 +437,12 @@ export default function MerchantDashboard() {
   if (!isVerified) {
     tasks.push({
       icon: ShieldCheck,
-      title: isPending ? 'Verification under review' : 'Set up bank & verification',
+      title: 'View payout readiness',
       text: isPending
         ? 'Your bank account and identity documents are currently being verified.'
-        : 'Set up your bank account and identity documents to enable payouts.',
+        : 'Identity and bank verification are not available yet. Check payout readiness for updates.',
       href: '/seller/verification',
-      cta: isPending ? 'View verification' : 'Set up bank & KYC',
+      cta: 'View payout readiness',
     });
   }
   if (draftCount > 0) {
@@ -418,7 +463,7 @@ export default function MerchantDashboard() {
       cta: 'Check stock',
     });
   }
-  if (totalProducts === 0) {
+  if (products.isSuccess && totalProducts === 0) {
     tasks.push({
       icon: Plus,
       title: 'Add your first product',
@@ -504,7 +549,7 @@ export default function MerchantDashboard() {
                     store.data.store_status?.toUpperCase() === 'ACTIVE' ? styles.pillGreen : ''
                   }`}
                 >
-                  Store {store.data.store_status?.toLowerCase() || 'active'}
+                  Store {store.data.store_status?.toLowerCase() || 'unavailable'}
                 </span>
                 <span className={styles.pill}>You’re {store.data.merchant_presence}</span>
                 <span
@@ -544,7 +589,7 @@ export default function MerchantDashboard() {
                   ? 'Bank account: Verified · Identity & business: Approved'
                   : isPending
                     ? 'Bank account and identity documents are under review.'
-                    : 'Set up your bank account and identity verification to enable payouts.'}
+                    : 'Identity and bank verification are not available yet. A store verification badge does not verify payout eligibility.'}
               </p>
             </div>
             <Link href="/seller/verification" className={styles.btnSecondarySmall}>
@@ -552,7 +597,7 @@ export default function MerchantDashboard() {
                 ? 'Manage verification →'
                 : isPending
                   ? 'View verification →'
-                  : 'Set up bank & KYC →'}
+                  : 'View payout readiness →'}
             </Link>
           </section>
 
@@ -561,15 +606,25 @@ export default function MerchantDashboard() {
             <Info className="w-4 h-4 flex-shrink-0 text-[var(--orange)]" />
             <span>
               <strong>Proceeds accounting</strong> ·{' '}
-              {proceeds.data?.message ||
+              {financial?.message ||
                 (isWaiverActive
-                  ? '30-day commission waiver is active. Payout releases follow verified handover.'
-                  : 'Accounting records of proceeds. Payout releases follow verified delivery conditions.')}
+                  ? '30-day commission waiver is active. Receipt, release and bank payout are separate.'
+                  : 'Accounting records of proceeds. Receipt, release and bank payout are separate.')}
             </span>
           </div>
 
+          <MerchantBenefits />
+          {proceeds.isError && (
+            <p role="alert">
+              Proceeds could not be loaded. Displayed balances are unavailable.{' '}
+              <button onClick={() => void proceeds.refetch()}>Try again</button>
+            </p>
+          )}
+          {financial?.reconciliation_required && (
+            <p role="status">Some proceeds require financial review.</p>
+          )}
           {/* Real Money Cards Grid */}
-          <div className={styles.reportMoneyGrid}>
+          <div className={styles.reportMoneyGrid} aria-label="Store proceeds overview">
             {moneyCards.map((card) => (
               <Link
                 key={card.label}
@@ -596,13 +651,23 @@ export default function MerchantDashboard() {
             </Link>
           </div>
 
+          <p className="text-xs text-[var(--muted)]">
+            Catalog figures cover up to 100 products; order figures cover the latest 20 fulfilments,
+            not a complete sales statement.
+          </p>
+          {fulfilments.isError && (
+            <p role="alert">
+              Order reporting could not be loaded. No complete sales report is available.
+            </p>
+          )}
+          {products.isError && <p role="alert">Catalog reporting could not be loaded.</p>}
           {/* Real Sales Chart & Order Queues Grid */}
           <div className={styles.dashboardReportGrid}>
             <section className={styles.card}>
               <div className={styles.cardHead}>
                 <div>
-                  <h2>Sales performance</h2>
-                  <p>Paid goods value · refunds tracked separately</p>
+                  <h2>Recent order totals</h2>
+                  <p>Latest 20 fulfilments · order totals include delivery; refunds excluded</p>
                 </div>
                 <select
                   className={styles.reportPeriodSelect}
@@ -615,60 +680,82 @@ export default function MerchantDashboard() {
                   <option value={30}>Last 30 days</option>
                 </select>
               </div>
-              <div className={styles.chartSummary}>
-                <strong className={styles.chartTotal}>{money(totalPeriodSalesMinor)}</strong>
-                <span className={styles.chartMeta}>
-                  {periodOrders.length} paid order{periodOrders.length === 1 ? '' : 's'} ·{' '}
-                  {money(avgOrderMinor)} average order
-                </span>
-              </div>
-              <svg
-                className={styles.salesChartSvg}
-                viewBox="0 0 660 175"
-                role="img"
-                aria-label={`Sales performance chart for ${periodOrders.length} orders totaling ${money(totalPeriodSalesMinor)}`}
-              >
-                <defs>
-                  <linearGradient id="sales-shade-unique" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#c26516" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="#c26516" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                <line x1="0" x2="660" y1="35" y2="35" stroke="var(--line)" strokeDasharray="4 5" />
-                <line x1="0" x2="660" y1="85" y2="85" stroke="var(--line)" strokeDasharray="4 5" />
-                <line
-                  x1="0"
-                  x2="660"
-                  y1="135"
-                  y2="135"
-                  stroke="var(--line)"
-                  strokeDasharray="4 5"
-                />
-                <polygon points={polygonPoints} fill="url(#sales-shade-unique)" />
-                <polyline
-                  points={polylinePoints}
-                  fill="none"
-                  stroke="#b75a08"
-                  strokeWidth="3"
-                  strokeLinejoin="round"
-                />
-                {chartCoords.map((c, i) => (
-                  <circle
-                    key={i}
-                    cx={c.x}
-                    cy={c.y}
-                    r="4"
-                    fill="#b75a08"
-                    className={styles.chartDot}
+              {fulfilments.isError || fulfilments.isPending ? (
+                <p role="status">Recent order reporting is unavailable.</p>
+              ) : (
+                <>
+                  <div className={styles.chartSummary}>
+                    <strong className={styles.chartTotal}>
+                      {formatProceedsMoney(totalPeriodSalesMinor.toString())}
+                    </strong>
+                    <span className={styles.chartMeta}>
+                      {periodOrders.length} paid order{periodOrders.length === 1 ? '' : 's'} ·{' '}
+                      {formatProceedsMoney(avgOrderMinor.toString())} average order
+                    </span>
+                  </div>
+                  <svg
+                    className={styles.salesChartSvg}
+                    viewBox="0 0 660 175"
+                    role="img"
+                    aria-label={`Recent fulfilment chart for ${periodOrders.length} orders totaling ${formatProceedsMoney(totalPeriodSalesMinor.toString())}`}
                   >
-                    <title>{`${c.label}: ${money(c.dayTotalMinor)} (${c.orderCount} orders)`}</title>
-                  </circle>
-                ))}
-              </svg>
-              <div className={styles.chartAxis}>
-                <span>{reportPeriod === 1 ? 'Today' : `${reportPeriod - 1} days ago`}</span>
-                <span>Today</span>
-              </div>
+                    <defs>
+                      <linearGradient id="sales-shade-unique" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#c26516" stopOpacity="0.25" />
+                        <stop offset="100%" stopColor="#c26516" stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <line
+                      x1="0"
+                      x2="660"
+                      y1="35"
+                      y2="35"
+                      stroke="var(--line)"
+                      strokeDasharray="4 5"
+                    />
+                    <line
+                      x1="0"
+                      x2="660"
+                      y1="85"
+                      y2="85"
+                      stroke="var(--line)"
+                      strokeDasharray="4 5"
+                    />
+                    <line
+                      x1="0"
+                      x2="660"
+                      y1="135"
+                      y2="135"
+                      stroke="var(--line)"
+                      strokeDasharray="4 5"
+                    />
+                    <polygon points={polygonPoints} fill="url(#sales-shade-unique)" />
+                    <polyline
+                      points={polylinePoints}
+                      fill="none"
+                      stroke="#b75a08"
+                      strokeWidth="3"
+                      strokeLinejoin="round"
+                    />
+                    {chartCoords.map((c, i) => (
+                      <circle
+                        key={i}
+                        cx={c.x}
+                        cy={c.y}
+                        r="4"
+                        fill="#b75a08"
+                        className={styles.chartDot}
+                      >
+                        <title>{`${c.label}: ${formatProceedsMoney(c.dayTotalMinor.toString())} (${c.orderCount} orders)`}</title>
+                      </circle>
+                    ))}
+                  </svg>
+                  <div className={styles.chartAxis}>
+                    <span>{reportPeriod === 1 ? 'Today' : `${reportPeriod - 1} days ago`}</span>
+                    <span>Today</span>
+                  </div>
+                </>
+              )}
             </section>
 
             <section className={styles.card}>
@@ -681,15 +768,19 @@ export default function MerchantDashboard() {
               <div className={styles.orderQueuesList}>
                 <Link href="/seller/orders" className={styles.orderQueueItem}>
                   <span>Awaiting fulfilment</span>
-                  <strong className={styles.queueCount}>{awaitingCount}</strong>
+                  <strong className={styles.queueCount}>
+                    {fulfilments.isSuccess ? awaitingCount : 'Unavailable'}
+                  </strong>
                 </Link>
                 <Link href="/seller/orders" className={styles.orderQueueItem}>
                   <span>In progress</span>
-                  <strong className={styles.queueCount}>{inProgressCount}</strong>
+                  <strong className={styles.queueCount}>
+                    {fulfilments.isSuccess ? inProgressCount : 'Unavailable'}
+                  </strong>
                 </Link>
                 <Link href="/seller/orders?filter=dispute" className={styles.orderQueueItem}>
                   <span>Disputed</span>
-                  <strong className={styles.queueCount}>{disputedCount}</strong>
+                  <strong className={styles.queueCount}>{disputedCount ?? 'Unavailable'}</strong>
                 </Link>
               </div>
             </section>
@@ -699,7 +790,7 @@ export default function MerchantDashboard() {
           <section className={`${styles.card} ${styles.reportTopProducts}`}>
             <div className={styles.cardHead}>
               <div>
-                <h2>Top products</h2>
+                <h2>Products in recent orders</h2>
                 <p>By paid goods value · selected {reportPeriod}-day period</p>
               </div>
               <Link href="/seller/orders" className={styles.storefrontLink}>
@@ -713,7 +804,9 @@ export default function MerchantDashboard() {
                     <span className={styles.reportProductRowRank}>{idx + 1}</span>
                     <div className={styles.reportProductRowMeta}>
                       <strong>{item.name}</strong>
-                      <small>{item.qty} units sold</small>
+                      <small>
+                        {item.quantity} {item.unit} · {item.reference}
+                      </small>
                     </div>
                     <strong className={styles.reportProductRowTotal}>
                       {money(item.totalMinor)}
@@ -762,7 +855,7 @@ export default function MerchantDashboard() {
               { href: '/seller/orders', label: 'Review orders', icon: ShoppingBag },
               { href: '/seller/conversations', label: 'Conversations', icon: ChatIcon },
               { href: '/selling-preferences', label: 'Marts settings', icon: Sparkles },
-              { href: `/store/${store.data.id}`, label: 'Share store', icon: Share2 },
+              { href: `/store/${store.data.id}`, label: 'View storefront', icon: StoreIcon },
             ].map((tool) => {
               const Icon = tool.icon;
               return (
@@ -849,6 +942,7 @@ export default function MerchantDashboard() {
                 >
                   {copiedLink ? 'Link copied! ✓' : 'Copy storefront link →'}
                 </button>
+                {copyError && <p role="status">{copyError}</p>}
               </section>
             </aside>
           </div>
@@ -897,6 +991,7 @@ export default function MerchantDashboard() {
         <div
           className={styles.modalBackdrop}
           onClick={() => setAvailabilityModalOpen(false)}
+          ref={dialog}
           role="dialog"
           aria-modal="true"
           aria-labelledby="availability-dialog-title"

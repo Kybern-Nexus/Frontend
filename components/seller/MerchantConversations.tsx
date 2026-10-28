@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useId, FormEvent } from 'react';
+import React, { useState, useId, FormEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -8,7 +8,7 @@ import { Send, ChevronRight, ArrowRight } from 'lucide-react';
 import { ChatIcon } from '@/components/icon/FeedIcons';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
-import { markConversationAsRead } from '@/hooks/useUnreadConversations';
+import { isAxiosError } from 'axios';
 import styles from './MerchantConversations.module.css';
 
 interface StoreData {
@@ -83,29 +83,48 @@ interface CatalogProductItem {
   id: string;
   name: string;
   state?: string;
-  price_kobo?: number;
+  asking_price_minor?: number;
+  price_basis_quantity?: string;
   negotiable?: boolean;
-  thumbnail_url?: string;
-  media?: { url: string }[];
+  image_url?: string;
+  images?: { url: string }[];
   variants?: ProductVariant[];
   base_unit?: string;
 }
 
 export default function MerchantConversations() {
   const { user } = useAuth();
+  return <MerchantConversationWorkspace key={user?.id || 'signed-out'} />;
+}
+
+function MerchantConversationWorkspace() {
+  const { user, isInitializing } = useAuth();
+  const merchant = user?.role === 'MERCHANT' && !isInitializing;
   const queryClient = useQueryClient();
   const formClientId = useId();
 
   const [selectedThreadId, setSelectedThreadId] = useState<string>('');
-  const [selectedVariant, setSelectedVariant] = useState<string>('');
-  const [quantity, setQuantity] = useState<number>(1);
+  const [selectedNegotiationId, setSelectedNegotiationId] = useState('');
+  const [error, setError] = useState('');
+  const [controlling, setControlling] = useState(false);
+  const [pendingMessage, setPendingMessage] = useState<{
+    userId: string;
+    threadId: string;
+    body: {
+      client_id: string;
+      text: string;
+      negotiation_id: string | null;
+      expected_epoch: number | null;
+    };
+  } | null>(null);
   const [inputMessage, setInputMessage] = useState<string>('');
   const [sending, setSending] = useState(false);
 
   // 1. Fetch current merchant store
   const storeQuery = useQuery({
-    queryKey: ['store', user?.id],
-    queryFn: async () => (await api.get<StoreData>('/api/v1/store/store')).data,
+    queryKey: ['merchant-conversation-store', user?.id],
+    enabled: merchant,
+    queryFn: async () => (await api.get<{ data: StoreData }>('/api/v1/store/store')).data.data,
     retry: false,
     staleTime: 60000,
   });
@@ -114,6 +133,7 @@ export default function MerchantConversations() {
   // 2. Fetch conversation threads
   const threadsQuery = useQuery({
     queryKey: ['conversations', user?.id],
+    enabled: merchant,
     queryFn: async () => (await api.get<{ items: Thread[] }>('/api/v1/conversations')).data.items,
     retry: false,
     staleTime: 10000,
@@ -121,18 +141,14 @@ export default function MerchantConversations() {
   const threads = threadsQuery.data || [];
 
   // Active thread ID: user selection, or first existing thread
-  const activeThreadId = selectedThreadId || (threads.length > 0 ? threads[0].id : '');
-
-  useEffect(() => {
-    if (activeThreadId) {
-      markConversationAsRead(activeThreadId);
-    }
-  }, [activeThreadId]);
+  const activeThreadId = threads.some((thread) => thread.id === selectedThreadId)
+    ? selectedThreadId
+    : threads[0]?.id || '';
 
   // 3. Fetch active conversation details if thread exists
   const detailQuery = useQuery({
-    queryKey: ['conversation', activeThreadId],
-    enabled: Boolean(activeThreadId),
+    queryKey: ['merchant-conversation', user?.id, activeThreadId],
+    enabled: merchant && Boolean(activeThreadId),
     queryFn: async () =>
       (await api.get<ConversationDetail>(`/api/v1/conversations/${activeThreadId}`)).data,
     retry: false,
@@ -141,8 +157,8 @@ export default function MerchantConversations() {
 
   // 4. Fetch store products for real context & right-hand rail
   const productsQuery = useQuery({
-    queryKey: ['merchant-products', store?.id],
-    enabled: Boolean(store?.id),
+    queryKey: ['merchant-conversation-products', user?.id, store?.id],
+    enabled: merchant && Boolean(store?.id),
     queryFn: async () => {
       const res = await api.get<{ items: CatalogProductItem[] }>(
         '/api/v1/catalog/merchant/products',
@@ -158,26 +174,37 @@ export default function MerchantConversations() {
   const products = productsQuery.data || [];
 
   // Determine active negotiation & active product
-  const activeNegotiation = conversation?.negotiations?.[0];
+  const activeNegotiation = conversation?.negotiations.find(
+    (item) => item.id === selectedNegotiationId
+  );
   const activeProduct = activeNegotiation
     ? products.find((p) => p.id === activeNegotiation.product_id)
     : undefined;
 
   // Controller state: check active negotiation
-  const isSellerControl = activeNegotiation?.controller === 'seller';
+  const messageNegotiation = activeNegotiation?.state === 'open' ? activeNegotiation : null;
+  const isSellerControl = messageNegotiation?.controller === 'seller';
+  const canReply = !messageNegotiation || isSellerControl;
 
   // Toggle control handler
   const handleToggleControl = async () => {
-    if (!activeNegotiation) return;
+    if (!messageNegotiation || controlling || pendingMessage) return;
+    setControlling(true);
+    setError('');
     const nextController = isSellerControl ? 'resume' : 'takeover';
     try {
-      await api.post(`/api/v1/conversations/negotiations/${activeNegotiation.id}/control`, {
+      await api.post(`/api/v1/conversations/negotiations/${messageNegotiation.id}/control`, {
         action: nextController,
-        expected_epoch: activeNegotiation.epoch,
+        expected_epoch: messageNegotiation.epoch,
       });
-      await queryClient.invalidateQueries({ queryKey: ['conversation', activeThreadId] });
-    } catch (err) {
-      console.error('Failed to update control', err);
+      await queryClient.invalidateQueries({
+        queryKey: ['merchant-conversation', user?.id, activeThreadId],
+      });
+    } catch {
+      setError('Unable to change control. Refresh the conversation before trying again.');
+      void detailQuery.refetch();
+    } finally {
+      setControlling(false);
     }
   };
 
@@ -187,22 +214,53 @@ export default function MerchantConversations() {
     const text = inputMessage.trim();
     if (!text || sending || !activeThreadId) return;
 
-    setSending(true);
-    try {
-      await api.post(`/api/v1/conversations/${activeThreadId}/messages`, {
+    if (
+      pendingMessage &&
+      (pendingMessage.userId !== user?.id || pendingMessage.threadId !== activeThreadId)
+    )
+      return;
+    const command = pendingMessage || {
+      userId: user!.id,
+      threadId: activeThreadId,
+      body: {
         client_id: crypto.randomUUID(),
         text,
-        negotiation_id: activeNegotiation?.id || null,
-        expected_epoch: activeNegotiation?.epoch || null,
-      });
+        negotiation_id: messageNegotiation?.id ?? null,
+        expected_epoch: messageNegotiation?.epoch ?? null,
+      },
+    };
+    setPendingMessage(command);
+    setSending(true);
+    setError('');
+    try {
+      await api.post(`/api/v1/conversations/${command.threadId}/messages`, command.body);
+      setPendingMessage(null);
       setInputMessage('');
-      await queryClient.invalidateQueries({ queryKey: ['conversation', activeThreadId] });
+      void queryClient.invalidateQueries({
+        queryKey: ['merchant-conversation', user?.id, activeThreadId],
+      });
     } catch (err) {
-      console.error('Failed to send message', err);
+      const status = isAxiosError(err) ? err.response?.status : undefined;
+      if (status && status >= 400 && status < 500 && status !== 408 && status !== 429) {
+        setPendingMessage(null);
+        setError('Message was not accepted. Refresh the conversation and review your reply.');
+        void detailQuery.refetch();
+      } else {
+        setError('Delivery is not confirmed. Retry this same message to check safely.');
+      }
     } finally {
       setSending(false);
     }
   };
+
+  if (isInitializing) return <p role="status">Checking merchant session…</p>;
+  if (!merchant)
+    return (
+      <div>
+        <h1>Merchant access required</h1>
+        <Link href="/login">Sign in with your merchant account</Link>
+      </div>
+    );
 
   const activeCustomerName = conversation?.buyer_name || 'Customer';
   const otherProducts = activeProduct
@@ -218,6 +276,31 @@ export default function MerchantConversations() {
         </div>
       </div>
 
+      {error && <p role="alert">{error}</p>}
+      {storeQuery.isError && (
+        <p role="alert">
+          Unable to load your store.{' '}
+          <button type="button" onClick={() => void storeQuery.refetch()}>
+            Retry store
+          </button>
+        </p>
+      )}
+      {threadsQuery.isError && (
+        <p role="alert">
+          Unable to load conversations.{' '}
+          <button type="button" onClick={() => void threadsQuery.refetch()}>
+            Retry conversations
+          </button>
+        </p>
+      )}
+      {detailQuery.isError && (
+        <p role="alert">
+          Unable to load this conversation.{' '}
+          <button type="button" onClick={() => void detailQuery.refetch()}>
+            Retry conversation
+          </button>
+        </p>
+      )}
       <div className={styles.conversationLayout}>
         {/* Left Column: Customers */}
         <aside className={styles.inboxSide}>
@@ -231,7 +314,13 @@ export default function MerchantConversations() {
                   <button
                     key={t.id}
                     type="button"
-                    onClick={() => setSelectedThreadId(t.id)}
+                    disabled={sending || Boolean(pendingMessage)}
+                    onClick={() => {
+                      setSelectedThreadId(t.id);
+                      setSelectedNegotiationId('');
+                      setInputMessage('');
+                      setError('');
+                    }}
                     className={`${styles.threadLink} ${isActive ? styles.threadLinkActive : ''}`}
                   >
                     <span className={styles.threadAvatar}>{initials}</span>
@@ -244,13 +333,19 @@ export default function MerchantConversations() {
               })
             ) : (
               <div className={styles.emptyInbox}>
-                <p>No customer conversations yet.</p>
+                <p>
+                  {threadsQuery.isPending
+                    ? 'Loading conversations…'
+                    : threadsQuery.isError
+                      ? 'Conversations unavailable.'
+                      : 'No customer conversations yet.'}
+                </p>
               </div>
             )}
           </div>
           <p className={styles.conversationSideNote}>
-            Product discussions share this store relationship. Each deal has its own selection and
-            terms.
+            Showing up to 20 recent customer conversations. Product discussions share this store
+            relationship; each deal keeps its own terms.
           </p>
         </aside>
 
@@ -267,15 +362,20 @@ export default function MerchantConversations() {
                   <div>
                     <h3 className={styles.threadHeaderTitle}>{activeCustomerName}</h3>
                     <span className={styles.threadHeaderCaption}>
-                      {isSellerControl
-                        ? 'Merchant in control · Marts paused'
-                        : 'Marts · automated store assistant'}
+                      {activeNegotiation && !messageNegotiation
+                        ? 'Closed negotiation · store conversation remains open'
+                        : isSellerControl
+                          ? 'Merchant in control · Marts paused'
+                          : activeNegotiation?.pricepal_can_act
+                            ? 'Marts can assist with this negotiation'
+                            : 'Choose a negotiation to review control'}
                     </span>
                   </div>
                 </div>
                 {activeNegotiation && (
                   <button
                     type="button"
+                    disabled={!messageNegotiation || controlling || Boolean(pendingMessage)}
                     onClick={handleToggleControl}
                     className={`${styles.btnTakeover} ${isSellerControl ? styles.btnTakeoverActive : ''}`}
                   >
@@ -284,13 +384,46 @@ export default function MerchantConversations() {
                 )}
               </div>
 
+              <label className={styles.selectionField}>
+                Product negotiation
+                <select
+                  aria-label="Product negotiation"
+                  className={styles.selectionSelect}
+                  value={activeNegotiation?.id || ''}
+                  disabled={sending || Boolean(pendingMessage) || controlling}
+                  onChange={(e) => setSelectedNegotiationId(e.target.value)}
+                >
+                  <option value="">Choose a recent negotiation</option>
+                  {conversation.negotiations.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.product_name} · {item.variant_name} · {item.quantity} {item.unit_name} ·{' '}
+                      {item.state}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {activeNegotiation && !activeProduct && (
+                <p role="status">
+                  {activeNegotiation.product_name} · {activeNegotiation.variant_name} ·{' '}
+                  {activeNegotiation.quantity} {activeNegotiation.unit_name}. Product preview is
+                  unavailable in the loaded catalog.
+                </p>
+              )}
+              {activeNegotiation && (
+                <Link
+                  className={styles.guideLink}
+                  href={`/messages?conversation_id=${activeThreadId}&negotiation_id=${activeNegotiation.id}`}
+                >
+                  Review offers and seller requests →
+                </Link>
+              )}
               {/* Product context card (if negotiation has product) */}
               {activeProduct && (
                 <>
                   <div className={styles.threadContext}>
-                    {activeProduct.thumbnail_url || activeProduct.media?.[0]?.url ? (
+                    {activeProduct.image_url || activeProduct.images?.[0]?.url ? (
                       <Image
-                        src={activeProduct.thumbnail_url || activeProduct.media![0].url}
+                        src={activeProduct.image_url || activeProduct.images![0].url}
                         alt={activeProduct.name}
                         width={38}
                         height={38}
@@ -306,8 +439,8 @@ export default function MerchantConversations() {
                         {activeProduct.name}
                       </Link>
                       <div className={styles.productPrice}>
-                        {activeProduct.price_kobo
-                          ? `₦${(activeProduct.price_kobo / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })} per item`
+                        {activeProduct.asking_price_minor
+                          ? `₦${(activeProduct.asking_price_minor / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })} per ${activeProduct.price_basis_quantity || '1'} ${activeProduct.base_unit || 'unit'}`
                           : 'Custom price'}
                         {' · '}
                         {activeProduct.negotiable !== false ? 'Negotiable' : 'Fixed price'}
@@ -315,47 +448,25 @@ export default function MerchantConversations() {
                     </div>
                   </div>
 
-                  {/* Option & Quantity Selection */}
                   <div className={styles.conversationSelection}>
                     <label className={styles.selectionField}>
                       Option
-                      <select
-                        className={styles.selectionSelect}
-                        value={selectedVariant}
-                        onChange={(e) => setSelectedVariant(e.target.value)}
-                      >
-                        {activeProduct.variants && activeProduct.variants.length > 0 ? (
-                          activeProduct.variants.map((v) => {
-                            const label = Object.values(v.attributes).join(' · ') || 'Standard';
-                            return (
-                              <option key={v.id} value={label}>
-                                {label}
-                              </option>
-                            );
-                          })
-                        ) : (
-                          <option value="Default">Default</option>
-                        )}
-                      </select>
+                      <input
+                        className={styles.selectionInput}
+                        readOnly
+                        value={activeNegotiation?.variant_name || ''}
+                      />
                     </label>
-
                     <label className={styles.selectionField}>
                       Quantity
                       <input
-                        type="number"
-                        min="1"
-                        step="1"
-                        value={quantity}
-                        onChange={(e) =>
-                          setQuantity(Math.max(1, parseInt(e.target.value, 10) || 1))
-                        }
                         className={styles.selectionInput}
+                        readOnly
+                        value={`${activeNegotiation?.quantity || ''} ${activeNegotiation?.unit_name || ''}`}
                       />
                     </label>
-
                     <span className={styles.selectionSubtext}>
-                      Changing the selection replaces an unaccepted offer. Accepted cart terms stay
-                      intact.
+                      Recorded negotiation selection. These fields do not change the offer.
                     </span>
                   </div>
                 </>
@@ -363,12 +474,13 @@ export default function MerchantConversations() {
 
               {/* Chat History */}
               <div className={styles.chatHistory}>
-                <div className={styles.dateLabel}>CONVERSATION</div>
+                <div className={styles.dateLabel}>RECENT MESSAGES · UP TO 50</div>
                 {conversation.messages && conversation.messages.length > 0 ? (
                   conversation.messages.map((msg) => {
                     const isBuyer = msg.author === 'buyer';
                     const isSeller = msg.author === 'seller';
-                    let authorLabel = 'Marts · automated';
+                    let authorLabel =
+                      msg.author === 'system' ? 'System update' : 'Marts · automated';
                     if (isBuyer) authorLabel = conversation.buyer_name || 'Customer';
                     if (isSeller) authorLabel = 'You · Merchant';
 
@@ -395,12 +507,21 @@ export default function MerchantConversations() {
                 <div className={styles.sellerControls}>
                   <button
                     type="button"
+                    disabled={!messageNegotiation || controlling || Boolean(pendingMessage)}
                     onClick={handleToggleControl}
                     className={`${styles.controlPill} ${isSellerControl ? styles.controlPillActive : ''}`}
                   >
-                    {isSellerControl ? 'You are replying' : 'Take over to reply'}
+                    {!messageNegotiation
+                      ? 'Store conversation'
+                      : isSellerControl
+                        ? 'You are replying'
+                        : 'Take over to reply'}
                   </button>
-                  <span>Control changes apply only to this product negotiation.</span>
+                  <span>
+                    {activeNegotiation && !messageNegotiation
+                      ? 'New messages continue the store conversation, outside this closed negotiation.'
+                      : 'Control changes apply only to this product negotiation.'}
+                  </span>
                 </div>
 
                 <form onSubmit={handleSendMessage} className={styles.chatForm} id={formClientId}>
@@ -411,14 +532,14 @@ export default function MerchantConversations() {
                     placeholder="Reply as the merchant…"
                     aria-label="Message"
                     maxLength={8000}
-                    disabled={!isSellerControl}
+                    disabled={!canReply || Boolean(pendingMessage) || sending}
                     className={styles.chatInput}
                   />
                   <button
                     type="submit"
-                    disabled={!isSellerControl || !inputMessage.trim() || sending}
+                    disabled={(!canReply && !pendingMessage) || !inputMessage.trim() || sending}
                     className={styles.btnSend}
-                    aria-label="Send message"
+                    aria-label={pendingMessage ? 'Retry message' : 'Send message'}
                   >
                     <Send className="w-4 h-4" />
                   </button>
@@ -475,9 +596,9 @@ export default function MerchantConversations() {
                   href={`/product/${item.id}`}
                   className={styles.exploreProductLink}
                 >
-                  {item.thumbnail_url || item.media?.[0]?.url ? (
+                  {item.image_url || item.images?.[0]?.url ? (
                     <Image
-                      src={item.thumbnail_url || item.media![0].url}
+                      src={item.image_url || item.images![0].url}
                       alt={item.name}
                       width={36}
                       height={36}
@@ -493,7 +614,13 @@ export default function MerchantConversations() {
                 </Link>
               ))
             ) : (
-              <p className="text-xs text-[var(--muted)]">No other products published yet.</p>
+              <p className="text-xs text-[var(--muted)]">
+                {productsQuery.isPending
+                  ? 'Loading product previews…'
+                  : productsQuery.isError
+                    ? 'Product previews unavailable.'
+                    : 'No product previews in the loaded catalog.'}
+              </p>
             )}
           </section>
         </aside>

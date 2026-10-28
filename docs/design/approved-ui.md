@@ -58,7 +58,7 @@ Private cart and review routes use no-index metadata.
 The live product route now follows version 41 `product-detail.js/css`: responsive
 photo/purchase columns, actual merchant identity, options/measures/quantity,
 description and measurement sections, store-only related products and search, managed cover
-enlargement and device saves. Server quotes govern cart and PricePal actions;
+enlargement and device saves. Server quotes govern cart and Marts actions;
 stale/error quotes are not purchase authority. The existing cover-only media API
 is respected; multi-photo galleries, verified reviews and sample badges are not
 represented as completed capabilities.
@@ -182,13 +182,81 @@ the approved prototype handoff (`merchant-dashboard.js` and `styles.css`):
 3. **Availability modal**: Replaced the previous inline form with an accessible modal dialog
    to update presence and order acceptance via API without disrupting the dashboard structure.
 4. **Verification prompt**: Restored the prominent payout readiness card with shield icon,
-   `Bank account: Verified · Identity & business: Approved` summary, and `Manage verification →` link.
+   private payout eligibility summary (unavailable until authoritative checks exist), and `Manage verification →` link.
 5. **Reporting notice & money cards grid**: Restored the approved reporting disclaimer and
    four-card grid (featuring the dark olive `Available to withdraw` card with lime arrow,
    alongside `Pending proceeds`, `Payouts processing`, and `Disputed / held`).
-6. **Sales performance & order queues**: Restored the SVG performance trend chart with period selector,
+6. **Sales performance & order queues**: Restored the SVG performance trend chart with a clearly bounded recent-order reporting window,
    along with order queues (Awaiting fulfilment, In progress, Disputed) and catalog health summaries.
 7. **Workspace sidebar persistence across all seller views**: Lifted the persistent sidebar into
    `MerchantWorkspaceShell` inside `app/(seller)/layout.tsx` so all seller routes (`/seller`, `/inventory`,
    `/seller/orders`, `/create-store`, `/add-product`, `/selling-preferences`, `/seller/payouts`, `/seller/verification`)
    maintain the persistent sidebar, route-aware active state highlighting, and approved design styling.
+
+## T-03 item receipt confirmation boundary (2026-10-27)
+
+The approved buyer-order receipt prompt and pickup handover separation guide an
+item-level confirmation card on the real order detail. Named lines show ordered,
+already confirmed and remaining quantities from the API. Buyers explicitly select
+received lines and acknowledge satisfactory physical receipt before submitting
+those exact remaining quantities. Verified handover stays separate from receipt
+confirmation. Uncertain submissions keep a stable command identity for retry and
+refresh current order data; successful confirmation never fabricates a payout,
+refund, dispute resolution or money release. Known dispute/custody integration
+blockers are rendered in plain language. The existing card palette, responsive
+spacing, field labels and pending/error states are preserved.
+
+Recorded release quantities now come from immutable release facts in the API.
+The same card distinguishes a full recorded release, a partial recorded release
+and pending release. These messages refer to eligible partner proceeds; bank
+payout remains separate and is never inferred from receipt or handover. Backend
+source and adapter gates stay disabled until the required integrations exist.
+
+## T-03 proceeds, payout history and partial receipt (2026-10-28)
+
+The handoff's `app.js` proceeds screen and `merchant-payouts.js` cards/history
+inform canonical `/seller/payouts` (with `/seller/proceeds` redirecting there) and the dashboard's real proceeds overview. Named
+balances, verification unavailability, provider-quoted amounts, public payout
+references, pagination and review flags use owned API records. Prototype sample
+balances, fabricated verification, local payout creation and fake bank outcomes
+are excluded. Withdrawal controls remain disabled until accepted financial
+integrations exist. Read failures hide stale balances/history instead of showing
+cached financial success. Cards use the approved palette, typography and
+responsive layout.
+
+The receipt card now accepts an exact checked quantity up to the remaining
+amount. Decimal arithmetic stays exact; acknowledgment resets when a selection
+or quantity changes. The server also enforces physical whole-item constraints.
+
+## Development integration review (2026-10-28)
+
+The approved development workspace remains the visual source. Private proceeds
+use exact string-kobo amounts and authoritative payout eligibility; store badges
+do not confer financial approval. Dashboard reporting names its latest-20-order
+window, retains individual product quantities and hides unavailable totals.
+Pickup queues filter on the server before pagination. Support and unread badges
+do not invent capabilities absent from the API.
+
+Stock movement uncertainty preserves the complete command and idempotency key;
+retry cannot duplicate a completed movement. Conversation controls reflect the
+selected negotiation, retain selling priorities and exact large-order thresholds,
+and link to structured offers. The deal modal displays a server-bound summary
+before acknowledgment, distinguishes payment-only stock security, and retries
+cart addition without repeating acceptance after a confirmed deal.
+
+Feed action wording is behavioral: **Choose options** opens the product selector
+for measured/multiple-option items; **Add to cart** submits the actual cart write
+for a complete selection. Navigation must never masquerade as adding an item.
+
+Review rule: when a label, action or state clearly contradicts its intended
+behavior, correct the implementation and retain behavioral test assertions.
+Ask the product owner when intent is ambiguous; do not merely adapt tests to
+make an obvious mismatch pass.
+
+The negotiation assistant is **Marts**, part of MartsPlaza. PricePal is its former name; all visible assistant attribution, controls and metadata use Marts.
+
+Closing or accepting a product negotiation does not close the buyer–store
+conversation. Both composers send new messages outside the closed negotiation,
+explain the context, retain its history and disable its control actions. A new
+negotiation requires explicit product selection; follow-up chat never reopens
+the old deal or creates new price authority.

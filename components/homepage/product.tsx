@@ -56,7 +56,7 @@ export default function Product({
           <Link
             href={`/messages?store_id=${storeId}`}
             className="flex items-center gap-[8px] group hover:opacity-80 transition-opacity"
-            title="Click to enter merchant store and chat with PricePal"
+            title="Click to enter merchant store and chat with Marts"
           >
             <Image src={store} alt="store-Image" width={40} height={40} />
             <div>

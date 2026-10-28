@@ -131,7 +131,7 @@ export default function LiveFeedPost({
             item.variants.filter((v) => v.available).length !== 1 ||
             variant?.units.filter((u) => u.available !== false).length !== 1 ? (
             <Link className={styles.primary} href={`/product/${item.id}`}>
-              Add to cart <BagIcon size={14} className="shrink-0" />
+              Choose options <BagIcon size={14} className="shrink-0" />
             </Link>
           ) : selection ? (
             <AddToCart selection={selection} appearance="feed" buttonClassName={styles.primary} />

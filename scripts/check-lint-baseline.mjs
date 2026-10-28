@@ -22,5 +22,9 @@ if (changes.length) {
   console.error('Lint baseline changed; fix regressions or review reduced allowances:', changes);
   process.exitCode = 1;
 } else {
-  console.log('Known lint findings unchanged; no new findings. Full lint remains failing.');
+  console.log(
+    Object.keys(actual).length
+      ? 'Known lint findings unchanged; no new findings. Full lint remains failing.'
+      : 'Lint clean; no baseline allowances remain.'
+  );
 }

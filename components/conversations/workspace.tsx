@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
-import Offers, { Offer, Agreement, formatOfferDate, money } from './offers';
+import Offers, { Offer, Agreement, Summary, formatOfferDate, money } from './offers';
 import StorePicker from '@/components/stores/store-picker';
 import { SendIcon } from '@/components/icon/FeedIcons';
 import { markConversationAsRead } from '@/hooks/useUnreadConversations';
@@ -103,7 +103,7 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
   }
   const opening = useRef<string | null>(null);
   const [store, setStore] = useState<{ id: string; name: string } | null>(null);
-  const [, setMessage] = useState('');
+  const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [showStorePicker, setShowStorePicker] = useState(false);
 
@@ -162,6 +162,7 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
         </p>
       </div>
 
+      {message && <p role="status">{message}</p>}
       {threads.isError && (
         <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 text-amber-500 text-sm mb-4">
           Please{' '}
@@ -317,7 +318,11 @@ function ThreadWorkspace({
   const [busy, setBusy] = useState(false);
   const [selectedId, setSelected] = useState(initialNegId || '');
   const router = useRouter();
-  const [reviewingOffer, setReviewingOffer] = useState<Offer | null>(null);
+  const [reviewingSummary, setReviewingSummary] = useState<Summary | null>(null);
+  const reviewingOffer = reviewingSummary?.offer ?? null;
+  const [acceptedAgreement, setAcceptedAgreement] = useState<string | null>(null);
+  const openingDeal = useRef(false);
+  const dealInFlight = useRef(false);
   const [dealAck, setDealAck] = useState(false);
   const [acceptingDeal, setAcceptingDeal] = useState(false);
   const [dealError, setDealError] = useState('');
@@ -358,6 +363,7 @@ function ThreadWorkspace({
   const data = thread.data;
   const selected = selectedId || data?.negotiations[0]?.id || '';
   const negotiation = data?.negotiations.find((n) => n.id === selected);
+  const messageNegotiation = negotiation?.state === 'open' ? negotiation : null;
 
   const offersQuery = useQuery({
     queryKey: ['negotiation-offers', viewerId, negotiation?.id, negotiation?.epoch],
@@ -374,45 +380,73 @@ function ThreadWorkspace({
     refetchIntervalInBackground: false,
   });
 
-  async function handleAcceptDeal() {
-    if (!reviewingOffer || !dealAck) return;
-    setAcceptingDeal(true);
+  async function reviewDeal(offer: Offer) {
+    if (openingDeal.current || dealInFlight.current) return;
+    openingDeal.current = true;
     setDealError('');
     try {
-      const summaryRes = await api.post<{ offer: Offer; summary_token: string }>(
-        `/api/v1/conversations/offers/${reviewingOffer.id}/summary`
+      const summary = (await api.post<Summary>(`/api/v1/conversations/offers/${offer.id}/summary`))
+        .data;
+      setReviewingSummary(summary);
+      setAcceptedAgreement(null);
+      setDealAck(false);
+    } catch {
+      setDealError(
+        'The current deal could not be prepared. Refresh the conversation before reviewing it again.'
       );
-      const summaryToken = summaryRes.data.summary_token;
+    } finally {
+      openingDeal.current = false;
+    }
+  }
 
-      const acceptRes = await api.post<{ id: string }>(
-        `/api/v1/conversations/offers/${reviewingOffer.id}/accept`,
-        {
-          summary_token: summaryToken,
-          confirmed: true,
-          delivery_terms_acknowledged: true,
-        }
-      );
-      const agreementId = acceptRes.data.id;
+  function closeDeal() {
+    if (dealInFlight.current) return;
+    setReviewingSummary(null);
+    setAcceptedAgreement(null);
+    setDealAck(false);
+    setDealError('');
+  }
 
+  async function handleAcceptDeal() {
+    if (!reviewingSummary || !dealAck || dealInFlight.current) return;
+    dealInFlight.current = true;
+    setAcceptingDeal(true);
+    setDealError('');
+    let agreementId = acceptedAgreement;
+    try {
+      if (!agreementId) {
+        const result = await api.post<{ id: string }>(
+          `/api/v1/conversations/offers/${reviewingSummary.offer.id}/accept`,
+          {
+            summary_token: reviewingSummary.summary_token,
+            confirmed: true,
+            delivery_terms_acknowledged: true,
+          }
+        );
+        agreementId = result.data.id;
+        setAcceptedAgreement(agreementId);
+        void cache.invalidateQueries({ queryKey: ['negotiation-offers'] });
+        void cache.invalidateQueries({ queryKey: ['conversations'] });
+      }
       const cart = await cartSession<{ revision: number }>();
       await api.post(`/api/v1/commerce/cart/agreements/${agreementId}`, {
         expected_revision: cart.revision,
       });
-
-      await cache.invalidateQueries({ queryKey: ['negotiation-offers'] });
-      await cache.invalidateQueries({ queryKey: ['conversations'] });
       await cache.invalidateQueries({ queryKey: ['market-cart'] });
-
-      setReviewingOffer(null);
+      setReviewingSummary(null);
+      setAcceptedAgreement(null);
       setDealAck(false);
       router.push('/cart');
-    } catch (err) {
+    } catch (error) {
       setDealError(
-        axios.isAxiosError(err) && typeof err.response?.data?.detail === 'string'
-          ? err.response.data.detail
-          : 'Could not accept this deal. Please refresh and review current terms.'
+        agreementId
+          ? 'The deal was accepted, but adding it to your bag could not be confirmed. Retry adding it to your bag.'
+          : axios.isAxiosError(error) && typeof error.response?.data?.detail === 'string'
+            ? error.response.data.detail
+            : 'Acceptance could not be confirmed. Retry this same confirmation or refresh the conversation to check its status.'
       );
     } finally {
+      dealInFlight.current = false;
       setAcceptingDeal(false);
     }
   }
@@ -491,9 +525,13 @@ function ThreadWorkspace({
             <div>
               <h3 className={styles.threadHeaderTitle}>{data.store_name}</h3>
               <div className={styles.threadHeaderCaption}>
-                {data.assistant?.enabled
-                  ? 'Marts · automated store assistant'
-                  : 'Merchant in control · Marts paused'}
+                {negotiation && !messageNegotiation
+                  ? 'Closed negotiation · store conversation remains open'
+                  : negotiation?.controller === 'seller'
+                    ? 'Merchant in control · Marts paused'
+                    : negotiation?.pricepal_can_act
+                      ? 'Marts · automated store assistant'
+                      : 'Store conversation · automated negotiation paused'}
               </div>
             </div>
           </div>
@@ -528,10 +566,10 @@ function ThreadWorkspace({
         </div>
 
         {/* Demo / Status Banner */}
+        {dealError && !reviewingOffer && <p role="alert">{dealError}</p>}
         <div className={styles.demoBanner}>
-          {data.assistant?.enabled
-            ? 'Marts automated store assistant connected · Review terms before accepting.'
-            : 'Scripted design walkthrough · no AI or merchant is connected.'}
+          Messages stay within this store conversation. Review and explicitly accept a deal summary
+          before checkout.
         </div>
 
         {/* Active Product Negotiation Context */}
@@ -548,7 +586,7 @@ function ThreadWorkspace({
                 </Link>
                 <div className={styles.contextProductMeta}>
                   {negotiation.variant_name || 'Standard'} · {negotiation.quantity}{' '}
-                  {negotiation.unit_name} · Negotiable
+                  {negotiation.unit_name}
                 </div>
               </div>
 
@@ -597,8 +635,8 @@ function ThreadWorkspace({
               </label>
 
               <small className={styles.selectionCaption}>
-                Changing the selection replaces an unaccepted offer. Accepted cart terms stay
-                intact.
+                This selection is fixed for this negotiation. Start a separate negotiation for
+                different options or quantities. Accepted cart terms stay intact.
               </small>
             </div>
           </>
@@ -671,9 +709,9 @@ function ThreadWorkspace({
                     {
                       (
                         {
-                          takeover: 'Take over from PricePal',
+                          takeover: 'Take over from Marts',
                           manual: 'Keep manual control',
-                          resume: 'Return control to PricePal',
+                          resume: 'Return control to Marts',
                           close: 'Close negotiation',
                         } as Record<string, string>
                       )[action]
@@ -815,7 +853,7 @@ function ThreadWorkspace({
                 const isSystem = m.author === 'system' || m.author === 'store_update';
                 const isBuyer = m.author === 'buyer';
                 const isSeller = m.author === 'seller';
-                const isPricePal = m.author === 'pricepal' || m.author === 'assistant';
+                const isMarts = m.author === 'pricepal' || m.author === 'assistant';
 
                 if (isSystem) {
                   return (
@@ -869,9 +907,7 @@ function ThreadWorkspace({
                                   (o) => o.id === m.assistant_action!.offer_id
                                 );
                                 if (matched) {
-                                  setReviewingOffer(matched);
-                                  setDealAck(false);
-                                  setDealError('');
+                                  void reviewDeal(matched);
                                 } else {
                                   setSelected(m.negotiation_id!);
                                   setActiveTab('offers');
@@ -966,7 +1002,12 @@ function ThreadWorkspace({
                               {money(pricePerItem)} per {latestOffer.terms.unit_name || 'item'}
                             </div>
                             <div>Price valid until {formatOfferDate(latestOffer.expires_at)}.</div>
-                            <div>Delivery confirmed at checkout. Payment secures stock.</div>
+                            <div>
+                              {latestOffer.terms.stock_policy === 'agreement_reservation'
+                                ? 'Acceptance may reserve this quantity under the store’s stated reservation policy.'
+                                : 'Payment secures stock.'}{' '}
+                              Delivery is confirmed at checkout.
+                            </div>
                           </div>
                           <button
                             type="button"
@@ -975,9 +1016,7 @@ function ThreadWorkspace({
                               if (isExpired) {
                                 setActiveTab('offers');
                               } else {
-                                setReviewingOffer(latestOffer);
-                                setDealAck(false);
-                                setDealError('');
+                                void reviewDeal(latestOffer);
                               }
                             }}
                           >
@@ -1058,18 +1097,34 @@ function ThreadWorkspace({
                 onSubmit={(event) => {
                   const form = event.currentTarget;
                   const values = payload(event);
-                  const text = String(values.get('text')).trim();
+                  const text = pending.current?.text ?? String(values.get('text') ?? '').trim();
                   if (!text) return;
 
                   pending.current ??= {
                     client_id: crypto.randomUUID(),
                     text,
-                    negotiation_id: selected || null,
-                    expected_epoch: negotiation?.epoch,
+                    negotiation_id: messageNegotiation?.id ?? null,
+                    expected_epoch: messageNegotiation?.epoch,
                   };
                   setHasPending(true);
                   void run(async () => {
-                    await api.post(`/api/v1/conversations/${ident}/messages`, pending.current);
+                    try {
+                      await api.post(`/api/v1/conversations/${ident}/messages`, pending.current);
+                    } catch (error) {
+                      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+                      if (
+                        status &&
+                        status >= 400 &&
+                        status < 500 &&
+                        status !== 408 &&
+                        status !== 429
+                      ) {
+                        pending.current = null;
+                        setHasPending(false);
+                        void thread.refetch();
+                      }
+                      throw error;
+                    }
                     pending.current = null;
                     setHasPending(false);
                     form.reset();
@@ -1085,7 +1140,7 @@ function ThreadWorkspace({
                   disabled={hasPending}
                   placeholder={
                     isBuyer
-                      ? negotiation
+                      ? messageNegotiation
                         ? 'Ask a question or make an offer…'
                         : 'Ask about this store or its products…'
                       : `Reply to customer ${data.buyer_name || 'Buyer'}…`
@@ -1103,7 +1158,9 @@ function ThreadWorkspace({
               </form>
 
               <p className={styles.composeCaption}>
-                Messages alone never accept a deal or authorize a payment.
+                {negotiation && !messageNegotiation
+                  ? 'This negotiation is closed. New messages continue your store conversation. Start another negotiation for a new deal.'
+                  : 'Messages alone never accept a deal or authorize a payment.'}
               </p>
             </div>
           </>
@@ -1129,7 +1186,10 @@ function ThreadWorkspace({
         )}
 
         {message && (
-          <div className="px-4 py-2 bg-[var(--paper)] text-xs text-[var(--muted)] border-t border-[var(--line)]">
+          <div
+            role="status"
+            className="px-4 py-2 bg-[var(--paper)] text-xs text-[var(--muted)] border-t border-[var(--line)]"
+          >
             {message}
           </div>
         )}
@@ -1199,7 +1259,7 @@ function ThreadWorkspace({
 
       {/* Review your deal Modal (Screenshot 3) */}
       {reviewingOffer && (
-        <div className={styles.modalOverlay} onClick={() => setReviewingOffer(null)}>
+        <div className={styles.modalOverlay} onClick={closeDeal}>
           <div
             className={styles.modalCard}
             onClick={(e) => e.stopPropagation()}
@@ -1217,7 +1277,7 @@ function ThreadWorkspace({
               <button
                 type="button"
                 className={styles.modalCloseButton}
-                onClick={() => setReviewingOffer(null)}
+                onClick={closeDeal}
                 aria-label="Close modal"
               >
                 ✕
@@ -1226,9 +1286,7 @@ function ThreadWorkspace({
 
             {/* Deal Summary Box */}
             <section className={styles.dealSummaryBox}>
-              <h3 className={styles.dealSummaryTitle}>
-                {negotiation?.product_name || reviewingOffer.terms.product_name}
-              </h3>
+              <h3 className={styles.dealSummaryTitle}>{reviewingOffer.terms.product_name}</h3>
               <dl>
                 <div className={styles.dealSummaryRow}>
                   <dt>Store</dt>
@@ -1236,15 +1294,12 @@ function ThreadWorkspace({
                 </div>
                 <div className={styles.dealSummaryRow}>
                   <dt>Option</dt>
-                  <dd>
-                    {reviewingOffer.terms.variant_name || negotiation?.variant_name || 'Standard'}
-                  </dd>
+                  <dd>{reviewingOffer.terms.variant_name || 'Standard'}</dd>
                 </div>
                 <div className={styles.dealSummaryRow}>
                   <dt>Quantity</dt>
                   <dd>
-                    {reviewingOffer.terms.quantity || negotiation?.quantity || '1'}{' '}
-                    {reviewingOffer.terms.unit_name || negotiation?.unit_name || 'item'}
+                    {reviewingOffer.terms.quantity} {reviewingOffer.terms.unit_name}
                   </dd>
                 </div>
                 <div className={styles.dealSummaryRow}>
@@ -1265,8 +1320,7 @@ function ThreadWorkspace({
 
             {/* Stock Policy Callout */}
             <div className={styles.stockPolicyCallout}>
-              {reviewingOffer.terms.stock_policy === 'reserve' ||
-              reviewingOffer.terms.reservation_minutes
+              {reviewingOffer.terms.stock_policy === 'agreement_reservation'
                 ? `Accepting reserves this quantity for up to ${reviewingOffer.terms.reservation_minutes ?? 30} minutes. The reservation and price have separate expiry times.`
                 : 'Acceptance does not reserve stock. Payment secures stock under the default policy.'}
             </div>
@@ -1278,6 +1332,7 @@ function ThreadWorkspace({
                 id="deal-terms-ack"
                 className={styles.dealAckCheckbox}
                 checked={dealAck}
+                disabled={acceptingDeal || Boolean(acceptedAgreement)}
                 onChange={(e) => setDealAck(e.target.checked)}
               />
               <span>
@@ -1286,16 +1341,16 @@ function ThreadWorkspace({
               </span>
             </label>
 
-            {dealError && <p className="text-xs text-red-400 font-semibold mb-3">{dealError}</p>}
+            {dealError && (
+              <p role="alert" className="text-xs text-red-400 font-semibold mb-3">
+                {dealError}
+              </p>
+            )}
 
             {/* Action Buttons */}
             <div className={styles.modalActions}>
-              <button
-                type="button"
-                className={styles.modalSecondaryButton}
-                onClick={() => setReviewingOffer(null)}
-              >
-                Keep chatting
+              <button type="button" className={styles.modalSecondaryButton} onClick={closeDeal}>
+                {acceptedAgreement ? 'Close' : 'Keep chatting'}
               </button>
               <button
                 type="button"
@@ -1303,7 +1358,11 @@ function ThreadWorkspace({
                 disabled={!dealAck || acceptingDeal}
                 onClick={handleAcceptDeal}
               >
-                {acceptingDeal ? 'Accepting…' : 'Accept deal & add to bag'}
+                {acceptingDeal
+                  ? 'Saving…'
+                  : acceptedAgreement
+                    ? 'Retry add to bag'
+                    : 'Accept deal & add to bag'}
               </button>
             </div>
           </div>

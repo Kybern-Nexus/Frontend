@@ -8,7 +8,6 @@ import { Info, ChevronRight, ArrowLeft } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { money } from '@/lib/fulfilment';
-import CheckoutShell from './checkout-shell';
 import styles from './checkout.module.css';
 import orders from './orders.module.css';
 import formStyles from './merchant-orders.module.css';
@@ -171,20 +170,28 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
   const cache = useQueryClient();
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState(validInitial);
+  const routeKey = searchParams?.toString() || '';
+  const [previousRoute, setPreviousRoute] = useState(routeKey);
+  if (previousRoute !== routeKey) {
+    setPreviousRoute(routeKey);
+    setPage(1);
+    setFilter(validInitial);
+  }
+
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [saved, setSaved] = useState('');
   const enabled = Boolean(user && user.role === 'MERCHANT' && !isInitializing);
   const backendState = filter === 'dispute' ? 'all' : filter;
   const listing = useQuery({
-    queryKey: ['merchant-orders', user?.id, page, backendState, query],
+    queryKey: ['merchant-orders', user?.id, page, backendState, query, isPickup],
     enabled: enabled && !orderId,
     retry: false,
     gcTime: 0,
     queryFn: async () =>
       (
         await api.get<{ items: Record[]; total: number; page_size: number }>(path, {
-          params: { page, state: backendState, q: query },
+          params: { page, state: backendState, q: query, method: isPickup ? 'pickup' : 'all' },
         })
       ).data,
   });
@@ -277,7 +284,7 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                           ))
                       ) : (
                         <div className={queueStyles.emptyState}>
-                          <p>No pickup orders found.</p>
+                          <p>No pickup orders on this page.</p>
                         </div>
                       )}
                     </div>
@@ -301,7 +308,7 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
 
                   <section className={queueStyles.card}>
                     <div className={queueStyles.cardHeader}>
-                      <h2 className={queueStyles.cardTitle}>Your store&apos;s cases</h2>
+                      <h2 className={queueStyles.cardTitle}>Orders needing attention</h2>
                     </div>
 
                     <div className={queueStyles.ordersLedger}>
@@ -338,13 +345,13 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                           ))
                       ) : (
                         <div className={queueStyles.emptyState}>
-                          <p>No open order issues or disputes.</p>
+                          <p>No cancellation or payment-review flags on this page.</p>
                         </div>
                       )}
                     </div>
                     <p className={queueStyles.cardFootnote}>
-                      Goods amounts cover the affected quantity only. Pending cases do not decide a
-                      refund or release proceeds.
+                      These are cancellation and payment-review flags for whole orders. Item-level
+                      disputes and returns are not available yet.
                     </p>
                   </section>
                 </div>

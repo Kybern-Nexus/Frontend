@@ -245,7 +245,7 @@ export default function PromotionSettings() {
     setMessage('Promotion saved.');
   }
   return (
-    <main className={`${styles.container} text-[var(--ink)]`}>
+    <section className={`${styles.container} text-[var(--ink)]`}>
       <div className={styles.pageTop}>
         <div>
           <span className={styles.eyebrow}>YOUR STORE. YOUR OFFER.</span>
@@ -276,6 +276,6 @@ export default function PromotionSettings() {
           {message}
         </p>
       )}
-    </main>
+    </section>
   );
 }

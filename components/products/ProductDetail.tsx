@@ -538,7 +538,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
                     onClick={() => setNegotiating(true)}
                   >
                     <ChatIcon size={18} aria-hidden="true" />
-                    Talk price with PricePal
+                    Talk price with Marts
                   </button>
                 )}
                 {selection && (

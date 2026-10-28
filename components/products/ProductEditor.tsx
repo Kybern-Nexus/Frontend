@@ -613,8 +613,7 @@ function NewProductEditor() {
                     <span className={styles.optionalBadge}>Optional</span>
                   </summary>
                   <p className={styles.subheading} style={{ marginTop: 8, marginBottom: 16 }}>
-                    A cup, bucket or scoop needs your exact conversion. PricePal must never guess
-                    it.
+                    A cup, bucket or scoop needs your exact conversion. Marts must never guess it.
                   </p>
                   <div className={styles.formGrid}>
                     <div className={styles.field}>
@@ -740,10 +739,10 @@ function NewProductEditor() {
             </button>
           </section>
 
-          {/* Section 04: Negotiation & PricePal */}
+          {/* Section 04: Negotiation & Marts */}
           <section className={styles.editorCard}>
             <div className={styles.sectionNumber}>04</div>
-            <h2 className={styles.cardTitle}>Give PricePal clear boundaries.</h2>
+            <h2 className={styles.cardTitle}>Give Marts clear boundaries.</h2>
 
             <div className={styles.settingRow}>
               <div className={styles.settingInfo}>
