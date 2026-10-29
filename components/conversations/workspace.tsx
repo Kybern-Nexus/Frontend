@@ -11,6 +11,7 @@ import { SendIcon } from '@/components/icon/FeedIcons';
 import { markConversationAsRead } from '@/hooks/useUnreadConversations';
 import { cartSession } from '@/lib/cart-session';
 import styles from './messages.module.css';
+import DisputeLinks, { type DisputeLink } from '@/components/commerce/dispute-links';
 
 type Thread = {
   id: string;
@@ -45,6 +46,7 @@ type Negotiation = {
 };
 
 type Detail = Thread & {
+  item_disputes?: DisputeLink[];
   viewer: 'buyer' | 'seller';
   store_name: string;
   store_availability: {
@@ -840,7 +842,8 @@ function ThreadWorkspace({
                 </div>
               )}
 
-              <div className={styles.dateLabel}>SAMPLE CONVERSATION</div>
+              <div className={styles.dateLabel}>STORE CONVERSATION · RECENT MESSAGES</div>
+              <DisputeLinks items={data.item_disputes} merchant={data.viewer === 'seller'} />
 
               {data.messages.length === 0 && (
                 <div className="text-center py-12 text-[var(--muted)] text-xs">

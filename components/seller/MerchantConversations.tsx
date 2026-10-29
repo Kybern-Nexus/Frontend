@@ -1,4 +1,5 @@
 'use client';
+import DisputeLinks, { type DisputeLink } from '@/components/commerce/dispute-links';
 
 import React, { useState, useId, FormEvent } from 'react';
 import Link from 'next/link';
@@ -59,6 +60,7 @@ interface Negotiation {
 }
 
 interface ConversationDetail {
+  item_disputes?: DisputeLink[];
   id: string;
   store_id: string;
   buyer_id: string;
@@ -474,6 +476,7 @@ function MerchantConversationWorkspace() {
 
               {/* Chat History */}
               <div className={styles.chatHistory}>
+                <DisputeLinks items={conversation.item_disputes} merchant={true} />
                 <div className={styles.dateLabel}>RECENT MESSAGES · UP TO 50</div>
                 {conversation.messages && conversation.messages.length > 0 ? (
                   conversation.messages.map((msg) => {

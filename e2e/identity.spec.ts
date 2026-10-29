@@ -15,13 +15,13 @@ let merchantCookies: Cookie[] = [];
 let checkoutBuyerCookies: Cookie[] = [];
 let fulfilmentOrder: { id: string; reference: string } | null = null;
 const backend = resolve(process.cwd(), '../Backend');
-function fixture(mode: string) {
+function fixture(mode: string, reference = run) {
   return execFileSync(
     resolve(backend, '.venv/bin/python'),
     [
       resolve(backend, 'scripts/browser_verification.py'),
       mode,
-      run,
+      reference,
       ...(mode === 'cleanup' ? ['--guest-hashes-stdin'] : []),
     ],
     {
@@ -3062,5 +3062,815 @@ test('pickup notice starts the real collection window and a private buyer code v
     await expect(merchant.getByLabel('Store proceeds balances', { exact: true })).toHaveCount(0);
   } finally {
     await merchantContext.close();
+  }
+});
+
+test('paid item cancellation holds exact quantities, checks remaining packing and retries without a refund claim', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90000);
+  await page.goto('/login');
+  await page.getByLabel('Email address', { exact: true }).fill(accounts.discovery.email);
+  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3011/');
+  const products = (await (await page.request.get('/api/v1/catalog/products')).json()).items;
+  const product = products.find((p: { name: string }) => p.name === 'Synthetic rice');
+  await page.goto(`/product/${product.id}`);
+  const adding = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().endsWith('/commerce/cart/items')
+  );
+  await page.getByRole('button', { name: 'Add to cart', exact: true }).click();
+  expect((await adding).status()).toBe(200);
+  await page.goto('/cart');
+  const choice = page.getByRole('form', { name: `Checkout options from ${product.store.name}` });
+  await choice
+    .getByRole('combobox', { name: `Fulfilment for ${product.store.name}`, exact: true })
+    .selectOption('pickup');
+  await choice
+    .getByRole('button', { name: `Review checkout from ${product.store.name}`, exact: true })
+    .click();
+  await page
+    .getByRole('checkbox', { name: 'I understand this order will be unpaid.', exact: true })
+    .check();
+  const submitting = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/submit')
+  );
+  await page.getByRole('button', { name: 'Create unpaid order', exact: true }).click();
+  const unpaid = await (await submitting).json();
+  const paid = JSON.parse(fixture('fulfilment').trim().split('\n').at(-1)!);
+  expect(paid.id).toBe(unpaid.id);
+  expect(paid.provider_calls).toBe(0);
+  const paidRead = await (await page.request.get(`/api/v1/commerce/orders/${paid.id}`)).json();
+  const forbiddenCommand = {
+    client_id: randomUUID(),
+    mode: 'cancel_now',
+    reason: 'Synthetic forbidden request',
+    items: [{ item_id: paidRead.receipt_confirmation.items[0].id, quantity: '0.25' }],
+  };
+  expect(
+    (
+      await page.request.post(`/api/v1/commerce/orders/${paid.id}/cancellations`, {
+        data: forbiddenCommand,
+      })
+    ).status()
+  ).toBe(403);
+  await page.goto('/orders');
+  const orderCard = page.getByRole('article').filter({ hasText: paid.reference });
+  await expect(orderCard).toContainText('In progress');
+  await expect(orderCard).not.toContainText('Completed');
+  await page.goto(`/orders/${paid.id}`);
+  const form = page.getByRole('region', { name: 'Cancel paid items', exact: true });
+  await form.getByRole('checkbox').first().check();
+  await form.getByLabel(/^Quantity to cancel/).fill('0.25');
+  await form
+    .getByLabel('Reason for cancellation', { exact: true })
+    .fill('Synthetic cancellation review');
+  await form.getByRole('checkbox', { name: /^I have reviewed these quantities/ }).check();
+  const commands: unknown[] = [];
+  await page.route(`**/api/v1/commerce/orders/${paid.id}/cancellations`, async (route) => {
+    commands.push(route.request().postDataJSON());
+    if (commands.length === 1) {
+      const response = await route.fetch();
+      expect(response.status()).toBe(201);
+      await route.abort('failed');
+    } else await route.continue();
+  });
+  await form.getByRole('button', { name: 'Let the seller respond', exact: true }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'The result is not confirmed.' })
+  ).toBeVisible();
+  await expect(form.getByLabel(/^Quantity to cancel/)).toBeDisabled();
+  const replay = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith(`/orders/${paid.id}/cancellations`)
+  );
+  await page.getByRole('button', { name: 'Retry same cancellation choice', exact: true }).click();
+  const order = await (await replay).json();
+  expect(commands).toHaveLength(2);
+  expect(commands[0]).toEqual(commands[1]);
+  const summary = order.fulfilment_tracking.cancellation_summary;
+  expect(summary.requests).toHaveLength(1);
+  expect(summary.requests[0].items[0].quantity).toBe('0.25');
+  expect(summary.requests[0].state).toBe('waiting_for_seller');
+  expect(summary.dispatch_paused).toBe(true);
+  const status = page.getByRole('region', { name: 'Item cancellation requests', exact: true });
+  await expect(status).toContainText('Waiting for the seller');
+  await expect(status).toContainText('No refund has been sent.');
+  const merchantContext = await browser.newContext();
+  try {
+    const merchant = await merchantContext.newPage();
+    await merchant.goto('/login');
+    await merchant.getByLabel('Email address', { exact: true }).fill(accounts.merchant.email);
+    await merchant.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+    await merchant.getByRole('button', { name: 'Log in', exact: true }).click();
+    await expect(merchant).toHaveURL(/\/seller$/);
+    const balanceBefore = await merchant.request.get('/api/v1/commerce/proceeds');
+    expect(balanceBefore.status()).toBe(200);
+    const before = await balanceBefore.json();
+    await merchant.goto(`/seller/orders/${paid.id}`);
+    await expect(
+      merchant.getByRole('region', { name: 'Item cancellation requests', exact: true })
+    ).toContainText('Synthetic cancellation review');
+    await expect(
+      merchant.getByRole('button', { name: 'Mark items packed', exact: true })
+    ).toBeVisible();
+    const csrf = (await (await merchant.request.get('/api/v1/auth/csrf')).json()).csrf_token;
+    const blocked = await merchant.request.post(
+      `/api/v1/commerce/fulfilments/merchant/${paid.id}/pack`,
+      {
+        headers: { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': csrf },
+        data: {
+          client_id: randomUUID(),
+          expected_revision: 0,
+          selection_checked: true,
+          packed: true,
+        },
+      }
+    );
+    expect(blocked.status()).toBe(409);
+    expect((await blocked.json()).detail).toContain('Review the current eligible item quantities');
+    const packing = merchant.getByRole('form', { name: 'Check and pack this order', exact: true });
+    await expect(
+      packing.getByRole('list', { name: 'Eligible packing quantities', exact: true })
+    ).toContainText('0.25 kg eligible to pack');
+    await packing
+      .getByRole('checkbox', { name: /I checked the ordered products and quantities/ })
+      .check();
+    await packing
+      .getByRole('checkbox', { name: 'The goods are packed and ready.', exact: true })
+      .check();
+    const packedRemaining = merchant.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith(`/merchant/${paid.id}/pack`)
+    );
+    await packing.getByRole('button', { name: 'Mark items packed', exact: true }).click();
+    expect((await packedRemaining).status()).toBe(200);
+    expect(
+      (
+        await merchant.request.post(`/api/v1/commerce/orders/${paid.id}/cancellations`, {
+          headers: { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': csrf },
+          data: forbiddenCommand,
+        })
+      ).status()
+    ).toBe(404);
+    const ending = page.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/cancel-now')
+    );
+    await page.getByRole('button', { name: 'Cancel these items now', exact: true }).click();
+    const ended = await (await ending).json();
+    expect(ended.fulfilment_tracking.cancellation_summary.requests[0].state).toBe('refund_pending');
+    await expect(status).toContainText('Cancellation recorded · refund pending');
+    expect(ended.status).toBe('paid');
+    expect(ended.fulfilment_tracking.refund_execution_pending).toBe(true);
+    expect(ended.fulfilment_tracking.cancellation_summary.requests[0].refund_completed).toBe(false);
+    const balanceAfter = await merchant.request.get('/api/v1/commerce/proceeds');
+    expect(balanceAfter.status()).toBe(200);
+    const after = await balanceAfter.json();
+    expect(after).toEqual(before);
+  } finally {
+    await merchantContext.close();
+  }
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+  }
+});
+
+test('paid revised price, private item disputes and human review recover without moving funds', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(180000);
+  async function signIn(target: Page, email: string) {
+    await target.goto('/login');
+    await target.getByLabel('Email address', { exact: true }).fill(email);
+    await target.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+    await target.getByRole('button', { name: 'Log in', exact: true }).click();
+    await expect(target).toHaveURL(
+      email === accounts.merchant.email ? /\/seller$/ : 'http://127.0.0.1:3011/'
+    );
+  }
+  async function post(target: Page, path: string, body: object) {
+    const csrf = await (await target.request.get('/api/v1/auth/csrf')).json();
+    const response = await target.request.post(path, {
+      headers: { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': csrf.csrf_token },
+      data: body,
+    });
+    expect(response.ok(), `POST ${path}: ${response.status()}`).toBe(true);
+    return response.json();
+  }
+  await signIn(page, accounts.discovery.email);
+  const products = (await (await page.request.get('/api/v1/catalog/products')).json()).items;
+  const product = products.find((item: { name: string }) => item.name === 'Synthetic rice');
+  expect(product).toBeTruthy();
+  await page.goto(`/product/${product.id}`);
+  const adding = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().endsWith('/commerce/cart/items')
+  );
+  await page.getByRole('button', { name: 'Add to cart', exact: true }).click();
+  expect((await adding).status()).toBe(200);
+  await page.goto('/cart');
+  const choice = page.getByRole('form', { name: `Checkout options from ${product.store.name}` });
+  await choice
+    .getByRole('combobox', { name: `Fulfilment for ${product.store.name}`, exact: true })
+    .selectOption('pickup');
+  await choice
+    .getByRole('button', { name: `Review checkout from ${product.store.name}`, exact: true })
+    .click();
+  await page
+    .getByRole('checkbox', { name: 'I understand this order will be unpaid.', exact: true })
+    .check();
+  const submitting = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/submit')
+  );
+  await page.getByRole('button', { name: 'Create unpaid order', exact: true }).click();
+  const unpaid = await (await submitting).json();
+  const paid = JSON.parse(fixture('fulfilment').trim().split('\n').at(-1)!);
+  expect(paid.id).toBe(unpaid.id);
+  expect(paid.provider_calls).toBe(0);
+  const orderPath = `/api/v1/commerce/orders/${paid.id}`;
+  const original = await (await page.request.get(orderPath)).json();
+  const originalDeadline = original.fulfilment_tracking.action_due_at;
+  expect(originalDeadline).toBeTruthy();
+  await page.goto(`/orders/${paid.id}`);
+  const cancellation = page.getByRole('region', { name: 'Cancel paid items', exact: true });
+  await cancellation.getByRole('checkbox').first().check();
+  await cancellation.getByLabel(/^Quantity to cancel/).fill('0.25');
+  await cancellation
+    .getByLabel('Reason for cancellation', { exact: true })
+    .fill('Synthetic price retention review');
+  await cancellation.getByRole('checkbox', { name: /^I have reviewed these quantities/ }).check();
+  const waiting = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith(`/orders/${paid.id}/cancellations`)
+  );
+  await cancellation.getByRole('button', { name: 'Let the seller respond', exact: true }).click();
+  const waitingOrder = await (await waiting).json();
+  const request = waitingOrder.fulfilment_tracking.cancellation_summary.requests[0];
+  const line = request.items[0];
+  const newPrice = Math.floor(line.original_paid_total_minor * 0.8);
+  expect(newPrice).toBeLessThan(line.original_paid_total_minor);
+  const merchantContext = await browser.newContext();
+  const foreignContext = await browser.newContext();
+  try {
+    const merchant = await merchantContext.newPage();
+    await signIn(merchant, accounts.merchant.email);
+    const proceedsBefore = await (await merchant.request.get('/api/v1/commerce/proceeds')).json();
+    const catalogBefore = await (
+      await merchant.request.get(`/api/v1/catalog/merchant/products/${product.id}`)
+    ).json();
+    await merchant.goto(`/seller/orders/${paid.id}`);
+    const merchantDeal = merchant.getByRole('region', { name: 'Revised price deal', exact: true });
+    await merchantDeal.getByLabel(/^Revised goods total for/).fill((newPrice / 100).toFixed(2));
+    const proposalResponse = merchant.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/revised-deals')
+    );
+    await merchantDeal
+      .getByRole('button', { name: 'Send revised price proposal', exact: true })
+      .click();
+    const proposal = await (await proposalResponse).json();
+    expect(proposal.items[0].quantity).toBe(line.original_quantity);
+    expect(proposal.items[0].new_paid_total_minor).toBe(newPrice);
+    expect(proposal.items[0].refund_due_minor).toBe(line.original_paid_total_minor - newPrice);
+    expect(proposal.delivery_unchanged).toBe(true);
+    expect(proposal.additional_refund_fees_minor).toBeNull();
+    await page.reload();
+    const buyerDeal = page.getByRole('region', { name: 'Revised price deal', exact: true });
+    await expect(buyerDeal).toContainText(`Full original quantity: ${line.original_quantity}`);
+    await expect(buyerDeal).toContainText('Goods refund due:');
+    await expect(buyerDeal).toContainText('original preparation deadline do not restart');
+    await buyerDeal
+      .getByRole('checkbox', { name: /^I accept the displayed revised prices/ })
+      .check();
+    const commands: unknown[] = [];
+    const acceptPath = `${orderPath}/cancellations/${request.id}/revised-deals/${proposal.id}/accept`;
+    await page.route(`**${acceptPath}`, async (route) => {
+      commands.push(route.request().postDataJSON());
+      if (commands.length === 1) {
+        const committed = await route.fetch();
+        expect(committed.status()).toBe(200);
+        await route.abort('failed');
+      } else await route.continue();
+    });
+    await buyerDeal.getByRole('button', { name: 'Accept revised price', exact: true }).click();
+    await expect(buyerDeal.getByRole('alert')).toContainText('The result is not confirmed.');
+    await expect(buyerDeal.getByRole('checkbox')).toBeDisabled();
+    const replay = page.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith(acceptPath)
+    );
+    await buyerDeal
+      .getByRole('button', { name: 'Retry same revised deal request', exact: true })
+      .click();
+    const acceptance = await (await replay).json();
+    expect(commands).toHaveLength(2);
+    expect(commands[0]).toEqual(commands[1]);
+    expect(acceptance.state).toBe('deal_accepted');
+    expect(acceptance.refund_execution_pending).toBe(true);
+    expect(acceptance.refund_completed).toBe(false);
+    await expect(
+      buyerDeal.getByRole('heading', { name: 'Revised price accepted', exact: true })
+    ).toBeVisible();
+    const acceptedOrder = await (await page.request.get(orderPath)).json();
+    expect(acceptedOrder.fulfilment_tracking.cancellation_summary.requests[0].state).toBe(
+      'deal_accepted'
+    );
+    expect(acceptedOrder.fulfilment_tracking.cancellation_summary.dispatch_paused).toBe(false);
+    expect(acceptedOrder.fulfilment_tracking.action_due_at).toBe(originalDeadline);
+    expect(await (await merchant.request.get('/api/v1/commerce/proceeds')).json()).toEqual(
+      proceedsBefore
+    );
+    const catalogAfter = await (
+      await merchant.request.get(`/api/v1/catalog/merchant/products/${product.id}`)
+    ).json();
+    expect(
+      catalogAfter.variants.map((v: { on_hand_base: string; reserved_base: string }) => [
+        v.on_hand_base,
+        v.reserved_base,
+      ])
+    ).toEqual(
+      catalogBefore.variants.map((v: { on_hand_base: string; reserved_base: string }) => [
+        v.on_hand_base,
+        v.reserved_base,
+      ])
+    );
+
+    await merchant.reload();
+    await expect(
+      merchant.getByRole('button', { name: 'Mark items packed', exact: true })
+    ).toBeVisible();
+    const prefix = `/api/v1/commerce/fulfilments`;
+    await post(merchant, `${prefix}/merchant/${paid.id}/pack`, {
+      client_id: randomUUID(),
+      expected_revision: acceptedOrder.fulfilment_tracking.revision,
+      selection_checked: true,
+      packed: true,
+    });
+    let tracking = (await (await page.request.get(orderPath)).json()).fulfilment_tracking;
+    await post(merchant, `${prefix}/merchant/${paid.id}/ready`, {
+      client_id: randomUUID(),
+      expected_revision: tracking.lifecycle_revision,
+    });
+    tracking = (await (await page.request.get(orderPath)).json()).fulfilment_tracking;
+    await post(page, `${prefix}/buyer/${paid.id}/notice`, {
+      client_id: randomUUID(),
+      expected_revision: tracking.lifecycle_revision,
+    });
+    tracking = (await (await page.request.get(orderPath)).json()).fulfilment_tracking;
+    const secret = await post(page, `${prefix}/buyer/${paid.id}/code`, {
+      client_id: randomUUID(),
+      expected_revision: tracking.lifecycle_revision,
+    });
+    expect(secret.code).toMatch(/^\d{8}$/);
+    tracking = (await (await page.request.get(orderPath)).json()).fulfilment_tracking;
+    await post(merchant, `${prefix}/merchant/${paid.id}/handover`, {
+      client_id: randomUUID(),
+      expected_revision: tracking.lifecycle_revision,
+      code: secret.code,
+    });
+    await page.reload();
+    const reporting = page.getByRole('region', { name: 'Report an item problem', exact: true });
+    await reporting.getByRole('checkbox').first().check();
+    await reporting.getByLabel(/^Affected quantity/).fill('0.25');
+    await reporting
+      .getByRole('combobox', { name: 'What happened?', exact: true })
+      .selectOption({ label: 'Incorrect item' });
+    const privateDetail = 'Synthetic private wrong item evidence, for this dispute only';
+    await reporting.getByLabel('Tell us what happened', { exact: true }).fill(privateDetail);
+    await reporting.getByRole('checkbox', { name: /^I want to open a formal dispute/ }).check();
+    const opening = page.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith(`/orders/${paid.id}/disputes`)
+    );
+    await reporting.getByRole('button', { name: 'Open item dispute', exact: true }).click();
+    const openedResponse = await opening;
+    expect(openedResponse.status()).toBe(201);
+    const opened = await openedResponse.json();
+    expect(opened.items[0].quantity).toBe('0.25');
+    expect(opened.state).toBe('open');
+    const casePath = `${orderPath}/disputes/${opened.id}`;
+    const proceedsDisputed = await (await merchant.request.get('/api/v1/commerce/proceeds')).json();
+    const hold = BigInt(proceedsDisputed.disputed_minor) - BigInt(proceedsBefore.disputed_minor);
+    expect(hold > BigInt(0)).toBe(true);
+    expect(BigInt(proceedsBefore.held_minor) - BigInt(proceedsDisputed.held_minor)).toBe(hold);
+    expect(proceedsDisputed.processing_minor).toBe(proceedsBefore.processing_minor);
+    expect(proceedsDisputed.available_minor).toBe(proceedsBefore.available_minor);
+    const afterDispute = await (await page.request.get(orderPath)).json();
+    expect(afterDispute.receipt_confirmation.items[0].remaining_quantity).toBe('0.25');
+    await merchant.reload();
+    const discussion = merchant.getByRole('region', {
+      name: 'Focused dispute discussion',
+      exact: true,
+    });
+    await expect(discussion).toContainText(privateDetail);
+    const reply = 'Synthetic merchant private case statement';
+    await discussion.getByLabel('Case statement', { exact: true }).fill(reply);
+    const replying = merchant.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' && r.url().endsWith(`/disputes/${opened.id}/statements`)
+    );
+    await discussion.getByRole('button', { name: 'Send case statement', exact: true }).click();
+    expect((await replying).status()).toBe(201);
+    await page.reload();
+    const buyerDiscussion = page.getByRole('region', {
+      name: 'Focused dispute discussion',
+      exact: true,
+    });
+    await expect(buyerDiscussion).toContainText(reply);
+    const escalating = page.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith(`/disputes/${opened.id}/support`)
+    );
+    await buyerDiscussion
+      .getByRole('button', { name: 'Request platform support', exact: true })
+      .click();
+    const escalated = await (await escalating).json();
+    expect(escalated.state).toBe('awaiting_support');
+    expect(escalated.escalation_due_at).toBe(opened.escalation_due_at);
+    await expect(buyerDiscussion).toContainText('No release or refund decision has been made.');
+    expect(await (await merchant.request.get('/api/v1/commerce/proceeds')).json()).toEqual(
+      proceedsDisputed
+    );
+    const relationship = await post(page, '/api/v1/conversations', { store_id: product.store.id });
+    const ordinary = await (
+      await page.request.get(`/api/v1/conversations/${relationship.id}`)
+    ).json();
+    expect(
+      ordinary.messages.some(
+        (message: { text: string }) =>
+          message.text.includes(privateDetail) || message.text.includes(reply)
+      )
+    ).toBe(false);
+    await page.goto(`/messages?conversation_id=${relationship.id}`);
+    await expect(
+      page
+        .getByRole('complementary', { name: 'Linked item disputes', exact: true })
+        .getByRole('link', { name: `${opened.reference} · Order ${paid.reference}`, exact: true })
+    ).toHaveAttribute('href', `/orders/${paid.id}#dispute-${opened.id}`);
+    const foreign = await foreignContext.newPage();
+    await signIn(foreign, accounts.buyer.email);
+    expect((await foreign.request.get(casePath)).status()).toBe(404);
+    const secondCase = await post(page, `${orderPath}/disputes`, {
+      client_id: randomUUID(),
+      reason: 'damaged',
+      detail: 'Synthetic second distinct affected quantity with damaged packaging',
+      items: [{ item_id: opened.items[0].item_id, quantity: '0.1' }],
+    });
+    expect(secondCase.id).not.toBe(opened.id);
+    expect(secondCase.items[0].quantity).toBe('0.1');
+    await page.goto(`/orders/${paid.id}`);
+    const cases = page.getByRole('region', { name: 'Item disputes', exact: true });
+    const focused = page.getByRole('region', { name: 'Focused dispute discussion', exact: true });
+    await cases.getByRole('button', { name: `Open case ${opened.reference}`, exact: true }).click();
+    await expect(
+      focused.getByRole('heading', { name: `Case ${opened.reference}`, exact: true })
+    ).toBeVisible();
+    const photoPanel = focused.getByRole('region', {
+      name: 'Private case photo evidence',
+      exact: true,
+    });
+    const originalPhoto = Buffer.concat([
+      readFileSync(resolve(process.cwd(), 'e2e/fixtures/product.png')),
+      Buffer.alloc(70000, 7),
+    ]);
+    const photoBalanceBefore = await (
+      await merchant.request.get('/api/v1/commerce/proceeds')
+    ).json();
+    const photoAttempts: { url: string; digest: string }[] = [];
+    let committedPhoto: { id: string } | null = null;
+    let lostPhotoResponse = false;
+    await page.route(`**/orders/${paid.id}/disputes/${opened.id}/evidence/*`, async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue();
+        return;
+      }
+      photoAttempts.push({
+        url: route.request().url(),
+        digest: createHash('sha256').update(route.request().postDataBuffer()!).digest('hex'),
+      });
+      if (!lostPhotoResponse) {
+        const response = await route.fetch();
+        expect(response.status()).toBe(201);
+        committedPhoto = await response.json();
+        lostPhotoResponse = true;
+        await route.abort('failed');
+      } else await route.continue();
+    });
+    await photoPanel.getByLabel('Evidence photo', { exact: true }).setInputFiles({
+      name: 'private-case-photo.png',
+      mimeType: 'image/png',
+      buffer: originalPhoto,
+    });
+    await photoPanel.getByRole('button', { name: 'Upload evidence photo', exact: true }).click();
+    await expect(photoPanel).toContainText('The upload result is uncertain.');
+    await expect(cases.getByRole('button').first()).toBeDisabled();
+    await photoPanel
+      .getByRole('button', { name: 'Retry same evidence photo', exact: true })
+      .click();
+    await expect(photoPanel).toContainText('Evidence photo recorded privately.');
+    expect(photoAttempts).toHaveLength(2);
+    expect(photoAttempts[0]).toEqual(photoAttempts[1]);
+    expect(committedPhoto).not.toBeNull();
+    const evidenceId = committedPhoto!.id;
+    const evidencePath = `${casePath}/evidence/${evidenceId}`;
+    const caseAfterPhoto = await (await page.request.get(casePath)).json();
+    expect(caseAfterPhoto.escalation_due_at).toBe(opened.escalation_due_at);
+    const attached = caseAfterPhoto.messages.flatMap(
+      (entry: { evidence: { id: string }[] }) => entry.evidence
+    );
+    expect(attached.filter((photo: { id: string }) => photo.id === evidenceId)).toHaveLength(1);
+    expect(await (await merchant.request.get('/api/v1/commerce/proceeds')).json()).toEqual(
+      photoBalanceBefore
+    );
+    const merchantPhoto = await merchant.request.get(evidencePath);
+    expect(merchantPhoto.status()).toBe(200);
+    expect(merchantPhoto.headers()['content-type']).toBe('image/webp');
+    expect(merchantPhoto.headers()['cache-control']).toContain('no-store');
+    expect(merchantPhoto.headers()['x-content-type-options']).toBe('nosniff');
+    expect(merchantPhoto.headers()['content-security-policy']).toContain('sandbox');
+    expect(merchantPhoto.headers()['content-disposition']).toContain('attachment');
+    expect((await merchantPhoto.body()).length).toBeLessThan(originalPhoto.length);
+    expect((await foreign.request.get(evidencePath)).status()).toBe(404);
+    expect(
+      (
+        await page.request.get(`${orderPath}/disputes/${secondCase.id}/evidence/${evidenceId}`)
+      ).status()
+    ).toBe(404);
+    expect((await page.request.get(`/api/v1/media/public/${evidenceId}/768.webp`)).status()).toBe(
+      404
+    );
+    const evidenceNoCsrf = await page.request.post(`${casePath}/evidence/${randomUUID()}`, {
+      headers: { 'Content-Type': 'image/png' },
+      data: originalPhoto,
+    });
+    expect(evidenceNoCsrf.status()).toBe(403);
+    const downloadingPhoto = page.waitForEvent('download');
+    await focused.getByRole('link', { name: 'Download evidence photo', exact: true }).click();
+    const evidenceDownload = await downloadingPhoto;
+    expect(evidenceDownload.suggestedFilename()).toBe('case-evidence.webp');
+    expect(readFileSync((await evidenceDownload.path())!).equals(await merchantPhoto.body())).toBe(
+      true
+    );
+    const firstDraft = 'Unsent first-case draft stays attached only to the first case';
+    const secondDraft = 'Unsent second-case draft belongs only to the second case';
+    await focused.getByLabel('Case statement', { exact: true }).fill(firstDraft);
+    await cases
+      .getByRole('button', { name: `Open case ${secondCase.reference}`, exact: true })
+      .click();
+    await expect(
+      focused.getByRole('heading', { name: `Case ${secondCase.reference}`, exact: true })
+    ).toBeVisible();
+    await expect(focused.getByLabel('Case statement', { exact: true })).toHaveValue('');
+    await focused.getByLabel('Case statement', { exact: true }).fill(secondDraft);
+    await cases.getByRole('button', { name: `Open case ${opened.reference}`, exact: true }).click();
+    await expect(focused.getByLabel('Case statement', { exact: true })).toHaveValue(firstDraft);
+    for (const id of [opened.id, secondCase.id]) {
+      const persisted = await (await page.request.get(`${orderPath}/disputes/${id}`)).json();
+      expect(
+        persisted.messages.some(
+          (message: { text: string | null }) =>
+            message.text === firstDraft || message.text === secondDraft
+        )
+      ).toBe(false);
+    }
+    await page.goto(`/orders/${paid.id}#dispute-${opened.id}`);
+    await expect(
+      page
+        .getByRole('region', { name: 'Focused dispute discussion', exact: true })
+        .getByRole('heading', { name: `Case ${opened.reference}`, exact: true })
+    ).toBeVisible();
+    await merchant.goto(`/seller/orders/${paid.id}#dispute-${opened.id}`);
+    const sellerResolution = merchant.getByRole('region', { name: 'Case resolution', exact: true });
+    await sellerResolution
+      .getByLabel('Proposed outcome', { exact: true })
+      .selectOption('return_for_refund');
+    const proposingResolution = merchant.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' && r.url().endsWith(`/disputes/${opened.id}/resolutions`)
+    );
+    await sellerResolution
+      .getByRole('button', { name: 'Propose case resolution', exact: true })
+      .click();
+    const resolutionResponse = await proposingResolution;
+    expect(resolutionResponse.status()).toBe(201);
+    const initialResolution = await resolutionResponse.json();
+    await expect(sellerResolution).toContainText('You cannot accept your own proposal.');
+    await page.reload();
+    const buyerResolution = page.getByRole('region', { name: 'Case resolution', exact: true });
+    await expect(buyerResolution).toContainText('Return affected quantities for a refund');
+    await expect(
+      buyerResolution.getByRole('button', { name: 'Accept case resolution', exact: true })
+    ).toBeDisabled();
+    const buyerCase = page.getByRole('region', { name: 'Focused dispute discussion', exact: true });
+    await buyerCase
+      .getByLabel('Case statement', { exact: true })
+      .fill('New material case activity must be reviewed before accepting an earlier proposal.');
+    const newActivity = page.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' && r.url().endsWith(`/disputes/${opened.id}/statements`)
+    );
+    await buyerCase.getByRole('button', { name: 'Send case statement', exact: true }).click();
+    expect((await newActivity).status()).toBe(201);
+    await expect(buyerResolution).toContainText('New case activity needs a fresh proposal');
+    await expect(buyerResolution.getByRole('checkbox')).toBeDisabled();
+    await merchant.reload();
+    await sellerResolution
+      .getByLabel('Proposed outcome', { exact: true })
+      .selectOption('refund_without_return');
+    const replacingResolution = merchant.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' && r.url().endsWith(`/disputes/${opened.id}/resolutions`)
+    );
+    await sellerResolution
+      .getByRole('button', { name: 'Propose a new case resolution', exact: true })
+      .click();
+    const replacementResolution = await (await replacingResolution).json();
+    expect(replacementResolution.id).not.toBe(initialResolution.id);
+    await page.reload();
+    await expect(buyerResolution).toContainText('Refund affected quantities without a return');
+    await buyerResolution.getByRole('checkbox', { name: /^I reviewed this outcome/ }).check();
+    const resolutionBalances = await (
+      await merchant.request.get('/api/v1/commerce/proceeds')
+    ).json();
+    const resolutionAttempts: { url: string; body: string | null }[] = [];
+    let lostResolutionResponse = false;
+    await page.route(
+      `**/disputes/${opened.id}/resolutions/${replacementResolution.id}/accept`,
+      async (route) => {
+        resolutionAttempts.push({ url: route.request().url(), body: route.request().postData() });
+        if (!lostResolutionResponse) {
+          const response = await route.fetch();
+          expect(response.status()).toBe(201);
+          expect((await response.json()).state).toBe('agreed_pending_execution');
+          lostResolutionResponse = true;
+          await route.abort('failed');
+        } else await route.continue();
+      }
+    );
+    await buyerResolution
+      .getByRole('button', { name: 'Accept case resolution', exact: true })
+      .click();
+    await expect(buyerResolution).toContainText('The result is uncertain.');
+    await buyerResolution
+      .getByRole('button', { name: 'Retry same resolution action', exact: true })
+      .click();
+    await expect(buyerResolution).toContainText('Resolution agreed · processing pending');
+    expect(resolutionAttempts).toHaveLength(2);
+    expect(resolutionAttempts[0]).toEqual(resolutionAttempts[1]);
+    const agreedCase = await (await page.request.get(casePath)).json();
+    expect(agreedCase.state).toBe('resolution_agreed');
+    expect(agreedCase.escalation_due_at).toBe(opened.escalation_due_at);
+    expect(agreedCase.items[0].quantity).toBe('0.25');
+    expect(agreedCase.resolution.id).toBe(replacementResolution.id);
+    expect(agreedCase.resolution.refund_completed).toBe(false);
+    expect(agreedCase.resolution.funds_released).toBe(false);
+    expect(agreedCase.resolution.refund_quote_available).toBe(false);
+    expect(await (await merchant.request.get('/api/v1/commerce/proceeds')).json()).toEqual(
+      resolutionBalances
+    );
+    expect(
+      (await (await page.request.get(`${orderPath}/disputes/${secondCase.id}`)).json()).state
+    ).toBe('open');
+    await merchant.reload();
+    await expect(sellerResolution).toContainText('Resolution agreed · processing pending');
+    await expect(
+      sellerResolution.getByRole('button', { name: 'Propose a new case resolution', exact: true })
+    ).toHaveCount(0);
+    expect(
+      (
+        await page.request.post(`${casePath}/resolutions`, {
+          data: { client_id: randomUUID(), outcome: 'keep_without_refund' },
+        })
+      ).status()
+    ).toBe(403);
+    const humanFact = JSON.parse(fixture('human-case', secondCase.id).trim().split('\n').at(-1)!);
+    expect(humanFact.state).toBe('review_window');
+    await page.goto(`/orders/${paid.id}#dispute-${secondCase.id}`);
+    const humanPanel = page.getByRole('region', { name: 'Human decision and review', exact: true });
+    await expect(humanPanel).toContainText('The 48-hour decision review window is open.');
+    await expect(
+      page
+        .getByRole('region', { name: 'Case resolution', exact: true })
+        .getByRole('button', { name: 'Propose case resolution', exact: true })
+    ).toHaveCount(0);
+    await humanPanel
+      .getByLabel('New evidence or context for review', { exact: true })
+      .fill('Synthetic new material context for the human to reassess, without any bank details.');
+    await humanPanel.getByRole('checkbox', { name: /^I have new evidence or context/ }).check();
+    const reviewAttempts: string[] = [];
+    let lostReview = false;
+    let reviewResponseLost!: () => void;
+    const reviewResponseLostPromise = new Promise<void>((resolve) => {
+      reviewResponseLost = resolve;
+    });
+    let supersedingHuman: { id: string; review_until: string } | null = null;
+    await page.route(`**/disputes/${secondCase.id}/decision-reviews`, async (route) => {
+      reviewAttempts.push(route.request().postData()!);
+      if (!lostReview) {
+        const response = await route.fetch();
+        expect(response.status()).toBe(201);
+        expect((await response.json()).state).toBe('review_requested');
+        const acceptedWhileUncertain = JSON.parse(
+          fixture('human-review', secondCase.id).trim().split('\n').at(-1)!
+        );
+        expect(acceptedWhileUncertain.state).toBe('under_review');
+        supersedingHuman = JSON.parse(
+          fixture('human-redecide', secondCase.id).trim().split('\n').at(-1)!
+        );
+        expect(supersedingHuman!.id).not.toBe(humanFact.id);
+        lostReview = true;
+        await route.abort('failed');
+        reviewResponseLost();
+      } else await route.continue();
+    });
+    const humanBalanceBefore = await (
+      await merchant.request.get('/api/v1/commerce/proceeds')
+    ).json();
+    const changedDecisionPolled = page.waitForResponse(
+      async (response) => {
+        if (
+          response.request().method() !== 'GET' ||
+          !response.url().endsWith(`/disputes/${secondCase.id}?messages_page=1`)
+        )
+          return false;
+        return (await response.json()).human_decision?.id !== humanFact.id;
+      },
+      { timeout: 60000 }
+    );
+    await humanPanel.getByRole('button', { name: 'Request decision review', exact: true }).click();
+    await reviewResponseLostPromise;
+    await expect(humanPanel).toContainText('The result is uncertain.');
+    await changedDecisionPolled;
+    await expect(
+      humanPanel.getByRole('button', { name: 'Retry same decision review', exact: true })
+    ).toBeEnabled();
+    await humanPanel
+      .getByRole('button', { name: 'Retry same decision review', exact: true })
+      .click();
+    await expect(humanPanel).toContainText('Your review request is recorded.');
+    expect(reviewAttempts).toHaveLength(2);
+    expect(reviewAttempts[0]).toBe(reviewAttempts[1]);
+    const reviewed = await (
+      await page.request.get(`${orderPath}/disputes/${secondCase.id}`)
+    ).json();
+    expect(reviewed.human_decision.id).toBe(supersedingHuman!.id);
+    expect(reviewed.human_decision.review_until).toBe(supersedingHuman!.review_until);
+    expect(reviewed.human_decision.reviews).toHaveLength(0);
+    await expect(
+      humanPanel.getByLabel('New evidence or context for review', { exact: true })
+    ).toHaveValue('');
+    await humanPanel
+      .getByLabel('New evidence or context for review', { exact: true })
+      .fill(
+        'Synthetic further evidence for the superseding human decision, scoped only to this review.'
+      );
+    await humanPanel.getByRole('checkbox', { name: /^I have new evidence or context/ }).check();
+    const newDecisionReview = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        response.url().endsWith(`/disputes/${secondCase.id}/decision-reviews`)
+    );
+    await humanPanel.getByRole('button', { name: 'Request decision review', exact: true }).click();
+    const submittedNewReview = await (await newDecisionReview).json();
+    expect(submittedNewReview.id).toBe(supersedingHuman!.id);
+    expect(submittedNewReview.reviews).toHaveLength(1);
+    expect(submittedNewReview.review_until).toBe(supersedingHuman!.review_until);
+    const staffCsrf = await (await merchant.request.get('/api/v1/auth/csrf')).json();
+    expect(
+      (
+        await merchant.request.post(
+          `/api/v1/commerce/support/disputes/${secondCase.id}/decisions`,
+          {
+            headers: { 'X-CSRF-Token': staffCsrf.csrf_token },
+            data: {
+              client_id: randomUUID(),
+              expected_version: submittedNewReview.version,
+              outcomes: { [opened.items[0].item_id]: 'refund_without_return' },
+              reason: 'Merchant cannot act as human adjudicator',
+            },
+          }
+        )
+      ).status()
+    ).toBe(403);
+    const reviewedByHuman = JSON.parse(
+      fixture('human-review', secondCase.id).trim().split('\n').at(-1)!
+    );
+    expect(reviewedByHuman.state).toBe('under_review');
+    await page.reload();
+    await expect(humanPanel).toContainText('New evidence review accepted. Funds remain held');
+    await expect(humanPanel).toContainText(
+      'Synthetic human accepted the new evidence for further review'
+    );
+    expect(await (await merchant.request.get('/api/v1/commerce/proceeds')).json()).toEqual(
+      humanBalanceBefore
+    );
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.setViewportSize({ width: 390, height: 1000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+    await expect(page.locator('main')).not.toContainText(opened.id);
+    await page.screenshot({ path: '/tmp/martsplaza-t04-retention-dispute.png', fullPage: true });
+  } finally {
+    await merchantContext.close();
+    await foreignContext.close();
   }
 });

@@ -48,6 +48,9 @@ async function proxy(request: NextRequest, context: Context) {
     });
     for (const name of [
       'content-type',
+      'content-disposition',
+      'content-security-policy',
+      'x-content-type-options',
       'location',
       'x-request-id',
       'retry-after',

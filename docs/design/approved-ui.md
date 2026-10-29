@@ -260,3 +260,77 @@ conversation. Both composers send new messages outside the closed negotiation,
 explain the context, retain its history and disable its control actions. A new
 negotiation requires explicit product selection; follow-up chat never reopens
 the old deal or creates new price authority.
+
+## T-04 first cancellation slice (2026-10-28)
+
+The approved handoff's buyer cancellation choices guide the order-detail action
+card: select named paid items and exact quantities, give a reason, acknowledge
+that this does not send a refund, then choose **Cancel selected items now** or
+**Let the seller respond**. The original 24-hour deadline and early-cancel control
+are explicit. An uncertain response retains the same command and disabled fields
+for safe retry. Owned merchant details show the request and pause fulfilment.
+
+At this initial slice the whole-store-order shipment paused as a unit. The final
+remaining-packing section below supersedes that limitation. The UI does not
+simulate a refund, stock restoration, notification delivery or support decision.
+This section records the initial cancellation slice; the follow-up below adds revised deals and private case discussion.
+Payment and physical handover alone do not render an order as completed.
+
+## T-04 revised prices and private item cases (2026-10-28)
+
+Reuse approved order-detail cards, theme tokens and dispute-form hierarchy.
+Seller revised-price inputs name the original paid items and full line quantities;
+buyer controls show old/new prices, the difference due and an explicit acceptance.
+The button accepts that price change; it never claims a refund was sent. Unknown
+partner charges and pending settlement remain visible. Goods and delivery do not change.
+
+Formal complaints select exact named quantities and a reason, with explicit
+acknowledgement. Buyer and merchant discuss a focused private case; support
+requests preserve the original 48-hour escalation deadline and choose no winner.
+Store conversations show public case-reference links without private statements.
+A case link opens that case, and drafts remain scoped to it. Case histories are
+paginated. At this slice human decisions were unavailable; the private-photo follow-up below
+adds evidence without using public catalog images or fabricating staff outcomes.
+
+## T-04 private evidence photos (2026-10-29)
+
+The focused discussion includes an **Add photo evidence** card using existing
+order-card styles, with a labeled picker, explicit format/size/count limits and
+an **Upload evidence photo** action. On uncertain responses it locks case switching
+and offers **Retry same evidence photo**, retaining the same file and command.
+Successful uploads appear in their audit entry as **Download evidence photo**.
+Downloads use private authenticated API paths; there is no public-image preview.
+The card makes clear that photos do not authorize a refund, release or deadline
+reset. Documents/videos remain unsupported; human decisions are added below. No raw identifiers
+or original filenames become case labels.
+
+## T-04 explicit case resolutions (2026-10-29)
+
+A focused discussion includes **Agree on a resolution**, using the existing case
+card styles. Both parties can propose a case-wide outcome; only the counterparty
+gets a strict acknowledgement and **Accept case resolution**. The card names the
+outcome, applicable return conditions, unavailable final refund calculation and
+pending financial execution. New case activity disables stale acceptance and
+requires a fresh proposal. Exact-command retry retains the reviewed terms and
+locks competing case actions after an uncertain response. Accepted states say
+**Resolution agreed · processing pending**, never refunded or released.
+Production build and real-API browser validation pass (E-T04-005), including stale
+proposals, counterpart acceptance, lost-response replay and unchanged funds.
+E-T04-004 records the earlier blocked validation attempt.
+
+## T-04 human review and remaining packing (2026-10-29)
+
+The case discussion shows a named human decision per affected item, encrypted
+rationale, the original 48-hour review deadline, and pending/accepted/rejected
+review status with the human assessment reason. The buyer/merchant can explicitly
+submit new context for review, with exact-command retry and no claim that money
+moved. A human decision disables new party resolutions; prior agreements remain
+history. Staff actions remain default-denied until E-04 supplies authorization.
+
+Merchant packing cards show the exact named remaining quantities. Scope changes
+reset packing acknowledgement and require a new immutable check. A pending
+seller-response wait permits packing but blocks dispatch/pickup until resolved.
+Handover covers the final uncanceled quantities in one shipment; financial
+disputes do not silently remove physical goods. Multiple shipments and post-
+dispatch cancellation policy remain open. Customer-facing labels never expose
+opaque scope versions, audit IDs or role/permission controls.

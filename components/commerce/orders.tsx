@@ -14,6 +14,8 @@ import CheckoutShell from './checkout-shell';
 import styles from './checkout.module.css';
 import orderStyles from './orders.module.css';
 import ReceiptConfirmation, { type ReceiptConfirmationData } from './receipt-confirmation';
+import PaidCancellation from './paid-cancellation';
+import ItemDisputes, { type DisputeSummary } from './item-disputes';
 import {
   BuyerLifecycle,
   fulfilmentEventLabel,
@@ -23,19 +25,38 @@ import {
 export type BuyerOrderBucket =
   'All' | 'In progress' | 'Needs attention' | 'Completed' | 'Cancelled';
 
+function fullyConfirmedQuantity(actual: string, expected: string) {
+  const valid = /^\d+(?:\.\d{1,6})?$/;
+  if (!valid.test(actual) || !valid.test(expected)) return false;
+  const scaled = (value: string) => {
+    const [whole, fraction = ''] = value.split('.');
+    return BigInt(whole) * BigInt(1000000) + BigInt(fraction.padEnd(6, '0'));
+  };
+  return scaled(expected) > BigInt(0) && scaled(actual) === scaled(expected);
+}
+
 export function buyerOrderBucket(
   order: Order
 ): 'In progress' | 'Needs attention' | 'Completed' | 'Cancelled' {
-  if (order.status === 'cancelled' || order.status === 'expired') {
+  if (order.status === 'cancelled' || order.status === 'expired' || order.status === 'refunded') {
     return 'Cancelled';
   }
-  if (order.recovery_required || order.status === 'refund_required') {
+  if (
+    order.recovery_required ||
+    order.status === 'refund_required' ||
+    order.fulfilment_tracking?.cancellation_summary?.dispatch_paused ||
+    Boolean(order.disputes?.cases.length) ||
+    order.fulfilment_tracking?.cancellation_summary?.refund_execution_pending
+  ) {
     return 'Needs attention';
   }
   if (
-    order.status === 'paid' ||
-    order.status === 'refunded' ||
-    Boolean(order.fulfilment_tracking?.handover_verified)
+    order.status === 'paid' &&
+    order.fulfilment_tracking?.handover_verified === true &&
+    Boolean(order.receipt_confirmation?.items.length) &&
+    order.receipt_confirmation!.items.every((item) =>
+      fullyConfirmedQuantity(item.confirmed_quantity, item.quantity)
+    )
   ) {
     return 'Completed';
   }
@@ -43,6 +64,8 @@ export function buyerOrderBucket(
 }
 
 function renderStatusBadge(order: Order) {
+  if (order.status === 'refunded')
+    return <span className={orderStyles.badgeCancelled}>Refunded</span>;
   const bucket = buyerOrderBucket(order);
   if (bucket === 'Completed') {
     return <span className={orderStyles.badgeCompleted}>Completed</span>;
@@ -100,6 +123,7 @@ type Order = {
   }[];
   fulfilment_tracking?: FulfilmentTracking | null;
   receipt_confirmation?: ReceiptConfirmationData | null;
+  disputes?: DisputeSummary | null;
   created_at: string;
   expires_at: string;
   retention_expires_at: string | null;
@@ -589,6 +613,45 @@ export default function Orders({ orderId }: { orderId?: string }) {
                         await cache.invalidateQueries({ queryKey: ['checkout-orders', user?.id] });
                       }}
                     />
+                  )}
+                  {order.fulfilment_tracking?.cancellation_summary && (
+                    <PaidCancellation
+                      key={order.id}
+                      orderId={order.id}
+                      principalKey={user?.id}
+                      data={order.fulfilment_tracking.cancellation_summary}
+                      disabled={detail.isFetching}
+                      onRefresh={async () => {
+                        await cache.invalidateQueries({
+                          queryKey: ['checkout-order', user?.id, orderId],
+                        });
+                        await cache.invalidateQueries({ queryKey: ['checkout-orders', user?.id] });
+                      }}
+                    />
+                  )}
+                  {order.disputes && (
+                    <ItemDisputes
+                      key={`${user?.id}:${order.id}`}
+                      orderId={order.id}
+                      data={order.disputes}
+                      merchant={false}
+                      principalKey={user?.id}
+                      disabled={detail.isFetching}
+                      onRefresh={async () => {
+                        await cache.invalidateQueries({
+                          queryKey: ['checkout-order', user?.id, orderId],
+                        });
+                        await cache.invalidateQueries({ queryKey: ['checkout-orders', user?.id] });
+                      }}
+                    />
+                  )}
+                  {order.fulfilment_tracking?.cancellation_summary?.requests.some(
+                    (request) => request.state === 'deal_accepted'
+                  ) && (
+                    <p className={styles.notice}>
+                      Original payment totals remain in the order summary. Accepted revised prices
+                      and refunds due are listed separately above.
+                    </p>
                   )}
                   <section
                     className={styles.notice}

@@ -6,6 +6,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Info, ChevronRight, ArrowLeft } from 'lucide-react';
 import api from '@/config/axiosConfig';
+import { CancellationStatus } from './paid-cancellation';
+import RetentionDealControls from './retention-deal';
+import ItemDisputes, { type DisputeSummary } from './item-disputes';
 import { useAuth } from '@/hooks/useAuth';
 import { money } from '@/lib/fulfilment';
 import styles from './checkout.module.css';
@@ -43,24 +46,27 @@ type Record = {
     terms: { address?: string };
   };
   tracking: FulfilmentTracking;
+  disputes?: DisputeSummary;
 };
 const path = '/api/v1/commerce/fulfilments/merchant';
 const stage = (item: Record) =>
-  item.tracking.cancellation_requested
-    ? 'Cancellation requested'
-    : item.tracking.handover_verified
-      ? 'Handover verified'
-      : item.tracking.pickup_ready_at
-        ? item.tracking.pickup_ready_notified
-          ? 'Ready for collection'
-          : 'Ready · notice pending'
-        : item.tracking.state === 'preparing'
-          ? 'Preparing'
-          : item.tracking.state === 'dispatched'
-            ? 'Dispatch recorded'
-            : item.fulfilment.method === 'delivery'
-              ? 'Ready for dispatch'
-              : 'Packed';
+  item.disputes?.cases.length
+    ? 'Item problem reported'
+    : item.tracking.cancellation_requested || item.tracking.cancellation_summary?.dispatch_paused
+      ? 'Cancellation requested'
+      : item.tracking.handover_verified
+        ? 'Handover verified'
+        : item.tracking.pickup_ready_at
+          ? item.tracking.pickup_ready_notified
+            ? 'Ready for collection'
+            : 'Ready · notice pending'
+          : item.tracking.state === 'preparing'
+            ? 'Preparing'
+            : item.tracking.state === 'dispatched'
+              ? 'Dispatch recorded'
+              : item.fulfilment.method === 'delivery'
+                ? 'Ready for dispatch'
+                : 'Packed';
 function message(error: unknown) {
   return isAxiosError(error) && typeof error.response?.data?.detail === 'string'
     ? error.response.data.detail
@@ -82,6 +88,7 @@ function Action({ item, onSaved }: { item: Record; onSaved: (item: Record) => vo
     action.mutate({
       client_id: clientId,
       expected_revision: item.tracking.revision,
+      expected_scope_version: item.tracking.scope_version,
       ...(packing
         ? { selection_checked: fields.has('selection'), packed: fields.has('packing') }
         : {
@@ -94,23 +101,27 @@ function Action({ item, onSaved }: { item: Record; onSaved: (item: Record) => vo
   if (!packing && !dispatch)
     return (
       <p>
-        {item.tracking.cancellation_requested
-          ? 'Cancellation and refund handling have been requested. Fulfilment is paused.'
-          : item.tracking.handover_verified
-            ? 'Physical handover has been verified.'
-            : item.tracking.pickup_ready_at
-              ? 'Readiness is recorded. Review collection and handover below.'
-              : item.tracking.deadline_missed
-                ? 'The promised deadline has passed. A new date needs the buyer’s agreement.'
-                : item.tracking.payment_blocked
-                  ? 'A payment issue needs review before fulfilment can continue.'
-                  : item.fulfilment.method === 'pickup'
-                    ? 'Packing is recorded. The collection clock has not started.'
-                    : 'Dispatch is recorded. Buyer handover and receipt confirmation are separate events.'}
+        {item.tracking.dispatch_waiting_for_decision
+          ? 'The seller-response decision must finish before dispatch or pickup handover.'
+          : item.tracking.cancellation_requested ||
+              item.tracking.cancellation_summary?.dispatch_paused
+            ? 'Cancellation and refund handling have been requested. Fulfilment is paused.'
+            : item.tracking.handover_verified
+              ? 'Physical handover has been verified.'
+              : item.tracking.pickup_ready_at
+                ? 'Readiness is recorded. Review collection and handover below.'
+                : item.tracking.deadline_missed
+                  ? 'The promised deadline has passed. A new date needs the buyer’s agreement.'
+                  : item.tracking.payment_blocked
+                    ? 'A payment issue needs review before fulfilment can continue.'
+                    : item.fulfilment.method === 'pickup'
+                      ? 'Packing is recorded. The collection clock has not started.'
+                      : 'Dispatch is recorded. Buyer handover and receipt confirmation are separate events.'}
       </p>
     );
   return (
     <form
+      key={item.tracking.scope_version}
       onSubmit={submit}
       className={formStyles.form}
       aria-label={packing ? 'Check and pack this order' : 'Record carrier handover'}
@@ -121,6 +132,19 @@ function Action({ item, onSaved }: { item: Record; onSaved: (item: Record) => vo
           ? 'Check the selection and quantity against the order before packing.'
           : 'Record dispatch only after the parcel has been handed to the delivery provider.'}
       </p>
+      {item.tracking.eligible_items && (
+        <ul aria-label="Eligible packing quantities">
+          {item.tracking.eligible_items.map((line) => (
+            <li key={line.item_id}>
+              {line.product_name} · {line.variant_name}: {line.quantity} {line.unit_name} eligible
+              to pack (originally {line.original_quantity}).
+            </li>
+          ))}
+        </ul>
+      )}
+      {item.tracking.packing_scope_changed && (
+        <p>The affected quantities changed. Check and confirm the remaining packed items again.</p>
+      )}
       {packing ? (
         <>
           <label className={formStyles.ack}>
@@ -313,11 +337,19 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
 
                     <div className={queueStyles.ordersLedger}>
                       {listing.data?.items.filter(
-                        (i) => i.tracking.cancellation_requested || i.tracking.payment_blocked
+                        (i) =>
+                          i.tracking.cancellation_requested ||
+                          i.tracking.cancellation_summary?.dispatch_paused ||
+                          i.tracking.payment_blocked ||
+                          Boolean(i.disputes?.cases.length)
                       ).length ? (
                         listing.data.items
                           .filter(
-                            (i) => i.tracking.cancellation_requested || i.tracking.payment_blocked
+                            (i) =>
+                              i.tracking.cancellation_requested ||
+                              i.tracking.cancellation_summary?.dispatch_paused ||
+                              i.tracking.payment_blocked ||
+                              Boolean(i.disputes?.cases.length)
                           )
                           .map((row) => (
                             <Link
@@ -350,8 +382,9 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                       )}
                     </div>
                     <p className={queueStyles.cardFootnote}>
-                      These are cancellation and payment-review flags for whole orders. Item-level
-                      disputes and returns are not available yet.
+                      These are cancellation and payment-review requests. An item cancellation holds
+                      only the affected quantities. Formal item disputes are available on the order.
+                      Return execution is not available yet.
                     </p>
                   </section>
                 </div>
@@ -409,11 +442,15 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                       </Link>
 
                       <Link href="/seller/orders?filter=dispute" className={queueStyles.queueRow}>
-                        <span className={queueStyles.queueLabel}>Disputed</span>
+                        <span className={queueStyles.queueLabel}>Needs attention</span>
                         <div className={queueStyles.queueRight}>
                           <span className={queueStyles.queueCount}>
                             {listing.data?.items.filter(
-                              (i) => i.tracking.cancellation_requested || i.tracking.payment_blocked
+                              (i) =>
+                                i.tracking.cancellation_requested ||
+                                i.tracking.cancellation_summary?.dispatch_paused ||
+                                i.tracking.payment_blocked ||
+                                Boolean(i.disputes?.cases.length)
                             ).length || 0}
                           </span>
                           <ChevronRight className={queueStyles.queueChevron} />
@@ -504,6 +541,42 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                     }}
                   />
                 </section>
+                {item.tracking.cancellation_summary && (
+                  <CancellationStatus data={item.tracking.cancellation_summary} />
+                )}
+                {item.tracking.cancellation_summary?.requests.map((request) => (
+                  <RetentionDealControls
+                    key={`${user?.id}:${request.id}`}
+                    orderId={item.id}
+                    request={request}
+                    proposal={request.proposal}
+                    acceptance={request.acceptance}
+                    merchant={true}
+                    disabled={detail.isFetching}
+                    onRefresh={async () => {
+                      await cache.invalidateQueries({
+                        queryKey: ['merchant-order', user?.id, orderId],
+                      });
+                      await cache.invalidateQueries({ queryKey: ['merchant-orders'] });
+                    }}
+                  />
+                ))}
+                {item.disputes && (
+                  <ItemDisputes
+                    key={`${user?.id}:${item.id}`}
+                    orderId={item.id}
+                    data={item.disputes}
+                    merchant={true}
+                    principalKey={user?.id}
+                    disabled={detail.isFetching}
+                    onRefresh={async () => {
+                      await cache.invalidateQueries({
+                        queryKey: ['merchant-order', user?.id, orderId],
+                      });
+                      await cache.invalidateQueries({ queryKey: ['merchant-orders'] });
+                    }}
+                  />
+                )}
                 <MerchantLifecycle
                   orderId={item.id}
                   tracking={item.tracking}

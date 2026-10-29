@@ -5,11 +5,24 @@ import api from '@/config/axiosConfig';
 import styles from './checkout.module.css';
 import formStyles from './merchant-orders.module.css';
 import orderStyles from './orders.module.css';
+import type { CancellationSummary } from './paid-cancellation';
 
 export type FulfilmentTracking = {
   state: 'preparing' | 'packed' | 'dispatched';
   method: 'pickup' | 'delivery';
   revision: number;
+  scope_version?: string;
+  packing_revision?: number;
+  packing_scope_changed?: boolean;
+  dispatch_waiting_for_decision?: boolean;
+  eligible_items?: {
+    item_id: string;
+    product_name: string;
+    variant_name: string;
+    unit_name: string;
+    quantity: string;
+    original_quantity: string;
+  }[];
   lifecycle_revision: number;
   action_due_at: string;
   effective_due_at: string;
@@ -26,6 +39,7 @@ export type FulfilmentTracking = {
   release_clock_started: boolean;
   cancellation_requested: boolean;
   refund_execution_pending: boolean;
+  cancellation_summary?: CancellationSummary;
   extension: {
     until: string;
     reason: string;
@@ -77,6 +91,24 @@ export function LifecycleStatus({
 }) {
   return (
     <div className={orderStyles.lifecycle}>
+      {tracking.eligible_items?.some((item) => item.quantity !== item.original_quantity) && (
+        <section aria-label="Current shipment quantities" className={styles.notice}>
+          <strong>Current shipment quantities</strong>
+          <ul>
+            {tracking.eligible_items.map((item) => (
+              <li key={item.item_id}>
+                {item.product_name} · {item.variant_name}: {item.quantity} {item.unit_name} included
+                (originally {item.original_quantity}).
+              </li>
+            ))}
+          </ul>
+          <p>
+            Canceled quantities are excluded. If a seller-response request is still open, it must
+            finish before dispatch or pickup handover.
+          </p>
+        </section>
+      )}
+
       {tracking.pickup_ready_at && (
         <p>
           <strong>Ready for collection:</strong> <DateLabel value={tracking.pickup_ready_at} />
@@ -164,7 +196,8 @@ function useCommand(
   role: 'merchant' | 'buyer',
   orderId: string,
   revision: number,
-  onRefresh: () => Promise<void>
+  onRefresh: () => Promise<void>,
+  scopeVersion?: string
 ) {
   const pending = useRef(false);
   const command = useRef<{ signature: string; clientId: string } | null>(null);
@@ -177,13 +210,14 @@ function useCommand(
     setBusy(true);
     setError('');
     setStatus('');
-    const signature = JSON.stringify([action, revision, fields]);
+    const signature = JSON.stringify([action, revision, scopeVersion, fields]);
     if (command.current?.signature !== signature)
       command.current = { signature, clientId: crypto.randomUUID() };
     try {
       await api.post(`${base}/${role}/${orderId}/${action}`, {
         client_id: command.current.clientId,
         expected_revision: revision,
+        expected_scope_version: scopeVersion,
         ...fields,
       });
       command.current = null;
@@ -216,13 +250,29 @@ export function BuyerLifecycle({
   onRefresh: () => Promise<void>;
   disabled?: boolean;
 }) {
-  const action = useCommand('buyer', orderId, tracking.lifecycle_revision, onRefresh);
+  const action = useCommand(
+    'buyer',
+    orderId,
+    tracking.lifecycle_revision,
+    onRefresh,
+    tracking.scope_version
+  );
   const [cancelConfirmed, setCancelConfirmed] = useState(false);
-  const [secret, setSecret] = useState<{ code: string; expires_at: string } | null>(null);
+  const [secret, setSecret] = useState<{
+    code: string;
+    expires_at: string;
+    scopeVersion?: string;
+    packingRevision?: number;
+  } | null>(null);
   const [issued, setIssued] = useState(false);
   const [issuing, setIssuing] = useState(false);
   const issuePending = useRef(false);
-  const codeCommand = useRef<{ revision: number; clientId: string } | null>(null);
+  const codeCommand = useRef<{
+    revision: number;
+    clientId: string;
+    scopeVersion?: string;
+    packingRevision?: number;
+  } | null>(null);
   useEffect(() => {
     function hide() {
       if (document.visibilityState !== 'visible') setSecret(null);
@@ -251,9 +301,15 @@ export function BuyerLifecycle({
     setIssuing(true);
     action.setError('');
     setSecret(null);
-    if (codeCommand.current?.revision !== tracking.lifecycle_revision)
+    if (
+      codeCommand.current?.revision !== tracking.lifecycle_revision ||
+      codeCommand.current?.scopeVersion !== tracking.scope_version ||
+      codeCommand.current?.packingRevision !== tracking.packing_revision
+    )
       codeCommand.current = {
         revision: tracking.lifecycle_revision,
+        scopeVersion: tracking.scope_version,
+        packingRevision: tracking.packing_revision,
         clientId: crypto.randomUUID(),
       };
     try {
@@ -261,9 +317,15 @@ export function BuyerLifecycle({
         await api.post<{ code: string; expires_at: string }>(`${base}/buyer/${orderId}/code`, {
           client_id: codeCommand.current.clientId,
           expected_revision: tracking.lifecycle_revision,
+          expected_scope_version: tracking.scope_version,
         })
       ).data;
-      if (document.visibilityState === 'visible') setSecret(result);
+      if (document.visibilityState === 'visible')
+        setSecret({
+          ...result,
+          scopeVersion: tracking.scope_version,
+          packingRevision: tracking.packing_revision,
+        });
       setIssued(true);
       codeCommand.current = null;
       await onRefresh();
@@ -359,7 +421,9 @@ export function BuyerLifecycle({
             Share this only as all the ordered goods are physically handed to you. The code confirms
             physical receipt, not product quality or payment release.
           </p>
-          {secret ? (
+          {secret &&
+          secret.scopeVersion === tracking.scope_version &&
+          secret.packingRevision === tracking.packing_revision ? (
             <>
               <output className={orderStyles.handoverCode} aria-label="Your handover code">
                 {secret.code.slice(0, 4)} {secret.code.slice(4)}
@@ -414,7 +478,13 @@ export function MerchantLifecycle({
   onRefresh: () => Promise<void>;
   disabled?: boolean;
 }) {
-  const action = useCommand('merchant', orderId, tracking.lifecycle_revision, onRefresh);
+  const action = useCommand(
+    'merchant',
+    orderId,
+    tracking.lifecycle_revision,
+    onRefresh,
+    tracking.scope_version
+  );
   const busy = action.busy || disabled;
   const [cancelConfirmed, setCancelConfirmed] = useState(false);
   async function extension(event: FormEvent<HTMLFormElement>) {
