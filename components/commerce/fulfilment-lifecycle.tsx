@@ -15,6 +15,7 @@ export type FulfilmentTracking = {
   packing_revision?: number;
   packing_scope_changed?: boolean;
   dispatch_waiting_for_decision?: boolean;
+  dispatch_waiting_for_refund?: boolean;
   eligible_items?: {
     item_id: string;
     product_name: string;
@@ -91,6 +92,12 @@ export function LifecycleStatus({
 }) {
   return (
     <div className={orderStyles.lifecycle}>
+      {tracking.dispatch_waiting_for_refund && (
+        <p role="status" className={styles.notice}>
+          Handover is paused while an affected-item refund is being resolved. Review the final
+          quantities before sending the goods.
+        </p>
+      )}
       {tracking.eligible_items?.some((item) => item.quantity !== item.original_quantity) && (
         <section aria-label="Current shipment quantities" className={styles.notice}>
           <strong>Current shipment quantities</strong>
@@ -103,8 +110,8 @@ export function LifecycleStatus({
             ))}
           </ul>
           <p>
-            Canceled quantities are excluded. If a seller-response request is still open, it must
-            finish before dispatch or pickup handover.
+            Canceled and refunded quantities are excluded. If a seller-response request is still
+            open, it must finish before dispatch or pickup handover.
           </p>
         </section>
       )}

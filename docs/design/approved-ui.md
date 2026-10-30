@@ -1,5 +1,12 @@
 # Approved MartsPlaza UI reference
 
+T-05 refund and return-policy controls reuse the inspected handover
+`prototype/merchant-cases.js` and `prototype/merchant-fulfilment.js` card, notice,
+named-item and explicit-acknowledgement patterns with live endpoints. Bank-name
+resolution follows `implementation-notes/MERCHANT-VERIFICATION-DESIGN.md`:
+resolution and explicit confirmation are separate; neither implies a bank refund
+or a verified-store badge. Bank/stock controls passed final real-API browser acceptance (E-T05-004): five journeys, including private account confirmation, verified refund completion and inspected stock restoration. Live provider acceptance remains separate.
+
 Use the product owner's interactive design preview as the visual reference for
 UI work: <https://martsplaza-design-preview.cuddlymochi19.chatgpt.site>
 
@@ -334,3 +341,26 @@ Handover covers the final uncanceled quantities in one shipment; financial
 disputes do not silently remove physical goods. Multiple shipments and post-
 dispatch cancellation policy remain open. Customer-facing labels never expose
 opaque scope versions, audit IDs or role/permission controls.
+
+## T-05 return/refund readiness (2026-10-29)
+
+Reuse the approved after-sales case card for **Return and refund progress**.
+Consume the authenticated case-detail readiness projection; show named exact item
+quantities, outcome review prerequisites and truthful pending stages. Keep bank
+collection and shipping actions absent until their real contracts are implemented.
+A review deadline is distinct from verified return delivery and the seller's
+three-day confirmation window. Pending cases never imply returned goods or money.
+
+## T-05 agreed returns and seller check (2026-10-29)
+
+The approved after-sales case hierarchy now includes **Return arrangements**.
+The merchant proposes encrypted private instructions for exact named quantities
+and acknowledges seller-paid return delivery; the buyer reviews and explicitly
+accepts them. The frozen reviewed card and identical command survive an uncertain
+response, locking competing case actions until recovery. No internal IDs appear.
+
+Original verified receipt/deadline dates are distinct from a user message/photo.
+The owner can record a genuine receipt or a bounded private return problem. The
+card says **Return condition satisfied · refund processing pending**, never paid.
+Receipt remains visible while a later outcome review still blocks progress. Old
+prototype simulation buttons never become real delivery-verification controls.

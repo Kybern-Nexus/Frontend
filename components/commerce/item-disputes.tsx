@@ -8,6 +8,8 @@ import styles from './checkout.module.css';
 import DisputeEvidence, { type EvidencePhoto, type PhotoLimits } from './dispute-evidence';
 import DisputeResolution, { type Resolution } from './dispute-resolution';
 import DecisionReview, { type HumanDecision } from './decision-review';
+import ReturnReadiness, { type ReturnReadinessData } from './return-readiness';
+import ReturnWorkflow, { type ReturnFlow } from './return-workflow';
 
 type Item = {
   item_id: string;
@@ -18,6 +20,7 @@ type Item = {
   remaining_quantity?: string;
 };
 export type DisputeCard = {
+  settlement_complete?: boolean;
   id: string;
   reference: string;
   reason: string;
@@ -37,12 +40,15 @@ export type DisputeCard = {
   items: Item[];
 };
 export type DisputeSummary = {
+  change_of_mind?: { available: boolean; due_at: string | null };
   cases: DisputeCard[];
   available_items: Item[];
   can_open: boolean;
   has_more: boolean;
 };
 type Detail = DisputeCard & {
+  return_readiness: ReturnReadinessData;
+  return_flow: ReturnFlow;
   has_more_messages: boolean;
   messages_page: number;
   photo_limits: PhotoLimits;
@@ -60,6 +66,7 @@ const reasons: Record<string, string> = {
   incorrect: 'Incorrect item',
   damaged: 'Damaged or defective',
   misrepresented: 'Materially misrepresented',
+  change_of_mind: 'Changed my mind · merchant return policy',
 };
 type Pending = { url: string; body: object; kind: 'open' | 'statement' | 'support' };
 
@@ -99,6 +106,12 @@ export default function ItemDisputes({
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [reason, setReason] = useState('');
   const [detail, setDetail] = useState('');
+  const [declaration, setDeclaration] = useState({
+    food: false,
+    perishable_food: false,
+    opened: false,
+    used: false,
+  });
   const [ack, setAck] = useState(false);
   const link = useSyncExternalStore(subscribeCaseLink, linkedCase, serverCaseLink);
   const [selection, setSelection] = useState({ id: data.cases[0]?.id || '', hash: '' });
@@ -109,6 +122,7 @@ export default function ItemDisputes({
   const [evidencePending, setEvidencePending] = useState(false);
   const [resolutionPending, setResolutionPending] = useState(false);
   const [humanPending, setHumanPending] = useState(false);
+  const [returnPending, setReturnPending] = useState(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
   const command = useRef<Pending | null>(null);
@@ -140,7 +154,13 @@ export default function ItemDisputes({
     refetchIntervalInBackground: false,
   });
   const blocked =
-    busy || pending || disabled || evidencePending || resolutionPending || humanPending;
+    busy ||
+    pending ||
+    disabled ||
+    evidencePending ||
+    resolutionPending ||
+    humanPending ||
+    returnPending;
 
   async function send(next?: Pending) {
     if (inFlight.current) return;
@@ -204,6 +224,7 @@ export default function ItemDisputes({
         client_id: crypto.randomUUID(),
         reason,
         detail,
+        ...(reason === 'change_of_mind' ? { return_declaration: declaration } : {}),
         items: Object.entries(selected).map(([item_id, quantity]) => ({ item_id, quantity })),
       },
     });
@@ -400,7 +421,14 @@ export default function ItemDisputes({
                   orderId={orderId}
                   caseId={ident}
                   limits={current.data.photo_limits}
-                  disabled={busy || pending || disabled || resolutionPending || humanPending}
+                  disabled={
+                    busy ||
+                    pending ||
+                    disabled ||
+                    resolutionPending ||
+                    humanPending ||
+                    returnPending
+                  }
                   onLockChange={setEvidencePending}
                   onRefresh={async () => {
                     await current.refetch();
@@ -415,7 +443,14 @@ export default function ItemDisputes({
                   data={current.data.human_decision}
                   items={current.data.items}
                   merchant={merchant}
-                  disabled={busy || pending || disabled || evidencePending || resolutionPending}
+                  disabled={
+                    busy ||
+                    pending ||
+                    disabled ||
+                    evidencePending ||
+                    resolutionPending ||
+                    returnPending
+                  }
                   onLockChange={setHumanPending}
                   onRefresh={async () => {
                     await current.refetch();
@@ -423,15 +458,53 @@ export default function ItemDisputes({
                   }}
                 />
               )}
+              {current.data.return_flow &&
+              (current.data.return_flow.proposal ||
+                current.data.return_flow.state === 'refund_completed' ||
+                current.data.return_readiness?.items.some((item) => item.return_required)) ? (
+                <ReturnWorkflow
+                  key={`return:${principalKey}:${ident}`}
+                  orderId={orderId}
+                  caseId={ident}
+                  data={current.data.return_flow}
+                  items={current.data.return_readiness.items.filter(
+                    (item) =>
+                      item.return_required ||
+                      (current.data.return_flow.state === 'refund_completed' &&
+                        item.stage !== 'no_refund_agreed')
+                  )}
+                  merchant={merchant}
+                  disabled={
+                    busy ||
+                    pending ||
+                    disabled ||
+                    evidencePending ||
+                    humanPending ||
+                    resolutionPending
+                  }
+                  onLockChange={setReturnPending}
+                  onRefresh={async () => {
+                    await current.refetch();
+                    await onRefresh();
+                  }}
+                />
+              ) : (
+                current.data.return_readiness && (
+                  <ReturnReadiness data={current.data.return_readiness} />
+                )
+              )}
               {(!current.data.human_decision || current.data.resolution) && (
                 <DisputeResolution
                   key={`resolution:${principalKey}:${ident}`}
                   orderId={orderId}
                   caseId={ident}
                   resolution={current.data.resolution}
+                  settled={Boolean(current.data.settlement_complete)}
                   readOnly={Boolean(current.data.human_decision)}
                   merchant={merchant}
-                  disabled={busy || pending || disabled || evidencePending || humanPending}
+                  disabled={
+                    busy || pending || disabled || evidencePending || humanPending || returnPending
+                  }
                   onLockChange={setResolutionPending}
                   onRefresh={async () => {
                     await current.refetch();
@@ -528,13 +601,46 @@ export default function ItemDisputes({
                   }}
                 >
                   <option value="">Choose a reason</option>
-                  {Object.entries(reasons).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
+                  {Object.entries(reasons)
+                    .filter(
+                      ([value]) => value !== 'change_of_mind' || data.change_of_mind?.available
+                    )
+                    .map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
                 </select>
               </label>
+              {reason === 'change_of_mind' && (
+                <fieldset className={styles.notice}>
+                  <legend>Item condition</legend>
+                  <p>
+                    Describe the affected goods honestly. Opened food and perishable food are
+                    excluded from change-of-mind returns; fault remedies remain available.
+                  </p>
+                  {(
+                    [
+                      ['food', 'Includes food'],
+                      ['perishable_food', 'Includes perishable food'],
+                      ['opened', 'Goods have been opened'],
+                      ['used', 'Goods have been used'],
+                    ] as const
+                  ).map(([field, label]) => (
+                    <label className="block" key={field}>
+                      <input
+                        type="checkbox"
+                        checked={declaration[field]}
+                        onChange={(e) => {
+                          setDeclaration({ ...declaration, [field]: e.target.checked });
+                          setAck(false);
+                        }}
+                      />{' '}
+                      {label}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
               <label className="block">
                 Tell us what happened
                 <textarea

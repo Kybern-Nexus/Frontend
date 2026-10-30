@@ -10,11 +10,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
 import { Pickup, Delivery, DeliveryAddress, money } from '@/lib/fulfilment';
 import { useAuth } from '@/hooks/useAuth';
+import ReturnPolicySummary, { type PurchaseReturnPolicy } from './return-policy-summary';
 
 type Review = {
   status: string;
   expires_at: string;
   snapshot: {
+    return_policy?: PurchaseReturnPolicy;
     store_name: string;
     merchandise_subtotal_minor: number;
     merchandise_before_discount_minor?: number;
@@ -228,6 +230,7 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
                       </p>
                     )}
                   </section>
+                  <ReturnPolicySummary policy={data.snapshot.return_policy} />
                   <div className={styles.notice}>
                     <ShieldCheck className="inline mr-2 h-5 w-5" aria-hidden="true" />
                     No order has been placed and no payment has been taken. Payment secures stock by

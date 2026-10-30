@@ -9,6 +9,7 @@ import api from '@/config/axiosConfig';
 import { CancellationStatus } from './paid-cancellation';
 import RetentionDealControls from './retention-deal';
 import ItemDisputes, { type DisputeSummary } from './item-disputes';
+import RefundCenter from './refund-center';
 import { useAuth } from '@/hooks/useAuth';
 import { money } from '@/lib/fulfilment';
 import styles from './checkout.module.css';
@@ -22,6 +23,12 @@ import {
 } from './fulfilment-lifecycle';
 
 type Record = {
+  completion?: {
+    complete: boolean;
+    all_items_refunded: boolean;
+    review_required: boolean;
+    refund_pending: boolean;
+  } | null;
   id: string;
   reference: string;
   store_name: string;
@@ -49,24 +56,39 @@ type Record = {
   disputes?: DisputeSummary;
 };
 const path = '/api/v1/commerce/fulfilments/merchant';
+const needsAttention = (i: Record) =>
+  !i.completion?.complete &&
+  (i.tracking.cancellation_requested ||
+    i.tracking.cancellation_summary?.dispatch_paused ||
+    i.tracking.payment_blocked ||
+    Boolean(
+      i.completion?.review_required ||
+      i.completion?.refund_pending ||
+      i.disputes?.has_more ||
+      i.disputes?.cases.some((c) => !c.settlement_complete)
+    ));
 const stage = (item: Record) =>
-  item.disputes?.cases.length
-    ? 'Item problem reported'
-    : item.tracking.cancellation_requested || item.tracking.cancellation_summary?.dispatch_paused
-      ? 'Cancellation requested'
-      : item.tracking.handover_verified
-        ? 'Handover verified'
-        : item.tracking.pickup_ready_at
-          ? item.tracking.pickup_ready_notified
-            ? 'Ready for collection'
-            : 'Ready · notice pending'
-          : item.tracking.state === 'preparing'
-            ? 'Preparing'
-            : item.tracking.state === 'dispatched'
-              ? 'Dispatch recorded'
-              : item.fulfilment.method === 'delivery'
-                ? 'Ready for dispatch'
-                : 'Packed';
+  item.completion?.complete
+    ? item.completion.all_items_refunded
+      ? 'Refunded'
+      : 'Completed'
+    : item.disputes?.cases.some((c) => !c.settlement_complete)
+      ? 'Item problem reported'
+      : item.tracking.cancellation_requested || item.tracking.cancellation_summary?.dispatch_paused
+        ? 'Cancellation requested'
+        : item.tracking.handover_verified
+          ? 'Handover verified'
+          : item.tracking.pickup_ready_at
+            ? item.tracking.pickup_ready_notified
+              ? 'Ready for collection'
+              : 'Ready · notice pending'
+            : item.tracking.state === 'preparing'
+              ? 'Preparing'
+              : item.tracking.state === 'dispatched'
+                ? 'Dispatch recorded'
+                : item.fulfilment.method === 'delivery'
+                  ? 'Ready for dispatch'
+                  : 'Packed';
 function message(error: unknown) {
   return isAxiosError(error) && typeof error.response?.data?.detail === 'string'
     ? error.response.data.detail
@@ -336,21 +358,9 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                     </div>
 
                     <div className={queueStyles.ordersLedger}>
-                      {listing.data?.items.filter(
-                        (i) =>
-                          i.tracking.cancellation_requested ||
-                          i.tracking.cancellation_summary?.dispatch_paused ||
-                          i.tracking.payment_blocked ||
-                          Boolean(i.disputes?.cases.length)
-                      ).length ? (
+                      {listing.data?.items.filter((i) => needsAttention(i)).length ? (
                         listing.data.items
-                          .filter(
-                            (i) =>
-                              i.tracking.cancellation_requested ||
-                              i.tracking.cancellation_summary?.dispatch_paused ||
-                              i.tracking.payment_blocked ||
-                              Boolean(i.disputes?.cases.length)
-                          )
+                          .filter((i) => needsAttention(i))
                           .map((row) => (
                             <Link
                               key={row.id}
@@ -445,13 +455,7 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                         <span className={queueStyles.queueLabel}>Needs attention</span>
                         <div className={queueStyles.queueRight}>
                           <span className={queueStyles.queueCount}>
-                            {listing.data?.items.filter(
-                              (i) =>
-                                i.tracking.cancellation_requested ||
-                                i.tracking.cancellation_summary?.dispatch_paused ||
-                                i.tracking.payment_blocked ||
-                                Boolean(i.disputes?.cases.length)
-                            ).length || 0}
+                            {listing.data?.items.filter((i) => needsAttention(i)).length || 0}
                           </span>
                           <ChevronRight className={queueStyles.queueChevron} />
                         </div>
@@ -561,6 +565,7 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                     }}
                   />
                 ))}
+                <RefundCenter orderId={item.id} principal={user?.id} merchant />
                 {item.disputes && (
                   <ItemDisputes
                     key={`${user?.id}:${item.id}`}

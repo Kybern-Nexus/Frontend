@@ -191,6 +191,13 @@ export default function RetentionDealControls({
   return (
     <section className={styles.card} aria-label="Revised price deal">
       <h3>{acceptance ? 'Revised price accepted' : 'Keep this order with a revised price'}</h3>
+      {acceptance && (
+        <p role="status">
+          {acceptance.refund_completed
+            ? 'The agreed price-difference refund is completed.'
+            : 'Price-difference refund processing is pending.'}
+        </p>
+      )}
       <p className={styles.caption}>
         Price reductions apply to the full original purchased quantity of each listed item,
         including any quantity outside the cancellation request. Product options and quantities stay

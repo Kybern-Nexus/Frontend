@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { FulfilmentData, feeInput, parseFee } from '@/lib/fulfilment';
+import ReturnPolicySettings from './return-policy-settings';
 
 const path = '/api/v1/commerce/fulfilment/merchant';
 function SettingsForm({ data, onSaved }: { data: FulfilmentData; onSaved: () => void }) {
@@ -273,6 +274,7 @@ export default function FulfilmentSettings() {
           onSaved={() => setSavedMessage('Fulfilment settings saved.')}
         />
       )}
+      {user && <ReturnPolicySettings principal={user.id} />}
     </section>
   );
 }

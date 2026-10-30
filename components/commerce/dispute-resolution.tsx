@@ -36,6 +36,7 @@ export default function DisputeResolution({
   onLockChange,
   onRefresh,
   readOnly = false,
+  settled = false,
 }: {
   orderId: string;
   caseId: string;
@@ -45,6 +46,7 @@ export default function DisputeResolution({
   onLockChange: (value: boolean) => void;
   onRefresh: () => Promise<unknown>;
   readOnly?: boolean;
+  settled?: boolean;
 }) {
   const [outcome, setOutcome] = useState<Outcome>('refund_without_return');
   const [ackFor, setAckFor] = useState<string | null>(null);
@@ -60,7 +62,7 @@ export default function DisputeResolution({
     reviewed ?? (confirmed && confirmedAgainst === resolution ? confirmed : resolution);
   const agreed = displayed?.state === 'agreed_pending_execution';
   const own = displayed?.proposed_by === (merchant ? 'seller' : 'buyer');
-  const blocked = busy || pending || disabled;
+  const blocked = busy || pending || disabled || settled;
   const base = `/api/v1/commerce/orders/${orderId}/disputes/${caseId}/resolutions`;
 
   async function send(next?: Command) {
@@ -124,7 +126,11 @@ export default function DisputeResolution({
   return (
     <section aria-label="Case resolution" className={styles.notice}>
       <h3 className="font-bold">
-        {readOnly ? 'Earlier party resolution' : 'Agree on a resolution'}
+        {settled
+          ? 'Completed case resolution'
+          : readOnly
+            ? 'Earlier party resolution'
+            : 'Agree on a resolution'}
       </h3>
       {readOnly && (
         <p>
@@ -139,14 +145,18 @@ export default function DisputeResolution({
       {displayed && (
         <div className="space-y-2">
           <h4 className="font-bold">
-            {agreed ? 'Resolution agreed · processing pending' : 'Proposed resolution'}
+            {settled
+              ? 'Resolution completed'
+              : agreed
+                ? 'Resolution agreed · processing pending'
+                : 'Proposed resolution'}
           </h4>
           <strong>{outcomes[displayed.outcome]}</strong>
           <p>Proposed by the {displayed.proposed_by === 'seller' ? 'merchant' : 'buyer'}.</p>
           {!agreed && displayed.stale && (
             <p>New case activity needs a fresh proposal before acceptance.</p>
           )}
-          {displayed.outcome === 'return_for_refund' && (
+          {displayed.outcome === 'return_for_refund' && !settled && (
             <p>
               The affected goods must be returned before refund processing. Verified return receipt
               and the seller confirmation window still apply. Do not ship until return instructions
@@ -168,14 +178,16 @@ export default function DisputeResolution({
           {displayed.outcome !== 'keep_without_refund' && (
             <p>
               Refund amounts must use the paid allocations, including applicable original-delivery
-              shares. Final refund calculation is not available here yet. Seller-fault provider fees
-              are not deducted from the buyer’s refund; the seller or responsible provider bears
-              return shipping. Bank details belong in the secure refund flow, not this discussion.
+              shares. The refund summary shows the confirmed amount when available. Seller-fault
+              provider fees are not deducted from the buyer’s refund. Return shipping follows the
+              approved case terms and store policy. Bank details belong in the secure refund flow,
+              not this discussion.
             </p>
           )}
           <p>
-            No refund, bank credit or release is completed by this card. A proposal does not restart
-            the original support deadline. Unresolved financial-review requirements remain in place.
+            {settled
+              ? 'Outcome execution is recorded. See refund progress and order history for the financial details.'
+              : 'No refund, bank credit or release is completed by this card. A proposal does not restart the original support deadline. Unresolved financial-review requirements remain in place.'}
           </p>
           {!readOnly && !agreed && !own && (
             <>
@@ -241,7 +253,7 @@ export default function DisputeResolution({
           Retry same resolution action
         </button>
       )}
-      {message && <p role="status">{message}</p>}
+      {message && !settled && <p role="status">{message}</p>}
     </section>
   );
 }

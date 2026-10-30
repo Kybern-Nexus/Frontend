@@ -16,6 +16,8 @@ import orderStyles from './orders.module.css';
 import ReceiptConfirmation, { type ReceiptConfirmationData } from './receipt-confirmation';
 import PaidCancellation from './paid-cancellation';
 import ItemDisputes, { type DisputeSummary } from './item-disputes';
+import RefundCenter from './refund-center';
+import ReturnPolicySummary, { type PurchaseReturnPolicy } from './return-policy-summary';
 import {
   BuyerLifecycle,
   fulfilmentEventLabel,
@@ -41,11 +43,18 @@ export function buyerOrderBucket(
   if (order.status === 'cancelled' || order.status === 'expired' || order.status === 'refunded') {
     return 'Cancelled';
   }
+  if (!order.recovery_required && order.completion?.complete) {
+    return order.completion.all_items_refunded ? 'Cancelled' : 'Completed';
+  }
   if (
     order.recovery_required ||
     order.status === 'refund_required' ||
     order.fulfilment_tracking?.cancellation_summary?.dispatch_paused ||
-    Boolean(order.disputes?.cases.length) ||
+    order.completion?.review_required ||
+    order.completion?.refund_pending ||
+    Boolean(
+      order.disputes?.has_more || order.disputes?.cases.some((c) => !c.settlement_complete)
+    ) ||
     order.fulfilment_tracking?.cancellation_summary?.refund_execution_pending
   ) {
     return 'Needs attention';
@@ -64,7 +73,7 @@ export function buyerOrderBucket(
 }
 
 function renderStatusBadge(order: Order) {
-  if (order.status === 'refunded')
+  if (order.status === 'refunded' || order.completion?.all_items_refunded)
     return <span className={orderStyles.badgeCancelled}>Refunded</span>;
   const bucket = buyerOrderBucket(order);
   if (bucket === 'Completed') {
@@ -97,6 +106,12 @@ export function formatOrderPlacedDate(dateStr: string): string {
 }
 
 type Order = {
+  completion?: {
+    complete: boolean;
+    all_items_refunded: boolean;
+    refund_pending: boolean;
+    review_required: boolean;
+  } | null;
   id: string;
   reference: string;
   status:
@@ -128,6 +143,7 @@ type Order = {
   expires_at: string;
   retention_expires_at: string | null;
   snapshot: {
+    return_policy?: PurchaseReturnPolicy;
     store_name: string;
     merchandise_subtotal_minor: number;
     fulfilment_fee_minor: number | null;
@@ -628,6 +644,10 @@ export default function Orders({ orderId }: { orderId?: string }) {
                         await cache.invalidateQueries({ queryKey: ['checkout-orders', user?.id] });
                       }}
                     />
+                  )}
+                  <ReturnPolicySummary policy={order.snapshot.return_policy} />
+                  {order.status === 'paid' && (
+                    <RefundCenter orderId={order.id} principal={user?.id} merchant={false} />
                   )}
                   {order.disputes && (
                     <ItemDisputes

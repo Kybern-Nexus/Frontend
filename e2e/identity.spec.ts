@@ -1233,6 +1233,19 @@ test('merchant declares pickup and delivery, and buyer reviews exact fulfilment 
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:3011/seller');
   await page.goto('/fulfilment');
+  const returnPolicy = page.getByRole('form', { name: 'Store return policy' });
+  await expect(
+    returnPolicy.getByRole('checkbox', { name: 'Allow change-of-mind returns' })
+  ).not.toBeChecked();
+  await returnPolicy.getByRole('checkbox', { name: 'Allow change-of-mind returns' }).check();
+  await expect(returnPolicy.getByLabel('Days after verified receipt')).toHaveValue('7');
+  await expect(returnPolicy.getByRole('checkbox', { name: 'Goods must be unused' })).toBeChecked();
+  await expect(
+    returnPolicy.getByRole('checkbox', { name: 'Goods must be unopened' })
+  ).toBeChecked();
+  await expect(returnPolicy.getByLabel('Return shipping', { exact: true })).toHaveValue('buyer');
+  await expect(returnPolicy).toContainText('Opened food and perishable food are excluded');
+  await returnPolicy.getByRole('checkbox', { name: 'Allow change-of-mind returns' }).uncheck();
   const form = page.getByRole('form', { name: 'Store fulfilment settings' });
   await form.getByLabel('Offer store pickup', { exact: true }).check();
   await form
@@ -3238,7 +3251,7 @@ test('paid item cancellation holds exact quantities, checks remaining packing an
   }
 });
 
-test('paid revised price, private item disputes and human review recover without moving funds', async ({
+test('paid revised price, private item disputes and verified refunds restore inspected stock', async ({
   page,
   browser,
 }) => {
@@ -3723,6 +3736,19 @@ test('paid revised price, private item disputes and human review recover without
     expect(agreedCase.resolution.refund_completed).toBe(false);
     expect(agreedCase.resolution.funds_released).toBe(false);
     expect(agreedCase.resolution.refund_quote_available).toBe(false);
+    expect(agreedCase.return_readiness.outcome_ready).toBe(true);
+    expect(agreedCase.return_readiness.items[0].quantity).toBe('0.25');
+    expect(agreedCase.return_readiness.items[0].seller_confirmation_due_at).toBeNull();
+    expect(agreedCase.return_readiness.bank_form_available).toBe(false);
+    const returnProgress = page.getByRole('region', {
+      name: 'Return and refund progress',
+      exact: true,
+    });
+    await expect(returnProgress).toContainText('Return waived · refund processing pending');
+    await expect(returnProgress).toContainText(
+      'No refund, release of funds or stock restoration is confirmed'
+    );
+
     expect(await (await merchant.request.get('/api/v1/commerce/proceeds')).json()).toEqual(
       resolutionBalances
     );
@@ -3746,6 +3772,10 @@ test('paid revised price, private item disputes and human review recover without
     await page.goto(`/orders/${paid.id}#dispute-${secondCase.id}`);
     const humanPanel = page.getByRole('region', { name: 'Human decision and review', exact: true });
     await expect(humanPanel).toContainText('The 48-hour decision review window is open.');
+    await expect(returnProgress).toContainText(
+      'Wait for the outcome review before arranging a return.'
+    );
+
     await expect(
       page
         .getByRole('region', { name: 'Case resolution', exact: true })
@@ -3856,12 +3886,252 @@ test('paid revised price, private item disputes and human review recover without
     expect(reviewedByHuman.state).toBe('under_review');
     await page.reload();
     await expect(humanPanel).toContainText('New evidence review accepted. Funds remain held');
+    await expect(returnProgress).toContainText('Support is reviewing new evidence or context.');
+    await expect(returnProgress.getByRole('textbox')).toHaveCount(0);
+
     await expect(humanPanel).toContainText(
       'Synthetic human accepted the new evidence for further review'
     );
     expect(await (await merchant.request.get('/api/v1/commerce/proceeds')).json()).toEqual(
       humanBalanceBefore
     );
+    const returnedCase = await post(page, `${orderPath}/disputes`, {
+      client_id: randomUUID(),
+      reason: 'incorrect',
+      detail: 'Synthetic incorrect goods require the agreed exact-quantity return.',
+      items: [{ item_id: opened.items[0].item_id, quantity: '0.1' }],
+    });
+    const returnCasePath = `${orderPath}/disputes/${returnedCase.id}`;
+    const returnOutcome = await post(merchant, `${returnCasePath}/resolutions`, {
+      client_id: randomUUID(),
+      outcome: 'return_for_refund',
+    });
+    await post(page, `${returnCasePath}/resolutions/${returnOutcome.id}/accept`, {
+      client_id: randomUUID(),
+      acknowledged: true,
+    });
+    const returnBalances = await (await merchant.request.get('/api/v1/commerce/proceeds')).json();
+    await merchant.goto(`/seller/orders/${paid.id}#dispute-${returnedCase.id}`);
+    const sellerReturn = merchant.getByRole('region', { name: 'Return arrangements', exact: true });
+    await expect(sellerReturn).toContainText('Return arrangements pending');
+    await sellerReturn
+      .getByLabel('Return location and instructions', { exact: true })
+      .fill(
+        'Synthetic private return point: meet our seller-paid courier at the agreed pickup location.'
+      );
+    await sellerReturn.getByRole('checkbox', { name: /^I will arrange seller-paid/ }).check();
+    const proposingReturn = merchant.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' && r.url().endsWith(`/disputes/${returnedCase.id}/returns`)
+    );
+    await sellerReturn
+      .getByRole('button', { name: 'Propose return instructions', exact: true })
+      .click();
+    const proposedReturn = await (await proposingReturn).json();
+    expect(proposedReturn.proposal.items[0].quantity).toBe('0.1');
+    await page.goto(`/orders/${paid.id}#dispute-${returnedCase.id}`);
+    const buyerReturn = page.getByRole('region', { name: 'Return arrangements', exact: true });
+    await expect(buyerReturn).toContainText('Synthetic private return point');
+    await expect(buyerReturn).toContainText('The buyer does not pay.');
+    await expect(
+      buyerReturn.getByRole('button', { name: 'Accept return instructions', exact: true })
+    ).toBeDisabled();
+    const returnAttempts: string[] = [];
+    let loseReturn = true;
+    await page.route(`**/returns/${proposedReturn.proposal.id}/accept`, async (route) => {
+      returnAttempts.push(route.request().postData()!);
+      if (loseReturn) {
+        const response = await route.fetch();
+        expect(response.status()).toBe(201);
+        expect((await response.json()).state).toBe('awaiting_return');
+        loseReturn = false;
+        await route.abort('failed');
+      } else await route.continue();
+    });
+    await buyerReturn
+      .getByRole('checkbox', { name: /^I reviewed these return instructions/ })
+      .check();
+    await buyerReturn
+      .getByRole('button', { name: 'Accept return instructions', exact: true })
+      .click();
+    await expect(buyerReturn).toContainText('The result is uncertain.');
+    await buyerReturn
+      .getByRole('button', { name: 'Retry same return action', exact: true })
+      .click();
+    await expect(buyerReturn).toContainText('Return instructions agreed · awaiting returned goods');
+    expect(returnAttempts).toHaveLength(2);
+    expect(returnAttempts[0]).toBe(returnAttempts[1]);
+    expect(
+      (await (await page.request.get(returnCasePath)).json()).return_flow.seller_confirmation_due_at
+    ).toBeNull();
+    const buyerReturnCsrf = await (await page.request.get('/api/v1/auth/csrf')).json();
+    expect(
+      (
+        await page.request.post(`${returnCasePath}/returns/confirm-receipt`, {
+          headers: { 'X-CSRF-Token': buyerReturnCsrf.csrf_token },
+          data: {
+            client_id: randomUUID(),
+            expected_version: proposedReturn.version,
+            acknowledged: true,
+          },
+        })
+      ).status()
+    ).toBe(403);
+    expect(
+      (
+        await merchant.request.post(`${returnCasePath}/returns/confirm-receipt`, {
+          data: {
+            client_id: randomUUID(),
+            expected_version: proposedReturn.version,
+            acknowledged: true,
+          },
+        })
+      ).status()
+    ).toBe(403);
+    const deliveryFact = JSON.parse(
+      fixture('return-delivery', returnedCase.id).trim().split('\n').at(-1)!
+    );
+    expect(deliveryFact.state).toBe('awaiting_seller_confirmation');
+    expect(
+      new Date(deliveryFact.seller_confirmation_due_at).getTime() -
+        new Date(deliveryFact.return_delivery_verified_at).getTime()
+    ).toBe(3 * 24 * 60 * 60 * 1000);
+    await merchant.reload();
+    await expect(sellerReturn).toContainText('Return delivery verified · seller check pending');
+    await expect(
+      sellerReturn.getByRole('button', { name: 'Record return check', exact: true })
+    ).toBeDisabled();
+    await sellerReturn.getByRole('checkbox', { name: /^I checked the returned goods/ }).check();
+    const checkingReturn = merchant.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/returns/confirm-receipt')
+    );
+    await sellerReturn.getByRole('button', { name: 'Record return check', exact: true }).click();
+    const confirmedReturn = await (await checkingReturn).json();
+    expect(confirmedReturn.return_condition_satisfied).toBe(true);
+    expect(confirmedReturn.refund_completed).toBe(false);
+    await expect(sellerReturn).toContainText(
+      'Return condition satisfied · refund processing pending'
+    );
+    await page.reload();
+    await expect(buyerReturn).toContainText(
+      'Return condition satisfied · refund processing pending'
+    );
+    await expect(buyerReturn).toContainText(
+      'No bank credit, release of funds or stock restoration is confirmed.'
+    );
+    const refundProgress = page.getByRole('region', { name: 'Refund progress', exact: true });
+    await expect(refundProgress).toContainText('No bank refund has been submitted');
+    await expect(refundProgress).not.toContainText('Bank payment confirmed');
+    const refundsResponse = await page.request.get(`${orderPath}/refunds`);
+    expect(refundsResponse.status()).toBe(200);
+    expect((await refundsResponse.json()).operations).toHaveLength(0);
+    expect((await foreign.request.get(`${orderPath}/refunds`)).status()).toBe(404);
+    expect(
+      (
+        await page.request.post(`${orderPath}/refunds/process`, {
+          data: { client_id: randomUUID() },
+        })
+      ).status()
+    ).toBe(403);
+    expect(await (await merchant.request.get('/api/v1/commerce/proceeds')).json()).toEqual(
+      returnBalances
+    );
+    const bankPanel = refundProgress.getByRole('region', {
+      name: 'Refund bank account',
+      exact: true,
+    });
+    await bankPanel
+      .getByRole('combobox', { name: 'Bank', exact: true })
+      .selectOption({ label: 'Synthetic Bank' });
+    await bankPanel.getByLabel('Account number', { exact: true }).fill('0123456789');
+    const resolutionBodies: string[] = [];
+    await page.route('**/refund-bank/resolve', async (route) => {
+      resolutionBodies.push(route.request().postData() || '');
+      if (resolutionBodies.length === 1) {
+        await route.fetch();
+        await route.abort('failed');
+      } else await route.continue();
+    });
+    await bankPanel.getByRole('button', { name: 'Check account name', exact: true }).click();
+    await bankPanel
+      .getByRole('button', { name: 'Retry the same bank request', exact: true })
+      .click();
+    await expect(bankPanel).toContainText('Synthetic Buyer');
+    await expect(bankPanel).toContainText('account ending 6789');
+    expect(resolutionBodies).toHaveLength(2);
+    expect(resolutionBodies[0]).toBe(resolutionBodies[1]);
+    await expect(bankPanel.getByLabel('Account number', { exact: true })).toHaveValue('');
+    const confirmBank = bankPanel.getByRole('button', {
+      name: 'Confirm refund account',
+      exact: true,
+    });
+    await expect(confirmBank).toBeDisabled();
+    await bankPanel.getByRole('checkbox', { name: /I recognise this account name/ }).check();
+    await confirmBank.click();
+    await expect(bankPanel).toContainText('· confirmed');
+    const merchantRefunds = await (await merchant.request.get(`${orderPath}/refunds`)).json();
+    expect(merchantRefunds.bank).toBeNull();
+    expect(JSON.stringify(merchantRefunds)).not.toContain('0123456789');
+    expect(JSON.stringify(merchantRefunds)).not.toContain('Synthetic Buyer');
+    const account = (await (await page.request.get(`${orderPath}/refunds`)).json()).bank;
+    expect(
+      (
+        await page.request.post(`${orderPath}/refund-bank/confirm`, {
+          data: { resolution_id: account.id, acknowledged: true },
+        })
+      ).status()
+    ).toBe(403);
+    expect((await foreign.request.get(`${orderPath}/refund-bank/banks`)).status()).toBe(404);
+    const refundResult = JSON.parse(fixture('refund-process', paid.id).trim().split('\n').at(-1)!);
+    expect(refundResult.live_provider_calls).toBe(0);
+    expect(refundResult.confirmed).toBeGreaterThan(0);
+    await page.reload();
+    await expect(refundProgress).toContainText('Bank payment confirmed');
+    await expect(buyerReturn).toContainText('Refund completed');
+    await expect(buyerReturn).not.toContainText(
+      'No bank credit, release of funds or stock restoration is confirmed.'
+    );
+    await expect(page.getByRole('region', { name: 'Case resolution', exact: true })).toContainText(
+      'Resolution completed'
+    );
+    await expect(
+      page.getByRole('region', { name: 'Case resolution', exact: true })
+    ).not.toContainText('processing pending');
+    await merchant.reload();
+    const stockOverview = await (await merchant.request.get(`${orderPath}/refunds`)).json();
+    const stockItem = stockOverview.stock_outcomes.find(
+      (s: { can_assess: boolean }) => s.can_assess
+    );
+    expect(stockItem).toBeTruthy();
+    const stockPanel = merchant.getByRole('region', { name: 'Refund progress', exact: true });
+    const assessment = stockPanel
+      .getByText(
+        `${stockItem.product_name} · ${stockItem.variant_name} · ${stockItem.quantity} ${stockItem.unit_name}`,
+        { exact: true }
+      )
+      .last()
+      .locator('..');
+    await expect(
+      assessment.getByRole('checkbox', {
+        name: 'Restore this returned quantity to stock',
+        exact: true,
+      })
+    ).not.toBeChecked();
+    await assessment
+      .getByRole('checkbox', { name: 'Restore this returned quantity to stock', exact: true })
+      .check();
+    await expect(
+      assessment.getByRole('button', { name: 'Save stock assessment', exact: true })
+    ).toBeDisabled();
+    await assessment
+      .getByRole('checkbox', { name: /I checked the original product and variant/ })
+      .check();
+    const stocking = merchant.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().includes('/refund-stock/')
+    );
+    await assessment.getByRole('button', { name: 'Save stock assessment', exact: true }).click();
+    expect((await stocking).status()).toBe(200);
+    await expect(assessment).toContainText('Returned to available stock');
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.setViewportSize({ width: 390, height: 1000 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(

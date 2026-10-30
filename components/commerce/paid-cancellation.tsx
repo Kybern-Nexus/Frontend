@@ -21,7 +21,7 @@ export type CancellationSummary = {
   refund_execution_pending: boolean;
   requests: {
     id: string;
-    state: 'waiting_for_seller' | 'refund_pending' | 'deal_accepted';
+    state: 'waiting_for_seller' | 'refund_pending' | 'deal_accepted' | 'refunded';
     proposal: RetentionDeal | null;
     acceptance: RetentionDeal | null;
     reason: string;
@@ -47,10 +47,14 @@ export function CancellationStatus({ data }: { data: CancellationSummary }) {
         <article key={request.id} className={styles.notice}>
           <h3 className="font-bold">
             {request.state === 'deal_accepted'
-              ? 'Revised price accepted · price refund pending'
-              : request.state === 'waiting_for_seller'
-                ? 'Waiting for the seller'
-                : 'Cancellation recorded · refund pending'}
+              ? request.acceptance?.refund_completed
+                ? 'Revised price accepted · refund completed'
+                : 'Revised price accepted · price refund pending'
+              : request.state === 'refunded'
+                ? 'Cancellation refunded'
+                : request.state === 'waiting_for_seller'
+                  ? 'Waiting for the seller'
+                  : 'Cancellation recorded · refund pending'}
           </h3>
           <ul>
             {request.items.map((item) => (
@@ -70,8 +74,9 @@ export function CancellationStatus({ data }: { data: CancellationSummary }) {
             </p>
           )}
           <p>
-            No refund has been sent. Refund processing and stock restoration will be shown
-            separately.
+            {request.state === 'refunded' || request.acceptance?.refund_completed
+              ? 'The refund is completed. See refund progress for bank confirmation and any applicable stock assessment.'
+              : 'No refund has been sent. Refund processing and stock restoration will be shown separately.'}
           </p>
         </article>
       ))}
