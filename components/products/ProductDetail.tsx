@@ -1,5 +1,6 @@
 'use client';
 
+import { PublicReviews } from '@/components/reviews/reviews';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -24,6 +25,7 @@ import { AddToCart } from '@/components/commerce/cart';
 import MakeOfferModal from '@/components/modal/makeOfferModal';
 import { money } from '@/lib/fulfilment';
 import { useLocalFinds } from '@/lib/local-finds';
+import { useProductEngagement } from '@/hooks/useProductEngagement';
 import { useDiscoveryPreferences } from '@/lib/discovery-preferences';
 import styles from './ProductDetail.module.css';
 import type { PublicProduct } from '@/hooks/usePublicCatalog';
@@ -211,6 +213,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
     quantity: firstQuantity(firstUnit(initialVariant)),
   }));
   const [saved, setSaved] = useLocalFinds('martsplaza-saved');
+  const engagement = useProductEngagement(item.id, true);
   const { recordSignal } = useDiscoveryPreferences();
   useEffect(() => {
     recordSignal(item.id, 'view');
@@ -288,7 +291,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
         .filter((photo): photo is string => Boolean(photo))
     ),
   ];
-  const isSaved = saved.includes(item.id);
+  const isSaved = engagement.user ? engagement.saved : saved.includes(item.id);
   function chooseVariant(id: string) {
     const next = item.variants.find((variant) => variant.id === id);
     const nextUnit = firstUnit(next);
@@ -401,7 +404,12 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
               className={styles.save}
               aria-label="Save for later"
               aria-pressed={isSaved}
+              disabled={engagement.busy}
               onClick={() => {
+                if (engagement.user) {
+                  engagement.change('save', !isSaved);
+                  return;
+                }
                 if (!isSaved) recordSignal(item.id, 'save');
                 setSaved((ids) =>
                   isSaved ? ids.filter((id) => id !== item.id) : [...ids, item.id]
@@ -409,9 +417,16 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
               }}
             >
               <Bookmark size={18} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />
-              {isSaved ? 'Saved on this device' : 'Save for later'}
-              <span className={styles.caption}>Private to this device</span>
+              {isSaved
+                ? engagement.user
+                  ? 'Saved to your account'
+                  : 'Saved on this device'
+                : 'Save for later'}
+              <span className={styles.caption}>
+                {engagement.user ? 'Private to your account' : 'Private to this device'}
+              </span>
             </button>
+            {engagement.error && <p role="alert">{engagement.error}</p>}
             {item.store.accepting_orders === false && (
               <p role="status" className={styles.info}>
                 This store has paused online orders. You can still browse and ask questions.
@@ -619,6 +634,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
               </p>
             ))}
         </section>
+        <PublicReviews kind="product" targetId={item.id} />
         <Link href="/" className={styles.textLink}>
           Explore products <ArrowRight size={16} aria-hidden="true" />
         </Link>

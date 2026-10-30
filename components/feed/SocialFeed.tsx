@@ -79,6 +79,7 @@ export default function SocialFeed({
   const catalog = useInfiniteQuery({
     queryKey: [
       'social-feed',
+      user?.id ?? 'guest',
       discovery.identityKey,
       query,
       category,
@@ -95,7 +96,15 @@ export default function SocialFeed({
         ? {
             items: (
               await Promise.all(
-                savedIds.slice(0, 100).map(async (id) => {
+                (user
+                  ? (
+                      await api.get<{ items: { product_id: string }[] }>('/api/v1/engagement/me', {
+                        params: { kind: 'save', page: pageParam, size: 20 },
+                        signal,
+                      })
+                    ).data.items.map((row) => row.product_id)
+                  : savedIds.slice(0, 100)
+                ).map(async (id) => {
                   try {
                     return (
                       await api.get<PublicProduct>(`/api/v1/catalog/products/${id}`, { signal })
@@ -141,7 +150,7 @@ export default function SocialFeed({
             )
           ).data,
     getNextPageParam: (last, pages) =>
-      !savedOnly && last.items.length === 20 ? pages.length + 1 : undefined,
+      (!savedOnly || Boolean(user)) && last.items.length === 20 ? pages.length + 1 : undefined,
     retry: false,
   });
   const products = useMemo(
@@ -200,7 +209,7 @@ export default function SocialFeed({
   const filteredProducts = savedOnly
     ? products.filter(
         (p) =>
-          savedIds.includes(p.id) &&
+          (Boolean(user) || savedIds.includes(p.id)) &&
           (!query || `${p.name} ${p.description}`.toLowerCase().includes(query.toLowerCase())) &&
           (category === 'All finds' || p.category === category)
       )

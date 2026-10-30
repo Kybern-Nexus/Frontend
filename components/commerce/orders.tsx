@@ -787,6 +787,11 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       )}
                     </section>
                   )}
+                  {order.fulfilment_tracking?.handover_verified && (
+                    <Link className={styles.link} href={`/orders/${order.id}/review`}>
+                      Review your purchase
+                    </Link>
+                  )}
                   <button type="button" className={styles.link} onClick={exportOrder}>
                     Download order details
                   </button>

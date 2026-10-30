@@ -11,16 +11,14 @@ import { publicImagePath } from '@/components/media/product-image';
 import { AddToCart } from '@/components/commerce/cart';
 import FeedPostCard from './FeedPostCard';
 import type { FeedProduct, FeedStore } from '@/lib/feed';
-import { useLocalFinds } from '@/lib/local-finds';
+import { useProductEngagement } from '@/hooks/useProductEngagement';
 
 const MakeOfferModal = dynamic(() => import('@/components/modal/makeOfferModal'));
 
 export default function LiveFeedPost({
   item,
   store,
-  initialLiked,
   initialSaved,
-  onLikeToggle,
   onSaveToggle,
 }: {
   item: PublicProduct;
@@ -30,8 +28,6 @@ export default function LiveFeedPost({
   onLikeToggle?: (id: string, value: boolean) => void;
   onSaveToggle?: (id: string, value: boolean) => void;
 }) {
-  const [deviceLikes, setDeviceLikes] = useLocalFinds('martsplaza-liked');
-  const [deviceSaves, setDeviceSaves] = useLocalFinds('martsplaza-saved');
   const [negotiating, setNegotiating] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const [nearViewport, setNearViewport] = useState(false);
@@ -50,6 +46,7 @@ export default function LiveFeedPost({
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+  const engagement = useProductEngagement(item.id, nearViewport);
   const variant = item.variants.find(
     (v) => v.available && v.units.some((u) => u.available !== false)
   );
@@ -111,18 +108,16 @@ export default function LiveFeedPost({
       <FeedPostCard
         product={product}
         store={verifiedStore}
-        initialLiked={initialLiked ?? deviceLikes.includes(item.id)}
-        initialSaved={initialSaved ?? deviceSaves.includes(item.id)}
-        onLikeToggle={
-          onLikeToggle ??
-          ((id, active) =>
-            setDeviceLikes((ids) => (active ? [...ids, id] : ids.filter((value) => value !== id))))
-        }
-        onSaveToggle={
-          onSaveToggle ??
-          ((id, active) =>
-            setDeviceSaves((ids) => (active ? [...ids, id] : ids.filter((value) => value !== id))))
-        }
+        likeCount={engagement.likeCount}
+        engagementBusy={engagement.busy}
+        initialLiked={engagement.liked}
+        initialSaved={engagement.user ? engagement.saved : initialSaved}
+        onLikeToggle={(_id, active) => engagement.change('like', active)}
+        onSaveToggle={(_id, active) => {
+          if (engagement.user) engagement.change('save', active);
+          else if (onSaveToggle) onSaveToggle(item.id, active);
+          else engagement.change('save', active);
+        }}
         onNegotiate={() => setNegotiating(true)}
         cartAction={
           !variant ? (
@@ -146,6 +141,7 @@ export default function LiveFeedPost({
           )
         }
       />
+      {engagement.error && <p role="alert">{engagement.error}</p>}
       {negotiating && selection && (
         <MakeOfferModal
           closeModal={() => setNegotiating(false)}

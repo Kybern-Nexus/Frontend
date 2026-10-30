@@ -364,3 +364,38 @@ The owner can record a genuine receipt or a bounded private return problem. The
 card says **Return condition satisfied · refund processing pending**, never paid.
 Receipt remains visible while a later outcome review still blocks progress. Old
 prototype simulation buttons never become real delivery-verification controls.
+
+## E-02 engagement integration in progress (2026-10-30)
+
+The existing approved feed heart, bookmark and count layout now consumes public
+like totals and cookie-authenticated account state. Signed-in saves use paginated
+private API collections; guest device saves remain separate. This supersedes
+the earlier device-only/global-count limitations for these controls. Verified
+reviews are still pending. TypeScript/ESLint passed; browser acceptance of this
+new slice remains pending, so E-02 is not complete.
+
+## E-02 verified review threads (2026-10-30)
+
+Inspected the handover's `purchase-reviews.js` and `reviews-ui.js`. Received orders
+link to separate product/store feedback forms using the shared card, rating and
+confirmation structure. Product pages show actual public product reviews; the
+existing Customer Reviews store tab now shows that store's actual feedback.
+Negative-rating prompts encourage optional resolution without blocking honest
+publication. Original text stays visible with participant follow-ups; reports
+only record an abuse request. No prototype ratings, buyer identities, sample
+reviews or staff authority are used as production facts.
+
+Product-page saves now use the same account-backed contract as feed controls;
+guest device saves remain separate. Optional review photos and real privileged
+moderation activation are still unfinished; E-02 remains in progress.
+
+## E-02 photo follow-ups and publishing states (2026-10-30)
+
+Buyer photo follow-ups extend the inspected review thread/card pattern with a
+caption, explicit public acknowledgment and immutable photo comments; this is an
+API-backed extension, not a claim of a dedicated native photo-upload mock.
+Bounded, metadata-stripped WebP derivatives use the configured storage driver
+and same-origin visibility checks. Ordinary users cannot supply staff outcomes.
+Review submission shows Publishing until the committed original is read back.
+The earlier unfinished-photo note is superseded by this implementation; final
+photo browser evidence passed in Backend E-E02-002 (five journeys in 4.2m).

@@ -3251,7 +3251,7 @@ test('paid item cancellation holds exact quantities, checks remaining packing an
   }
 });
 
-test('paid revised price, private item disputes and verified refunds restore inspected stock', async ({
+test('paid revised price, refunds, stock restoration and verified review/photo retries', async ({
   page,
   browser,
 }) => {
@@ -4139,6 +4139,133 @@ test('paid revised price, private item disputes and verified refunds restore ins
     );
     await expect(page.locator('main')).not.toContainText(opened.id);
     await page.screenshot({ path: '/tmp/martsplaza-t04-retention-dispute.png', fullPage: true });
+    await page.goto(`/orders/${paid.id}/review`);
+    await expect(
+      page.getByRole('heading', { name: 'Review your purchase', exact: true })
+    ).toBeVisible();
+    const feedback = page
+      .locator('form')
+      .filter({ has: page.getByRole('heading', { name: product.name, exact: true }) });
+    await feedback.getByRole('radio', { name: '1 ★', exact: true }).check();
+    await feedback
+      .getByLabel('Your feedback', { exact: true })
+      .fill('The wrong item arrived. The merchant arranged a refund.');
+    await expect(feedback).toContainText('You can still publish honest feedback now.');
+    await feedback.getByRole('checkbox').check();
+    const publishingReview = page.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().includes('/api/v1/reviews/purchases/')
+    );
+    await feedback.getByRole('button', { name: 'Publish review', exact: true }).click();
+    expect((await publishingReview).status()).toBe(200);
+    await expect(
+      page
+        .locator('article')
+        .getByText('The wrong item arrived. The merchant arranged a refund.', { exact: true })
+    ).toBeVisible();
+    await page.reload();
+    await expect(
+      page
+        .locator('article')
+        .getByText('The wrong item arrived. The merchant arranged a refund.', { exact: true })
+    ).toBeVisible();
+    await page.goto(`/product/${product.id}`);
+    const publicFeedback = page.getByRole('region', { name: 'Product reviews', exact: true });
+    await expect(publicFeedback).toContainText('1 verified review');
+    await expect(publicFeedback).toContainText(
+      'The wrong item arrived. The merchant arranged a refund.'
+    );
+    const photoFollowup = publicFeedback
+      .locator('details')
+      .filter({ hasText: 'Add a photo follow-up' });
+    await photoFollowup.locator('summary').click();
+    await photoFollowup
+      .getByLabel('Photo', { exact: true })
+      .setInputFiles(resolve(process.cwd(), 'e2e/fixtures/product.png'));
+    await photoFollowup
+      .getByLabel('Photo caption', { exact: true })
+      .fill('Photo of the received item.');
+    await photoFollowup.getByRole('checkbox').check();
+    // Interrupt the actual upload response. Re-sending an intercepted multipart
+    // request through route.fetch can omit file bytes from Chromium's request data.
+    const uploadTransport = await page.context().newCDPSession(page);
+    let photoResponseLost = false;
+    let photoTransportStatus: number | undefined;
+    await uploadTransport.send('Fetch.enable', {
+      patterns: [{ urlPattern: '*/api/v1/reviews/threads/*/photos', requestStage: 'Response' }],
+    });
+    uploadTransport.on('Fetch.requestPaused', async (event) => {
+      if (event.request.method === 'POST' && !photoResponseLost) {
+        photoTransportStatus = event.responseStatusCode;
+        photoResponseLost = true;
+        await uploadTransport.send('Fetch.failRequest', {
+          requestId: event.requestId,
+          errorReason: 'Failed',
+        });
+      } else await uploadTransport.send('Fetch.continueRequest', { requestId: event.requestId });
+    });
+    await photoFollowup
+      .getByRole('button', { name: 'Publish photo follow-up', exact: true })
+      .click();
+    await expect(photoFollowup.getByRole('alert')).toBeVisible();
+    expect(photoTransportStatus).toBe(200);
+    expect(photoResponseLost).toBe(true);
+    await uploadTransport.send('Fetch.disable');
+    await uploadTransport.detach();
+    await photoFollowup
+      .getByRole('button', { name: 'Publish photo follow-up', exact: true })
+      .click();
+    await expect(photoFollowup.getByRole('status')).toHaveText('Photo follow-up published.');
+    const receivedPhoto = publicFeedback.getByRole('img', {
+      name: 'Photo of the received item.',
+      exact: true,
+    });
+    await expect(receivedPhoto).toHaveCount(1);
+    await expect(receivedPhoto).toBeVisible();
+    await expect
+      .poll(async () =>
+        receivedPhoto.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)
+      )
+      .toBe(true);
+    await merchant.goto(`/product/${product.id}`);
+    const merchantThread = merchant.getByRole('region', { name: 'Product reviews', exact: true });
+    await merchantThread
+      .getByLabel('Add a follow-up', { exact: true })
+      .fill('Thank you for reporting this. We have resolved the refund.');
+    await merchantThread.getByRole('button', { name: 'Publish comment', exact: true }).click();
+    await expect(
+      merchantThread.getByText('Thank you for reporting this. We have resolved the refund.', {
+        exact: true,
+      })
+    ).toBeVisible();
+    await page.reload();
+    await expect(publicFeedback).toContainText('Merchant');
+    await expect(publicFeedback).toContainText(
+      'Thank you for reporting this. We have resolved the refund.'
+    );
+    const accountSave = page.getByRole('button', { name: 'Save for later', exact: true });
+    await expect(accountSave).toBeEnabled();
+    await accountSave.click();
+    await expect(accountSave).toContainText('Saved to your account');
+    await page.reload();
+    await expect(accountSave).toContainText('Saved to your account');
+    await page.goto('/saved');
+    await expect(page.getByRole('heading', { name: product.name, exact: true })).toBeVisible();
+    const foreignState = await foreign.request.get(`/api/v1/engagement/products/${product.id}/me`);
+    expect((await foreignState.json()).saved).toBe(false);
+    await page.goto(`/store/${product.store.id}`);
+    const like = page.getByRole('button', { name: `Like ${product.name}`, exact: true });
+    await expect(like).toBeEnabled();
+    const beforeLikes = (
+      await (await page.request.get(`/api/v1/engagement/products/${product.id}/likes`)).json()
+    ).like_count;
+    await like.click();
+    await expect(like).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await expect(like).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      (await (await foreign.request.get(`/api/v1/engagement/products/${product.id}/likes`)).json())
+        .like_count
+    ).toBe(beforeLikes + 1);
   } finally {
     await merchantContext.close();
     await foreignContext.close();

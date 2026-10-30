@@ -1,0 +1,468 @@
+'use client';
+import { FormEvent, useState, useRef } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
+import Link from 'next/link';
+import Image from 'next/image';
+import api from '@/config/axiosConfig';
+import { useAuth } from '@/hooks/useAuth';
+import CheckoutShell from '@/components/commerce/checkout-shell';
+
+type Review = {
+  id: string;
+  target_kind: 'product' | 'store';
+  target_id?: string;
+  rating: number;
+  body: string;
+  author: string;
+};
+const card = 'rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3';
+const button = 'rounded-xl border border-[var(--line)] px-4 py-2 font-semibold disabled:opacity-50';
+function failure(error: unknown) {
+  const detail = isAxiosError(error) ? error.response?.data?.detail : null;
+  return typeof detail === 'string'
+    ? detail
+    : 'This could not be saved. Check your feedback and try again.';
+}
+
+function Thread({ review }: { review: Review }) {
+  const { user } = useAuth();
+  const cache = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [body, setBody] = useState('');
+  const [command, setCommand] = useState<string>();
+  const [reason, setReason] = useState('abuse');
+  const comments = useQuery({
+    queryKey: ['review-comments', review.id, page],
+    queryFn: async () =>
+      (
+        await api.get<{ items: { id: string; author: string; body: string; photos?: string[] }[] }>(
+          `/api/v1/reviews/threads/${review.id}/comments`,
+          { params: { page } }
+        )
+      ).data,
+  });
+  const permission = useQuery({
+    queryKey: ['review-participant', user?.id, review.id],
+    enabled: Boolean(user),
+    retry: false,
+    queryFn: async () =>
+      (
+        await api.get<{ can_comment: boolean; can_add_photo: boolean; hidden: boolean }>(
+          `/api/v1/reviews/threads/${review.id}/me`
+        )
+      ).data,
+  });
+  const followup = useMutation({
+    mutationFn: async () => {
+      const clientId = command ?? crypto.randomUUID();
+      setCommand(clientId);
+      return api.post(`/api/v1/reviews/threads/${review.id}/comments`, {
+        client_id: clientId,
+        body,
+      });
+    },
+    onSuccess: async () => {
+      setBody('');
+      setCommand(undefined);
+      await cache.invalidateQueries({ queryKey: ['review-comments', review.id] });
+    },
+  });
+  const report = useMutation({
+    mutationFn: () => api.post(`/api/v1/reviews/threads/${review.id}/reports`, { reason }),
+  });
+  return (
+    <article className={card}>
+      <div className="flex justify-between">
+        <strong>{review.author}</strong>
+        <span aria-label={`${review.rating} out of 5 stars`}>
+          {'★'.repeat(review.rating)}
+          {'☆'.repeat(5 - review.rating)}
+        </span>
+      </div>
+      <p className="whitespace-pre-wrap">{review.body}</p>
+      <small>Verified purchase · original review preserved</small>
+      {permission.data?.hidden && (
+        <p role="status">
+          This review is hidden by moderation. Your original feedback is preserved.
+        </p>
+      )}
+      {comments.isError && !permission.data?.hidden && (
+        <p role="alert">The review thread could not be loaded.</p>
+      )}
+      {comments.data?.items.map((c) => (
+        <div key={c.id} className="border-t border-[var(--line)] pt-3">
+          <strong>{c.author}</strong>
+          <p className="whitespace-pre-wrap">{c.body}</p>
+          <div className="flex flex-wrap gap-3">
+            {c.photos?.map((url) => (
+              <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+                <Image
+                  src={url}
+                  alt={c.body}
+                  width={240}
+                  height={240}
+                  unoptimized
+                  className="rounded-lg object-contain max-w-full"
+                />
+              </a>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div className="flex gap-3">
+        {page > 1 && (
+          <button className={button} onClick={() => setPage(page - 1)}>
+            Previous comments
+          </button>
+        )}
+        {comments.data?.items.length === 20 && (
+          <button className={button} onClick={() => setPage(page + 1)}>
+            More comments
+          </button>
+        )}
+      </div>
+      {permission.data?.can_comment && (
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            followup.mutate();
+          }}
+        >
+          <label className="block">
+            Add a follow-up
+            <textarea
+              className="block w-full rounded-lg border p-3 bg-[var(--surface)]"
+              value={body}
+              disabled={followup.isPending}
+              minLength={1}
+              maxLength={2000}
+              required
+              onChange={(e) => {
+                setBody(e.target.value);
+                setCommand(undefined);
+              }}
+            />
+          </label>
+          <button className={button} disabled={followup.isPending}>
+            Publish comment
+          </button>
+          {followup.isError && <p role="alert">{failure(followup.error)}</p>}
+        </form>
+      )}
+      {permission.data?.can_add_photo && <PhotoFollowup reviewId={review.id} />}
+      {user && (
+        <details>
+          <summary>Report this review</summary>
+          <label>
+            Reason
+            <select value={reason} onChange={(e) => setReason(e.target.value)}>
+              <option value="abuse">Abuse</option>
+              <option value="personal_information">Personal information</option>
+              <option value="spam">Spam</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <button className={button} disabled={report.isPending} onClick={() => report.mutate()}>
+            Record report
+          </button>
+          {report.isSuccess && (
+            <p role="status">Report recorded. Reporting does not change the original review.</p>
+          )}
+          {report.isError && <p role="alert">{failure(report.error)}</p>}
+        </details>
+      )}
+    </article>
+  );
+}
+
+function PhotoFollowup({ reviewId }: { reviewId: string }) {
+  const form = useRef<HTMLFormElement>(null);
+  const cache = useQueryClient();
+  const [file, setFile] = useState<File | null>(null);
+  const [caption, setCaption] = useState('');
+  const [ack, setAck] = useState(false);
+  const [command, setCommand] = useState<string>();
+  const photo = useMutation({
+    mutationFn: async () => {
+      if (!file) throw new Error('Choose a photo');
+      const id = command ?? crypto.randomUUID();
+      setCommand(id);
+      const data = new FormData();
+      data.append('file', file);
+      data.append('caption', caption);
+      data.append('client_id', id);
+      data.append('acknowledged', String(ack));
+      return api.post(`/api/v1/reviews/threads/${reviewId}/photos`, data);
+    },
+    onSuccess: async () => {
+      form.current?.reset();
+      setFile(null);
+      setCaption('');
+      setAck(false);
+      setCommand(undefined);
+      await cache.invalidateQueries({ queryKey: ['review-comments', reviewId] });
+    },
+  });
+  return (
+    <details>
+      <summary>Add a photo follow-up</summary>
+      <form
+        ref={form}
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          photo.mutate();
+        }}
+      >
+        <p>
+          Up to three photos per review. Use a nonanimated JPEG, PNG or WebP without private
+          details. Photos and captions become public; your original review stays unchanged.
+        </p>
+        <label className="block">
+          Photo
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            required
+            disabled={photo.isPending}
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null);
+              setCommand(undefined);
+            }}
+          />
+        </label>
+        <label className="block">
+          Photo caption
+          <input
+            className="block w-full rounded-lg border p-3 bg-[var(--surface)]"
+            value={caption}
+            maxLength={2000}
+            required
+            disabled={photo.isPending}
+            onChange={(e) => {
+              setCaption(e.target.value);
+              setCommand(undefined);
+            }}
+          />
+        </label>
+        <label className="block">
+          <input
+            type="checkbox"
+            required
+            checked={ack}
+            onChange={(e) => setAck(e.target.checked)}
+          />{' '}
+          I understand this photo and caption will be public.
+        </label>
+        <button className={button} disabled={photo.isPending || !file || !ack}>
+          Publish photo follow-up
+        </button>
+        {photo.isError && <p role="alert">{failure(photo.error)}</p>}
+        {photo.isSuccess && <p role="status">Photo follow-up published.</p>}
+      </form>
+    </details>
+  );
+}
+
+export function PublicReviews({ kind, targetId }: { kind: 'product' | 'store'; targetId: string }) {
+  const [page, setPage] = useState(1);
+  const query = useQuery({
+    queryKey: ['public-reviews', kind, targetId, page],
+    queryFn: async () =>
+      (
+        await api.get<{ items: Review[]; count: number; average_rating: number | null }>(
+          `/api/v1/reviews/${kind}/${targetId}`,
+          { params: { page } }
+        )
+      ).data,
+  });
+  return (
+    <section
+      className="space-y-4"
+      aria-label={kind === 'product' ? 'Product reviews' : 'Store reviews'}
+    >
+      <h2 className="text-xl font-bold">
+        {kind === 'product' ? 'Product feedback' : 'Store feedback'}
+      </h2>
+      {query.isPending && <p role="status">Loading buyer feedback…</p>}
+      {query.isError && (
+        <p role="alert">
+          Feedback could not be loaded.{' '}
+          <button onClick={() => void query.refetch()}>Try again</button>
+        </p>
+      )}
+      {query.data && (
+        <>
+          <p>
+            {query.data.count} verified {query.data.count === 1 ? 'review' : 'reviews'}
+            {query.data.average_rating !== null
+              ? ` · ${query.data.average_rating.toFixed(1)} / 5`
+              : ''}
+          </p>
+          {query.data.items.map((r) => (
+            <Thread key={r.id} review={r} />
+          ))}
+          {query.data.count === 0 && <p>No verified reviews yet.</p>}
+          <div className="flex gap-3">
+            {page > 1 && (
+              <button className={button} onClick={() => setPage(page - 1)}>
+                Previous reviews
+              </button>
+            )}
+            {page * 20 < query.data.count && (
+              <button className={button} onClick={() => setPage(page + 1)}>
+                More reviews
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function FeedbackForm({
+  orderId,
+  kind,
+  targetId,
+  name,
+  onSaved,
+}: {
+  orderId: string;
+  kind: 'product' | 'store';
+  targetId: string;
+  name: string;
+  onSaved: () => Promise<unknown>;
+}) {
+  const [rating, setRating] = useState(0);
+  const [body, setBody] = useState('');
+  const [ack, setAck] = useState(false);
+  const save = useMutation({
+    mutationFn: () =>
+      api.post(`/api/v1/reviews/purchases/${orderId}/${kind}/${targetId}`, { rating, body }),
+    onSuccess: onSaved,
+  });
+  return (
+    <form
+      className={card}
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+    >
+      <h2 className="text-xl font-bold">{name}</h2>
+      <fieldset>
+        <legend>
+          {kind === 'product' ? 'How was this product?' : 'How was the store service?'}
+        </legend>
+        <div className="flex gap-4">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <label key={n}>
+              <input
+                type="radio"
+                name={`${kind}-${targetId}-rating`}
+                value={n}
+                checked={rating === n}
+                required
+                onChange={() => setRating(n)}
+              />
+              {n} ★
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="block">
+        Your feedback
+        <textarea
+          className="block w-full rounded-lg border p-3 bg-[var(--surface)]"
+          maxLength={2000}
+          required
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+        />
+      </label>
+      <p>
+        Avoid contact, bank and identity details. Your original rating and text stay unchanged; you
+        can add follow-ups.
+      </p>
+      {rating > 0 && rating <= 2 && (
+        <p>
+          You may contact the merchant or report a problem first. You can still publish honest
+          feedback now.
+        </p>
+      )}
+      <label className="block">
+        <input type="checkbox" checked={ack} required onChange={(e) => setAck(e.target.checked)} />{' '}
+        I understand this feedback will be public.
+      </label>
+      <button className={button} disabled={save.isPending || !ack}>
+        {save.isPending ? 'Publishing…' : 'Publish review'}
+      </button>
+      {save.isError && <p role="alert">{failure(save.error)}</p>}
+    </form>
+  );
+}
+
+export function PurchaseReviews({ orderId }: { orderId: string }) {
+  const query = useQuery({
+    queryKey: ['purchase-reviews', orderId],
+    retry: false,
+    queryFn: async () =>
+      (
+        await api.get<{
+          store_id: string;
+          products: { id: string; name: string }[];
+          reviews: Review[];
+        }>(`/api/v1/reviews/purchases/${orderId}/eligibility`)
+      ).data,
+  });
+  return (
+    <CheckoutShell>
+      <main className="max-w-3xl mx-auto px-4 py-8 space-y-5">
+        <Link href={`/orders/${orderId}`}>Back to your order</Link>
+        <h1 className="text-3xl font-bold">Review your purchase</h1>
+        <p>
+          Product quality and store service are separate experiences. Reviews do not confirm
+          receipt, release funds or resolve a dispute.
+        </p>
+        {query.isPending && <p role="status">Checking verified receipt…</p>}
+        {query.isError && <p role="alert">{failure(query.error)}</p>}
+        {query.data && (
+          <>
+            {[
+              ...query.data.products.map((p) => ({
+                kind: 'product' as const,
+                targetId: p.id,
+                name: p.name,
+              })),
+              {
+                kind: 'store' as const,
+                targetId: query.data.store_id,
+                name: 'Your store experience',
+              },
+            ].map((target) => {
+              const existing = query.data.reviews.find(
+                (r) => r.target_kind === target.kind && r.target_id === target.targetId
+              );
+              return existing ? (
+                <section key={`${target.kind}-${target.targetId}`} className="space-y-3">
+                  <h2 className="text-xl font-bold">{target.name}</h2>
+                  <Thread review={existing} />
+                </section>
+              ) : (
+                <FeedbackForm
+                  key={`${target.kind}-${target.targetId}`}
+                  orderId={orderId}
+                  {...target}
+                  onSaved={() => query.refetch()}
+                />
+              );
+            })}
+          </>
+        )}
+      </main>
+    </CheckoutShell>
+  );
+}

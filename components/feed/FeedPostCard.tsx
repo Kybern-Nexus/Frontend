@@ -13,6 +13,8 @@ import styles from './feed-post-card.module.css';
 interface FeedPostCardProps {
   product: FeedProduct;
   store: FeedStore;
+  likeCount?: number;
+  engagementBusy?: boolean;
   initialLiked?: boolean;
   initialSaved?: boolean;
   onLikeToggle?: (productId: string, liked: boolean) => void;
@@ -25,6 +27,8 @@ interface FeedPostCardProps {
 export default function FeedPostCard({
   product,
   store,
+  likeCount,
+  engagementBusy = false,
   initialLiked = false,
   initialSaved = false,
   onLikeToggle,
@@ -163,6 +167,7 @@ export default function FeedPostCard({
             {/* Like */}
             <button
               onClick={handleLike}
+              disabled={engagementBusy}
               className={`p-2 rounded-lg transition-colors cursor-pointer ${
                 liked
                   ? 'text-[var(--orange)] fill-[var(--orange)]'
@@ -205,6 +210,7 @@ export default function FeedPostCard({
           {/* Bookmark / Save */}
           <button
             onClick={handleSave}
+            disabled={engagementBusy}
             className={`p-2 rounded-lg transition-colors cursor-pointer ${
               saved
                 ? 'text-[var(--orange)] fill-[var(--orange)]'
@@ -223,7 +229,9 @@ export default function FeedPostCard({
 
         {/* Likes Count */}
         <p className="text-xs font-bold text-[var(--ink)] mt-1.5 mb-1.5">
-          {liked ? '1 person likes this' : '0 people like this'}
+          {likeCount === undefined
+            ? 'Likes unavailable'
+            : `${likeCount} ${likeCount === 1 ? 'person likes' : 'people like'} this`}
         </p>
 
         {/* Caption */}

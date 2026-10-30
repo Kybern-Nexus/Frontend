@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { PublicReviews } from '@/components/reviews/reviews';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Store, MapPin, Share2, ArrowLeft } from 'lucide-react';
@@ -168,8 +169,7 @@ export default function Storefront({
               About & Hours
             </button>
             <button
-              disabled
-              title="Reviews are not available yet"
+              onClick={() => setActiveTab('reviews')}
               className={`pb-2 text-xs font-bold transition border-b-2 cursor-pointer ${
                 activeTab === 'reviews'
                   ? 'border-[var(--orange)] text-[var(--orange)]'
@@ -186,6 +186,7 @@ export default function Storefront({
           {activeTab === 'products' && (
             <SocialFeed initialQuery={query} onQueryChange={setQuery} storeId={store.id} />
           )}
+          {activeTab === 'reviews' && <PublicReviews kind="store" targetId={store.id} />}
           {activeTab === 'about' && (
             <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6">
               <h2 className="font-bold">About {store.name}</h2>
