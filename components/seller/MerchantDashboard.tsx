@@ -26,11 +26,11 @@ import {
 } from 'lucide-react';
 import { ChatIcon } from '@/components/icon/FeedIcons';
 import api from '@/config/axiosConfig';
-import { money } from '@/lib/fulfilment';
+
 import { formatProceedsMoney } from '@/lib/proceeds';
 import MerchantBenefits from './MerchantBenefits';
 import { useAuth } from '@/hooks/useAuth';
-import type { Product } from '@/components/products/ProductControls';
+
 import styles from './MerchantDashboard.module.css';
 
 type Store = {
@@ -43,6 +43,23 @@ type Store = {
   verification_state?: string;
   logo_url?: string | null;
   description?: string | null;
+};
+
+type CatalogHealth = {
+  published: number;
+  drafts: number;
+  archived: number;
+  total: number;
+  low_stock_count: number;
+  low_stock_threshold_base: string;
+  low_stock_preview: {
+    productId: string;
+    productName: string;
+    sku: string;
+    variantName: string;
+    availableCount: string;
+    baseUnit: string;
+  }[];
 };
 
 type ProceedsSummary = {
@@ -61,38 +78,40 @@ type ProceedsSummary = {
   message: string;
 };
 
-type OrderItemLine = {
-  product_name: string;
-  variant_name: string;
-  quantity: string;
-  unit_name: string;
-  total_minor: number;
-};
-
-type MerchantOrderItem = {
-  id: string;
-  reference: string;
-  store_name: string;
-  buyer_name: string;
-  created_at: string;
-  items?: OrderItemLine[];
-  known_total_minor: number;
-  tracking: {
-    state: 'preparing' | 'packed' | 'dispatched';
-    cancellation_requested?: boolean;
-    payment_blocked?: boolean;
-    handover_verified?: boolean;
-    pickup_ready_at?: string | null;
-    pickup_ready_notified?: boolean;
+type Operations = {
+  attention: {
+    overdue_count: number;
+    accepted_deals_last_7_days: number;
+    deadlines: {
+      order_id: string;
+      reference: string;
+      kind: string;
+      due_at: string;
+      overdue: boolean;
+      waiting_for_buyer: boolean;
+    }[];
+    seller_reviews: {
+      conversation_id: string;
+      product_name: string;
+      buyer_name: string;
+      requested_at: string;
+    }[];
   };
-};
-
-type FulfilmentsResponse = {
-  store_name: string;
-  items: MerchantOrderItem[];
-  total: number;
-  page: number;
-  page_size: number;
+  timezone: string;
+  generated_at: string;
+  total_minor: string;
+  average_minor: string;
+  order_count: number;
+  series: { date: string; total_minor: string; order_count: number }[];
+  top_lines: {
+    name: string;
+    reference: string;
+    quantity: string;
+    unit: string;
+    totalMinor: string;
+  }[];
+  queues: { awaiting_fulfilment: number; in_progress: number; disputed: number };
+  marts: { pending_seller_decisions: number; open_assistant_sessions: number };
 };
 
 type MerchantBenefit = {
@@ -167,17 +186,12 @@ export default function MerchantDashboard() {
     },
   });
 
-  // 2. Fetch Catalog Products (Up to 100 for live dashboard metrics)
+  // Whole-store aggregates are independent of the inventory page size.
   const products = useQuery({
     queryKey: ['catalog', 'dashboard', user?.id],
     enabled: Boolean(store.data),
     retry: false,
-    queryFn: async () => {
-      const res = await api.get<{ items: Product[] }>('/api/v1/catalog/merchant/products', {
-        params: { page: 1, size: 100 },
-      });
-      return res.data;
-    },
+    queryFn: async () => (await api.get<CatalogHealth>('/api/v1/merchant/workspace/catalog')).data,
   });
 
   // 3. Fetch Real Accounting Proceeds
@@ -198,24 +212,16 @@ export default function MerchantDashboard() {
     },
   });
 
-  // 4. Fetch Real Merchant Orders & Fulfilments
   const fulfilments = useQuery({
-    queryKey: ['merchant-dashboard-fulfilments', user?.id],
+    queryKey: ['merchant-workspace-operations', user?.id, reportPeriod],
     enabled: Boolean(store.data),
     retry: false,
-    queryFn: async () => {
-      try {
-        const res = await api.get<FulfilmentsResponse>('/api/v1/commerce/fulfilments/merchant', {
-          params: { page: 1 },
-        });
-        return res.data;
-      } catch (e) {
-        if (isAxiosError(e) && (e.response?.status === 404 || e.response?.status === 403)) {
-          throw e;
-        }
-        throw e;
-      }
-    },
+    queryFn: async () =>
+      (
+        await api.get<Operations>('/api/v1/merchant/workspace/operations', {
+          params: { days: reportPeriod },
+        })
+      ).data,
   });
 
   // 5. Fetch Launch Commission Benefits
@@ -312,88 +318,29 @@ export default function MerchantDashboard() {
     },
   ];
 
-  // Compute real catalog numbers
-  const catalogItems = !products.isError && !products.isPending ? products.data?.items || [] : [];
-  const publishedCount = catalogItems.filter((p) => p.state === 'published').length;
-  const draftCount = catalogItems.filter((p) => p.state === 'draft').length;
-  const totalProducts = catalogItems.length;
-  const lowStockCount = catalogItems
-    .flatMap((p) => p.variants || [])
-    .filter((v) => {
-      const onHand = parseFloat(v.on_hand_base || '0');
-      const reserved = parseFloat(v.reserved_base || '0');
-      return onHand - reserved < 5;
-    }).length;
+  const catalogHealth = !products.isError && !products.isPending ? products.data : undefined;
+  const publishedCount = catalogHealth?.published ?? null;
+  const draftCount = catalogHealth?.drafts ?? null;
+  const totalProducts = catalogHealth?.total ?? null;
+  const lowStockCount = catalogHealth?.low_stock_count ?? null;
+  const lowStockVariants = catalogHealth?.low_stock_preview ?? [];
+  const catalogNumber = (value: number | null) =>
+    products.isPending ? 'Loading…' : (value ?? 'Unavailable');
 
-  // Real low stock variant list for shelf attention
-  const lowStockVariants = catalogItems
-    .flatMap((product) =>
-      (product.variants || []).map((v) => {
-        const onHand = parseFloat(v.on_hand_base || '0');
-        const reserved = parseFloat(v.reserved_base || '0');
-        return {
-          productId: product.id,
-          productName: product.name,
-          sku: v.sku,
-          variantName: Object.values(v.attributes || {}).join(' · ') || 'Standard',
-          availableCount: onHand - reserved,
-          image: product.image_url || null,
-        };
-      })
-    )
-    .filter((v) => v.availableCount < 5)
-    .slice(0, 4);
-
-  // Compute real order queues from backend fulfilments
-  const orderItems =
-    !fulfilments.isError && !fulfilments.isPending ? fulfilments.data?.items || [] : [];
-  const awaitingCount = orderItems.filter(
-    (o) => o.tracking?.state === 'preparing' || o.tracking?.state === 'packed'
-  ).length;
-  const inProgressCount = orderItems.filter(
-    (o) => o.tracking?.state === 'dispatched' && !o.tracking?.handover_verified
-  ).length;
-  const disputedCount = null; // T-04 owns authoritative item disputes, not cancellation flags.
-
-  // Compute real sales within report period and dynamic chart points
-  const [referenceTime] = useState(() => Date.now());
-  const periodOrders = orderItems.filter((o) => {
-    if (!o.created_at) return false;
-    if (o.tracking.cancellation_requested || o.tracking.payment_blocked) return false;
-    const orderTime = new Date(o.created_at).getTime();
-    return referenceTime - orderTime <= reportPeriod * 24 * 60 * 60 * 1000;
-  });
-  const totalPeriodSalesMinor = periodOrders.reduce(
-    (sum, o) => sum + BigInt(o.known_total_minor || 0),
-    BigInt(0)
-  );
-  const avgOrderMinor = periodOrders.length
-    ? (totalPeriodSalesMinor + BigInt(Math.floor(periodOrders.length / 2))) /
-      BigInt(periodOrders.length)
-    : BigInt(0);
-
-  // Dynamic sales chart points computed from actual orders
-  const chartLength = reportPeriod === 1 ? 1 : reportPeriod;
-  const chartPoints = Array.from({ length: chartLength }, (_, i) => {
-    const dayIndex = chartLength - 1 - i;
-    const dayStart = referenceTime - (dayIndex + 1) * 24 * 60 * 60 * 1000;
-    const dayEnd = referenceTime - dayIndex * 24 * 60 * 60 * 1000;
-    const dayOrders = periodOrders.filter((o) => {
-      if (!o.created_at) return false;
-      const t = new Date(o.created_at).getTime();
-      return t >= dayStart && t < dayEnd;
-    });
-    const dayTotalMinor = dayOrders.reduce(
-      (sum, o) => sum + BigInt(o.known_total_minor || 0),
-      BigInt(0)
-    );
-    return {
-      dayIndex,
-      dayTotalMinor,
-      orderCount: dayOrders.length,
-      label: dayIndex === 0 ? 'Today' : `${dayIndex}d ago`,
-    };
-  });
+  const operations = !fulfilments.isError && !fulfilments.isPending ? fulfilments.data : undefined;
+  const awaitingCount = operations?.queues.awaiting_fulfilment;
+  const inProgressCount = operations?.queues.in_progress;
+  const disputedCount = operations?.queues.disputed;
+  const periodOrderCount = operations?.order_count ?? 0;
+  const totalPeriodSalesMinor = BigInt(operations?.total_minor ?? '0');
+  const avgOrderMinor = BigInt(operations?.average_minor ?? '0');
+  const chartLength = operations?.series.length ?? reportPeriod;
+  const chartPoints = (operations?.series ?? []).map((day, i) => ({
+    dayIndex: chartLength - 1 - i,
+    dayTotalMinor: BigInt(day.total_minor),
+    orderCount: day.order_count,
+    label: i === chartLength - 1 ? 'Today' : day.date,
+  }));
   const maxDaySalesMinor = Math.max(1, ...chartPoints.map((p) => Number(p.dayTotalMinor)));
   const chartWidth = 660;
   const chartHeight = 150;
@@ -405,23 +352,10 @@ export default function MerchantDashboard() {
   const polylinePoints = chartCoords.map((c) => `${c.x},${c.y}`).join(' ');
   const polygonPoints = `${polylinePoints} ${chartLength === 1 ? chartWidth / 2 : chartWidth - 18},160 ${chartLength === 1 ? chartWidth / 2 : 18},160`;
 
-  // Individual recorded lines preserve units and never fabricate whole-store rankings.
-  const topProductsList = periodOrders
-    .flatMap((order) =>
-      (order.items || []).map((line) => ({
-        name: line.product_name,
-        reference: order.reference,
-        quantity: line.quantity,
-        unit: line.unit_name || '',
-        totalMinor: line.total_minor,
-      }))
-    )
-    .sort((a, b) => b.totalMinor - a.totalMinor)
-    .slice(0, 5);
+  const topProductsList = operations?.top_lines ?? [];
 
   // Dynamic Verification Status
-  const isVerified = false; // A public store badge cannot authorize KYC or bank payouts.
-  const isPending = false; // Payout verification is not available until accepted provider integration.
+  const isVerified = financial?.withdrawals_enabled === true;
 
   // Dynamic Next Steps based on live store facts
   const tasks = [];
@@ -438,14 +372,23 @@ export default function MerchantDashboard() {
     tasks.push({
       icon: ShieldCheck,
       title: 'View payout readiness',
-      text: isPending
-        ? 'Your bank account and identity documents are currently being verified.'
-        : 'Identity and bank verification are not available yet. Check payout readiness for updates.',
+      text:
+        financial?.message ??
+        'Payout readiness could not be confirmed. Check verification for updates.',
       href: '/seller/verification',
       cta: 'View payout readiness',
     });
   }
-  if (draftCount > 0) {
+  if (operations && operations.marts.pending_seller_decisions > 0) {
+    tasks.push({
+      icon: ChatIcon,
+      title: `${operations.marts.pending_seller_decisions} Marts decision${operations.marts.pending_seller_decisions === 1 ? '' : 's'} waiting`,
+      text: 'Review buyer requests that need your decision.',
+      href: '/seller/conversations',
+      cta: 'Review conversations',
+    });
+  }
+  if (draftCount !== null && draftCount > 0) {
     tasks.push({
       icon: Package,
       title: `${draftCount} product draft${draftCount === 1 ? ' is' : 's are'} waiting`,
@@ -454,7 +397,7 @@ export default function MerchantDashboard() {
       cta: 'Review drafts',
     });
   }
-  if (lowStockCount > 0) {
+  if (lowStockCount !== null && lowStockCount > 0) {
     tasks.push({
       icon: Package,
       title: `${lowStockCount} variant${lowStockCount === 1 ? ' needs' : 's need'} a stock check`,
@@ -577,27 +520,14 @@ export default function MerchantDashboard() {
               <ShieldCheck className="w-5 h-5 text-[var(--orange)]" />
             </div>
             <div className={styles.verificationBody}>
-              <h2>
-                {isVerified
-                  ? 'Your payout checks are complete'
-                  : isPending
-                    ? 'Your verification is under review'
-                    : 'Get ready to receive payouts'}
-              </h2>
+              <h2>{isVerified ? 'Bank payout requests are enabled' : 'Check payout readiness'}</h2>
               <p>
-                {isVerified
-                  ? 'Bank account: Verified · Identity & business: Approved'
-                  : isPending
-                    ? 'Bank account and identity documents are under review.'
-                    : 'Identity and bank verification are not available yet. A store verification badge does not verify payout eligibility.'}
+                {financial?.message ??
+                  'Payout readiness is unavailable. A store badge does not verify bank payout eligibility.'}
               </p>
             </div>
             <Link href="/seller/verification" className={styles.btnSecondarySmall}>
-              {isVerified
-                ? 'Manage verification →'
-                : isPending
-                  ? 'View verification →'
-                  : 'View payout readiness →'}
+              View payout readiness →
             </Link>
           </section>
 
@@ -652,8 +582,8 @@ export default function MerchantDashboard() {
           </div>
 
           <p className="text-xs text-[var(--muted)]">
-            Catalog figures cover up to 100 products; order figures cover the latest 20 fulfilments,
-            not a complete sales statement.
+            Catalog and order metrics cover your whole store. Sales show paid merchandise before
+            refunds, excluding delivery and charges.
           </p>
           {fulfilments.isError && (
             <p role="alert">
@@ -666,8 +596,11 @@ export default function MerchantDashboard() {
             <section className={styles.card}>
               <div className={styles.cardHead}>
                 <div>
-                  <h2>Recent order totals</h2>
-                  <p>Latest 20 fulfilments · order totals include delivery; refunds excluded</p>
+                  <h2>Paid merchandise</h2>
+                  <p>
+                    Whole-store gross goods value · before refunds, delivery and charges ·{' '}
+                    {operations?.timezone ?? 'Store timezone'}
+                  </p>
                 </div>
                 <select
                   className={styles.reportPeriodSelect}
@@ -681,7 +614,11 @@ export default function MerchantDashboard() {
                 </select>
               </div>
               {fulfilments.isError || fulfilments.isPending ? (
-                <p role="status">Recent order reporting is unavailable.</p>
+                <p role="status">
+                  {fulfilments.isPending
+                    ? 'Loading store reporting…'
+                    : 'Store reporting is unavailable.'}
+                </p>
               ) : (
                 <>
                   <div className={styles.chartSummary}>
@@ -689,7 +626,7 @@ export default function MerchantDashboard() {
                       {formatProceedsMoney(totalPeriodSalesMinor.toString())}
                     </strong>
                     <span className={styles.chartMeta}>
-                      {periodOrders.length} paid order{periodOrders.length === 1 ? '' : 's'} ·{' '}
+                      {periodOrderCount} paid order{periodOrderCount === 1 ? '' : 's'} ·{' '}
                       {formatProceedsMoney(avgOrderMinor.toString())} average order
                     </span>
                   </div>
@@ -697,7 +634,7 @@ export default function MerchantDashboard() {
                     className={styles.salesChartSvg}
                     viewBox="0 0 660 175"
                     role="img"
-                    aria-label={`Recent fulfilment chart for ${periodOrders.length} orders totaling ${formatProceedsMoney(totalPeriodSalesMinor.toString())}`}
+                    aria-label={`Paid merchandise chart for ${periodOrderCount} orders totaling ${formatProceedsMoney(totalPeriodSalesMinor.toString())}`}
                   >
                     <defs>
                       <linearGradient id="sales-shade-unique" x1="0" y1="0" x2="0" y2="1">
@@ -768,21 +705,115 @@ export default function MerchantDashboard() {
               <div className={styles.orderQueuesList}>
                 <Link href="/seller/orders" className={styles.orderQueueItem}>
                   <span>Awaiting fulfilment</span>
-                  <strong className={styles.queueCount}>
-                    {fulfilments.isSuccess ? awaitingCount : 'Unavailable'}
-                  </strong>
+                  <strong className={styles.queueCount}>{awaitingCount ?? 'Unavailable'}</strong>
                 </Link>
                 <Link href="/seller/orders" className={styles.orderQueueItem}>
                   <span>In progress</span>
-                  <strong className={styles.queueCount}>
-                    {fulfilments.isSuccess ? inProgressCount : 'Unavailable'}
-                  </strong>
+                  <strong className={styles.queueCount}>{inProgressCount ?? 'Unavailable'}</strong>
                 </Link>
                 <Link href="/seller/orders?filter=dispute" className={styles.orderQueueItem}>
                   <span>Disputed</span>
                   <strong className={styles.queueCount}>{disputedCount ?? 'Unavailable'}</strong>
                 </Link>
               </div>
+            </section>
+          </div>
+
+          <div className={styles.dashboardReportGrid}>
+            <section className={styles.card} aria-label="Fulfilment deadlines">
+              <div className={styles.cardHead}>
+                <div>
+                  <h2>Fulfilment deadlines</h2>
+                  <p>Next five deadlines · {operations?.timezone ?? 'Store timezone'}</p>
+                </div>
+                <Link href="/seller/orders" className={styles.storefrontLink}>
+                  All orders →
+                </Link>
+              </div>
+              {!operations ? (
+                <p role="status">
+                  {fulfilments.isPending ? 'Loading deadlines…' : 'Deadlines are unavailable.'}
+                </p>
+              ) : (
+                <>
+                  <p>
+                    {operations.attention.overdue_count} overdue across your store. Missed deadlines
+                    require the buyer’s decision.
+                  </p>
+                  {operations.attention.deadlines.length ? (
+                    operations.attention.deadlines.map((item) => (
+                      <div key={item.order_id} className={styles.taskItem}>
+                        <div className={styles.taskBody}>
+                          <h3>
+                            <Link href={`/seller/orders/${item.order_id}`}>{item.reference}</Link>
+                          </h3>
+                          <p>
+                            {item.kind === 'collection'
+                              ? 'Buyer collection'
+                              : item.kind === 'ready'
+                                ? 'Ready for pickup'
+                                : 'Dispatch'}{' '}
+                            ·{' '}
+                            <time dateTime={item.due_at}>
+                              {new Date(item.due_at).toLocaleString('en-NG', {
+                                timeZone: operations.timezone,
+                                dateStyle: 'medium',
+                                timeStyle: 'short',
+                              })}
+                            </time>
+                            {item.overdue ? ' · Overdue' : ''}
+                            {item.waiting_for_buyer ? ' · Awaiting buyer decision' : ''}
+                          </p>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <p>No outstanding preparation, dispatch or collection deadlines.</p>
+                  )}
+                </>
+              )}
+            </section>
+            <section className={styles.card} aria-label="Marts activity">
+              <div className={styles.cardHead}>
+                <h2>Marts activity</h2>
+                <Link href="/seller/conversations" className={styles.storefrontLink}>
+                  Conversations →
+                </Link>
+              </div>
+              {!operations ? (
+                <p role="status">
+                  {fulfilments.isPending
+                    ? 'Loading Marts activity…'
+                    : 'Marts activity is unavailable.'}
+                </p>
+              ) : (
+                <>
+                  <p>
+                    {operations.marts.open_assistant_sessions} open negotiations assigned to Marts ·{' '}
+                    {operations.attention.accepted_deals_last_7_days} deals agreed in the last 7
+                    days.
+                  </p>
+                  <p>
+                    Agreed deals are not paid orders. Assignment does not mean Marts is currently
+                    responding.
+                  </p>
+                  <h3>{operations.marts.pending_seller_decisions} seller decisions waiting</h3>
+                  {operations.attention.seller_reviews.map((item, index) => (
+                    <div key={`${item.conversation_id}-${index}`} className={styles.taskItem}>
+                      <div className={styles.taskBody}>
+                        <h3>{item.product_name}</h3>
+                        <p>{item.buyer_name} requested your review.</p>
+                        <Link href="/seller/conversations" className={styles.taskAction}>
+                          Review conversation →
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                  {operations.marts.pending_seller_decisions === 0 && (
+                    <p>No pending seller reviews.</p>
+                  )}
+                </>
+              )}
             </section>
           </div>
 
@@ -797,10 +828,12 @@ export default function MerchantDashboard() {
                 Order details →
               </Link>
             </div>
-            {topProductsList.length > 0 ? (
+            {!operations ? (
+              <p role="status">Paid merchandise lines are unavailable.</p>
+            ) : topProductsList.length > 0 ? (
               <div>
                 {topProductsList.map((item, idx) => (
-                  <div key={item.name} className={styles.reportProductRow}>
+                  <div key={`${item.reference}-${idx}`} className={styles.reportProductRow}>
                     <span className={styles.reportProductRowRank}>{idx + 1}</span>
                     <div className={styles.reportProductRowMeta}>
                       <strong>{item.name}</strong>
@@ -809,15 +842,14 @@ export default function MerchantDashboard() {
                       </small>
                     </div>
                     <strong className={styles.reportProductRowTotal}>
-                      {money(item.totalMinor)}
+                      {formatProceedsMoney(item.totalMinor)}
                     </strong>
                   </div>
                 ))}
               </div>
             ) : (
               <p className={styles.emptyStateNotice}>
-                No products sold yet in this period. Once orders come in, your bestsellers will
-                appear here.
+                No recorded paid merchandise lines in this period.
               </p>
             )}
           </section>
@@ -827,22 +859,22 @@ export default function MerchantDashboard() {
           <div className={styles.catalogHealthGrid}>
             <Link href="/inventory" className={styles.healthMetricBtn}>
               <span>Published products</span>
-              <strong>{publishedCount}</strong>
+              <strong>{catalogNumber(publishedCount)}</strong>
               <small>Visible in your catalog</small>
             </Link>
             <Link href="/inventory" className={styles.healthMetricBtn}>
               <span>Product drafts</span>
-              <strong>{draftCount}</strong>
+              <strong>{catalogNumber(draftCount)}</strong>
               <small>Ready when you are</small>
             </Link>
             <Link href="/inventory" className={styles.healthMetricBtn}>
               <span>Low-stock variants</span>
-              <strong>{lowStockCount}</strong>
+              <strong>{catalogNumber(lowStockCount)}</strong>
               <small>Fewer than 5 available</small>
             </Link>
             <Link href="/inventory" className={styles.healthMetricBtn}>
               <span>Total products</span>
-              <strong>{totalProducts}</strong>
+              <strong>{catalogNumber(totalProducts)}</strong>
               <small>Across unarchived products</small>
             </Link>
           </div>
@@ -907,7 +939,7 @@ export default function MerchantDashboard() {
                       Your store is in good shape.
                     </h3>
                     <p className="text-xs text-[var(--muted)]">
-                      No pending drafts, low-stock warnings, or missing setups.
+                      No known next steps. Check orders and conversations for current activity.
                     </p>
                   </div>
                 </div>
@@ -958,7 +990,11 @@ export default function MerchantDashboard() {
                 All inventory →
               </Link>
             </div>
-            {lowStockVariants.length > 0 ? (
+            {products.isPending ? (
+              <p role="status">Loading stock health…</p>
+            ) : products.isError ? (
+              <p role="alert">Stock health could not be loaded.</p>
+            ) : lowStockVariants.length > 0 ? (
               <div className={styles.dashboardStockList}>
                 {lowStockVariants.map((v) => (
                   <div key={`${v.productId}-${v.sku}`} className={styles.dashboardStockItem}>
@@ -969,7 +1005,7 @@ export default function MerchantDashboard() {
                       </small>
                     </div>
                     <span className={`${styles.pill} ${styles.pillOrange}`}>
-                      {v.availableCount} available
+                      {v.availableCount} {v.baseUnit} available
                     </span>
                     <Link href="/inventory" className={styles.storefrontLink}>
                       Record movement →
@@ -979,7 +1015,7 @@ export default function MerchantDashboard() {
               </div>
             ) : (
               <p className={styles.emptyStateNotice}>
-                No low-stock variants right now. All variants have 5 or more units available.
+                No active variants in your unarchived catalog are below the low-stock threshold.
               </p>
             )}
           </section>

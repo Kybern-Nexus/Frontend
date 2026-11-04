@@ -342,6 +342,38 @@ test('merchant catalog shares exact bulk stock, protects floors and retries once
   expect(
     stockAfter.variants.find((item: { id: string }) => item.id === variant.id).on_hand_base
   ).toBe('6.5');
+  await page.goto('/seller');
+  await expect(
+    page.getByRole('heading', { name: 'Fulfilment deadlines', exact: true })
+  ).toBeVisible();
+  const health = await (await page.request.get('/api/v1/merchant/workspace/catalog')).json();
+  await expect(page.getByRole('link').filter({ hasText: 'Published products' })).toContainText(
+    String(health.published)
+  );
+  const report = await (await page.request.get('/api/v1/merchant/workspace/operations')).json();
+  expect(report.total_minor).toBe('0');
+  await expect(page.getByRole('region', { name: 'Marts activity' })).toContainText(
+    'No pending seller reviews.'
+  );
+  await page.getByLabel('Select reporting period').selectOption('30');
+  await expect(page.getByText('By paid goods value · selected 30-day period')).toBeVisible();
+  await page.getByRole('button', { name: 'Manage availability', exact: true }).click();
+  const availability = page.getByRole('dialog', { name: 'Your availability, clearly set' });
+  await availability.getByLabel('Merchant availability').selectOption('away');
+  await availability.getByRole('button', { name: 'Save availability', exact: true }).click();
+  await expect(availability).toHaveCount(0);
+  expect(
+    (await (await page.request.get('/api/v1/store/store')).json()).data.merchant_presence
+  ).toBe('away');
+  await page.route('**/api/v1/merchant/workspace/operations*', (route) => route.abort('failed'));
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Fulfilment deadlines' })).toContainText(
+    'Deadlines are unavailable.'
+  );
+  await expect(page.getByRole('region', { name: 'Marts activity' })).toContainText(
+    'Marts activity is unavailable.'
+  );
+  await page.unroute('**/api/v1/merchant/workspace/operations*');
   fixture('project');
   await page.goto('/');
   await page.getByRole('textbox', { name: 'Search', exact: true }).fill('Synthetic rice');
@@ -4266,6 +4298,25 @@ test('paid revised price, refunds, stock restoration and verified review/photo r
       (await (await foreign.request.get(`/api/v1/engagement/products/${product.id}/likes`)).json())
         .like_count
     ).toBe(beforeLikes + 1);
+    await merchant.goto('/seller');
+    const workspaceReport = await (
+      await merchant.request.get('/api/v1/merchant/workspace/operations')
+    ).json();
+    expect(workspaceReport.order_count).toBeGreaterThan(0);
+    const proceedsReport = await (await merchant.request.get('/api/v1/commerce/proceeds')).json();
+    const ngn = (value: string) => {
+      const minor = BigInt(value);
+      return `₦${(minor / BigInt(100)).toLocaleString('en-NG')}.${(minor % BigInt(100)).toString().padStart(2, '0')}`;
+    };
+    await expect(
+      merchant.getByRole('img', {
+        name: `Paid merchandise chart for ${workspaceReport.order_count} orders totaling ${ngn(workspaceReport.total_minor)}`,
+      })
+    ).toBeVisible();
+    const availableCard = merchant.getByRole('link').filter({ hasText: 'Available proceeds' });
+    await expect(availableCard).toContainText(ngn(proceedsReport.available_minor));
+    await expect(merchant.getByRole('region', { name: 'Marts activity' })).toBeVisible();
+    await expect(merchant.getByRole('region', { name: 'Fulfilment deadlines' })).toBeVisible();
   } finally {
     await merchantContext.close();
     await foreignContext.close();

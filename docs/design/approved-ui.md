@@ -399,3 +399,26 @@ and same-origin visibility checks. Ordinary users cannot supply staff outcomes.
 Review submission shows Publishing until the committed original is read back.
 The earlier unfinished-photo note is superseded by this implementation; final
 photo browser evidence passed in Backend E-E02-002 (five journeys in 4.2m).
+
+## E-03 whole-store catalog reporting (2026-10-30)
+
+The approved merchant dashboard layout remains unchanged. Catalog health now
+uses the owned workspace aggregate API rather than counting the first 100
+inventory results. Current-catalog totals exclude archived products; low-stock
+reporting includes active variants in unarchived products, matching the handover.
+Four named shelf previews retain exact available quantities and base units.
+Loading/read errors display truthful unavailable states rather than zeroes or
+empty-stock success. TypeScript/ESLint and focused API tests passed; full E-03
+production/browser acceptance is still pending.
+
+## E-03 operational workspace completion (2026-11-04)
+
+The existing approved merchant-dashboard card/grid, presence dialog, money cards,
+stock attention and navigation are retained. Whole-store operations replace the
+former 20-order browser calculation. Deadline and Marts panels extend the same
+card/task pattern with canonical data, named review requests and actual order
+links. Calendar reports explicitly describe gross paid goods before refunds and
+charges; agreements are separate from paid orders. Payout readiness and amounts
+come from the accounting API, with unavailable states rather than prototype
+verification or invented balances. Browser acceptance is recorded in Backend's
+E-03 completion evidence.
