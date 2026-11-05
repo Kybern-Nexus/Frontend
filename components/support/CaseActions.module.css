@@ -1,0 +1,30 @@
+.rationale {
+  width: 100%;
+  min-height: 120px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 10px 12px;
+  font: inherit;
+  resize: vertical;
+}
+.rationale:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 4px;
+}
+.itemField {
+  display: grid;
+  gap: 8px;
+}
+.confirmation {
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  line-height: 1.6;
+}
+.confirmation input[type='checkbox'] {
+  width: 20px;
+  min-height: 20px;
+  height: 20px;
+  margin-top: 1px;
+}

@@ -1,6 +1,6 @@
 import { test, expect, Page, type Cookie } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 
@@ -3287,7 +3287,7 @@ test('paid revised price, refunds, stock restoration and verified review/photo r
   page,
   browser,
 }) => {
-  test.setTimeout(180000);
+  test.setTimeout(240000);
   async function signIn(target: Page, email: string) {
     await target.goto('/login');
     await target.getByLabel('Email address', { exact: true }).fill(email);
@@ -3358,6 +3358,7 @@ test('paid revised price, refunds, stock restoration and verified review/photo r
   expect(newPrice).toBeLessThan(line.original_paid_total_minor);
   const merchantContext = await browser.newContext();
   const foreignContext = await browser.newContext();
+  const supportContext = await browser.newContext();
   try {
     const merchant = await merchantContext.newPage();
     await signIn(merchant, accounts.merchant.email);
@@ -3551,7 +3552,9 @@ test('paid revised price, refunds, stock restoration and verified review/photo r
         .getByRole('link', { name: `${opened.reference} · Order ${paid.reference}`, exact: true })
     ).toHaveAttribute('href', `/orders/${paid.id}#dispute-${opened.id}`);
     const foreign = await foreignContext.newPage();
-    await signIn(foreign, accounts.buyer.email);
+    // The security journey deliberately suspends accounts.buyer. Use an active
+    // unrelated buyer to test case isolation without undoing suspension.
+    await signIn(foreign, accounts.navigation.email);
     expect((await foreign.request.get(casePath)).status()).toBe(404);
     const secondCase = await post(page, `${orderPath}/disputes`, {
       client_id: randomUUID(),
@@ -3799,7 +3802,97 @@ test('paid revised price, refunds, stock restoration and verified review/photo r
         })
       ).status()
     ).toBe(403);
-    const humanFact = JSON.parse(fixture('human-case', secondCase.id).trim().split('\n').at(-1)!);
+    const support = await supportContext.newPage();
+    const humanFact =
+      await test.step('Staff decision, stale evidence confirmation, response loss and read outage recovery', async () => {
+        fixture('support-case', secondCase.id);
+        await signIn(support, accounts.returning.email);
+        await support.goto('/support');
+        const enrollmentResponse = support.waitForResponse(
+          (r) => r.url().endsWith('/support/mfa/enroll') && r.request().method() === 'POST'
+        );
+        await support
+          .getByRole('button', { name: 'Begin authenticator setup', exact: true })
+          .click();
+        const setup = await (await enrollmentResponse).json();
+        const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+        const bits = [...(setup.secret as string)]
+          .map((char) => alphabet.indexOf(char).toString(2).padStart(5, '0'))
+          .join('');
+        const key = Buffer.from(bits.match(/.{8}/g)!.map((byte) => parseInt(byte, 2)));
+        const counter = Buffer.alloc(8);
+        counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+        const digest = createHmac('sha1', key).update(counter).digest();
+        const otp = ((digest.readUInt32BE(digest[digest.length - 1] & 15) & 0x7fffffff) % 1000000)
+          .toString()
+          .padStart(6, '0');
+        await support.getByLabel('Authenticator code', { exact: true }).fill(otp);
+        await support.getByRole('button', { name: 'Verify support access', exact: true }).click();
+        await support
+          .getByRole('button', { name: `Open case ${secondCase.reference}`, exact: true })
+          .click();
+        const decisionForm = support.getByRole('form', {
+          name: 'Record support decision',
+          exact: true,
+        });
+        await decisionForm.getByRole('combobox').selectOption('keep_without_refund');
+        await decisionForm
+          .getByLabel('Decision rationale', { exact: true })
+          .fill('Synthetic human reviewed the relevant case evidence and context');
+        await decisionForm.getByRole('checkbox').check();
+        await post(page, `${orderPath}/disputes/${secondCase.id}/statements`, {
+          client_id: randomUUID(),
+          text: 'Synthetic clarification supplied before the support decision.',
+        });
+        await support.getByRole('button', { name: 'Refresh case', exact: true }).click();
+        await expect(support.getByRole('region', { name: 'Support case detail' })).toContainText(
+          'Synthetic clarification supplied before the support decision.'
+        );
+        await expect(decisionForm.getByRole('checkbox')).not.toBeChecked();
+        await expect(
+          decisionForm.getByRole('button', { name: 'Record decision', exact: true })
+        ).toBeDisabled();
+        await decisionForm.getByRole('checkbox').check();
+        const staffCommands: object[] = [];
+        let staffResponseLost = false;
+        await support.route(`**/support/cases/${secondCase.id}/decisions`, async (route) => {
+          staffCommands.push(route.request().postDataJSON());
+          if (!staffResponseLost) {
+            staffResponseLost = true;
+            expect((await route.fetch()).status()).toBe(201);
+            await route.abort('failed');
+          } else await route.continue();
+        });
+        await decisionForm.getByRole('button', { name: 'Record decision', exact: true }).click();
+        await expect(decisionForm.getByLabel('Decision rationale', { exact: true })).toBeDisabled();
+        let caseReadUnavailable = true;
+        await support.route(`**/support/cases/${secondCase.id}?*`, (route) =>
+          caseReadUnavailable
+            ? route.fulfill({ status: 503, json: { detail: 'Case read temporarily unavailable' } })
+            : route.continue()
+        );
+        await support.getByRole('button', { name: 'Refresh case', exact: true }).click();
+        await expect(support.getByRole('region', { name: 'Support case detail' })).toContainText(
+          'Case read temporarily unavailable'
+        );
+        await expect(
+          support.getByRole('button', { name: 'Retry same decision', exact: true })
+        ).toBeVisible();
+        await support.getByRole('button', { name: 'Retry same decision', exact: true }).click();
+        await expect(
+          support.getByRole('status').filter({ hasText: 'Decision recorded.' })
+        ).toBeVisible();
+        caseReadUnavailable = false;
+        await support.getByRole('button', { name: 'Refresh case', exact: true }).click();
+        await expect(support.getByRole('region', { name: 'Support case detail' })).toContainText(
+          'Recorded human decision'
+        );
+        expect(staffCommands).toHaveLength(2);
+        expect(staffCommands[0]).toEqual(staffCommands[1]);
+        return (await (await support.request.get(`/api/v1/support/cases/${secondCase.id}`)).json())
+          .human_decision;
+      });
+    await page.bringToFront();
     expect(humanFact.state).toBe('review_window');
     await page.goto(`/orders/${paid.id}#dispute-${secondCase.id}`);
     const humanPanel = page.getByRole('region', { name: 'Human decision and review', exact: true });
@@ -3912,9 +4005,36 @@ test('paid revised price, refunds, stock restoration and verified review/photo r
         )
       ).status()
     ).toBe(403);
-    const reviewedByHuman = JSON.parse(
-      fixture('human-review', secondCase.id).trim().split('\n').at(-1)!
-    );
+    const reviewedByHuman =
+      await test.step('Staff assesses the participant review request', async () => {
+        await support.bringToFront();
+        await support.reload();
+        await support
+          .getByRole('button', { name: `Open case ${secondCase.reference}`, exact: true })
+          .click();
+        const assessmentForm = support.getByRole('form', {
+          name: 'Assess buyer review request',
+          exact: true,
+        });
+        await expect(assessmentForm).toBeVisible();
+        await expect(assessmentForm.getByLabel('Review assessment', { exact: true })).toBeVisible();
+        await assessmentForm
+          .getByLabel('Review assessment', { exact: true })
+          .selectOption('review_accepted');
+        await assessmentForm
+          .getByLabel('Assessment rationale', { exact: true })
+          .fill('Synthetic human accepted the new evidence for further review');
+        await assessmentForm.getByRole('checkbox').check();
+        await assessmentForm
+          .getByRole('button', { name: 'Record review assessment', exact: true })
+          .click();
+        await expect(
+          support.getByRole('status').filter({ hasText: 'Review assessment recorded.' })
+        ).toBeVisible();
+        return (await (await support.request.get(`/api/v1/support/cases/${secondCase.id}`)).json())
+          .human_decision;
+      });
+    await page.bringToFront();
     expect(reviewedByHuman.state).toBe('under_review');
     await page.reload();
     await expect(humanPanel).toContainText('New evidence review accepted. Funds remain held');
@@ -4285,7 +4405,10 @@ test('paid revised price, refunds, stock restoration and verified review/photo r
     const foreignState = await foreign.request.get(`/api/v1/engagement/products/${product.id}/me`);
     expect((await foreignState.json()).saved).toBe(false);
     await page.goto(`/store/${product.store.id}`);
+    await page.bringToFront();
     const like = page.getByRole('button', { name: `Like ${product.name}`, exact: true });
+    // Feed engagement is loaded when its card approaches the viewport.
+    await like.scrollIntoViewIfNeeded();
     await expect(like).toBeEnabled();
     const beforeLikes = (
       await (await page.request.get(`/api/v1/engagement/products/${product.id}/likes`)).json()
@@ -4293,11 +4416,112 @@ test('paid revised price, refunds, stock restoration and verified review/photo r
     await like.click();
     await expect(like).toHaveAttribute('aria-pressed', 'true');
     await page.reload();
+    await like.scrollIntoViewIfNeeded();
     await expect(like).toHaveAttribute('aria-pressed', 'true');
     expect(
       (await (await foreign.request.get(`/api/v1/engagement/products/${product.id}/likes`)).json())
         .like_count
     ).toBe(beforeLikes + 1);
+    const reviewRows = (
+      await (await page.request.get(`/api/v1/reviews/product/${product.id}`)).json()
+    ).items;
+    const moderationWork = JSON.parse(
+      fixture('support-moderation', reviewRows[0].id).trim().split('\n').at(-1)!
+    );
+    await support.bringToFront();
+    await support.goto('/support');
+    await support
+      .getByRole('button', { name: `Open review ${moderationWork.reference}`, exact: true })
+      .click();
+    const moderationForm = support.getByRole('form', {
+      name: 'Moderate reported review',
+      exact: true,
+    });
+    const photoEvidence = support
+      .getByRole('link', { name: /Download comment .* photo 1/ })
+      .first();
+    await expect(photoEvidence).toBeVisible();
+    const photoEvidenceUrl = (await photoEvidence.getAttribute('href'))!;
+    const evidenceResponse = await support.request.get(photoEvidenceUrl);
+    expect(evidenceResponse.status()).toBe(200);
+    expect(evidenceResponse.headers()['content-type']).toContain('image/webp');
+    expect(evidenceResponse.headers()['cache-control']).toContain('no-store');
+    expect((await page.request.get(photoEvidenceUrl)).status()).toBe(403);
+    await moderationForm.getByLabel('Review action', { exact: true }).selectOption('no_action');
+    await moderationForm
+      .getByLabel('Moderation ground', { exact: true })
+      .selectOption('no_violation');
+    await moderationForm.getByRole('checkbox').check();
+    await moderationForm.getByRole('button', { name: 'Record review action', exact: true }).click();
+    await expect(
+      support.getByRole('region', { name: 'Assigned moderation and financial reviews' })
+    ).toContainText('Review action recorded.');
+    await page.bringToFront();
+    await page.goto(`/product/${product.id}`);
+    await expect(publicFeedback).toContainText(
+      'The wrong item arrived. The merchant arranged a refund.'
+    );
+    await expect(publicFeedback).toContainText(
+      'Synthetic spam promotion: repeated unwanted advertising.'
+    );
+    await support.bringToFront();
+    await moderationForm.getByLabel('Review action', { exact: true }).selectOption('hide');
+    await moderationForm
+      .getByLabel('Content to review', { exact: true })
+      .selectOption(moderationWork.comment_id);
+    await moderationForm.getByLabel('Moderation ground', { exact: true }).selectOption('spam');
+    await moderationForm.getByRole('checkbox').check();
+    const hidden = support.waitForResponse(
+      (r) => r.url().includes('/moderation') && r.request().method() === 'POST'
+    );
+    await moderationForm.getByRole('button', { name: 'Record review action', exact: true }).click();
+    expect((await hidden).status()).toBe(200);
+    await page.bringToFront();
+    await page.reload();
+    await expect(publicFeedback).not.toContainText(
+      'Synthetic spam promotion: repeated unwanted advertising.'
+    );
+    await expect(publicFeedback).toContainText(
+      'The wrong item arrived. The merchant arranged a refund.'
+    );
+    await support.bringToFront();
+    await support.getByRole('button', { name: 'Refresh assigned review', exact: true }).click();
+    await moderationForm.getByLabel('Review action', { exact: true }).selectOption('restore');
+    await moderationForm.getByLabel('Moderation ground', { exact: true }).selectOption('spam');
+    await moderationForm.getByRole('checkbox').check();
+    const restored = support.waitForResponse(
+      (r) => r.url().includes('/moderation') && r.request().method() === 'POST'
+    );
+    await moderationForm.getByRole('button', { name: 'Record review action', exact: true }).click();
+    expect((await restored).status()).toBe(200);
+    await page.bringToFront();
+    await page.reload();
+    await expect(publicFeedback).toContainText(
+      'Synthetic spam promotion: repeated unwanted advertising.'
+    );
+    const moneyBeforeReview = await (
+      await merchant.request.get('/api/v1/commerce/proceeds')
+    ).json();
+    await support.bringToFront();
+    await support
+      .getByRole('button', { name: `Open review ${moderationWork.finance_reference}`, exact: true })
+      .click();
+    const financeForm = support.getByRole('form', {
+      name: 'Review financial reconciliation',
+      exact: true,
+    });
+    await financeForm.getByLabel('Review action', { exact: true }).selectOption('keep_held');
+    await financeForm.getByRole('checkbox').check();
+    const reviewedFinance = support.waitForResponse(
+      (r) => r.url().endsWith('/reconciliation') && r.request().method() === 'POST'
+    );
+    await financeForm.getByRole('button', { name: 'Record review action', exact: true }).click();
+    const reviewFinanceResponse = await reviewedFinance;
+    expect(reviewFinanceResponse.status()).toBe(200);
+    expect((await reviewFinanceResponse.json()).money_moved).toBe(false);
+    const moneyAfterReview = await (await merchant.request.get('/api/v1/commerce/proceeds')).json();
+    for (const amount of ['held_minor', 'available_minor', 'processing_minor', 'disputed_minor'])
+      expect(moneyAfterReview[amount]).toBe(moneyBeforeReview[amount]);
     await merchant.goto('/seller');
     const workspaceReport = await (
       await merchant.request.get('/api/v1/merchant/workspace/operations')
@@ -4318,7 +4542,80 @@ test('paid revised price, refunds, stock restoration and verified review/photo r
     await expect(merchant.getByRole('region', { name: 'Marts activity' })).toBeVisible();
     await expect(merchant.getByRole('region', { name: 'Fulfilment deadlines' })).toBeVisible();
   } finally {
-    await merchantContext.close();
-    await foreignContext.close();
+    await Promise.allSettled([
+      merchantContext.close(),
+      foreignContext.close(),
+      supportContext.close(),
+    ]);
   }
+});
+
+test('invited support uses session MFA and revocation', async ({ page, browser }) => {
+  const account = accounts.discovery;
+  async function login(target: Page) {
+    await target.goto('/login');
+    await target.getByLabel('Email address', { exact: true }).fill(account.email);
+    await target.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
+    await target.getByRole('button', { name: 'Log in', exact: true }).click();
+    await expect(target).not.toHaveURL(/\/login$/);
+    await target.goto('/support');
+  }
+  await login(page);
+  await expect(
+    page.getByRole('heading', { name: 'Support access unavailable', exact: true })
+  ).toBeVisible();
+  fixture('support-invite');
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { name: 'Set up your authenticator', exact: true })
+  ).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true
+  );
+  const enrollment = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/support/mfa/enroll') && response.request().method() === 'POST'
+  );
+  await page.getByRole('button', { name: 'Begin authenticator setup', exact: true }).click();
+  const response = await enrollment;
+  expect(response.status()).toBe(200);
+  const { secret } = await response.json();
+  expect(response.headers()['cache-control']).toContain('no-store');
+  // Independent authenticator calculation using Node's HMAC implementation.
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...(secret as string)]
+    .map((char) => alphabet.indexOf(char).toString(2).padStart(5, '0'))
+    .join('');
+  const bytes = Buffer.from(bits.match(/.{8}/g)!.map((byte) => parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const digest = createHmac('sha1', bytes).update(counter).digest();
+  const offset = digest[digest.length - 1] & 15;
+  const otp = ((digest.readUInt32BE(offset) & 0x7fffffff) % 1000000).toString().padStart(6, '0');
+  await page.getByLabel('Authenticator code', { exact: true }).fill(otp);
+  await page.getByRole('button', { name: 'Verify support access', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Assigned support cases' })).toContainText(
+    'No cases are assigned to you.'
+  );
+  expect(await page.content()).not.toContain(secret);
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Assigned support cases' })).toBeVisible();
+  const otherContext = await browser.newContext();
+  try {
+    const other = await otherContext.newPage();
+    await login(other);
+    await expect(
+      other.getByRole('heading', { name: 'Verify your support session', exact: true })
+    ).toBeVisible();
+    await expect(other.getByRole('region', { name: 'Assigned support cases' })).toHaveCount(0);
+  } finally {
+    await otherContext.close();
+  }
+  fixture('support-revoke');
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { name: 'Support access unavailable', exact: true })
+  ).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Assigned support cases' })).toHaveCount(0);
 });

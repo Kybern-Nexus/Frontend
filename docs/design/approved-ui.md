@@ -422,3 +422,34 @@ charges; agreements are separate from paid orders. Payout readiness and amounts
 come from the accounting API, with unavailable states rather than prototype
 verification or invented balances. Browser acceptance is recorded in Backend's
 E-03 completion evidence.
+
+## E-04 initial staff entry and assigned cases (2026-11-04)
+
+The staff screen extends the inspected `prototype/merchant-cases.js` card,
+notice, named-item and explicit-access patterns with the existing checkout form,
+focus and responsive theme styles. There is no dedicated approved staff mock in
+the supplied handover. `/support` consumes real invitation/MFA/assignment APIs;
+prototype account roles and sample case outcomes grant no access. It supports MFA, assigned case/discussion/evidence browsing, decision and
+review-assessment controls, moderation and financial reconciliation review. No sample authority, balances or successful money movement are shown.
+
+## E-04 decision and review controls (2026-11-05)
+
+Staff action forms extend the same inspected merchant-case cards and explicit
+acknowledgement pattern. Outcomes use named affected products/quantities; rationale
+fields have explicit accessible labels and semantic theme/focus styles. Confirmation
+pins the evidence version and clears when activity changes. Uncertain submissions
+retain a frozen retry action even if refreshing the case fails. Permission and
+assignment authority remain entirely server-owned. These controls record human
+outcomes; they do not show an invented refund or transfer success. Fresh return-driven
+revisions, assigned moderation and financial review extend these same patterns.
+
+## E-04 completion extension (2026-11-05)
+
+The support work queue reuses the existing semantic cards, named choices, explicit
+confirmation, notices and responsive forms. There is no dedicated approved staff
+mock, so this is a documented extension of the inspected case patterns. Moderation
+shows immutable originals, paginated follow-ups and protected photos; financial
+review shows existing operation evidence and clearly states that no money moves.
+Internal IDs remain transport-only. Reports and negative reviews do not become
+moderation outcomes automatically. Pending writes retain their exact retry payload
+across read failures, while changed evidence requires renewed confirmation.
