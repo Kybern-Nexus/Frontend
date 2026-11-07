@@ -1,4 +1,5 @@
 'use client';
+import { notificationLink } from '@/lib/notification-links';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -205,18 +206,17 @@ export default function NotificationsView() {
                   </span>
                 </div>
                 <div className={styles.actions}>
-                  {n.href &&
-                    /^(?:\/messages\?conversation_id=|\/orders\/)[0-9a-f-]{36}$/.test(n.href) && (
-                      <Link
-                        href={n.href}
-                        className={styles.actionBtn}
-                        onClick={() => {
-                          if (!n.read) markReadMutation.mutate(n.id);
-                        }}
-                      >
-                        View update <ArrowRight className="w-3.5 h-3.5 inline ml-1" />
-                      </Link>
-                    )}
+                  {notificationLink(n.href) && (
+                    <Link
+                      href={notificationLink(n.href)!}
+                      className={styles.actionBtn}
+                      onClick={() => {
+                        if (!n.read) markReadMutation.mutate(n.id);
+                      }}
+                    >
+                      View update <ArrowRight className="w-3.5 h-3.5 inline ml-1" />
+                    </Link>
+                  )}
                   {!n.read && (
                     <button
                       type="button"
