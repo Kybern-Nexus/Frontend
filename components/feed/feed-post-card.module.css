@@ -121,7 +121,10 @@
 
 .primary:disabled,
 .secondary:disabled {
-  opacity: 0.5;
+  opacity: 1;
+  color: var(--muted);
+  background: var(--paper);
+  border-color: var(--line-strong);
   cursor: not-allowed;
 }
 

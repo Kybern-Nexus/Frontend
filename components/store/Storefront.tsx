@@ -10,7 +10,7 @@ import PlatformHeader from '@/components/navigation/PlatformHeader';
 import PlatformFooter from '@/components/navigation/PlatformFooter';
 import SocialFeed from '@/components/feed/SocialFeed';
 import { publicImagePath } from '@/components/media/product-image';
-type StoreData = {
+export type StoreData = {
   id: string;
   store_name: string;
   description?: string;

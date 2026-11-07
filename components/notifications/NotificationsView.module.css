@@ -271,3 +271,57 @@
     padding: 18px 0;
   }
 }
+
+.preferences {
+  margin-bottom: 20px;
+}
+.preferencesBody {
+  margin-top: 12px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.preferenceFields {
+  border: 0;
+  padding: 0;
+  margin-top: 16px;
+  display: grid;
+  gap: 16px;
+}
+.preferenceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--ink);
+}
+.preferenceRow input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--orange);
+}
+
+.preferenceDialog {
+  margin: auto;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 24px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.preferenceDialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+.preferenceClose {
+  display: block;
+  margin: 0 0 12px auto;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--surface);
+  cursor: pointer;
+}

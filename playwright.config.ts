@@ -6,9 +6,15 @@ process.env.MARTSPLAZA_BROWSER_SEARCH_RUN ??= randomUUID();
 export default defineConfig({
   testDir: './e2e',
   testMatch:
-    process.env.MARTSPLAZA_BROWSER_INTEGRATION === '1'
-      ? '**/identity.spec.ts'
-      : '**/baseline.spec.ts',
+    process.env.MARTSPLAZA_BROWSER_WEB === '1'
+      ? '**/web-quality.spec.ts'
+      : process.env.MARTSPLAZA_BROWSER_SEO === '1'
+        ? '**/seo.spec.ts'
+        : process.env.MARTSPLAZA_BROWSER_NOTIFICATIONS === '1'
+          ? '**/notifications.spec.ts'
+          : process.env.MARTSPLAZA_BROWSER_INTEGRATION === '1'
+            ? '**/identity.spec.ts'
+            : '**/baseline.spec.ts',
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
@@ -30,7 +36,10 @@ export default defineConfig({
             url: 'http://127.0.0.1:8011/openapi.json',
             reuseExistingServer: false,
             timeout: 60000,
-            env: { MARTSPLAZA_BROWSER_SEARCH_RUN: process.env.MARTSPLAZA_BROWSER_SEARCH_RUN },
+            env: {
+              MARTSPLAZA_BROWSER_SEARCH_RUN: process.env.MARTSPLAZA_BROWSER_SEARCH_RUN,
+              MARTSPLAZA_BROWSER_PUSH_TESTS: process.env.MARTSPLAZA_BROWSER_NOTIFICATIONS ?? '0',
+            },
           },
         ]
       : []),
@@ -39,7 +48,11 @@ export default defineConfig({
       url: 'http://127.0.0.1:3011/login',
       reuseExistingServer: false,
       timeout: 120_000,
-      env: { API_INTERNAL_URL: 'http://127.0.0.1:8011' },
+      env: {
+        API_INTERNAL_URL: 'http://127.0.0.1:8011',
+        SITE_ORIGIN: process.env.SITE_ORIGIN ?? '',
+        SITE_INDEXING_ENABLED: process.env.SITE_INDEXING_ENABLED ?? 'false',
+      },
     },
   ],
 });

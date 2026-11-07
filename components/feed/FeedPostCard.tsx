@@ -12,6 +12,7 @@ import styles from './feed-post-card.module.css';
 
 interface FeedPostCardProps {
   product: FeedProduct;
+  imagePriority?: boolean;
   store: FeedStore;
   likeCount?: number;
   engagementBusy?: boolean;
@@ -26,6 +27,7 @@ interface FeedPostCardProps {
 
 export default function FeedPostCard({
   product,
+  imagePriority = false,
   store,
   likeCount,
   engagementBusy = false,
@@ -80,7 +82,7 @@ export default function FeedPostCard({
           <Link
             href={`/store/${store.id}`}
             className="w-9 h-9 rounded-full bg-[var(--peach)] text-[var(--orange)] font-bold flex items-center justify-center text-xs shrink-0 border border-[var(--line)] hover:opacity-90 transition-opacity"
-            aria-label={`Visit ${store.name} storefront`}
+            aria-label={`${store.initials}: Visit ${store.name} storefront`}
           >
             {store.initials}
           </Link>
@@ -157,7 +159,7 @@ export default function FeedPostCard({
       </header>
 
       {/* Media Carousel */}
-      <FeedGallery product={product} />
+      <FeedGallery product={product} priority={imagePriority} />
 
       {/* Post Body & Actions */}
       <div className="p-4 sm:px-5 pb-5">

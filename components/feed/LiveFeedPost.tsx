@@ -17,11 +17,13 @@ const MakeOfferModal = dynamic(() => import('@/components/modal/makeOfferModal')
 
 export default function LiveFeedPost({
   item,
+  imagePriority = false,
   store,
   initialSaved,
   onSaveToggle,
 }: {
   item: PublicProduct;
+  imagePriority?: boolean;
   store: FeedStore;
   initialLiked?: boolean;
   initialSaved?: boolean;
@@ -106,6 +108,7 @@ export default function LiveFeedPost({
   return (
     <div ref={cardRef}>
       <FeedPostCard
+        imagePriority={imagePriority}
         product={product}
         store={verifiedStore}
         likeCount={engagement.likeCount}

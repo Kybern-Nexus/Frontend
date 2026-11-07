@@ -94,7 +94,7 @@ export default function FeedDiscoveryRail({ stores }: { stores: FeedStore[] }) {
         <p className="text-[10px] mt-2 text-[var(--muted)]">
           MartsPlaza · A general-purpose marketplace.
         </p>
-        <small className="text-[10px] text-[var(--muted)]/80 block mt-0.5">
+        <small className="text-[10px] text-[var(--muted)] block mt-0.5">
           Likes are public. Saved finds are private.
         </small>
       </div>

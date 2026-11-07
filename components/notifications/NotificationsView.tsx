@@ -7,6 +7,7 @@ import { Bell, Check, Trash2, ArrowRight } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import styles from './NotificationsView.module.css';
+import NotificationPreferences from './NotificationPreferences';
 
 interface NotificationItem {
   id: string;
@@ -16,6 +17,14 @@ interface NotificationItem {
   type: string;
   read: boolean;
   created_at: string;
+  href?: string | null;
+}
+
+interface NotificationPage {
+  notifications: NotificationItem[];
+  total: number;
+  unread_count: number;
+  has_more: boolean;
 }
 
 export default function NotificationsView() {
@@ -23,19 +32,21 @@ export default function NotificationsView() {
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
+  const [offset, setOffset] = useState(0);
+  const pageSize = 25;
   const {
-    data: notifications = [],
+    data: page,
     isLoading,
     isError,
     refetch,
-  } = useQuery<NotificationItem[]>({
-    queryKey: ['notifications', user?.id],
+  } = useQuery<NotificationPage>({
+    queryKey: ['notifications', user?.id, filter, offset],
     enabled: Boolean(user) && !isInitializing,
     queryFn: async () => {
-      const res = await api.get<{ notifications: NotificationItem[] }>('/api/v1/notifications', {
-        params: { unread_only: false },
+      const res = await api.get<NotificationPage>('/api/v1/notifications', {
+        params: { unread_only: filter === 'unread', limit: pageSize, offset },
       });
-      return res.data.notifications || [];
+      return res.data;
     },
   });
 
@@ -46,6 +57,7 @@ export default function NotificationsView() {
       });
     },
     onSuccess: () => {
+      setOffset(0);
       void queryClient.invalidateQueries({ queryKey: ['notifications', user?.id] });
     },
   });
@@ -55,6 +67,7 @@ export default function NotificationsView() {
       await api.post('/api/v1/notifications/read_all');
     },
     onSuccess: () => {
+      setOffset(0);
       void queryClient.invalidateQueries({ queryKey: ['notifications', user?.id] });
     },
   });
@@ -64,6 +77,7 @@ export default function NotificationsView() {
       await api.delete(`/api/v1/notifications/delete/${encodeURIComponent(notificationId)}`);
     },
     onSuccess: () => {
+      setOffset(0);
       void queryClient.invalidateQueries({ queryKey: ['notifications', user?.id] });
     },
   });
@@ -104,9 +118,12 @@ export default function NotificationsView() {
     );
   }
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
-  const filteredNotifications =
-    filter === 'unread' ? notifications.filter((n) => !n.read) : notifications;
+  const unreadCount = page?.unread_count ?? 0;
+  const filteredNotifications = page?.notifications ?? [];
+  const changeFilter = (value: 'all' | 'unread') => {
+    setOffset(0);
+    setFilter(value);
+  };
 
   return (
     <div className={styles.wrap}>
@@ -118,20 +135,21 @@ export default function NotificationsView() {
         </div>
       </div>
 
+      <NotificationPreferences key={user.id} userId={user.id} />
       <div className={styles.notificationToolbar}>
         <div className={styles.tabsGroup} role="group" aria-label="Notification filter">
           <button
             type="button"
             className={`${styles.tabBtn} ${filter === 'all' ? styles.tabBtnActive : ''}`}
-            onClick={() => setFilter('all')}
+            onClick={() => changeFilter('all')}
             aria-pressed={filter === 'all'}
           >
-            All {notifications.length}
+            All {page?.total ?? 0}
           </button>
           <button
             type="button"
             className={`${styles.tabBtn} ${filter === 'unread' ? styles.tabBtnActive : ''}`}
-            onClick={() => setFilter('unread')}
+            onClick={() => changeFilter('unread')}
             aria-pressed={filter === 'unread'}
           >
             Unread {unreadCount}
@@ -187,6 +205,18 @@ export default function NotificationsView() {
                   </span>
                 </div>
                 <div className={styles.actions}>
+                  {n.href &&
+                    /^(?:\/messages\?conversation_id=|\/orders\/)[0-9a-f-]{36}$/.test(n.href) && (
+                      <Link
+                        href={n.href}
+                        className={styles.actionBtn}
+                        onClick={() => {
+                          if (!n.read) markReadMutation.mutate(n.id);
+                        }}
+                      >
+                        View update <ArrowRight className="w-3.5 h-3.5 inline ml-1" />
+                      </Link>
+                    )}
                   {!n.read && (
                     <button
                       type="button"
@@ -224,7 +254,7 @@ export default function NotificationsView() {
               : 'Updates about your orders, conversations, and account activity will appear here.'}
           </p>
           {filter === 'unread' ? (
-            <button type="button" className={styles.primaryBtn} onClick={() => setFilter('all')}>
+            <button type="button" className={styles.primaryBtn} onClick={() => changeFilter('all')}>
               View all updates
             </button>
           ) : (
@@ -233,6 +263,27 @@ export default function NotificationsView() {
             </Link>
           )}
         </section>
+      )}
+      {!isLoading && !isError && (offset > 0 || page?.has_more) && (
+        <nav className={styles.actions} aria-label="Notification pages">
+          <button
+            type="button"
+            className={styles.actionBtn}
+            disabled={offset === 0}
+            onClick={() => setOffset(Math.max(0, offset - pageSize))}
+          >
+            Previous
+          </button>
+          <span>Page {Math.floor(offset / pageSize) + 1}</span>
+          <button
+            type="button"
+            className={styles.actionBtn}
+            disabled={!page?.has_more}
+            onClick={() => setOffset(offset + pageSize)}
+          >
+            Next
+          </button>
+        </nav>
       )}
     </div>
   );

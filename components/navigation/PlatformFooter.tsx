@@ -16,7 +16,7 @@ export default function PlatformFooter() {
             <MartsPlazaLogo className="h-6 w-auto" />
           </div>
           <p className="leading-relaxed">Your market. Your people. Your kind of deal.</p>
-          <small className="text-[10px] opacity-75 block mt-1">
+          <small className="text-[10px] block mt-1">
             Independent stores and real conversations across Nigeria.
           </small>
         </div>

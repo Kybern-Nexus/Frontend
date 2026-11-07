@@ -9,9 +9,10 @@ import { FeedProduct } from '@/lib/feed';
 
 interface FeedGalleryProps {
   product: FeedProduct;
+  priority?: boolean;
 }
 
-export default function FeedGallery({ product }: FeedGalleryProps) {
+export default function FeedGallery({ product, priority = false }: FeedGalleryProps) {
   const images =
     product.images && product.images.length > 0
       ? product.images
@@ -68,7 +69,11 @@ export default function FeedGallery({ product }: FeedGalleryProps) {
               key={i}
               href={`/product/${product.id}`}
               className="flex-[0_0_100%] w-full min-w-0 relative overflow-hidden snap-start block"
-              aria-label={`View ${product.name}, image ${i + 1} of ${images.length}`}
+              aria-label={
+                isPlaceholder
+                  ? undefined
+                  : `View ${product.name}, image ${i + 1} of ${images.length}`
+              }
             >
               <div className="w-full h-full relative">
                 {isPlaceholder ? (
@@ -82,6 +87,7 @@ export default function FeedGallery({ product }: FeedGalleryProps) {
                         <path d="M4 20 L16 8 L24 16 L32 10 L44 20" />
                       </svg>
                     </div>
+                    <span className="sr-only">View {product.name}. </span>
                     <p className="text-sm font-bold text-[var(--ink)]">Product photo unavailable</p>
                     <p className="text-xs text-[var(--muted)] mt-1">
                       Ask the store for more details
@@ -90,6 +96,8 @@ export default function FeedGallery({ product }: FeedGalleryProps) {
                 ) : (
                   <Image
                     src={src}
+                    loading={priority && i === 0 ? 'eager' : 'lazy'}
+                    fetchPriority={priority && i === 0 ? 'high' : 'auto'}
                     loader={
                       src.startsWith('/api/v1/media/public/')
                         ? ({ src, width }) =>

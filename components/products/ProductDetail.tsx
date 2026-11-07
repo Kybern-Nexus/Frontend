@@ -369,11 +369,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
             </div>
           </section>
           <section className={styles.purchase} aria-label="Choose your product selection">
-            <Link
-              className={styles.merchant}
-              href={`/store/${item.store.id}`}
-              aria-label={item.store.name}
-            >
+            <Link className={styles.merchant} href={`/store/${item.store.id}`}>
               <span className={styles.avatar}>
                 <Store size={22} aria-hidden="true" />
               </span>
@@ -402,7 +398,6 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
             <button
               type="button"
               className={styles.save}
-              aria-label="Save for later"
               aria-pressed={isSaved}
               disabled={engagement.busy}
               onClick={() => {

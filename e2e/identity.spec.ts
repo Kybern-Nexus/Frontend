@@ -51,10 +51,8 @@ async function cartButtonFromFeed(page: Page) {
 async function selectConversation(page: Page, id: string) {
   const data = await (await page.request.get('/api/v1/conversations/' + id)).json();
   await page
-    .getByRole('button', {
-      name: `Open conversation with ${data.store_name} · ${data.buyer_name}`,
-      exact: true,
-    })
+    .getByRole('button')
+    .filter({ has: page.getByText(data.store_name, { exact: true }) })
     .click();
 }
 async function showOffers(page: Page) {
@@ -1423,7 +1421,9 @@ test('approved feed routes use live products, device saves and honest failures o
   await expect(
     page.getByRole('heading', { name: product.name, exact: true }).first()
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Save for later', exact: true }).click();
+  await page
+    .getByRole('button', { name: /^(Save for later|Saved to your account|Saved on this device)/ })
+    .click();
   await page.goto('/saved');
   await expect(page.getByRole('heading', { name: product.name, exact: true })).toBeVisible();
   await page.getByRole('link', { name: product.store.name, exact: true }).first().click();
@@ -1808,11 +1808,14 @@ test('product detail quotes real variant and measure selections and never purcha
   expect(selected.quantity).toBe('2');
   expect(selected.total_minor).toBe(180000);
   expect(cart.stock_secured).toBe(false);
-  await page.getByRole('button', { name: 'Save for later', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Save for later', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  );
+  await page
+    .getByRole('button', { name: /^(Save for later|Saved to your account|Saved on this device)/ })
+    .click();
+  await expect(
+    page.getByRole('button', {
+      name: /^(Save for later|Saved to your account|Saved on this device)/,
+    })
+  ).toHaveAttribute('aria-pressed', 'true');
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -4394,7 +4397,9 @@ test('paid revised price, refunds, stock restoration and verified review/photo r
     await expect(publicFeedback).toContainText(
       'Thank you for reporting this. We have resolved the refund.'
     );
-    const accountSave = page.getByRole('button', { name: 'Save for later', exact: true });
+    const accountSave = page.getByRole('button', {
+      name: /^(Save for later|Saved to your account|Saved on this device)/,
+    });
     await expect(accountSave).toBeEnabled();
     await accountSave.click();
     await expect(accountSave).toContainText('Saved to your account');

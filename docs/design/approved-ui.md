@@ -453,3 +453,16 @@ review shows existing operation evidence and clearly states that no money moves.
 Internal IDs remain transport-only. Reports and negative reviews do not become
 moderation outcomes automatically. Pending writes retain their exact retry payload
 across read failures, while changed evidence requires renewed confirmation.
+
+## E-06 web quality completion (2026-11-07)
+
+The approved feed/store/product/conversation/checkout hierarchy and typography
+families are preserved. Five retained feed pages and backwards loading extend the
+prototype's static feed using existing semantic button styles. The loading feed
+reserves space; public galleries retain aspect ratios/responsive derivatives,
+with only the first card image eager. Variable fonts reduce preloads without
+changing the family choices. Accessibility corrections use full-contrast semantic
+muted tokens and visible-content names instead of conflicting ARIA overrides.
+Store feed content uses the surrounding page landmark and a subordinate heading.
+The production build and real-API web quality/SEO harness provide acceptance;
+Backend's E-06 evidence records measured values and production-only limits.

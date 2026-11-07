@@ -238,7 +238,6 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
               return (
                 <button
                   key={t.id}
-                  aria-label={`Open conversation with ${t.store_name} · ${t.buyer_name}`}
                   type="button"
                   onClick={() => setSelected(t.id)}
                   className={`${styles.threadLink} ${isCurrent ? styles.threadLinkActive : ''}`}

@@ -435,7 +435,7 @@ export default function PlatformHeader({
                 href="/account/preferences"
                 aria-label={
                   storeContext
-                    ? 'Marketplace discovery preferences'
+                    ? `${locationLabel}: marketplace discovery settings`
                     : `Change discovery location: ${locationLabel}`
                 }
                 className="inline-flex items-center gap-1.5 text-[var(--muted)] hover:text-[var(--ink)] text-xs transition cursor-pointer"

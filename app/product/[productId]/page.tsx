@@ -1,7 +1,9 @@
 import { cache } from 'react';
+import { serializeStructuredData, storeShareImage } from '@/lib/store-seo';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { backendURL } from '@/lib/server/backend';
+import { publicURL } from '@/lib/server/site';
 import ProductDetail, { type ProductDetailData } from '@/components/products/ProductDetail';
 
 type Props = { params: Promise<{ productId: string }> };
@@ -22,13 +24,50 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = item.description
     ? item.description.slice(0, 160)
     : `Explore ${item.name} from ${item.store.name} on MartsPlaza.`;
+  const image = storeShareImage(item.image_url ?? undefined, publicURL('/'));
   return {
     title: `${item.name} · ${item.store.name} | MartsPlaza`,
     description,
-    openGraph: { title: item.name, description, type: 'website' },
+    alternates: { canonical: publicURL(`/product/${item.id}`) },
+    openGraph: {
+      title: item.name,
+      description,
+      type: 'website',
+      ...(image ? { images: [{ url: image, alt: item.name }] } : {}),
+      url: publicURL(`/product/${item.id}`),
+    },
+    twitter: {
+      card: image ? 'summary_large_image' : 'summary',
+      title: item.name,
+      description,
+      ...(image ? { images: [image] } : {}),
+    },
   };
 }
 export default async function ProductPage({ params }: Props) {
   const item = await loadProduct((await params).productId);
-  return <ProductDetail key={item.id} item={item} />;
+  const canonical = publicURL(`/product/${item.id}`);
+  const image = storeShareImage(item.image_url ?? undefined, publicURL('/'));
+  return (
+    <>
+      {canonical && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeStructuredData({
+              '@context': 'https://schema.org',
+              '@type': 'Product',
+              name: item.name,
+              description: item.description,
+              category: item.category,
+              url: canonical,
+              ...(image ? { image: [image] } : {}),
+              // Quotes depend on variants, measures and negotiation. Do not invent one offer.
+            }),
+          }}
+        />
+      )}
+      <ProductDetail key={item.id} item={item} />
+    </>
+  );
 }

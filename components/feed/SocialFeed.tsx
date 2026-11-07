@@ -91,20 +91,23 @@ export default function SocialFeed({
     ],
     enabled: savedOnly || Boolean(storeId) || discovery.ready,
     initialPageParam: 1,
+    // Keep at most 100 product cards in memory/DOM, with explicit backwards access.
+    maxPages: 5,
+    gcTime: 60000,
     queryFn: async ({ pageParam, signal }) =>
       savedOnly
-        ? {
-            items: (
+        ? await (async () => {
+            const ids = user
+              ? (
+                  await api.get<{ items: { product_id: string }[] }>('/api/v1/engagement/me', {
+                    params: { kind: 'save', page: pageParam, size: 20 },
+                    signal,
+                  })
+                ).data.items.map((row) => row.product_id)
+              : savedIds.slice((pageParam - 1) * 20, pageParam * 20);
+            const items = (
               await Promise.all(
-                (user
-                  ? (
-                      await api.get<{ items: { product_id: string }[] }>('/api/v1/engagement/me', {
-                        params: { kind: 'save', page: pageParam, size: 20 },
-                        signal,
-                      })
-                    ).data.items.map((row) => row.product_id)
-                  : savedIds.slice(0, 100)
-                ).map(async (id) => {
+                ids.map(async (id) => {
                   try {
                     return (
                       await api.get<PublicProduct>(`/api/v1/catalog/products/${id}`, { signal })
@@ -115,8 +118,9 @@ export default function SocialFeed({
                   }
                 })
               )
-            ).filter((p): p is PublicProduct => Boolean(p)),
-          }
+            ).filter((product): product is PublicProduct => Boolean(product));
+            return { items, hasMore: user ? ids.length === 20 : pageParam * 20 < savedIds.length };
+          })()
         : (
             await api.get<{ items: PublicProduct[]; personalized: boolean }>(
               '/api/v1/discovery/products',
@@ -149,8 +153,12 @@ export default function SocialFeed({
               }
             )
           ).data,
-    getNextPageParam: (last, pages) =>
-      (!savedOnly || Boolean(user)) && last.items.length === 20 ? pages.length + 1 : undefined,
+    getNextPageParam: (last, _pages, lastPage) =>
+      lastPage < 100 && ('hasMore' in last ? last.hasMore : last.items.length === 20)
+        ? lastPage + 1
+        : undefined,
+    getPreviousPageParam: (_first, _pages, firstPage) =>
+      firstPage > 1 ? firstPage - 1 : undefined,
     retry: false,
   });
   const products = useMemo(
@@ -216,9 +224,11 @@ export default function SocialFeed({
     : catalog.isError
       ? []
       : products;
+  const FeedContainer = storeId ? 'div' : 'main';
+  const FeedHeading = storeId ? 'h2' : 'h1';
   return (
     <>
-      <main className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 grid grid-cols-1 md:grid-cols-[180px_minmax(0,1fr)] lg:grid-cols-[190px_minmax(0,590px)_minmax(220px,280px)] gap-6 lg:gap-8 justify-center items-start">
+      <FeedContainer className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 grid grid-cols-1 md:grid-cols-[180px_minmax(0,1fr)] lg:grid-cols-[190px_minmax(0,590px)_minmax(220px,280px)] gap-6 lg:gap-8 justify-center items-start">
         {/* Left Rail */}
         <FeedRail currentCategory={category} onSelectCategory={setCategory} />
 
@@ -250,13 +260,13 @@ export default function SocialFeed({
               <span className="text-[10px] uppercase tracking-[1.4px] font-bold text-[var(--orange)] block mb-1">
                 Good finds. Real connections.
               </span>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--ink)] tracking-tight">
+              <FeedHeading className="text-2xl sm:text-3xl font-extrabold text-[var(--ink)] tracking-tight">
                 {savedOnly
                   ? 'Your saved finds.'
                   : storeId
                     ? 'Finds from this store.'
                     : 'Your daily dose of good finds.'}
-              </h1>
+              </FeedHeading>
               <p className="text-xs text-[var(--muted)] mt-1.5">
                 Discover products. Meet stores. Find your next favourite.
               </p>
@@ -310,7 +320,7 @@ export default function SocialFeed({
 
               <button
                 className="flex items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[var(--ink)] transition-colors"
-                aria-label="Marketplace coverage"
+                aria-label={`Marketplace coverage: ${locationLabel}`}
                 onClick={() => setPreferencesOpen(true)}
                 disabled={Boolean(storeId)}
               >
@@ -392,8 +402,24 @@ export default function SocialFeed({
             </div>
           )}
 
+          {catalog.hasPreviousPage && !catalog.isError && (
+            <button
+              type="button"
+              className="mb-4 rounded-xl border border-[var(--line)] p-3"
+              disabled={catalog.isFetching}
+              onClick={() => void catalog.fetchPreviousPage()}
+            >
+              {catalog.isFetchingPreviousPage ? 'Loading…' : 'Load earlier products'}
+            </button>
+          )}
+          {catalog.data && (
+            <p className="sr-only" role="status">
+              Showing product pages {String(catalog.data.pageParams[0])} through{' '}
+              {String(catalog.data.pageParams.at(-1))}.
+            </p>
+          )}
           {/* Feed Post Cards */}
-          <div className="flex flex-col gap-6">
+          <div className={`flex flex-col gap-6 ${catalog.isPending ? 'min-h-[1100px]' : ''}`}>
             {!savedOnly && !storeId && discovery.loading && (
               <p role="status">Loading your discovery preferences…</p>
             )}
@@ -420,12 +446,13 @@ export default function SocialFeed({
                 </button>
               </p>
             )}
-            {filteredProducts.map((p) => {
+            {filteredProducts.map((p, index) => {
               const s = stores.find((store) => store.id === p.store.id)!;
               return (
                 <LiveFeedPost
                   key={p.id}
                   item={p}
+                  imagePriority={index === 0}
                   store={s}
                   initialLiked={likedIds.includes(p.id)}
                   initialSaved={savedIds.includes(p.id)}
@@ -495,7 +522,7 @@ export default function SocialFeed({
               catalog.hasNextPage && (
                 <button
                   className="rounded-xl border border-[var(--line)] p-3"
-                  disabled={catalog.isFetchingNextPage}
+                  disabled={catalog.isFetching}
                   onClick={() => void catalog.fetchNextPage()}
                 >
                   {catalog.isFetchingNextPage ? 'Loading…' : 'Load more products'}
@@ -526,7 +553,7 @@ export default function SocialFeed({
 
         {/* Right Discovery Rail */}
         {!storeId && <FeedDiscoveryRail stores={stores} />}
-      </main>
+      </FeedContainer>
 
       {/* Preferences Modal */}
       <FeedPreferencesModal isOpen={preferencesOpen} onClose={() => setPreferencesOpen(false)} />

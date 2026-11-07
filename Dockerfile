@@ -3,6 +3,11 @@ FROM node:24.22.0-alpine AS builder
 
 WORKDIR /app
 
+# Public deployment identity only; never pass credentials through build arguments.
+ARG SITE_ORIGIN=
+ARG SITE_INDEXING_ENABLED=false
+ENV SITE_ORIGIN=$SITE_ORIGIN SITE_INDEXING_ENABLED=$SITE_INDEXING_ENABLED
+
 COPY package.json package-lock.json* ./
 RUN --mount=type=secret,id=proxy_ca \
     if [ -f /run/secrets/proxy_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/proxy_ca; fi; \
@@ -16,6 +21,10 @@ RUN --mount=type=secret,id=proxy_ca \
     npm run build
 
 FROM node:24.22.0-alpine
+
+ARG SITE_ORIGIN=
+ARG SITE_INDEXING_ENABLED=false
+ENV SITE_ORIGIN=$SITE_ORIGIN SITE_INDEXING_ENABLED=$SITE_INDEXING_ENABLED
 
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
