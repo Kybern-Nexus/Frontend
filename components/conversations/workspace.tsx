@@ -48,6 +48,8 @@ type Negotiation = {
 type Detail = Thread & {
   item_disputes?: DisputeLink[];
   viewer: 'buyer' | 'seller';
+  is_guest?: boolean;
+  canonical_id?: string;
   store_name: string;
   store_availability: {
     merchant_presence: string;
@@ -361,7 +363,14 @@ function ThreadWorkspace({
     refetchIntervalInBackground: false,
   });
 
-  const data = thread.data;
+  const data = thread.isError ? undefined : thread.data;
+  useEffect(() => {
+    if (data?.canonical_id && data.canonical_id !== ident) {
+      const target = new URLSearchParams({ conversation_id: data.canonical_id });
+      if (initialNegId) target.set('negotiation_id', initialNegId);
+      router.replace('/messages?' + target.toString());
+    }
+  }, [data?.canonical_id, ident, initialNegId, router]);
   const selected = selectedId || data?.negotiations[0]?.id || '';
   const negotiation = data?.negotiations.find((n) => n.id === selected);
   const messageNegotiation = negotiation?.state === 'open' ? negotiation : null;
@@ -382,6 +391,10 @@ function ThreadWorkspace({
   });
 
   async function reviewDeal(offer: Offer) {
+    if (data?.is_guest) {
+      router.push('/login?next=' + encodeURIComponent('/messages?conversation_id=' + ident));
+      return;
+    }
     if (openingDeal.current || dealInFlight.current) return;
     openingDeal.current = true;
     setDealError('');
@@ -680,6 +693,8 @@ function ThreadWorkspace({
               negotiation={negotiation}
               viewer={data.viewer}
               viewerId={viewerId}
+              isGuest={data.is_guest}
+              conversationId={ident}
               requestedSummary={requestedSummary}
             />
 
@@ -901,7 +916,11 @@ function ThreadWorkspace({
                         data.viewer === 'buyer' && (
                           <div className="mt-3 pt-2.5 border-t border-[var(--line)]">
                             <button
-                              aria-label="Review deal summary"
+                              aria-label={
+                                data.is_guest
+                                  ? 'Sign in to review this deal'
+                                  : 'Review deal summary'
+                              }
                               type="button"
                               className="w-full bg-[var(--action-bg)] text-[var(--action-text)] font-bold py-2 px-3 rounded-lg text-xs hover:brightness-110 transition flex items-center justify-center gap-2 cursor-pointer"
                               onClick={() => {
@@ -921,7 +940,11 @@ function ThreadWorkspace({
                                 }
                               }}
                             >
-                              <span>Review proposed deal</span>
+                              <span>
+                                {data.is_guest
+                                  ? 'Sign in to review this deal'
+                                  : 'Review proposed deal'}
+                              </span>
                             </button>
                           </div>
                         )}
@@ -1022,7 +1045,11 @@ function ThreadWorkspace({
                               }
                             }}
                           >
-                            {isExpired ? 'Ask for a new offer' : 'Review deal'}
+                            {isExpired
+                              ? 'Ask for a new offer'
+                              : data.is_guest
+                                ? 'Sign in to review this deal'
+                                : 'Review deal'}
                           </button>
                         </section>
                       );

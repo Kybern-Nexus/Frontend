@@ -2,6 +2,7 @@
 import { FormEvent, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
+import Link from 'next/link';
 import { AddToCart } from '@/components/commerce/cart';
 import api from '@/config/axiosConfig';
 
@@ -92,9 +93,13 @@ export default function Offers({
   viewer,
   viewerId,
   requestedSummary,
+  isGuest = false,
+  conversationId,
 }: {
   negotiation: Negotiation;
   viewer: 'buyer' | 'seller';
+  isGuest?: boolean;
+  conversationId?: string;
   viewerId: string;
   requestedSummary?: { offerId: string; negotiationId: string; requestKey: string } | null;
 }) {
@@ -128,7 +133,7 @@ export default function Offers({
   const requestedMatches = requestedSummary?.negotiationId === negotiation.id && viewer === 'buyer';
   const requested = useQuery({
     queryKey: ['requested-deal-summary', viewerId, negotiation.id, requestedSummary?.requestKey],
-    enabled: requestedMatches && !requestedDismissed,
+    enabled: !isGuest && requestedMatches && !requestedDismissed,
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
@@ -520,7 +525,25 @@ export default function Offers({
             </p>
           )}
 
-          {viewer === 'buyer' && offer.status === 'active' && (
+          {viewer === 'buyer' && offer.status === 'active' && isGuest && (
+            <Link
+              className="font-semibold underline"
+              href={
+                '/login?next=' +
+                encodeURIComponent(
+                  conversationId
+                    ? '/messages?conversation_id=' +
+                        conversationId +
+                        '&negotiation_id=' +
+                        negotiation.id
+                    : '/messages'
+                )
+              }
+            >
+              Sign in to review this deal
+            </Link>
+          )}
+          {viewer === 'buyer' && offer.status === 'active' && !isGuest && (
             <button
               className="rounded-lg bg-[var(--action-bg)] text-[var(--action-text)] px-4 py-2 text-xs font-bold hover:brightness-110 transition cursor-pointer"
               disabled={busy}

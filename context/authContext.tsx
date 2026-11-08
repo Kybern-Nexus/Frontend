@@ -8,6 +8,7 @@ import apiClient from '../config/axiosConfig';
 import { setSessionUser, clearAuthTokens } from '@/utils/auth';
 import { invalidateCSRF } from '@/config/axiosConfig';
 import { getUserProfile } from '@/utils/api';
+import { pendingConversation, clearConversationReturn } from '@/lib/conversation-return';
 
 export type UserType = 'BUYER' | 'MERCHANT' | 'UNSET';
 
@@ -139,6 +140,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       queryClient.clear();
       invalidateCSRF();
       announce();
+      clearConversationReturn();
       toast.success('Logged out successfully');
       router.push('/');
     },
@@ -192,8 +194,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
       toast.success(data.message || 'Login successful!');
 
       if (user_data.role === 'MERCHANT') router.push('/seller');
-      else if (user_data.role === 'BUYER') router.push('/');
-      else router.push('/user-type');
+      else if (user_data.role === 'BUYER')
+        router.push(
+          pendingConversation(new URLSearchParams(window.location.search).get('next')) || '/'
+        );
+      else {
+        const next = pendingConversation(new URLSearchParams(window.location.search).get('next'));
+        router.push(next ? '/user-type?next=' + encodeURIComponent(next) : '/user-type');
+      }
+      if (user_data.role !== 'UNSET') clearConversationReturn();
     },
     onError: (error: any, variables) => {
       if (
@@ -334,8 +343,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (data.user_data?.role === 'MERCHANT') {
         router.push('/seller');
       } else {
-        router.push('/');
+        router.push(
+          pendingConversation(new URLSearchParams(window.location.search).get('next')) || '/'
+        );
       }
+      clearConversationReturn();
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.detail || 'Failed to select user type');

@@ -11,6 +11,8 @@ import Btn from '../button/btn';
 import { useRouter } from 'next/navigation';
 import api from '@/config/axiosConfig';
 import { toast } from 'react-toastify';
+import { useAuth } from '@/hooks/useAuth';
+import { cartSession } from '@/lib/cart-session';
 
 interface closeModalProps {
   closeModal?: () => void;
@@ -43,6 +45,7 @@ export default function MakeOfferModal({
   unitName,
 }: closeModalProps) {
   const router = useRouter();
+  const { user, isInitializing } = useAuth();
   const validSelection = Boolean(storeId && productId && variantId && unitId);
   const submitting = useRef(false);
   const conversation = useRef<string | null>(null);
@@ -64,8 +67,15 @@ export default function MakeOfferModal({
         closeModal?.();
       }
     };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeModal?.();
+    };
+    document.addEventListener('keydown', escape);
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', escape);
+    };
   }, [closeModal]);
 
   // handle form change
@@ -82,6 +92,7 @@ export default function MakeOfferModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
+      isInitializing ||
       submitting.current ||
       !validSelection ||
       formData.price <= 0 ||
@@ -93,6 +104,7 @@ export default function MakeOfferModal({
     setStatusMessage('Connecting with merchant & Marts…');
 
     try {
+      if (!user) await cartSession('/api/v1/conversations/guest-session');
       if (!conversation.current) {
         conversation.current = (
           await api.post<{ id: string }>('/api/v1/conversations', { store_id: storeId })
@@ -132,7 +144,7 @@ export default function MakeOfferModal({
       router.push(targetUrl);
     } catch (err: unknown) {
       if (isAxiosError(err) && err.response?.status === 401) {
-        toast.info('Please sign in as a buyer to submit an offer and negotiate with Marts.');
+        toast.info('Please sign in again to continue this conversation.');
         router.push('/login');
       } else {
         const errorDetail =
@@ -146,16 +158,26 @@ export default function MakeOfferModal({
     }
   };
   return (
-    <div
-      ref={modalRef}
-      className="fixed inset-0 flex items-center justify-center bg-black/40 z-50 backdrop-blur-[1px] jakarta leading-[120%]"
-    >
-      <div className="bg-white rounded-[18px] w-[484px] max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 flex items-center justify-center bg-black/40 z-50 backdrop-blur-[1px] jakarta leading-[120%]">
+      <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="make-offer-title"
+        className="bg-white rounded-[18px] w-[484px] max-h-[90vh] overflow-y-auto"
+      >
         {/* title */}
         <div className="bg-(--gray-50) flex items-center justify-between px-6 py-3">
-          <h2 className="text-[24px] font-[600] text-(--gray-800)">Make an Offer</h2>
+          <h2 id="make-offer-title" className="text-[24px] font-[600] text-(--gray-800)">
+            Make an Offer
+          </h2>
           {/* closing modal */}
-          <p onClick={closeModal} className="cursor-pointer">
+          <button
+            type="button"
+            aria-label="Close offer dialog"
+            onClick={closeModal}
+            className="cursor-pointer"
+          >
             <svg
               width="32"
               height="32"
@@ -185,7 +207,7 @@ export default function MakeOfferModal({
                 strokeLinejoin="round"
               />
             </svg>
-          </p>
+          </button>
         </div>
         {/* image section */}
         <div className="flex items-center gap-[12px] px-6 py-4">
@@ -254,9 +276,11 @@ export default function MakeOfferModal({
           <div className="py-2">
             <Btn
               type="submit"
-              disabled={isLoading || !validSelection || formData.price <= 0}
+              disabled={isInitializing || isLoading || !validSelection || formData.price <= 0}
               className="h-[48px] w-full mb-2"
-              text={isLoading ? 'Submitting…' : 'Submit Offer'}
+              text={
+                isInitializing ? 'Checking session…' : isLoading ? 'Submitting…' : 'Submit Offer'
+              }
               hideIcon={true}
             />
             <button

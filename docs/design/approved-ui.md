@@ -477,3 +477,15 @@ footer does not jump into/out of view during hydration, including at 320px. The
 loaded layout, semantic theme tokens and conversation actions are unchanged. The
 release browser quality checks now include 320px, 390px and 1440px; manual
 screen-reader/theme/device acceptance remains separate from automated results.
+
+## R-01 guest continuity (2026-11-08)
+
+Inspected the supplied conversation-ui.js/.css handoff and retained its workspace,
+semantic tokens and deal-card hierarchy. Anonymous shoppers now use that same
+workspace, with explicit sign-in/registration notices and sign-in-before-acceptance
+actions. Product offers use actual guest APIs, not prototype success state.
+The offer dialog has a named close button, dialog semantics and Escape dismissal;
+event listeners are removed on unmount. Account navigation uses validated internal
+conversation hints only. Real-API browser coverage includes shared cart/chat
+identity, existing-account carry-over and fresh registration/email verification.
+Manual screen-reader, focus-trap and physical-device review remain separate.
