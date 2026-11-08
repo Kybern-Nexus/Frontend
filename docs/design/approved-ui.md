@@ -466,3 +466,14 @@ muted tokens and visible-content names instead of conflicting ARIA overrides.
 Store feed content uses the surrounding page landmark and a subordinate heading.
 The production build and real-API web quality/SEO harness provide acceptance;
 Backend's E-06 evidence records measured values and production-only limits.
+
+## R-01 conversation loading stability (2026-11-08)
+
+Reviewed the supplied `MartsPlaza-design-handoff-2026-10-24/prototype/conversation-ui.js`
+and `.css` alongside the existing conversation workspace. Its structured thread
+layout reserves at least 650px. The authenticated messages Suspense fallback now
+uses the same heading, container and layout classes as the real workspace so the
+footer does not jump into/out of view during hydration, including at 320px. The
+loaded layout, semantic theme tokens and conversation actions are unchanged. The
+release browser quality checks now include 320px, 390px and 1440px; manual
+screen-reader/theme/device acceptance remains separate from automated results.

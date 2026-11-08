@@ -130,7 +130,7 @@ test('feed retains a bounded window with backwards pagination and real responsiv
   ).toBe(404);
 });
 
-for (const width of [390, 1440]) {
+for (const width of [320, 390, 1440]) {
   test(`real home/store/product/bargaining/checkout quality at ${width}px`, async ({ page }) => {
     test.setTimeout(120000);
     await page.setViewportSize({ width, height: 900 });
