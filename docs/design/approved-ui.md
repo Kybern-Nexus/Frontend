@@ -489,3 +489,25 @@ event listeners are removed on unmount. Account navigation uses validated intern
 conversation hints only. Real-API browser coverage includes shared cart/chat
 identity, existing-account carry-over and fresh registration/email verification.
 Manual screen-reader, focus-trap and physical-device review remain separate.
+
+## R-01 physical availability distinction (2026-11-09)
+
+Reviewed the supplied `prototype/storefront.js` hours summary, availability
+pills and About/policies section. The existing hero pill now reports listed
+physical open/closed status in the store timezone. Presence and online-order
+acceptance remain independent pills. Missing/invalid hours stay unknown with
+a check-before-visiting message. This is informational listed-hours guidance,
+refreshed every 30 seconds and when the page becomes visible; it does not
+create a pickup appointment or sales authority. The weekly About & Hours
+schedule and approved responsive/theme structure are preserved.
+
+## Strict pickup hours (owner decision, 2026-11-09)
+
+The owner subsequently required pickup only during listed opening hours. The
+merchant fulfilment form reuses its semantic fieldsets, labels and explicit-save
+pattern for a weekly hours editor; this is a documented extension rather than a
+new dedicated mock. Inspected `prototype/merchant-fulfilment.js` card/action and
+merchant-flows.js physical-pickup patterns. Buyers see the schedule in pickup
+selection, checkout review and paid-order actions. The server decides whether
+codes/collection are allowed, and expires codes at closing. The storefront pill
+remains informational; it never grants an after-hours exception.

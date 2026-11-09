@@ -1278,6 +1278,9 @@ test('merchant declares pickup and delivery, and buyer reviews exact fulfilment 
   await returnPolicy.getByRole('checkbox', { name: 'Allow change-of-mind returns' }).uncheck();
   const form = page.getByRole('form', { name: 'Store fulfilment settings' });
   await form.getByLabel('Offer store pickup', { exact: true }).check();
+  await form.getByLabel('Daily opening time', { exact: true }).fill('00:00');
+  await form.getByLabel('Daily closing time', { exact: true }).fill('23:59');
+  await form.getByRole('button', { name: 'Apply hours to every day', exact: true }).click();
   await form
     .getByLabel('I confirm this is a physical location where customers can collect orders', {
       exact: true,
@@ -2174,7 +2177,7 @@ test('discovery preferences persist, nearby is explicit and empty store search n
   const availability = page.getByRole('group', { name: 'Store availability', exact: true });
   await expect(availability).toContainText('Merchant away');
   await expect(availability).toContainText('Accepting online orders');
-  await expect(availability).toContainText('Physical opening hours provided');
+  await expect(availability).toContainText('Physical store closed now');
   await page.getByRole('button', { name: 'About & Hours', exact: true }).click();
   await expect(page.getByText('mon: Closed', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Catalog Products', exact: true }).click();
@@ -2216,6 +2219,22 @@ test('discovery preferences persist, nearby is explicit and empty store search n
       .flatMap((store: { items: { product_id: string }[] }) => store.items)
       .some((item: { product_id: string }) => item.product_id === fashion.id)
   ).toBe(true);
+  // Restore the merchant's declared pickup hours for later ordered scenarios.
+  const restoring = await browser.newContext();
+  try {
+    const owner = await restoring.newPage();
+    await signIn(owner, accounts.merchant.email);
+    expect(
+      (
+        await owner.request.patch(`/api/v1/store/update/${ownStore.id}`, {
+          headers: await csrfHeaders(owner),
+          data: { business_hours: ownStore.business_hours },
+        })
+      ).status()
+    ).toBe(200);
+  } finally {
+    await restoring.close();
+  }
 });
 
 test('merchant gallery order and cover persist and buyers can explore only managed product photos', async ({
@@ -2882,6 +2901,55 @@ test('pickup notice starts the real collection window and a private buyer code v
     await expect(page.getByRole('region', { name: 'Your fulfilment actions' })).toContainText(
       'Collect by:'
     );
+    const owner = (await (await merchant.request.get('/api/v1/store/store')).json()).data;
+    const ownerCSRF = (await (await merchant.request.get('/api/v1/auth/csrf')).json()).csrf_token;
+    const ownerHeaders = { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': ownerCSRF };
+    expect(
+      (
+        await merchant.request.patch(`/api/v1/store/update/${owner.id}`, {
+          headers: ownerHeaders,
+          data: {
+            business_hours: {
+              mon: null,
+              tue: null,
+              wed: null,
+              thu: null,
+              fri: null,
+              sat: null,
+              sun: null,
+            },
+          },
+        })
+      ).status()
+    ).toBe(200);
+    await page.reload();
+    await expect(page.getByText(/Pickup is currently closed/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Get handover code', exact: true })).toHaveCount(
+      0
+    );
+    const closed = (await (await page.request.get(`/api/v1/commerce/orders/${order.id}`)).json())
+      .fulfilment_tracking;
+    expect(closed.pickup_hours.state).toBe('closed');
+    expect(closed.release_clock_started).toBe(false);
+    const buyerCSRF = (await (await page.request.get('/api/v1/auth/csrf')).json()).csrf_token;
+    expect(
+      (
+        await page.request.post(`/api/v1/commerce/fulfilments/buyer/${order.id}/code`, {
+          headers: { Origin: 'http://127.0.0.1:3011', 'X-CSRF-Token': buyerCSRF },
+          data: { client_id: randomUUID(), expected_revision: closed.lifecycle_revision },
+        })
+      ).status()
+    ).toBe(409);
+    expect(
+      (
+        await merchant.request.patch(`/api/v1/store/update/${owner.id}`, {
+          headers: ownerHeaders,
+          data: { business_hours: owner.business_hours },
+        })
+      ).status()
+    ).toBe(200);
+    await page.reload();
+    await merchant.reload();
     await page.bringToFront();
     const issuance = page.waitForResponse(
       (response) => response.request().method() === 'POST' && response.url().endsWith('/code')

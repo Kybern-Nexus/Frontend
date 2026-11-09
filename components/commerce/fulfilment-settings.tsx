@@ -1,15 +1,19 @@
 'use client';
 import Link from 'next/link';
+import { isAxiosError } from 'axios';
 import { useState, FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { FulfilmentData, feeInput, parseFee } from '@/lib/fulfilment';
+import HoursEditor from '@/components/store/hours-editor';
+import type { BusinessHours } from '@/lib/store-hours';
 import ReturnPolicySettings from './return-policy-settings';
 
 const path = '/api/v1/commerce/fulfilment/merchant';
 function SettingsForm({ data, onSaved }: { data: FulfilmentData; onSaved: () => void }) {
   const cache = useQueryClient();
+  const [hours, setHours] = useState<BusinessHours>(data.business_hours || {});
   const [pickup, setPickup] = useState(data.terms.pickup);
   const [delivery, setDelivery] = useState(data.terms.delivery);
   const [pickupFee, setPickupFee] = useState(feeInput(pickup.fee_minor));
@@ -23,15 +27,19 @@ function SettingsForm({ data, onSaved }: { data: FulfilmentData; onSaved: () => 
     try {
       await api.put(path, {
         expected_revision: data.revision,
+        business_hours: hours,
+        expected_business_hours: data.business_hours || {},
         pickup: { ...pickup, fee_minor: parseFee(pickupFee) },
         delivery: { ...delivery, fee_minor: parseFee(deliveryFee) },
       });
       onSaved();
       await cache.invalidateQueries({ queryKey: ['fulfilment-settings'] });
       await cache.invalidateQueries({ queryKey: ['store-fulfilment'] });
-    } catch {
+    } catch (error) {
       setMessage(
-        'Could not save. Check the fields, or refresh if these settings changed elsewhere.'
+        isAxiosError(error) && typeof error.response?.data?.detail === 'string'
+          ? error.response.data.detail
+          : 'Could not save. Check the fields, or refresh if these settings changed elsewhere.'
       );
     } finally {
       setBusy(false);
@@ -44,6 +52,7 @@ function SettingsForm({ data, onSaved }: { data: FulfilmentData; onSaved: () => 
         Fees apply once per store checkout. Leave a fee or timing blank when it needs confirmation.
         Enter zero only when you offer it free.
       </p>
+      <HoursEditor hours={hours} onChange={setHours} disabled={busy} />
       <fieldset className="space-y-3 rounded border p-4" disabled={busy}>
         <legend>Store pickup</legend>
         <p>Customers can see the collection address when pickup is enabled.</p>

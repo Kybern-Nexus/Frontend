@@ -2,12 +2,18 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import api from '@/config/axiosConfig';
+import HoursSummary from '@/components/store/hours-summary';
 import styles from './checkout.module.css';
 import formStyles from './merchant-orders.module.css';
 import orderStyles from './orders.module.css';
 import type { CancellationSummary } from './paid-cancellation';
 
 export type FulfilmentTracking = {
+  pickup_hours?: {
+    state: 'open' | 'closed' | 'unknown';
+    timezone: string;
+    business_hours: import('@/lib/store-hours').BusinessHours;
+  };
   state: 'preparing' | 'packed' | 'dispatched';
   method: 'pickup' | 'delivery';
   revision: number;
@@ -92,6 +98,23 @@ export function LifecycleStatus({
 }) {
   return (
     <div className={orderStyles.lifecycle}>
+      {tracking.method === 'pickup' && tracking.pickup_hours && (
+        <>
+          <HoursSummary
+            hours={tracking.pickup_hours.business_hours}
+            timeZone={tracking.pickup_hours.timezone}
+          />
+          {tracking.pickup_hours.state !== 'open' && !tracking.handover_verified && (
+            <p role="status" className={styles.notice}>
+              Pickup is currently{' '}
+              {tracking.pickup_hours.state === 'closed'
+                ? 'closed'
+                : 'unavailable until opening hours are configured'}
+              . Collection codes are available only during listed opening hours.
+            </p>
+          )}
+        </>
+      )}
       {tracking.dispatch_waiting_for_refund && (
         <p role="status" className={styles.notice}>
           Handover is paused while an affected-item refund is being resolved. Review the final

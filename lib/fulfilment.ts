@@ -1,4 +1,7 @@
 export type Pickup = {
+  business_hours?: import('@/lib/store-hours').BusinessHours;
+  hours_timezone?: string;
+  pickup_hours_policy?: string;
   enabled: boolean;
   physical_location_confirmed: boolean;
   address: string;
@@ -18,6 +21,8 @@ export type Delivery = {
 };
 export type FulfilmentData = {
   store_name: string;
+  business_hours?: import('@/lib/store-hours').BusinessHours;
+  hours_timezone?: string;
   revision: number;
   states: string[];
   accepting_orders?: boolean;

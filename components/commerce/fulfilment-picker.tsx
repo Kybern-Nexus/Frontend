@@ -1,4 +1,5 @@
 'use client';
+import HoursSummary from '@/components/store/hours-summary';
 import { useState, FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
@@ -77,6 +78,7 @@ function PickerForm({
       {method === 'pickup' && data && (
         <>
           <p>Collect from {data.terms.pickup.address}</p>
+          <HoursSummary hours={data.business_hours} timeZone={data.hours_timezone} />
           <p>
             {data.terms.pickup.ready_within_days === null
               ? 'Pickup timing needs confirmation.'

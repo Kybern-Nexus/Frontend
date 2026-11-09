@@ -138,3 +138,115 @@ test('guest conversation remains available after fresh registration, email verif
   await expect(page.getByText('Guest before registration', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
 });
+
+test('away merchant and closed physical hours keep authorized Marts sales separate from online pause', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120000);
+  const merchant = await browser.newContext();
+  const origin = 'http://127.0.0.1:3011';
+  try {
+    const csrf = (await (await merchant.request.get(origin + '/api/v1/auth/csrf')).json())
+      .csrf_token;
+    expect(
+      (
+        await merchant.request.post(origin + '/api/v1/auth/login', {
+          headers: { Origin: origin, 'X-CSRF-Token': csrf },
+          data: { email: accounts.merchant.email, password: 'SyntheticBrowserPassword!123' },
+        })
+      ).status()
+    ).toBe(200);
+    const token = (await (await merchant.request.get(origin + '/api/v1/auth/csrf')).json())
+      .csrf_token;
+    const headers = { Origin: origin, 'X-CSRF-Token': token };
+    expect(
+      (
+        await merchant.request.patch(origin + '/api/v1/store/update/' + store.store_id, {
+          headers,
+          data: {
+            merchant_presence: 'away',
+            accepting_orders: true,
+            business_hours: {
+              mon: null,
+              tue: null,
+              wed: null,
+              thu: null,
+              fri: null,
+              sat: null,
+              sun: null,
+            },
+          },
+        })
+      ).status()
+    ).toBe(200);
+    await page.goto('/store/' + store.store_id);
+    const availability = page.getByRole('group', { name: 'Store availability', exact: true });
+    await expect(availability).toContainText('Merchant away');
+    await expect(availability).toContainText('Physical store closed now');
+    await expect(availability).toContainText('Accepting online orders');
+    if (process.env.MARTSPLAZA_BROWSER_EVIDENCE_DIR)
+      await page.screenshot({
+        path: resolve(process.env.MARTSPLAZA_BROWSER_EVIDENCE_DIR, 'r01-store-availability.png'),
+      });
+    await page.getByRole('button', { name: 'About & Hours', exact: true }).click();
+    await expect(page.getByText('mon: Closed', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(/Merchant presence, online orders and physical opening hours are separate/)
+    ).toBeVisible();
+    await page.goto('/product/' + store.product_id);
+    await page.getByRole('button', { name: 'Talk price with Marts', exact: true }).click();
+    await page.getByPlaceholder('e.g 10,000', { exact: true }).fill('9000');
+    await page.getByRole('button', { name: 'Submit Offer', exact: true }).click();
+    await expect(page).toHaveURL(/\/messages\?conversation_id=/);
+    await page.getByRole('button', { name: '🤝 View Deal & Offers', exact: true }).click();
+    await page.getByRole('button', { name: 'Request price offer', exact: true }).click();
+    await expect(
+      page.getByRole('link', { name: 'Sign in to review this deal', exact: true })
+    ).toBeVisible();
+    const policy = await (
+      await merchant.request.get(origin + '/api/v1/conversations/policies')
+    ).json();
+    expect(
+      (
+        await merchant.request.put(origin + '/api/v1/conversations/policies', {
+          headers,
+          data: {
+            expected_version: policy.version,
+            rules: { ...policy.rules, automatic_sales: false },
+          },
+        })
+      ).status()
+    ).toBe(200);
+    const cid = new URL(page.url()).searchParams.get('conversation_id');
+    const detail = await (await page.request.get('/api/v1/conversations/' + cid)).json();
+    const neg = detail.negotiations[0];
+    const guestCSRF = (await (await page.request.get('/api/v1/auth/csrf')).json()).csrf_token;
+    expect(
+      (
+        await page.request.post('/api/v1/conversations/negotiations/' + neg.id + '/evaluate', {
+          headers: { Origin: origin, 'X-CSRF-Token': guestCSRF },
+          data: {
+            client_id: randomUUID(),
+            expected_epoch: neg.epoch,
+            policy_token: neg.policy_token,
+            bid_total_minor: 900000,
+          },
+        })
+      ).status()
+    ).toBe(409);
+    expect(
+      (
+        await merchant.request.patch(origin + '/api/v1/store/update/' + store.store_id, {
+          headers,
+          data: { accepting_orders: false },
+        })
+      ).status()
+    ).toBe(200);
+    await page.goto('/store/' + store.store_id);
+    await expect(availability).toContainText('Online orders are paused');
+    await expect(availability).toContainText('Physical store closed now');
+  } finally {
+    await merchant.close();
+  }
+});

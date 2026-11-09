@@ -9,6 +9,7 @@ import styles from './checkout.module.css';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
 import { Pickup, Delivery, DeliveryAddress, money } from '@/lib/fulfilment';
+import HoursSummary from '@/components/store/hours-summary';
 import { useAuth } from '@/hooks/useAuth';
 import ReturnPolicySummary, { type PurchaseReturnPolicy } from './return-policy-summary';
 
@@ -200,6 +201,13 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
                                   : `Seller estimates delivery ${data.snapshot.fulfilment.terms.estimated_min_days}–${data.snapshot.fulfilment.terms.estimated_max_days} days after dispatch.`}
                               </p>
                             </>
+                          )}
+                        {data.snapshot.fulfilment.method === 'pickup' &&
+                          data.snapshot.fulfilment.terms && (
+                            <HoursSummary
+                              hours={(data.snapshot.fulfilment.terms as Pickup).business_hours}
+                              timeZone={(data.snapshot.fulfilment.terms as Pickup).hours_timezone}
+                            />
                           )}
                         {data.snapshot.fulfilment.terms?.instructions && (
                           <p>{data.snapshot.fulfilment.terms.instructions}</p>

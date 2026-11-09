@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import PhysicalHours from './physical-hours';
 import { PublicReviews } from '@/components/reviews/reviews';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -43,7 +44,6 @@ export default function Storefront({
       : data.merchant_presence === 'away'
         ? 'Merchant away'
         : 'Merchant presence not provided';
-  const hasPhysicalHours = Object.keys(data.business_hours || {}).length > 0;
   const handleShare = () =>
     navigator.clipboard
       .writeText(window.location.href)
@@ -118,9 +118,10 @@ export default function Storefront({
                     {data.accepting_orders ? 'Accepting online orders' : 'Online orders are paused'}
                   </span>
                   <span className="rounded-full border border-[var(--line)] px-3 py-1">
-                    {hasPhysicalHours
-                      ? 'Physical opening hours provided'
-                      : 'Physical opening hours not provided'}
+                    <PhysicalHours
+                      hours={data.business_hours}
+                      timeZone={data.hours_timezone || 'Africa/Lagos'}
+                    />
                   </span>
                 </div>
               </div>
