@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import Modal from '@/components/modal/modal';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -130,42 +131,6 @@ export default function MerchantDashboard() {
   const [busy, setBusy] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [copyError, setCopyError] = useState('');
-  const dialog = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!availabilityModalOpen) return;
-    const previous = document.activeElement;
-    const element = dialog.current;
-    const focusable = () =>
-      Array.from(
-        element?.querySelectorAll<HTMLElement>(
-          'button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]'
-        ) ?? []
-      );
-    focusable()[0]?.focus();
-    function keydown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setAvailabilityModalOpen(false);
-      }
-      if (event.key !== 'Tab') return;
-      const nodes = focusable();
-      const first = nodes[0];
-      const last = nodes.at(-1);
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last?.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first?.focus();
-      }
-    }
-    element?.addEventListener('keydown', keydown);
-    return () => {
-      element?.removeEventListener('keydown', keydown);
-      if (previous instanceof HTMLElement) previous.focus();
-    };
-  }, [availabilityModalOpen]);
-
   // 1. Fetch Store Profile
   const store = useQuery({
     queryKey: ['merchant-dashboard-store', user?.id],
@@ -1024,13 +989,11 @@ export default function MerchantDashboard() {
 
       {/* Manage Availability Modal Dialog */}
       {availabilityModalOpen && store.data && (
-        <div
+        <Modal
           className={styles.modalBackdrop}
-          onClick={() => setAvailabilityModalOpen(false)}
-          ref={dialog}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="availability-dialog-title"
+          onDismiss={() => setAvailabilityModalOpen(false)}
+          labelledBy="availability-dialog-title"
+          padding={20}
         >
           <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
             <div className={styles.modalHead}>
@@ -1108,7 +1071,7 @@ export default function MerchantDashboard() {
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
     </>
   );

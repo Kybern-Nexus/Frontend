@@ -2,8 +2,9 @@
 import ProductImage from '@/components/media/product-image';
 import { isAxiosError } from 'axios';
 
-import { ChangeEvent, useEffect, useRef, useState } from 'react';
+import { ChangeEvent, useRef, useState } from 'react';
 import Label from '../form/label';
+import Modal from './modal';
 import NumberFormat from '../numberFormat';
 import TextArea from '../form/textarea';
 import Btn from '../button/btn';
@@ -58,25 +59,6 @@ export default function MakeOfferModal({
     price: 0,
     description: '',
   });
-
-  const modalRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (modalRef.current && !modalRef.current.contains(event.target as Node)) {
-        closeModal?.();
-      }
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeModal?.();
-    };
-    document.addEventListener('keydown', escape);
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [closeModal]);
 
   // handle form change
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -158,14 +140,12 @@ export default function MakeOfferModal({
     }
   };
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black/40 z-50 backdrop-blur-[1px] jakarta leading-[120%]">
-      <div
-        ref={modalRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="make-offer-title"
-        className="bg-white rounded-[18px] w-[484px] max-h-[90vh] overflow-y-auto"
-      >
+    <Modal
+      labelledBy="make-offer-title"
+      onDismiss={() => closeModal?.()}
+      className="fixed inset-0 flex items-center justify-center bg-black/40 z-50 backdrop-blur-[1px] jakarta leading-[120%]"
+    >
+      <div className="bg-white rounded-[18px] w-[484px] max-h-[90vh] overflow-y-auto">
         {/* title */}
         <div className="bg-(--gray-50) flex items-center justify-between px-6 py-3">
           <h2 id="make-offer-title" className="text-[24px] font-[600] text-(--gray-800)">
@@ -296,6 +276,6 @@ export default function MakeOfferModal({
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

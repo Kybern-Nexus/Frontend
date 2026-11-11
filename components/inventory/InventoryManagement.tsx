@@ -1,4 +1,5 @@
 'use client';
+import Modal from '@/components/modal/modal';
 
 import { useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
@@ -435,14 +436,13 @@ export default function InventoryManagement() {
 
       {/* Record Stock Movement Modal */}
       {selectedProduct && (
-        <div className={styles.modalBackdrop} onClick={closeStockModal}>
-          <div
-            className={styles.modalCard}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="stock-movement-title"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <Modal
+          className={styles.modalBackdrop}
+          labelledBy="stock-movement-title"
+          onDismiss={closeStockModal}
+          padding={20}
+        >
+          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
             <div className={styles.modalHead}>
               <h2 id="stock-movement-title" className={styles.modalTitle}>
                 Record stock movement
@@ -553,7 +553,7 @@ export default function InventoryManagement() {
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

@@ -9,8 +9,8 @@ test.describe.configure({ mode: 'serial' });
 
 const run = randomUUID();
 const guestHashes = new Set<string>();
-// Reuse a real authenticated merchant session across the final two flows rather
-// than exceeding the production sign-in budget with fixture logins.
+// Reuse real authenticated merchant sessions for non-authentication flows
+// rather than exceeding the production sign-in budget with fixture logins.
 let merchantCookies: Cookie[] = [];
 let checkoutBuyerCookies: Cookie[] = [];
 let fulfilmentOrder: { id: string; reference: string } | null = null;
@@ -2232,6 +2232,7 @@ test('discovery preferences persist, nearby is explicit and empty store search n
         })
       ).status()
     ).toBe(200);
+    merchantCookies = await restoring.cookies();
   } finally {
     await restoring.close();
   }
@@ -2241,10 +2242,9 @@ test('merchant gallery order and cover persist and buyers can explore only manag
   page,
 }) => {
   test.setTimeout(60000);
-  await page.goto('/login');
-  await page.getByLabel('Email address', { exact: true }).fill(accounts.merchant.email);
-  await page.getByLabel('Password', { exact: true }).fill('SyntheticBrowserPassword!123');
-  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  expect(merchantCookies.length).toBeGreaterThan(0);
+  await page.context().addCookies(merchantCookies);
+  await page.goto('/seller');
   await expect(page).toHaveURL(/\/seller$/);
   const products = (await (await page.request.get('/api/v1/catalog/merchant/products')).json())
     .items;

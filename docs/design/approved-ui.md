@@ -511,3 +511,16 @@ merchant-flows.js physical-pickup patterns. Buyers see the schedule in pickup
 selection, checkout review and paid-order actions. The server decides whether
 codes/collection are allowed, and expires codes at closing. The storefront pill
 remains informational; it never grants an after-hours exception.
+
+## R-01 keyboard dialog correction (2026-11-11)
+
+Reviewed the supplied conversation-ui.js reviewDeal modal and merchant-flows.js
+patterns alongside the existing offer, stock and availability cards. A shared
+native dialog supplies actual background inertness, explicit Tab/Shift+Tab
+containment, Escape/backdrop dismissal through each feature's existing guard,
+and connected-opener focus restoration. Existing card/theme/consent classes
+remain in use. Inventory cards scroll within the viewport. The actual rendered
+320px offer was inspected: content fits and the close control has a visible focus
+ring. Browser acceptance includes 320px/390px/1440px, explicit deal non-acceptance
+and uncertain stock-response retry protection. Physical-device/screen-reader
+acceptance remains separate; native modality alone is not a complete audit.

@@ -6,17 +6,19 @@ process.env.MARTSPLAZA_BROWSER_SEARCH_RUN ??= randomUUID();
 export default defineConfig({
   testDir: './e2e',
   testMatch:
-    process.env.MARTSPLAZA_BROWSER_GUEST_CONVERSATIONS === '1'
-      ? '**/guest-conversations.spec.ts'
-      : process.env.MARTSPLAZA_BROWSER_WEB === '1'
-        ? '**/web-quality.spec.ts'
-        : process.env.MARTSPLAZA_BROWSER_SEO === '1'
-          ? '**/seo.spec.ts'
-          : process.env.MARTSPLAZA_BROWSER_NOTIFICATIONS === '1'
-            ? '**/notifications.spec.ts'
-            : process.env.MARTSPLAZA_BROWSER_INTEGRATION === '1'
-              ? '**/identity.spec.ts'
-              : '**/baseline.spec.ts',
+    process.env.MARTSPLAZA_BROWSER_KEYBOARD === '1'
+      ? '**/keyboard.spec.ts'
+      : process.env.MARTSPLAZA_BROWSER_GUEST_CONVERSATIONS === '1'
+        ? '**/guest-conversations.spec.ts'
+        : process.env.MARTSPLAZA_BROWSER_WEB === '1'
+          ? '**/web-quality.spec.ts'
+          : process.env.MARTSPLAZA_BROWSER_SEO === '1'
+            ? '**/seo.spec.ts'
+            : process.env.MARTSPLAZA_BROWSER_NOTIFICATIONS === '1'
+              ? '**/notifications.spec.ts'
+              : process.env.MARTSPLAZA_BROWSER_INTEGRATION === '1'
+                ? '**/identity.spec.ts'
+                : '**/baseline.spec.ts',
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,

@@ -1,4 +1,5 @@
 'use client';
+import Modal from '@/components/modal/modal';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -1288,14 +1289,13 @@ function ThreadWorkspace({
 
       {/* Review your deal Modal (Screenshot 3) */}
       {reviewingOffer && (
-        <div className={styles.modalOverlay} onClick={closeDeal}>
-          <div
-            className={styles.modalCard}
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="review-deal-modal-title"
-          >
+        <Modal
+          className={styles.modalOverlay}
+          labelledBy="review-deal-modal-title"
+          onDismiss={closeDeal}
+          padding={16}
+        >
+          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
             <div className={styles.modalHeader}>
               <div>
                 <h2 id="review-deal-modal-title" className={styles.modalTitle}>
@@ -1395,7 +1395,7 @@ function ThreadWorkspace({
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </>
   );
