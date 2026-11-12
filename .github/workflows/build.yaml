@@ -32,6 +32,7 @@ jobs:
           node-version: '24.22.0'
           cache: npm
       - run: npm ci
+      - run: npm test
       - run: npm run lint:baseline
       - run: npm run type-check
       - run: npm run build
@@ -51,7 +52,7 @@ jobs:
           node-version: '24.22.0'
           cache: npm
       - name: Audit lockfile without executing dependency scripts
-        run: npm audit --package-lock-only --audit-level=high --fetch-timeout=15000 --fetch-retries=2 --json > dependency-audit.json
+        run: npm audit --package-lock-only --audit-level=low --fetch-timeout=15000 --fetch-retries=2 --json > dependency-audit.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

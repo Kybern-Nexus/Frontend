@@ -10,20 +10,9 @@
     "format": "prettier --write .",
     "prepare": "husky",
     "type-check": "next typegen && tsc --noEmit",
-    "test": "jest",
+    "test": "node --test scripts/*.test.mjs",
     "lint:baseline": "node scripts/check-lint-baseline.mjs",
     "test:e2e": "playwright test"
-  },
-  "jest": {
-    "passWithNoTests": true,
-    "modulePathIgnorePatterns": [
-      "<rootDir>/.next/"
-    ],
-    "testPathIgnorePatterns": [
-      "/node_modules/",
-      "/.next/",
-      "/e2e/"
-    ]
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -67,7 +56,6 @@
     "eslint-config-prettier": "^10.1.2",
     "eslint-plugin-prettier": "^5.2.6",
     "husky": "^9.1.7",
-    "jest": "30.5.2",
     "lint-staged": "17.6.0",
     "postcss": "^8",
     "prettier": "^3.5.3",
@@ -82,5 +70,10 @@
   "engines": {
     "node": ">=24.22.0 <25",
     "npm": ">=11 <12"
+  },
+  "overrides": {
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "11.0.8"
+    }
   }
 }
