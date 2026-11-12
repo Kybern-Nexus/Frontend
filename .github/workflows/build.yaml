@@ -159,7 +159,7 @@ jobs:
 
       - name: Deploy to Render
         if: github.event_name == 'push' && github.ref == 'refs/heads/development'
-        uses: JorgeLNJunior/render-deploy@2b145ca262c3625c8f556cf17c17c12d4e7dc269 # v1.4.4
+        uses: JorgeLNJunior/render-deploy@32c271db15b8b87b91cec4bb2cc094cc7c0f98a2 # v1.5.0
         with:
           service_id: ${{ secrets.RENDER_SERVICE_ID }}
           api_key: ${{ secrets.RENDER_API_KEY }}
