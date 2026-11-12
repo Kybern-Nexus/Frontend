@@ -133,3 +133,7 @@ dist
 # Synthetic browser test output (never publish raw auth traces)
 /playwright-report/
 /test-results/
+
+# Local advisory reports; CI retains these as artifacts.
+/dependency-audit.json
+/runtime-dependency-audit.json
