@@ -2,13 +2,13 @@ import { NextRequest } from 'next/server';
 import { serverSession } from '@/lib/server/backend';
 export const dynamic = 'force-dynamic';
 export async function GET(request: NextRequest) {
-  const headers = { 'Cache-Control': 'no-store' };
-  const user = await serverSession();
-  if (!user) return Response.json({ names: [] }, { status: 401, headers });
-  const state = request.nextUrl.searchParams.get('state')?.trim();
-  if (state && (state.length > 100 || !/^[\p{L} .'-]+$/u.test(state)))
-    return Response.json({ names: [] }, { status: 400, headers });
+  const headers = { 'Cache-Control': 'no-store, private', Vary: 'Cookie, Origin' };
   try {
+    const user = await serverSession();
+    if (!user) return Response.json({ names: [] }, { status: 401, headers });
+    const state = request.nextUrl.searchParams.get('state')?.trim();
+    if (state && (state.length > 100 || !/^[\p{L} .'-]+$/u.test(state)))
+      return Response.json({ names: [] }, { status: 400, headers });
     const base = new URL(process.env.PLACES_API_URL || 'https://places.toneflix.net/api/v1/');
     if (
       !['http:', 'https:'].includes(base.protocol) ||

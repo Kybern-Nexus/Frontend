@@ -1,18 +1,9 @@
 import 'server-only';
 import { cookies } from 'next/headers';
+import { resolveBackendURL } from '@/lib/backend-url';
+import { readBackendSession } from '@/lib/session-transport';
 export function backendURL(path: string) {
-  const base = new URL(process.env.API_INTERNAL_URL || 'http://127.0.0.1:8000');
-  if (
-    !['http:', 'https:'].includes(base.protocol) ||
-    base.username ||
-    base.password ||
-    base.search ||
-    base.hash ||
-    base.pathname !== '/'
-  )
-    throw new Error('Invalid server API configuration');
-  if (!path.startsWith('/api/v1/')) throw new Error('Invalid API path');
-  return new URL(path, base);
+  return resolveBackendURL(process.env.API_INTERNAL_URL, path);
 }
 export const credentialNames = new Set([
   '__Host-access',
@@ -34,13 +25,5 @@ export async function serverSession() {
     .map((cookie) => `${cookie!.name}=${cookie!.value}`)
     .join('; ');
   if (!header) return null;
-  const result = await fetch(backendURL('/api/v1/auth/session'), {
-    cache: 'no-store',
-    headers: { Cookie: header },
-    signal: AbortSignal.timeout(10000),
-    redirect: 'error',
-  });
-  if (result.status === 401) return null;
-  if (!result.ok) throw new Error('Session service unavailable');
-  return (await result.json()).user_data;
+  return readBackendSession(backendURL('/api/v1/auth/session'), header);
 }
