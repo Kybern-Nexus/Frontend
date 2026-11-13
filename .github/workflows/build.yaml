@@ -158,6 +158,18 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Verify non-root installer-free runtime
+        env:
+          SCAN_IMAGE: ${{ github.event_name == 'pull_request' && format('ifeoluwashola/martsplaza-frontend:{0}', env.SHA) || format('ifeoluwashola/martsplaza-frontend@{0}', steps.build-and-push.outputs.digest) }}
+        run: |
+          docker run --rm --network none --entrypoint node "$SCAN_IMAGE" -e '
+          const fs = require("node:fs");
+          if (process.getuid() === 0) throw new Error("Runtime must be non-root");
+          for (const path of ["/usr/local/bin/npm", "/usr/local/bin/npx", "/usr/local/lib/node_modules/npm"])
+            if (fs.existsSync(path)) throw new Error("Runtime package installer present");
+          if (!fs.existsSync("/app/server.js")) throw new Error("Standalone entrypoint absent");
+          console.log("Non-root standalone runtime checks passed");
+          '
       - name: Install checksum-locked Trivy
         run: python3 scripts/security_scan.py install trivy --directory "$RUNNER_TEMP/security-tools"
       - name: Block deployment on image vulnerabilities
