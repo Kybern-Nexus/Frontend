@@ -30,5 +30,5 @@ executables downloaded by an action, runner images or Docker base images. These
 remain separate review items. The checker can itself be changed in a PR; enforced
 reviews/branch protection are required for an organizational security boundary.
 No production credentials belong in PR verification. Registry/deployment secrets
-remain limited to push-conditioned steps. Image quickview is informational and
-does not establish a blocking image-vulnerability gate.
+remain limited to push-conditioned steps. The deployment image gate and its publication boundary are documented in
+[secret-image-controls.md](secret-image-controls.md).
