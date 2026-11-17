@@ -11,6 +11,7 @@ import { ReactNode } from 'react';
 import FeedGallery from './FeedGallery';
 import styles from './feed-post-card.module.css';
 import { publicImagePath } from '@/components/media/product-image';
+import ShareModal from '@/components/modal/ShareModal';
 
 interface FeedPostCardProps {
   product: FeedProduct;
@@ -45,6 +46,12 @@ export default function FeedPostCard({
   const saved = initialSaved;
   const [copied, setCopied] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+
+  const captionText = product.caption || product.description || '';
+  const isLongCaption = captionText.length > 130;
+  const truncatedCaption = isLongCaption ? captionText.slice(0, 120).trimEnd() + '…' : captionText;
 
   const handleLike = () => {
     const nextLiked = !liked;
@@ -56,21 +63,12 @@ export default function FeedPostCard({
     if (onSaveToggle) onSaveToggle(product.id, nextSaved);
   };
 
-  const handleShare = async () => {
+  const handleShare = () => {
     if (onShare) {
       onShare(product);
       return;
     }
-    const url = `${window.location.origin}/product/${product.id}`;
-    if (navigator.clipboard) {
-      try {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2500);
-      } catch {
-        // Fallback
-      }
-    }
+    setShareModalOpen(true);
   };
 
   return (
@@ -257,7 +255,18 @@ export default function FeedPostCard({
           >
             {store.name}
           </Link>
-          <span className="text-[var(--muted)]">{product.caption || product.description}</span>
+          <span className="text-[var(--muted)]">
+            {isLongCaption && !isExpanded ? truncatedCaption : captionText}
+          </span>
+          {isLongCaption && (
+            <button
+              type="button"
+              onClick={() => setIsExpanded(!isExpanded)}
+              className="text-[var(--orange)] hover:underline font-semibold ml-1.5 text-xs inline-block cursor-pointer"
+            >
+              {isExpanded ? 'see less' : 'see more'}
+            </button>
+          )}
         </p>
 
         {/* Store reviews line if rating exists */}
@@ -304,6 +313,13 @@ export default function FeedPostCard({
           </div>
         </div>
       </div>
+
+      <ShareModal
+        isOpen={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+        product={product}
+        storeName={store.name}
+      />
     </article>
   );
 }

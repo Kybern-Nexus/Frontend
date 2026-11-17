@@ -36,6 +36,46 @@ const weekdays: [string, string][] = [
   ['sun', 'Sunday'],
 ];
 
+export const NIGERIAN_STATES = [
+  'Abia',
+  'Adamawa',
+  'Akwa Ibom',
+  'Anambra',
+  'Bauchi',
+  'Bayelsa',
+  'Benue',
+  'Borno',
+  'Cross River',
+  'Delta',
+  'Ebonyi',
+  'Edo',
+  'Ekiti',
+  'Enugu',
+  'FCT',
+  'Gombe',
+  'Imo',
+  'Jigawa',
+  'Kaduna',
+  'Kano',
+  'Katsina',
+  'Kebbi',
+  'Kogi',
+  'Kwara',
+  'Lagos',
+  'Nasarawa',
+  'Niger',
+  'Ogun',
+  'Ondo',
+  'Osun',
+  'Oyo',
+  'Plateau',
+  'Rivers',
+  'Sokoto',
+  'Taraba',
+  'Yobe',
+  'Zamfara',
+];
+
 export const STORE_CATEGORIES = [
   'Fashion & Apparel',
   'Electronics & Gadgets',
@@ -62,6 +102,9 @@ interface StoreFormState {
   accepting_orders: boolean;
   business_hours: BusinessHours;
   logo_url: string | null;
+  discovery_state?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 async function readOwnedStore() {
@@ -138,6 +181,9 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
             sun: null,
           },
           logo_url: null,
+          discovery_state: null,
+          latitude: null,
+          longitude: null,
         }
   );
 
@@ -269,6 +315,9 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
       accepting_orders: formData.accepting_orders,
       merchant_presence: formData.merchant_presence.toLowerCase(),
       business_hours: formData.business_hours,
+      discovery_state: formData.discovery_state || null,
+      latitude: formData.latitude ?? null,
+      longitude: formData.longitude ?? null,
     };
 
     const isUpdate = Boolean(initialStore || createdStoreId);
@@ -540,6 +589,26 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
                   />
                   <span className={styles.fieldCaption}>
                     Physical shop or pickup point in Nigeria. 1–250 characters.
+                  </span>
+                </label>
+
+                <label className={styles.field}>
+                  Store state (for local discovery)
+                  <select
+                    value={formData.discovery_state || ''}
+                    onChange={(e) =>
+                      setFormData({ ...formData, discovery_state: e.target.value || null })
+                    }
+                  >
+                    <option value="">Select state...</option>
+                    {NIGERIAN_STATES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                  <span className={styles.fieldCaption}>
+                    Helps buyers browsing by state or location discover your shop.
                   </span>
                 </label>
 

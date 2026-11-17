@@ -242,10 +242,12 @@
   border-radius: 8px;
   object-fit: cover;
   background: var(--surface);
+  border: 1px solid var(--line);
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 
 .contextDetails {
@@ -569,10 +571,12 @@
   object-fit: cover;
   border-radius: 8px;
   background: var(--paper);
+  border: 1px solid var(--line);
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 
 .productLinkChevron {

@@ -44,6 +44,14 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'pub-420df343c2ad463390d229a79de4ccd4.r2.dev',
       },
+      {
+        protocol: 'http',
+        hostname: 'localhost',
+      },
+      {
+        protocol: 'http',
+        hostname: '127.0.0.1',
+      },
     ],
   },
 };

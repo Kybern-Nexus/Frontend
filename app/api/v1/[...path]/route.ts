@@ -31,12 +31,16 @@ async function proxy(request: NextRequest, context: Context) {
     const target = backendURL(
       '/api/v1/' + path.map(encodeURIComponent).join('/') + request.nextUrl.search
     );
+    const isAuthExchange = path.includes('oauth') || path.includes('google');
     const init = {
       method: request.method,
       headers,
       cache: 'no-store' as const,
       redirect: 'manual' as const,
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(15000)]),
+      signal: AbortSignal.any([
+        request.signal,
+        AbortSignal.timeout(isAuthExchange ? 45000 : 30000),
+      ]),
       body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body,
       duplex: 'half',
     };

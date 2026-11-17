@@ -92,6 +92,8 @@
   background: var(--peach);
   color: var(--orange);
   flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
 }
 .pill {
   padding: 6px 10px;
@@ -125,6 +127,8 @@
   align-items: center;
   justify-content: center;
   color: var(--muted);
+  overflow: hidden;
+  border: 1px solid var(--line);
 }
 .itemDetails {
   display: grid;

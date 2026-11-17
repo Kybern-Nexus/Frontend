@@ -3,6 +3,7 @@ import Modal from '@/components/modal/modal';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
@@ -11,6 +12,7 @@ import StorePicker from '@/components/stores/store-picker';
 import { SendIcon } from '@/components/icon/FeedIcons';
 import { markConversationAsRead } from '@/hooks/useUnreadConversations';
 import { cartSession } from '@/lib/cart-session';
+import { publicImagePath } from '@/components/media/product-image';
 import styles from './messages.module.css';
 import DisputeLinks, { type DisputeLink } from '@/components/commerce/dispute-links';
 
@@ -19,6 +21,7 @@ type Thread = {
   store_id: string;
   buyer_id: string;
   store_name: string;
+  store_logo_url?: string | null;
   buyer_name: string;
 };
 
@@ -33,6 +36,7 @@ type Negotiation = {
   id: string;
   product_id: string;
   product_name: string;
+  image_url?: string | null;
   variant_name: string;
   unit_name: string;
   variant_id: string;
@@ -72,6 +76,12 @@ type Detail = Thread & {
 type Product = {
   id: string;
   name: string;
+  image_url?: string | null;
+  images?: { id?: string; url: string }[];
+  asking_price_minor?: number;
+  price_basis_quantity?: string;
+  base_unit?: string;
+  negotiable?: boolean;
   variants: {
     id: string;
     attributes: Record<string, string>;
@@ -238,6 +248,9 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
             {threads.data?.map((t) => {
               const isCurrent = t.id === selected;
               const initials = getStoreInitials(t.store_name);
+              const logo = t.store_logo_url
+                ? publicImagePath(t.store_logo_url) || t.store_logo_url
+                : null;
               return (
                 <button
                   key={t.id}
@@ -245,7 +258,20 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
                   onClick={() => setSelected(t.id)}
                   className={`${styles.threadLink} ${isCurrent ? styles.threadLinkActive : ''}`}
                 >
-                  <div className={styles.threadAvatar}>{initials}</div>
+                  <div className={styles.threadAvatar}>
+                    {logo ? (
+                      <Image
+                        src={logo}
+                        alt={t.store_name}
+                        width={38}
+                        height={38}
+                        className="w-full h-full object-cover"
+                        unoptimized
+                      />
+                    ) : (
+                      initials
+                    )}
+                  </div>
                   <div className={styles.threadInfo}>
                     <strong className={styles.threadName}>{t.store_name}</strong>
                     <small className={styles.threadCaption}>Ongoing conversation</small>
@@ -479,6 +505,13 @@ function ThreadWorkspace({
     enabled: !!data?.store_id,
   });
 
+  const activeProduct = storeProducts.data?.find((p) => p.id === negotiation?.product_id);
+  const rawActiveImageUrl =
+    negotiation?.image_url || activeProduct?.image_url || activeProduct?.images?.[0]?.url;
+  const activeImageUrl = rawActiveImageUrl
+    ? publicImagePath(rawActiveImageUrl) || rawActiveImageUrl
+    : null;
+
   // Mark conversation as read
   useEffect(() => {
     if (ident) {
@@ -528,6 +561,9 @@ function ThreadWorkspace({
 
   const isBuyer = data.viewer === 'buyer';
   const storeInitials = getStoreInitials(data.store_name);
+  const storeLogo = data.store_logo_url
+    ? publicImagePath(data.store_logo_url) || data.store_logo_url
+    : null;
 
   return (
     <>
@@ -536,7 +572,20 @@ function ThreadWorkspace({
         {/* Thread Header */}
         <div className={styles.threadHeader}>
           <div className={styles.threadHeaderLeft}>
-            <div className={styles.threadAvatar}>{storeInitials}</div>
+            <div className={styles.threadAvatar}>
+              {storeLogo ? (
+                <Image
+                  src={storeLogo}
+                  alt={data.store_name}
+                  width={38}
+                  height={38}
+                  className="w-full h-full object-cover"
+                  unoptimized
+                />
+              ) : (
+                storeInitials
+              )}
+            </div>
             <div>
               <h3 className={styles.threadHeaderTitle}>{data.store_name}</h3>
               <div className={styles.threadHeaderCaption}>
@@ -591,7 +640,20 @@ function ThreadWorkspace({
         {negotiation ? (
           <>
             <div className={styles.threadContext}>
-              <div className={styles.contextImage}>🛍️</div>
+              <div className={styles.contextImage}>
+                {activeImageUrl ? (
+                  <Image
+                    src={activeImageUrl}
+                    alt={negotiation.product_name}
+                    width={42}
+                    height={42}
+                    className="w-full h-full object-cover"
+                    unoptimized
+                  />
+                ) : (
+                  <span>🛍️</span>
+                )}
+              </div>
               <div className={styles.contextDetails}>
                 <Link
                   href={`/product/${negotiation.product_id}`}
@@ -1266,17 +1328,34 @@ function ThreadWorkspace({
                 ? storeProducts.data
                     .filter((p) => p.id !== negotiation?.product_id)
                     .slice(0, 5)
-                    .map((prod) => (
-                      <Link
-                        key={prod.id}
-                        href={`/product/${prod.id}`}
-                        className={styles.productLink}
-                      >
-                        <div className={styles.productLinkImage}>🛍️</div>
-                        <span className="truncate flex-1">{prod.name}</span>
-                        <span className={styles.productLinkChevron}>&rarr;</span>
-                      </Link>
-                    ))
+                    .map((prod) => {
+                      const rawImg = prod.image_url || prod.images?.[0]?.url;
+                      const prodImg = rawImg ? publicImagePath(rawImg) || rawImg : null;
+                      return (
+                        <Link
+                          key={prod.id}
+                          href={`/product/${prod.id}`}
+                          className={styles.productLink}
+                        >
+                          <div className={styles.productLinkImage}>
+                            {prodImg ? (
+                              <Image
+                                src={prodImg}
+                                alt={prod.name}
+                                width={40}
+                                height={40}
+                                className="w-full h-full object-cover"
+                                unoptimized
+                              />
+                            ) : (
+                              <span>🛍️</span>
+                            )}
+                          </div>
+                          <span className="truncate flex-1">{prod.name}</span>
+                          <span className={styles.productLinkChevron}>&rarr;</span>
+                        </Link>
+                      );
+                    })
                 : !storeProducts.isLoading && (
                     <p className="text-xs text-[var(--muted)]">
                       No other published products in this store.

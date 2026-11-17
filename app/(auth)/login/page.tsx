@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, FormEvent } from 'react';
+import React, { useState, useEffect, FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
@@ -15,6 +15,23 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const urlError = new URLSearchParams(window.location.search).get('error');
+      if (urlError) {
+        if (urlError === 'invalid_oauth') {
+          setError('Google authentication was cancelled or expired. Please try again.');
+        } else if (urlError === 'google_timeout') {
+          setError('Google authentication timed out. Please check your connection and try again.');
+        } else if (urlError === 'google_code_rejected') {
+          setError('Google authorization code could not be verified. Please try again.');
+        } else {
+          setError('Google sign-in could not be completed. Please try again or use your password.');
+        }
+      }
+    }
+  }, []);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

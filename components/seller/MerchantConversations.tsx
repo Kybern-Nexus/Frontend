@@ -10,6 +10,7 @@ import { ChatIcon } from '@/components/icon/FeedIcons';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { isAxiosError } from 'axios';
+import { publicImagePath } from '@/components/media/product-image';
 import styles from './MerchantConversations.module.css';
 
 interface StoreData {
@@ -423,19 +424,24 @@ function MerchantConversationWorkspace() {
               {activeProduct && (
                 <>
                   <div className={styles.threadContext}>
-                    {activeProduct.image_url || activeProduct.images?.[0]?.url ? (
-                      <Image
-                        src={activeProduct.image_url || activeProduct.images![0].url}
-                        alt={activeProduct.name}
-                        width={38}
-                        height={38}
-                        className={styles.productThumb}
-                      />
-                    ) : (
-                      <div className="w-[38px] h-[38px] rounded-md bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center text-xs text-[var(--muted)] flex-shrink-0">
-                        📦
-                      </div>
-                    )}
+                    {(() => {
+                      const raw = activeProduct.image_url || activeProduct.images?.[0]?.url;
+                      const src = raw ? publicImagePath(raw) || raw : null;
+                      return src ? (
+                        <Image
+                          src={src}
+                          alt={activeProduct.name}
+                          width={38}
+                          height={38}
+                          className={styles.productThumb}
+                          unoptimized
+                        />
+                      ) : (
+                        <div className="w-[38px] h-[38px] rounded-md bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center text-xs text-[var(--muted)] flex-shrink-0">
+                          📦
+                        </div>
+                      );
+                    })()}
                     <div className={styles.productInfo}>
                       <Link href={`/product/${activeProduct.id}`} className={styles.productTitle}>
                         {activeProduct.name}
@@ -599,19 +605,24 @@ function MerchantConversationWorkspace() {
                   href={`/product/${item.id}`}
                   className={styles.exploreProductLink}
                 >
-                  {item.image_url || item.images?.[0]?.url ? (
-                    <Image
-                      src={item.image_url || item.images![0].url}
-                      alt={item.name}
-                      width={36}
-                      height={36}
-                      className={styles.exploreProductImg}
-                    />
-                  ) : (
-                    <div className="w-[36px] h-[36px] rounded-md bg-[var(--paper)] border border-[var(--line)] flex items-center justify-center text-xs flex-shrink-0">
-                      📦
-                    </div>
-                  )}
+                  {(() => {
+                    const raw = item.image_url || item.images?.[0]?.url;
+                    const src = raw ? publicImagePath(raw) || raw : null;
+                    return src ? (
+                      <Image
+                        src={src}
+                        alt={item.name}
+                        width={36}
+                        height={36}
+                        className={styles.exploreProductImg}
+                        unoptimized
+                      />
+                    ) : (
+                      <div className="w-[36px] h-[36px] rounded-md bg-[var(--paper)] border border-[var(--line)] flex items-center justify-center text-xs flex-shrink-0">
+                        📦
+                      </div>
+                    );
+                  })()}
                   <span className={styles.exploreProductName}>{item.name}</span>
                   <ChevronRight className={styles.exploreProductChevron} />
                 </Link>

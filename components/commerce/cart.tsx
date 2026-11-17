@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowRight, Package, ShieldCheck, ShoppingBag, Store } from 'lucide-react';
 import { BagIcon } from '@/components/icon/FeedIcons';
 import CheckoutShell from './checkout-shell';
@@ -13,6 +14,7 @@ import FulfilmentPicker from '@/components/commerce/fulfilment-picker';
 import { FulfilmentChoice } from '@/lib/fulfilment';
 import { cartSession } from '@/lib/cart-session';
 import { useAuth } from '@/hooks/useAuth';
+import { publicImagePath } from '@/components/media/product-image';
 
 type Item = {
   key: string;
@@ -20,6 +22,7 @@ type Item = {
   variant_id: string;
   unit_id: string;
   product_name: string;
+  product_image_url?: string | null;
   variant_name: string;
   unit_name: string;
   quantity: string;
@@ -40,7 +43,13 @@ type Promotion = {
 };
 type Cart = {
   revision: number;
-  stores: { store_id: string; store_name: string; items: Item[]; promotion?: Promotion | null }[];
+  stores: {
+    store_id: string;
+    store_name: string;
+    store_logo_url?: string | null;
+    items: Item[];
+    promotion?: Promotion | null;
+  }[];
 };
 const path = '/api/v1/commerce/cart';
 const money = (amount: number | bigint) =>
@@ -394,7 +403,22 @@ export default function CartWorkspace() {
                         <div className={styles.storeHead}>
                           <div className={styles.identity}>
                             <span className={styles.avatar}>
-                              <Store size={23} aria-hidden="true" />
+                              {(() => {
+                                const raw = store.store_logo_url;
+                                const src = raw ? publicImagePath(raw) || raw : null;
+                                return src ? (
+                                  <Image
+                                    src={src}
+                                    alt={store.store_name}
+                                    width={44}
+                                    height={44}
+                                    className="w-full h-full object-cover"
+                                    unoptimized
+                                  />
+                                ) : (
+                                  <Store size={23} aria-hidden="true" />
+                                );
+                              })()}
                             </span>
                             <h2>{store.store_name}</h2>
                           </div>
@@ -403,7 +427,22 @@ export default function CartWorkspace() {
                         {store.items.map((item) => (
                           <article key={item.key} className={styles.item}>
                             <span className={styles.productIcon}>
-                              <Package size={23} aria-hidden="true" />
+                              {(() => {
+                                const raw = item.product_image_url;
+                                const src = raw ? publicImagePath(raw) || raw : null;
+                                return src ? (
+                                  <Image
+                                    src={src}
+                                    alt={item.product_name}
+                                    width={56}
+                                    height={64}
+                                    className="w-full h-full object-cover"
+                                    unoptimized
+                                  />
+                                ) : (
+                                  <Package size={23} aria-hidden="true" />
+                                );
+                              })()}
                             </span>
                             <div className={styles.itemDetails}>
                               <h3>

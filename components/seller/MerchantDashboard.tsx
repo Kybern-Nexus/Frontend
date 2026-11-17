@@ -24,6 +24,7 @@ import {
   X,
   Share2,
   Check,
+  MapPin,
 } from 'lucide-react';
 import { ChatIcon } from '@/components/icon/FeedIcons';
 import api from '@/config/axiosConfig';
@@ -45,6 +46,7 @@ type Store = {
   verification_state?: string;
   logo_url?: string | null;
   description?: string | null;
+  discovery_state?: string | null;
 };
 
 type CatalogHealth = {
@@ -379,6 +381,15 @@ export default function MerchantDashboard() {
       text: 'Bring your store to life with products customers can discover.',
       href: '/add-product',
       cta: 'Add product',
+    });
+  }
+  if (store.data && !store.data.discovery_state) {
+    tasks.push({
+      icon: MapPin,
+      title: 'Set your discovery location',
+      text: 'Help shoppers nearby and in your state find your store and products.',
+      href: '/discovery-location',
+      cta: 'Set location',
     });
   }
 
