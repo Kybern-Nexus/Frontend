@@ -24,6 +24,12 @@ type Detail = {
   provider?: string;
   target_reference?: string;
   financial_hold?: boolean;
+  settlement?: {
+    checkout_total_minor: number;
+    currency: string;
+    bank_refund_verified: false;
+    refund_amount_minor: null;
+  };
   evidence?: { id: string; kind: string; label: string }[];
 };
 type Pending = { url: string; body: object };
@@ -267,9 +273,20 @@ function WorkControls({
           </p>
           <p>{data.reason?.replaceAll('_', ' ')}</p>
           <p>
-            Financial hold: {data.financial_hold ? 'Active' : 'No case hold recorded'}. Review does
-            not clear holds, retry a transfer, establish bank finality or alter balances.
+            Review hold: {data.financial_hold ? 'Active' : 'No case hold recorded'}. Review does not
+            clear holds, retry a transfer, establish bank finality or alter balances.
           </p>
+          {data.settlement && (
+            <p>
+              Original checkout total:{' '}
+              {new Intl.NumberFormat('en-NG', {
+                style: 'currency',
+                currency: data.settlement.currency,
+              }).format(data.settlement.checkout_total_minor / 100)}
+              . Bank refund amount and completion are unverified. A review hold does not freeze
+              funds at the provider.
+            </p>
+          )}
           {data.evidence?.map((e) => (
             <p key={e.id}>{e.label}</p>
           ))}

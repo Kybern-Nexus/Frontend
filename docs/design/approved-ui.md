@@ -524,3 +524,12 @@ remain in use. Inventory cards scroll within the viewport. The actual rendered
 ring. Browser acceptance includes 320px/390px/1440px, explicit deal non-acceptance
 and uncertain stock-response retry protection. Physical-device/screen-reader
 acceptance remains separate; native modality alone is not a complete audit.
+
+## Payluk settlement review extension (2026-11-17)
+
+The existing E-04 work panel now shows an assigned settlement case using its
+public order reference, original checkout total and canonical evidence choices.
+This preserves the documented E-04 card/notice/confirmation extension above.
+The notice distinguishes a local review hold from a provider freeze and explicitly
+labels bank refund amount/completion as unverified. No refund execution or new
+layout is introduced.
