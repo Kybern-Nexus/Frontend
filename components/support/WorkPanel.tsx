@@ -334,7 +334,7 @@ function WorkControls({
               : [
                   ['acknowledge', 'Acknowledge review'],
                   ['request_evidence', 'Record provider-evidence request'],
-                  ['record_evidence', 'Link existing verified evidence'],
+                  ['record_evidence', 'Link existing recorded evidence'],
                   ['keep_held', 'Keep case held'],
                 ]
             ).map(([v, label]) => (
