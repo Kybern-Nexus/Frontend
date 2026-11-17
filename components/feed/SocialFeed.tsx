@@ -238,7 +238,7 @@ export default function SocialFeed({
           {/* Seller Invitation Banner */}
           {user?.role !== 'MERCHANT' && (
             <Link
-              href="/create-store"
+              href="/user-type"
               className="flex items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-[var(--peach)] border border-[var(--line-strong)]/30 mb-6 hover:border-[var(--orange)] transition-colors group"
             >
               <div className="min-w-0">

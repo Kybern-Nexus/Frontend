@@ -10,7 +10,7 @@ import { ChatIcon } from '@/components/icon/FeedIcons';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { isAxiosError } from 'axios';
-import { publicImagePath } from '@/components/media/product-image';
+import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 import styles from './MerchantConversations.module.css';
 
 interface StoreData {
@@ -426,7 +426,7 @@ function MerchantConversationWorkspace() {
                   <div className={styles.threadContext}>
                     {(() => {
                       const raw = activeProduct.image_url || activeProduct.images?.[0]?.url;
-                      const src = raw ? publicImagePath(raw) || raw : null;
+                      const src = raw ? publicImagePath(raw) : null;
                       return src ? (
                         <Image
                           src={src}
@@ -434,7 +434,7 @@ function MerchantConversationWorkspace() {
                           width={38}
                           height={38}
                           className={styles.productThumb}
-                          unoptimized
+                          loader={publicImageLoader}
                         />
                       ) : (
                         <div className="w-[38px] h-[38px] rounded-md bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center text-xs text-[var(--muted)] flex-shrink-0">
@@ -607,7 +607,7 @@ function MerchantConversationWorkspace() {
                 >
                   {(() => {
                     const raw = item.image_url || item.images?.[0]?.url;
-                    const src = raw ? publicImagePath(raw) || raw : null;
+                    const src = raw ? publicImagePath(raw) : null;
                     return src ? (
                       <Image
                         src={src}
@@ -615,7 +615,7 @@ function MerchantConversationWorkspace() {
                         width={36}
                         height={36}
                         className={styles.exploreProductImg}
-                        unoptimized
+                        loader={publicImageLoader}
                       />
                     ) : (
                       <div className="w-[36px] h-[36px] rounded-md bg-[var(--paper)] border border-[var(--line)] flex items-center justify-center text-xs flex-shrink-0">

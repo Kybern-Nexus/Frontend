@@ -562,7 +562,7 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
                     ))}
                   </select>
                   <span className={styles.fieldCaption}>
-                    Sets your shop's primary industry and default product category.
+                    Sets your shop&apos;s primary industry and default product category.
                   </span>
                 </label>
 
@@ -671,7 +671,7 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
                         )}
                       </div>
                       <span className={styles.fieldCaption}>
-                        JPG, PNG or WebP up to 1.5 MB. Skip if you don't have one ready.
+                        JPG, PNG or WebP up to 1.5 MB. Skip if you don&apos;t have one ready.
                       </span>
                     </div>
                   </div>

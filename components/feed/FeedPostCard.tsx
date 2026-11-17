@@ -10,7 +10,7 @@ import { money } from '@/lib/fulfilment';
 import { ReactNode } from 'react';
 import FeedGallery from './FeedGallery';
 import styles from './feed-post-card.module.css';
-import { publicImagePath } from '@/components/media/product-image';
+import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 import ShareModal from '@/components/modal/ShareModal';
 
 interface FeedPostCardProps {
@@ -44,7 +44,6 @@ export default function FeedPostCard({
 }: FeedPostCardProps) {
   const liked = initialLiked;
   const saved = initialSaved;
-  const [copied, setCopied] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
@@ -84,13 +83,13 @@ export default function FeedPostCard({
             className="w-9 h-9 rounded-full bg-[var(--peach)] text-[var(--orange)] font-bold flex items-center justify-center text-xs shrink-0 border border-[var(--line)] overflow-hidden hover:opacity-90 transition-opacity relative"
             aria-label={`${store.initials}: Visit ${store.name} storefront`}
           >
-            {store.logo_url ? (
+            {publicImagePath(store.logo_url || '') ? (
               <Image
-                src={publicImagePath(store.logo_url) || store.logo_url}
+                src={publicImagePath(store.logo_url || '')!}
                 alt={store.name}
                 width={36}
                 height={36}
-                unoptimized
+                loader={publicImageLoader}
                 className="object-cover w-full h-full"
               />
             ) : (
@@ -212,11 +211,6 @@ export default function FeedPostCard({
               aria-label={`Share ${product.name}`}
             >
               <SendIcon size={22} />
-              {copied && (
-                <span className="absolute -top-7 left-1/2 -translate-x-1/2 px-2 py-0.5 text-[10px] bg-black text-white rounded shadow-sm whitespace-nowrap animate-fade-in">
-                  Link copied!
-                </span>
-              )}
             </button>
           </div>
 
@@ -262,6 +256,7 @@ export default function FeedPostCard({
             <button
               type="button"
               onClick={() => setIsExpanded(!isExpanded)}
+              aria-expanded={isExpanded}
               className="text-[var(--orange)] hover:underline font-semibold ml-1.5 text-xs inline-block cursor-pointer"
             >
               {isExpanded ? 'see less' : 'see more'}

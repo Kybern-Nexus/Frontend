@@ -10,8 +10,9 @@ import Image from 'next/image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { parseFee, money } from '@/lib/fulfilment';
-import { units, available, merchantProduct } from '@/lib/merchant-catalog';
+import { units, merchantProduct } from '@/lib/merchant-catalog';
 import { publicImagePath } from '@/components/media/product-image';
+import { MAX_PRODUCT_PHOTOS } from '@/lib/product-media';
 import type { Product } from '@/components/products/ProductControls';
 
 export const CATEGORY_TAXONOMY: Record<string, string[]> = {
@@ -216,13 +217,13 @@ function ProductEditorForm({
     if (initialProduct.images && initialProduct.images.length > 0) {
       return initialProduct.images.map((img) => ({
         id: img.id,
-        url: publicImagePath(img.url) || img.url,
+        url: `/api/v1/media/merchant/products/${initialProduct.id}/photos/${img.id}/768.webp`,
       }));
     }
     if (initialProduct.image_url) {
       return [
         {
-          url: publicImagePath(initialProduct.image_url) || initialProduct.image_url,
+          url: publicImagePath(initialProduct.image_url) || '/assets/product-placeholder.svg',
         },
       ];
     }
@@ -233,13 +234,11 @@ function ProductEditorForm({
   const [coverIndex, setCoverIndex] = useState(0);
   const [deletedAssetIds, setDeletedAssetIds] = useState<string[]>([]);
 
+  const objectUrls = useRef(new Set<string>());
   useEffect(() => {
+    const urls = objectUrls.current;
     return () => {
-      images.forEach((img) => {
-        if (img.url.startsWith('blob:')) {
-          URL.revokeObjectURL(img.url);
-        }
-      });
+      for (const url of urls) URL.revokeObjectURL(url);
     };
   }, []);
 
@@ -254,8 +253,14 @@ function ProductEditorForm({
     initialProduct?.quantity_kind === 'measure' ? initialProduct.base_unit : 'kg'
   );
   const [priceBasis, setPriceBasis] = useState(initialProduct?.price_basis_quantity || '1');
-  const [minimumQty, setMinimumQty] = useState('0.5');
-  const [increment, setIncrement] = useState('0.25');
+  const [minimumQty, setMinimumQty] = useState(
+    initialProduct?.variants[0]?.units.find((u) => u.base_units_per_unit === '1')
+      ?.minimum_quantity || '0.5'
+  );
+  const [increment, setIncrement] = useState(
+    initialProduct?.variants[0]?.units.find((u) => u.base_units_per_unit === '1')?.increment ||
+      '0.25'
+  );
 
   // Custom Measure
   const [hasCustomMeasure, setHasCustomMeasure] = useState(false);
@@ -274,7 +279,7 @@ function ProductEditorForm({
         sku: v.sku,
         name: v.attributes?.option || v.sku || 'Standard',
         price: (v.asking_price_minor / 100).toFixed(2),
-        stock: available(v.on_hand_base, v.reserved_base),
+        stock: v.on_hand_base,
         version: v.version,
       }));
     }
@@ -310,7 +315,7 @@ function ProductEditorForm({
     const files = event.target.files;
     if (!files || files.length === 0) return;
 
-    const availableSlots = 10 - images.length;
+    const availableSlots = MAX_PRODUCT_PHOTOS - images.length;
     if (availableSlots <= 0) {
       toast.error('A product can have up to 10 photos maximum. Remove one before adding more.');
       return;
@@ -332,6 +337,7 @@ function ProductEditorForm({
         continue;
       }
       const url = URL.createObjectURL(file);
+      objectUrls.current.add(url);
       newItems.push({ url, file });
     }
 
@@ -347,6 +353,7 @@ function ProductEditorForm({
       setDeletedAssetIds((prev) => [...prev, item.id!]);
     } else if (item?.url?.startsWith('blob:')) {
       URL.revokeObjectURL(item.url);
+      objectUrls.current.delete(item.url);
     }
     setImages((prev) => prev.filter((_, i) => i !== index));
     if (coverIndex >= index && coverIndex > 0) {
@@ -411,8 +418,41 @@ function ProductEditorForm({
     return n;
   }
 
+  const savePhotos = async (productId: string, initialVersion: number) => {
+    let version = initialVersion;
+    for (const assetId of deletedAssetIds) {
+      await api.delete(`/api/v1/media/merchant/products/${productId}/photos/${assetId}`, {
+        params: { expected_version: version },
+      });
+      version += 1;
+    }
+    const ids: string[] = [];
+    for (const image of images) {
+      if (image.file) {
+        const form = new FormData();
+        form.append('file', image.file);
+        form.append('expected_version', String(version));
+        form.append('command_id', crypto.randomUUID());
+        const uploaded = (await api.post(`/api/v1/media/merchant/products/${productId}`, form))
+          .data;
+        ids.push(uploaded.id);
+        version += 1;
+      } else if (image.id) ids.push(image.id);
+    }
+    if (ids.length) {
+      const cover = ids[Math.min(coverIndex, ids.length - 1)];
+      await api.patch(`/api/v1/media/merchant/products/${productId}/gallery`, {
+        expected_version: version,
+        asset_ids: [cover, ...ids.filter((id) => id !== cover)],
+        cover_id: cover,
+      });
+      version += 1;
+    }
+    return version;
+  };
+
   const handleSubmit = async (intent: 'draft' | 'publish') => {
-    if (locked.current || submitting) return;
+    if (locked.current || submitting || partial || uncertain) return;
     setErrorMsg('');
 
     const formattedCategory = `${mainCategory} > ${subCategory}`;
@@ -427,76 +467,83 @@ function ProductEditorForm({
         if (!variants.length || new Set(variants.map((v) => v.sku.trim())).size !== variants.length)
           throw new Error('Give every variant a distinct SKU.');
 
-        // Update main product
-        const updatePayload: Record<string, unknown> = {
-          expected_version: initialProduct.version,
-          name: name.trim(),
-          description: description.trim(),
-          category: formattedCategory,
-          asking_price_minor: price(variants[0].price),
-          private_minimum_minor: minimum,
-          negotiable,
-          state: intent === 'publish' ? 'published' : 'draft',
-        };
-
-        await api.patch(`/api/v1/catalog/merchant/products/${editId}`, updatePayload);
-
-        // Update / Add variants
         for (const v of variants) {
-          const amt = price(v.price);
+          if (!v.sku.trim() || !v.name.trim())
+            throw new Error('Every variant needs a SKU and option name.');
+          if (minimum !== null && minimum > price(v.price))
+            throw new Error('Private minimum cannot exceed a variant asking price.');
+          if (!v.id && units(v.stock) < BigInt(0))
+            throw new Error('Opening stock must be nonnegative.');
+        }
+        // Keep incomplete multi-request edits off the storefront. Any failure
+        // stops here and requires reloading the durable product before retry.
+        setPartial(editId);
+        const saved = (
+          await api.patch(`/api/v1/catalog/merchant/products/${editId}`, {
+            expected_version: initialProduct.version,
+            name: name.trim(),
+            description: description.trim(),
+            category: formattedCategory,
+            asking_price_minor: price(variants[0].price),
+            private_minimum_minor: minimum,
+            negotiable,
+            state: 'draft',
+          })
+        ).data;
+        let version = saved.version;
+        for (const v of variants) {
           if (v.id) {
-            // Existing variant: update price and attributes
             await api.patch(`/api/v1/catalog/merchant/variants/${v.id}`, {
-              expected_version: v.version || 1,
-              asking_price_minor: amt,
+              expected_version: v.version,
+              asking_price_minor: price(v.price),
               attributes: { option: v.name.trim() },
             });
+            version += 1;
           } else {
-            // New variant
-            const base = quantityKind === 'measure' ? baseUnit : countedUnit.trim() || 'item';
-            await api.post(`/api/v1/catalog/merchant/products/${editId}/variants`, {
-              sku: v.sku.trim(),
-              attributes: { option: v.name.trim() },
-              asking_price_minor: amt,
-              units: [
-                {
-                  name: base,
-                  description: '',
-                  base_units_per_unit: '1',
-                  minimum_quantity: quantityKind === 'measure' ? minimumQty : '1',
-                  increment: quantityKind === 'measure' ? increment : '1',
-                },
-              ],
-            });
+            const base = initialProduct.base_unit;
+            const created = (
+              await api.post(`/api/v1/catalog/merchant/products/${editId}/variants`, {
+                sku: v.sku.trim(),
+                attributes: { option: v.name.trim() },
+                asking_price_minor: price(v.price),
+                units: [
+                  {
+                    name: base,
+                    description: '',
+                    base_units_per_unit: '1',
+                    minimum_quantity: quantityKind === 'measure' ? minimumQty : '1',
+                    increment: quantityKind === 'measure' ? increment : '1',
+                  },
+                ],
+              })
+            ).data;
+            version += 1;
+            if (units(v.stock) > BigInt(0)) {
+              await api.post(`/api/v1/catalog/merchant/variants/${created.id}/movements`, {
+                command_id: crypto.randomUUID(),
+                unit_id: created.units.find((u: { name: string }) => u.name === base).id,
+                kind: 'restock',
+                quantity: v.stock,
+                reason: 'Opening stock',
+                expected_version: created.version,
+              });
+              version += 1;
+            }
           }
         }
-
-        // 1. Delete any photos marked for deletion
-        for (const assetId of deletedAssetIds) {
-          try {
-            const latest = (await api.get(`/api/v1/catalog/merchant/products/${editId}`)).data;
-            await api.delete(`/api/v1/media/merchant/products/${editId}/photos/${assetId}`, {
-              params: { expected_version: latest.version },
-            });
-          } catch {
-            // non-blocking
-          }
-        }
-
-        // 2. Upload any newly added files
-        const newFiles = images.filter((img) => img.file).map((img) => img.file!);
-        for (const file of newFiles) {
-          const form = new FormData();
-          form.append('file', file);
-          await api.post(`/api/v1/media/merchant/products/${editId}`, form);
-        }
-
+        version = await savePhotos(editId, version);
+        if (intent === 'publish')
+          await api.patch(`/api/v1/catalog/merchant/products/${editId}`, {
+            expected_version: version,
+            state: 'published',
+          });
         await cache.invalidateQueries({ queryKey: ['catalog'] });
         toast.success(
           intent === 'publish' ? 'Product published to storefront.' : 'Product draft updated.'
         );
         router.push('/inventory');
       } catch (error) {
+        await cache.invalidateQueries({ queryKey: ['catalog'] });
         const detail = isAxiosError(error) ? error.response?.data?.detail : null;
         setErrorMsg(
           typeof detail === 'string'
@@ -613,6 +660,7 @@ function ProductEditorForm({
         );
       }
       setPartial(product.id);
+      let version = product.version;
       for (let i = 0; i < variantPayloads.length; i++) {
         const v = (
           await api.post(
@@ -620,7 +668,8 @@ function ProductEditorForm({
             variantPayloads[i]
           )
         ).data;
-        if (units(variants[i].stock) > BigInt(0))
+        version += 1;
+        if (units(variants[i].stock) > BigInt(0)) {
           await api.post(`/api/v1/catalog/merchant/variants/${v.id}/movements`, {
             command_id: crypto.randomUUID(),
             unit_id: v.units.find((u: { name: string }) => u.name === payload.base_unit).id,
@@ -629,20 +678,15 @@ function ProductEditorForm({
             reason: 'Opening stock',
             expected_version: v.version,
           });
+          version += 1;
+        }
       }
-      const newFiles = images.filter((img) => img.file).map((img) => img.file!);
-      for (const file of newFiles) {
-        const form = new FormData();
-        form.append('file', file);
-        await api.post(`/api/v1/media/merchant/products/${product.id}`, form);
-      }
-      if (intent === 'publish') {
-        const latest = (await api.get(`/api/v1/catalog/merchant/products/${product.id}`)).data;
+      version = await savePhotos(product.id, version);
+      if (intent === 'publish')
         await api.patch(`/api/v1/catalog/merchant/products/${product.id}`, {
-          expected_version: latest.version,
+          expected_version: version,
           state: 'published',
         });
-      }
       await cache.invalidateQueries({ queryKey: ['catalog'] });
       toast.success(
         intent === 'publish' ? 'Product published to store.' : 'Product saved as draft.'
@@ -804,16 +848,22 @@ function ProductEditorForm({
                   <div
                     key={idx}
                     className={`${styles.thumbnailCard} ${coverIndex === idx ? styles.activeCover : ''}`}
-                    onClick={() => setCoverIndex(idx)}
-                    title="Click to set as cover photo"
                   >
-                    <Image
-                      width={640}
-                      height={480}
-                      unoptimized
-                      src={img.url}
-                      alt={`Product photo ${idx + 1}`}
-                    />
+                    <button
+                      type="button"
+                      aria-label={`Use photo ${idx + 1} as cover`}
+                      aria-pressed={coverIndex === idx}
+                      onClick={() => setCoverIndex(idx)}
+                      className="block h-full w-full border-0 bg-transparent p-0 cursor-pointer"
+                    >
+                      <Image
+                        width={640}
+                        height={480}
+                        unoptimized
+                        src={img.url}
+                        alt={`Product photo ${idx + 1}`}
+                      />
+                    </button>
                     {coverIndex === idx && <span className={styles.coverBadge}>Cover</span>}
                     <button
                       type="button"
@@ -822,6 +872,7 @@ function ProductEditorForm({
                         e.stopPropagation();
                         removePhoto(idx);
                       }}
+                      aria-label={`Remove photo ${idx + 1}`}
                       title="Remove photo"
                     >
                       ×
@@ -1152,13 +1203,14 @@ function ProductEditorForm({
 
           {/* Error Message if any */}
           {partial && !submitting && (
-            <Link href={`/add-product?id=${partial}`} className={styles.backLink}>
-              Continue editing your saved draft
-            </Link>
+            <a href={`/add-product?id=${partial}`} className={styles.backLink}>
+              Reload saved product before continuing
+            </a>
           )}
           {uncertain && (
             <p role="alert">
-              The save response is uncertain. Check inventory before attempting another creation.
+              Some changes may have been saved. Reload the product or check inventory before trying
+              again.
             </p>
           )}
           {store.isError && (
@@ -1177,7 +1229,12 @@ function ProductEditorForm({
             <button
               type="button"
               className={styles.btnSecondary}
-              disabled={submitting || (isEditing && initialProduct?.state === 'published')}
+              disabled={
+                submitting ||
+                Boolean(partial) ||
+                uncertain ||
+                (isEditing && initialProduct?.state === 'published')
+              }
               onClick={() => handleSubmit('draft')}
             >
               {isEditing ? 'Save draft changes' : 'Save as draft'}
@@ -1185,7 +1242,7 @@ function ProductEditorForm({
             <button
               type="button"
               className={styles.btnPrimary}
-              disabled={submitting}
+              disabled={submitting || Boolean(partial) || uncertain}
               onClick={() => handleSubmit('publish')}
             >
               {submitting

@@ -1,7 +1,7 @@
 'use client';
 import ProductImage from '@/components/media/product-image';
 import { isAxiosError } from 'axios';
-import { ChangeEvent, useRef, useState } from 'react';
+import { ChangeEvent, useRef, useState, useId } from 'react';
 import Modal from './modal';
 import NumberFormat from '../numberFormat';
 import { X } from 'lucide-react';
@@ -44,6 +44,8 @@ export default function MakeOfferModal({
   unitName,
 }: closeModalProps) {
   const router = useRouter();
+  const priceInputId = useId();
+  const messageInputId = useId();
   const { user, isInitializing } = useAuth();
   const validSelection = Boolean(storeId && productId && variantId && unitId);
   const submitting = useRef(false);
@@ -58,6 +60,8 @@ export default function MakeOfferModal({
     description: '',
   });
 
+  const validPrice = formData.price > 0 && Number.isSafeInteger(formData.price * 100);
+
   // handle form change
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -71,14 +75,7 @@ export default function MakeOfferModal({
   // form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (
-      isInitializing ||
-      submitting.current ||
-      !validSelection ||
-      formData.price <= 0 ||
-      !Number.isSafeInteger(formData.price * 100)
-    )
-      return;
+    if (isInitializing || submitting.current || !validSelection || !validPrice) return;
     submitting.current = true;
     setIsLoading(true);
     setStatusMessage('Connecting with merchant & Marts…');
@@ -200,7 +197,10 @@ export default function MakeOfferModal({
           <fieldset disabled={isLoading || offerFrozen} className="space-y-4">
             {/* Offer price input */}
             <div>
-              <label className="block text-xs font-semibold text-[var(--ink)] mb-1.5">
+              <label
+                htmlFor={priceInputId}
+                className="block text-xs font-semibold text-[var(--ink)] mb-1.5"
+              >
                 Total offer for {quantity} {unitName || 'units'}
               </label>
               <div className="relative overflow-hidden border border-[var(--line)] focus-within:border-[var(--orange)] rounded-xl bg-[var(--surface)] transition-colors">
@@ -208,6 +208,8 @@ export default function MakeOfferModal({
                   <span className="text-sm font-bold text-[var(--ink)]">&#8358;</span>
                 </div>
                 <NumberFormat
+                  id={priceInputId}
+                  name="price"
                   value={formData.price}
                   placeholder="e.g. 10,000"
                   className="h-11 w-full pl-12 pr-3 bg-transparent text-[var(--ink)] text-sm font-semibold placeholder:text-[var(--muted)]/50"
@@ -227,11 +229,16 @@ export default function MakeOfferModal({
 
             {/* Message / Note */}
             <div>
-              <label className="block text-xs font-semibold text-[var(--ink)] mb-1.5">
+              <label
+                htmlFor={messageInputId}
+                className="block text-xs font-semibold text-[var(--ink)] mb-1.5"
+              >
                 Message (optional)
               </label>
               <textarea
+                id={messageInputId}
                 name="description"
+                maxLength={3000}
                 rows={3}
                 placeholder="Add a note to the seller"
                 value={formData.description}
@@ -253,7 +260,7 @@ export default function MakeOfferModal({
           <div className="pt-2 space-y-2.5">
             <button
               type="submit"
-              disabled={isInitializing || isLoading || !validSelection || formData.price <= 0}
+              disabled={isInitializing || isLoading || !validSelection || !validPrice}
               className="w-full h-11 rounded-xl bg-[var(--orange)] hover:bg-[var(--orange-hover)] text-white font-bold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-xs flex items-center justify-center"
             >
               {isInitializing ? 'Checking session…' : isLoading ? 'Submitting…' : 'Submit Offer'}

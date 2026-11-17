@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useSyncExternalStore, useRef, useId } from 'react';
 import Image from 'next/image';
 import { X, Copy, Check, Share2, Mail } from 'lucide-react';
 import Modal from '@/components/modal/modal';
 import { money } from '@/lib/fulfilment';
+import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 
 interface ShareModalProps {
   isOpen: boolean;
@@ -20,47 +21,62 @@ interface ShareModalProps {
   storeName?: string;
 }
 
-export default function ShareModal({ isOpen, onClose, product, storeName }: ShareModalProps) {
+const subscribe = () => () => {};
+const origin = () => window.location.origin;
+const serverOrigin = () => '';
+const nativeShare = () => typeof navigator.share === 'function';
+const serverShare = () => false;
+
+export default function ShareModal(props: ShareModalProps) {
+  return props.isOpen ? <ShareDialog {...props} /> : null;
+}
+
+function ShareDialog({ onClose, product, storeName }: ShareModalProps) {
   const [copied, setCopied] = useState(false);
-  const [shareUrl, setShareUrl] = useState('');
-  const [canNativeShare, setCanNativeShare] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setShareUrl(`${window.location.origin}/product/${product.id}`);
-      setCanNativeShare(Boolean(navigator.share));
-    }
-  }, [product.id]);
-
-  if (!isOpen) return null;
+  const [error, setError] = useState('');
+  const siteOrigin = useSyncExternalStore(subscribe, origin, serverOrigin);
+  const canNativeShare = useSyncExternalStore(subscribe, nativeShare, serverShare);
+  const shareUrl = siteOrigin ? `${siteOrigin}/product/${encodeURIComponent(product.id)}` : '';
+  const image = product.image ? publicImagePath(product.image) : null;
+  const titleId = useId();
+  const linkId = useId();
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    []
+  );
 
   const title = product.name;
   const storeText = storeName ? ` from ${storeName}` : '';
   const shareText = `Check out "${title}"${storeText} on MartsPlaza!`;
 
   const handleCopy = async () => {
-    if (navigator.clipboard && shareUrl) {
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2500);
-      } catch {
-        // Fallback
-      }
+    setCopied(false);
+    setError('');
+    if (!navigator.clipboard || !shareUrl) {
+      setError('Copy is unavailable. Select and copy the product link below.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setError('The link could not be copied. Select and copy the product link below.');
     }
   };
 
   const handleNativeShare = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title,
-          text: shareText,
-          url: shareUrl,
-        });
-      } catch {
-        // User cancelled or unsupported
-      }
+    if (!navigator.share || !shareUrl) return;
+    setError('');
+    try {
+      await navigator.share({ title, text: shareText, url: shareUrl });
+    } catch (failure) {
+      if (!(failure instanceof DOMException && failure.name === 'AbortError'))
+        setError('Sharing is unavailable. Copy the product link below instead.');
     }
   };
 
@@ -145,13 +161,15 @@ export default function ShareModal({ isOpen, onClose, product, storeName }: Shar
   const formattedPrice =
     product.totalMinor !== null && product.totalMinor !== undefined
       ? money(product.totalMinor)
-      : product.price !== null && product.price !== undefined
-        ? `₦${Number(product.price).toLocaleString()}`
+      : product.price !== null &&
+          product.price !== undefined &&
+          Number.isFinite(Number(product.price))
+        ? `₦${Number(product.price).toLocaleString('en-NG')}`
         : null;
 
   return (
     <Modal
-      labelledBy="share-modal-title"
+      labelledBy={titleId}
       onDismiss={onClose}
       className="bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50"
     >
@@ -161,7 +179,7 @@ export default function ShareModal({ isOpen, onClose, product, storeName }: Shar
       >
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-[var(--line)] mb-4">
-          <h2 id="share-modal-title" className="text-sm font-bold flex items-center gap-2">
+          <h2 id={titleId} className="text-sm font-bold flex items-center gap-2">
             <Share2 className="w-4 h-4 text-[var(--orange)]" />
             <span>Share this product</span>
           </h2>
@@ -176,15 +194,16 @@ export default function ShareModal({ isOpen, onClose, product, storeName }: Shar
 
         {/* Product Summary Preview */}
         <div className="flex items-center gap-3 p-3 rounded-xl bg-[var(--peach)]/25 border border-[var(--line)] mb-5">
-          {product.image && (
+          {image && (
             <div className="w-13 h-13 rounded-lg overflow-hidden shrink-0 border border-[var(--line)] bg-[var(--surface)]">
               <Image
-                src={product.image}
+                src={image}
                 alt={product.name}
                 width={52}
                 height={52}
                 className="w-full h-full object-cover"
-                unoptimized
+                loader={publicImageLoader}
+                sizes="52px"
               />
             </div>
           )}
@@ -204,12 +223,13 @@ export default function ShareModal({ isOpen, onClose, product, storeName }: Shar
         </div>
 
         {/* Share Destinations Grid */}
-        <div className="flex items-center justify-around gap-2 mb-5">
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 mb-5">
           {channels.map((ch) => (
             <button
               key={ch.name}
               type="button"
               onClick={ch.action}
+              disabled={!shareUrl}
               className="flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-[var(--peach)]/30 transition-colors group cursor-pointer"
             >
               <div
@@ -230,6 +250,7 @@ export default function ShareModal({ isOpen, onClose, product, storeName }: Shar
           <button
             type="button"
             onClick={handleNativeShare}
+            disabled={!shareUrl}
             className="w-full mb-4 py-2.5 px-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--peach)]/30 text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             <Share2 className="w-4 h-4 text-[var(--orange)]" />
@@ -237,13 +258,19 @@ export default function ShareModal({ isOpen, onClose, product, storeName }: Shar
           </button>
         )}
 
+        {error && (
+          <p role="alert" className="mb-3 text-xs text-[var(--muted)]">
+            {error}
+          </p>
+        )}
         {/* Copy Link Section */}
         <div className="space-y-1.5">
-          <label className="text-[11px] font-semibold text-[var(--muted)] block">
+          <label htmlFor={linkId} className="text-[11px] font-semibold text-[var(--muted)] block">
             Or copy product link
           </label>
           <div className="flex items-center gap-2">
             <input
+              id={linkId}
               type="text"
               readOnly
               value={shareUrl}
@@ -253,6 +280,7 @@ export default function ShareModal({ isOpen, onClose, product, storeName }: Shar
             <button
               type="button"
               onClick={handleCopy}
+              disabled={!shareUrl}
               className="px-4 py-2 rounded-xl bg-[var(--orange)] text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer shrink-0"
             >
               {copied ? (

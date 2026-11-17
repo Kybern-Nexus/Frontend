@@ -14,7 +14,7 @@ import FulfilmentPicker from '@/components/commerce/fulfilment-picker';
 import { FulfilmentChoice } from '@/lib/fulfilment';
 import { cartSession } from '@/lib/cart-session';
 import { useAuth } from '@/hooks/useAuth';
-import { publicImagePath } from '@/components/media/product-image';
+import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 
 type Item = {
   key: string;
@@ -405,7 +405,7 @@ export default function CartWorkspace() {
                             <span className={styles.avatar}>
                               {(() => {
                                 const raw = store.store_logo_url;
-                                const src = raw ? publicImagePath(raw) || raw : null;
+                                const src = raw ? publicImagePath(raw) : null;
                                 return src ? (
                                   <Image
                                     src={src}
@@ -413,7 +413,7 @@ export default function CartWorkspace() {
                                     width={44}
                                     height={44}
                                     className="w-full h-full object-cover"
-                                    unoptimized
+                                    loader={publicImageLoader}
                                   />
                                 ) : (
                                   <Store size={23} aria-hidden="true" />
@@ -429,7 +429,7 @@ export default function CartWorkspace() {
                             <span className={styles.productIcon}>
                               {(() => {
                                 const raw = item.product_image_url;
-                                const src = raw ? publicImagePath(raw) || raw : null;
+                                const src = raw ? publicImagePath(raw) : null;
                                 return src ? (
                                   <Image
                                     src={src}
@@ -437,7 +437,7 @@ export default function CartWorkspace() {
                                     width={56}
                                     height={64}
                                     className="w-full h-full object-cover"
-                                    unoptimized
+                                    loader={publicImageLoader}
                                   />
                                 ) : (
                                   <Package size={23} aria-hidden="true" />

@@ -23,11 +23,11 @@ export default function CallbackPage() {
         );
       })
       .catch(() => {
-        if (active) router.replace('/');
+        if (active) router.replace('/login?error=sign_in_incomplete');
       });
     return () => {
       active = false;
     };
   }, [router, setUser]);
-  return <p>Completing Google sign-in…</p>;
+  return <p role="status">Completing Google sign-in…</p>;
 }

@@ -1,6 +1,8 @@
 import { ChangeEvent } from 'react';
 
 interface NumberInputProps {
+  id?: string;
+  name?: string;
   value: number | null;
   onChange: (value: number | null) => void;
   placeholder?: string;
@@ -8,6 +10,8 @@ interface NumberInputProps {
 }
 
 export default function NumberFormat({
+  id,
+  name,
   value,
   onChange,
   placeholder = '',
@@ -33,6 +37,8 @@ export default function NumberFormat({
 
   return (
     <input
+      id={id}
+      name={name}
       type="text"
       inputMode="numeric"
       value={formatNumber(value)}

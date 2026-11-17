@@ -12,7 +12,7 @@ import StorePicker from '@/components/stores/store-picker';
 import { SendIcon } from '@/components/icon/FeedIcons';
 import { markConversationAsRead } from '@/hooks/useUnreadConversations';
 import { cartSession } from '@/lib/cart-session';
-import { publicImagePath } from '@/components/media/product-image';
+import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 import styles from './messages.module.css';
 import DisputeLinks, { type DisputeLink } from '@/components/commerce/dispute-links';
 
@@ -248,9 +248,7 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
             {threads.data?.map((t) => {
               const isCurrent = t.id === selected;
               const initials = getStoreInitials(t.store_name);
-              const logo = t.store_logo_url
-                ? publicImagePath(t.store_logo_url) || t.store_logo_url
-                : null;
+              const logo = t.store_logo_url ? publicImagePath(t.store_logo_url) : null;
               return (
                 <button
                   key={t.id}
@@ -266,7 +264,7 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
                         width={38}
                         height={38}
                         className="w-full h-full object-cover"
-                        unoptimized
+                        loader={publicImageLoader}
                       />
                     ) : (
                       initials
@@ -508,9 +506,7 @@ function ThreadWorkspace({
   const activeProduct = storeProducts.data?.find((p) => p.id === negotiation?.product_id);
   const rawActiveImageUrl =
     negotiation?.image_url || activeProduct?.image_url || activeProduct?.images?.[0]?.url;
-  const activeImageUrl = rawActiveImageUrl
-    ? publicImagePath(rawActiveImageUrl) || rawActiveImageUrl
-    : null;
+  const activeImageUrl = rawActiveImageUrl ? publicImagePath(rawActiveImageUrl) : null;
 
   // Mark conversation as read
   useEffect(() => {
@@ -561,9 +557,7 @@ function ThreadWorkspace({
 
   const isBuyer = data.viewer === 'buyer';
   const storeInitials = getStoreInitials(data.store_name);
-  const storeLogo = data.store_logo_url
-    ? publicImagePath(data.store_logo_url) || data.store_logo_url
-    : null;
+  const storeLogo = data.store_logo_url ? publicImagePath(data.store_logo_url) : null;
 
   return (
     <>
@@ -580,7 +574,7 @@ function ThreadWorkspace({
                   width={38}
                   height={38}
                   className="w-full h-full object-cover"
-                  unoptimized
+                  loader={publicImageLoader}
                 />
               ) : (
                 storeInitials
@@ -648,7 +642,7 @@ function ThreadWorkspace({
                     width={42}
                     height={42}
                     className="w-full h-full object-cover"
-                    unoptimized
+                    loader={publicImageLoader}
                   />
                 ) : (
                   <span>🛍️</span>
@@ -1330,7 +1324,7 @@ function ThreadWorkspace({
                     .slice(0, 5)
                     .map((prod) => {
                       const rawImg = prod.image_url || prod.images?.[0]?.url;
-                      const prodImg = rawImg ? publicImagePath(rawImg) || rawImg : null;
+                      const prodImg = rawImg ? publicImagePath(rawImg) : null;
                       return (
                         <Link
                           key={prod.id}
@@ -1345,7 +1339,7 @@ function ThreadWorkspace({
                                 width={40}
                                 height={40}
                                 className="w-full h-full object-cover"
-                                unoptimized
+                                loader={publicImageLoader}
                               />
                             ) : (
                               <span>🛍️</span>

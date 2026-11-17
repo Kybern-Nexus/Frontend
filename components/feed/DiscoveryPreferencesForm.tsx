@@ -130,20 +130,29 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
   function handleCitySelect(cityName: string) {
     setSelectedCity(cityName);
     setError('');
-    if (!cityName) return;
+    if (!cityName) {
+      setPoint(null);
+      setPointLabel('');
+      setGeoStatus('');
+      return;
+    }
     const city = NIGERIAN_CITIES.find((c) => c.name === cityName);
     if (city) {
       setPoint({ latitude: city.latitude, longitude: city.longitude });
       setCustomLat(String(city.latitude));
       setCustomLng(String(city.longitude));
       setPointLabel(city.name);
-      setGeoStatus(`Location set to ${city.name}. Save preferences to apply.`);
+      setGeoStatus(`Approximate search centre: ${city.name}. Save preferences to apply.`);
     }
   }
 
   function handleManualCoords(latStr: string, lngStr: string) {
     setCustomLat(latStr);
     setCustomLng(lngStr);
+    setPoint(null);
+    setPointLabel('');
+    setSelectedCity('');
+    setGeoStatus('');
     setError('');
     const lat = Number(latStr.trim());
     const lng = Number(lngStr.trim());
@@ -337,7 +346,7 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
               <div className={styles.locationBadge} role="status">
                 <MapPin size={15} aria-hidden="true" />
                 <span>
-                  Active location:{' '}
+                  Search centre:{' '}
                   {pointLabel || `${point.latitude.toFixed(4)}, ${point.longitude.toFixed(4)}`}
                 </span>
               </div>
@@ -357,7 +366,7 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
             <div className={styles.orDivider}>or choose a city</div>
 
             <label className={styles.field}>
-              Nearby city / commercial hub
+              Approximate city / commercial hub
               <select
                 aria-label="Nearby city or hub"
                 value={selectedCity}

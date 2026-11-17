@@ -32,7 +32,7 @@ import api from '@/config/axiosConfig';
 import { formatProceedsMoney } from '@/lib/proceeds';
 import MerchantBenefits from './MerchantBenefits';
 import { useAuth } from '@/hooks/useAuth';
-import { publicImagePath } from '@/components/media/product-image';
+import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 
 import styles from './MerchantDashboard.module.css';
 
@@ -440,14 +440,14 @@ export default function MerchantDashboard() {
           {/* Store Identity Banner */}
           <section className={styles.dashboardStore}>
             <div className={styles.storeIdentity}>
-              {store.data.logo_url ? (
+              {publicImagePath(store.data.logo_url || '') ? (
                 <div className={styles.storeAvatar}>
                   <Image
-                    src={publicImagePath(store.data.logo_url) || store.data.logo_url}
+                    src={publicImagePath(store.data.logo_url || '')!}
                     alt={store.data.store_name}
                     width={64}
                     height={64}
-                    unoptimized
+                    loader={publicImageLoader}
                     className="object-cover w-full h-full"
                   />
                 </div>

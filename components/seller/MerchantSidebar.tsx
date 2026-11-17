@@ -20,7 +20,7 @@ import {
 import { ChatIcon, GridIcon, BoxIcon } from '@/components/icon/FeedIcons';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
-import { publicImagePath } from '@/components/media/product-image';
+import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 import styles from './MerchantDashboard.module.css';
 
 interface StoreData {
@@ -127,14 +127,14 @@ export default function MerchantSidebar() {
   return (
     <aside className={styles.workspaceSidebar} aria-label="Merchant Navigation">
       <div className={styles.sidebarStoreCard}>
-        {store?.logo_url ? (
+        {publicImagePath(store?.logo_url || '') ? (
           <div className="w-[34px] h-[34px] rounded-lg overflow-hidden flex-shrink-0 border border-[var(--line)]">
             <Image
-              src={publicImagePath(store.logo_url) || store.logo_url}
-              alt={store.store_name}
+              src={publicImagePath(store?.logo_url || '')!}
+              alt={store?.store_name || 'Store'}
               width={34}
               height={34}
-              unoptimized
+              loader={publicImageLoader}
               className="object-cover w-full h-full"
             />
           </div>

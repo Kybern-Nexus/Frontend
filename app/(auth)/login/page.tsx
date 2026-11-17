@@ -1,12 +1,26 @@
 'use client';
 
-import React, { useState, useEffect, FormEvent } from 'react';
+import React, { useState, Suspense, FormEvent } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { isAxiosError } from 'axios';
+import { authRedirectError, passwordSignInError } from '@/lib/auth-redirect-errors';
 import { useAuth } from '@/hooks/useAuth';
 import AuthShell from '@/components/auth/AuthShell';
 import PasswordField from '@/components/auth/PasswordField';
 import { validateEmail } from '@/lib/auth-validators';
+
+const alertClass =
+  'p-3 rounded-[8px] bg-[var(--red-soft)] border border-[var(--red)]/30 text-[var(--red)] text-xs font-semibold';
+function RedirectErrorNotice() {
+  const params = useSearchParams();
+  const message = authRedirectError(params.get('error'));
+  return message ? (
+    <div role="alert" className={alertClass}>
+      {message}
+    </div>
+  ) : null;
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,26 +29,11 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const urlError = new URLSearchParams(window.location.search).get('error');
-      if (urlError) {
-        if (urlError === 'invalid_oauth') {
-          setError('Google authentication was cancelled or expired. Please try again.');
-        } else if (urlError === 'google_timeout') {
-          setError('Google authentication timed out. Please check your connection and try again.');
-        } else if (urlError === 'google_code_rejected') {
-          setError('Google authorization code could not be verified. Please try again.');
-        } else {
-          setError('Google sign-in could not be completed. Please try again or use your password.');
-        }
-      }
-    }
-  }, []);
+  const [hasSubmitted, setHasSubmitted] = useState(false);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setHasSubmitted(true);
     setError(null);
 
     if (!validateEmail(email)) {
@@ -52,19 +51,17 @@ export default function LoginPage() {
         password,
       });
       // Routing is handled in authContext onSuccess (routes to /user-type, /seller, or /)
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (
-        err?.response?.status === 403 &&
-        err?.response?.data?.detail === 'Verify your email before signing in'
+        isAxiosError(err) &&
+        err.response?.status === 403 &&
+        err.response?.data?.detail === 'Verify your email before signing in'
       ) {
         router.push(`/verify-email?email=${encodeURIComponent(email.trim().toLowerCase())}`);
         return;
       }
-      setError(
-        err?.response?.data?.detail ||
-          err?.message ||
-          'Email or password is incorrect. Check your details and try again.'
-      );
+      const status = isAxiosError(err) ? err.response?.status : undefined;
+      setError(passwordSignInError(status));
     }
   };
 
@@ -78,13 +75,16 @@ export default function LoginPage() {
       showGoogle
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <div
-            role="alert"
-            className="p-3 rounded-[8px] bg-[var(--red-soft)] border border-[var(--red)]/30 text-[var(--red)] text-xs font-semibold"
-          >
+        {error ? (
+          <div role="alert" className={alertClass}>
             {error}
           </div>
+        ) : (
+          !hasSubmitted && (
+            <Suspense fallback={null}>
+              <RedirectErrorNotice />
+            </Suspense>
+          )
         )}
 
         <div className="space-y-1">

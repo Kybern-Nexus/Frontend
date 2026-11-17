@@ -6,6 +6,7 @@ import Image from 'next/image';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
 import ProductImage from '@/components/media/product-image';
+import { MAX_PRODUCT_PHOTOS } from '@/lib/product-media';
 
 type Unit = {
   id: string;
@@ -117,9 +118,17 @@ function ProductPhotos({ product: p, run }: { product: Product; run: Run }) {
     <section className="space-y-3" aria-label="Product photo gallery">
       <h3 className="font-semibold">Product photos</h3>
       <p className="text-sm">
-        Up to eight photos. The first photo is the cover. Photos become public when the product is
-        published.
+        Up to {MAX_PRODUCT_PHOTOS} photos. The first photo is the cover. Photos become public when
+        the product is published.
       </p>
+      <p className="text-sm">
+        {photos.length} of {MAX_PRODUCT_PHOTOS} photos.
+      </p>
+      {photos.length >= MAX_PRODUCT_PHOTOS && (
+        <p role="status" className="text-sm">
+          Photo limit reached. Remove a photo before adding another.
+        </p>
+      )}
       {p.image_url && p.state === 'published' && (
         <ProductImage source={p.image_url} name={p.name} />
       )}
@@ -217,13 +226,13 @@ function ProductPhotos({ product: p, run }: { product: Product; run: Run }) {
             name="file"
             accept="image/jpeg,image/png,image/webp"
             required
-            disabled={photos.length >= 8}
+            disabled={photos.length >= MAX_PRODUCT_PHOTOS}
             onChange={() => {
               pendingUpload.current = null;
             }}
           />
         </label>
-        <button className={button} disabled={photos.length >= 8}>
+        <button className={button} disabled={photos.length >= MAX_PRODUCT_PHOTOS}>
           Upload photo
         </button>
       </form>

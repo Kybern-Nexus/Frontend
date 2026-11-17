@@ -20,7 +20,7 @@ import { ChatIcon } from '@/components/icon/FeedIcons';
 import api from '@/config/axiosConfig';
 import PlatformHeader from '@/components/navigation/PlatformHeader';
 import PlatformFooter from '@/components/navigation/PlatformFooter';
-import { publicImagePath } from '@/components/media/product-image';
+import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 import { AddToCart } from '@/components/commerce/cart';
 import MakeOfferModal from '@/components/modal/makeOfferModal';
 import { money } from '@/lib/fulfilment';
@@ -372,13 +372,13 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
           <section className={styles.purchase} aria-label="Choose your product selection">
             <Link className={styles.merchant} href={`/store/${item.store.id}`}>
               <span className={styles.avatar}>
-                {item.store.logo_url && !logoError ? (
+                {publicImagePath(item.store.logo_url || '') && !logoError ? (
                   <Image
-                    src={publicImagePath(item.store.logo_url) || item.store.logo_url}
+                    src={publicImagePath(item.store.logo_url || '')!}
                     alt={item.store.name}
                     width={42}
                     height={42}
-                    unoptimized
+                    loader={publicImageLoader}
                     className={styles.avatarImg}
                     onError={() => setLogoError(true)}
                   />

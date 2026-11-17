@@ -4,6 +4,8 @@ import React, { createContext, ReactNode, useState, useEffect, useCallback, useR
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
+import { isAxiosError } from 'axios';
+import { passwordSignInError } from '@/lib/auth-redirect-errors';
 import apiClient from '../config/axiosConfig';
 import { setSessionUser, clearAuthTokens } from '@/utils/auth';
 import { invalidateCSRF } from '@/config/axiosConfig';
@@ -204,15 +206,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
       if (user_data.role !== 'UNSET') clearConversationReturn();
     },
-    onError: (error: any, variables) => {
-      if (
+    onError: (error: unknown, variables) => {
+      const verificationRequired =
+        isAxiosError(error) &&
         error.response?.status === 403 &&
-        error.response?.data?.detail === 'Verify your email before signing in'
-      ) {
+        error.response?.data?.detail === 'Verify your email before signing in';
+      if (verificationRequired) {
         if (variables.email) setUserEmail(variables.email);
         router.push('/verify-email');
       }
-      toast.error(error.response?.data?.detail || error.message || 'Login failed');
+      const message = verificationRequired
+        ? 'Please verify your email before signing in.'
+        : passwordSignInError(isAxiosError(error) ? error.response?.status : undefined);
+      const toastId = 'martsplaza-password-sign-in-error';
+      if (toast.isActive(toastId))
+        toast.update(toastId, { render: message, type: 'error', autoClose: 5000 });
+      else toast.error(message, { toastId });
     },
   });
 
