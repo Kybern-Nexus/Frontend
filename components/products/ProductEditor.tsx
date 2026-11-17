@@ -1,17 +1,89 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'react-toastify';
 import api from '@/config/axiosConfig';
 import styles from './ProductEditor.module.css';
 import Image from 'next/image';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { parseFee, money } from '@/lib/fulfilment';
-import { units } from '@/lib/merchant-catalog';
-import ExistingProduct from './ExistingProduct';
+import { units, available, merchantProduct } from '@/lib/merchant-catalog';
+import { publicImagePath } from '@/components/media/product-image';
+import type { Product } from '@/components/products/ProductControls';
+
+export const CATEGORY_TAXONOMY: Record<string, string[]> = {
+  'Fashion & Apparel': [
+    "Men's Clothing",
+    "Women's Clothing",
+    'Traditional & Native Wear',
+    'Shoes & Footwear',
+    'Bags & Luggage',
+    'Jewelry & Accessories',
+    'Watches',
+  ],
+  'Electronics & Gadgets': [
+    'Phones & Tablets',
+    'Computers & Laptops',
+    'Audio & Headphones',
+    'Television & Video',
+    'Cameras & Optics',
+    'Accessories & Cables',
+  ],
+  'Beauty & Personal Care': [
+    'Skincare',
+    'Haircare & Wigs',
+    'Fragrances & Perfumes',
+    'Makeup & Cosmetics',
+    'Bath & Body',
+    'Oral Care',
+  ],
+  'Home, Kitchen & Living': [
+    'Furniture',
+    'Kitchen & Dining',
+    'Bedding & Bath',
+    'Home Decor',
+    'Lighting',
+    'Storage & Organization',
+  ],
+  'Groceries & Food': [
+    'Fresh produce',
+    'Grains & legumes',
+    'Tubers & roots',
+    'Meat & poultry',
+    'Fish & seafood',
+    'Oils & fats',
+    'Spices & seasonings',
+    'Snacks & confection',
+    'Packaged & canned',
+    'Drinks & beverages',
+  ],
+  'Health & Wellness': [
+    'Vitamins & Supplements',
+    'First Aid & Medicine',
+    'Fitness & Gym Gear',
+    'Personal Hygiene',
+  ],
+  'Baby, Kids & Toys': [
+    'Baby Clothing',
+    'Kids Clothing',
+    'Diapers & Daily Care',
+    'Baby Gear',
+    'Toys & Games',
+  ],
+  'Automotive & Industrial': [
+    'Car Accessories',
+    'Car Parts & Maintenance',
+    'Tools & Hardware',
+    'Motorcycle & Bike',
+  ],
+  'Books & Stationery': ['Books & Textbooks', 'Stationery & Office Supplies', 'Arts & Crafts'],
+  'Other Goods': ['General Merchandise', 'Handcrafted & Artisan', 'Miscellaneous'],
+};
+
+const MAIN_CATEGORIES = Object.keys(CATEGORY_TAXONOMY);
 
 interface VariantRow {
   id?: string;
@@ -19,6 +91,13 @@ interface VariantRow {
   name: string;
   price: string;
   stock: string;
+  version?: number;
+}
+
+interface ImageItem {
+  id?: string;
+  url: string;
+  file?: File;
 }
 
 interface CustomMeasure {
@@ -28,58 +107,153 @@ interface CustomMeasure {
   minimum: string;
 }
 
-const CATEGORIES = [
-  'Fresh produce',
-  'Grains & legumes',
-  'Tubers & roots',
-  'Meat & poultry',
-  'Fish & seafood',
-  'Oils & fats',
-  'Spices & seasonings',
-  'Snacks & confection',
-  'Packaged & canned',
-  'Drinks & beverages',
-  'Household goods',
-  'Other goods',
-];
-
 export default function ProductEditor() {
   const params = useSearchParams();
   const id = params.get('id');
-  return id ? <ExistingProduct key={id} id={id} /> : <NewProductEditor />;
+
+  const productQuery = useQuery({
+    queryKey: ['catalog', 'detail', id],
+    queryFn: () => (id ? merchantProduct(id) : null),
+    enabled: Boolean(id),
+    retry: false,
+  });
+
+  if (id && productQuery.isPending) {
+    return (
+      <div className={styles.container}>
+        <p role="status" className="p-8 text-center text-sm">
+          Loading product details…
+        </p>
+      </div>
+    );
+  }
+
+  if (id && productQuery.isError) {
+    return (
+      <div className={styles.container}>
+        <div className={styles.pageTop}>
+          <Link href="/inventory" className={styles.backLink}>
+            ← Back to products
+          </Link>
+        </div>
+        <p role="alert" className={styles.inlineError}>
+          Could not load this product. It may have been archived or deleted.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <ProductEditorForm
+      key={id || 'new'}
+      initialProduct={productQuery.data || null}
+      editId={id || null}
+    />
+  );
 }
-function NewProductEditor() {
+
+function parseInitialCategory(catString?: string): { main: string; sub: string } {
+  if (!catString) {
+    const saved =
+      typeof window !== 'undefined'
+        ? localStorage.getItem('marts_store_category') || MAIN_CATEGORIES[0]
+        : MAIN_CATEGORIES[0];
+    const main = MAIN_CATEGORIES.includes(saved) ? saved : MAIN_CATEGORIES[0];
+    return { main, sub: CATEGORY_TAXONOMY[main][0] };
+  }
+
+  if (catString.includes(' > ')) {
+    const [m, s] = catString.split(' > ');
+    if (CATEGORY_TAXONOMY[m]) {
+      return { main: m, sub: s || CATEGORY_TAXONOMY[m][0] };
+    }
+  }
+
+  if (CATEGORY_TAXONOMY[catString]) {
+    return { main: catString, sub: CATEGORY_TAXONOMY[catString][0] };
+  }
+
+  // Check if it matches any subcategory
+  for (const [m, subs] of Object.entries(CATEGORY_TAXONOMY)) {
+    if (subs.includes(catString)) {
+      return { main: m, sub: catString };
+    }
+  }
+
+  return { main: 'Other Goods', sub: 'General Merchandise' };
+}
+
+function ProductEditorForm({
+  initialProduct,
+  editId,
+}: {
+  initialProduct: Product | null;
+  editId: string | null;
+}) {
   const router = useRouter();
-  const isEditing = false;
+  const cache = useQueryClient();
+  const isEditing = Boolean(initialProduct && editId);
+
   const store = useQuery({
     queryKey: ['product-editor-store'],
     queryFn: async () => (await api.get('/api/v1/store/store')).data.data,
     retry: false,
   });
-  const created = useRef<string | null>(null);
-  const locked = useRef(false);
-  const [partial, setPartial] = useState<string | null>(null);
-  const [uncertain, setUncertain] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const preview = useRef<string | null>(null);
-  useEffect(
-    () => () => {
-      if (preview.current) URL.revokeObjectURL(preview.current);
-    },
-    []
+
+  const parsedCat = useMemo(
+    () => parseInitialCategory(initialProduct?.category),
+    [initialProduct?.category]
   );
-  // Form State
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState(CATEGORIES[0]);
-  const [description, setDescription] = useState('');
-  const [images, setImages] = useState<string[]>([]);
+
+  const [name, setName] = useState(initialProduct?.name || '');
+  const [mainCategory, setMainCategory] = useState(parsedCat.main);
+  const [subCategory, setSubCategory] = useState(parsedCat.sub);
+  const [description, setDescription] = useState(initialProduct?.description || '');
+
+  // Photos
+  const initialImages = useMemo<ImageItem[]>(() => {
+    if (!initialProduct) return [];
+    if (initialProduct.images && initialProduct.images.length > 0) {
+      return initialProduct.images.map((img) => ({
+        id: img.id,
+        url: publicImagePath(img.url) || img.url,
+      }));
+    }
+    if (initialProduct.image_url) {
+      return [
+        {
+          url: publicImagePath(initialProduct.image_url) || initialProduct.image_url,
+        },
+      ];
+    }
+    return [];
+  }, [initialProduct]);
+
+  const [images, setImages] = useState<ImageItem[]>(initialImages);
   const [coverIndex, setCoverIndex] = useState(0);
+  const [deletedAssetIds, setDeletedAssetIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    return () => {
+      images.forEach((img) => {
+        if (img.url.startsWith('blob:')) {
+          URL.revokeObjectURL(img.url);
+        }
+      });
+    };
+  }, []);
 
   // Selling Mode
-  const [quantityKind, setQuantityKind] = useState<'count' | 'measure'>('count');
-  const [countedUnit, setCountedUnit] = useState('item');
-  const [baseUnit, setBaseUnit] = useState('kg');
-  const [priceBasis, setPriceBasis] = useState('1');
+  const [quantityKind, setQuantityKind] = useState<'count' | 'measure'>(
+    (initialProduct?.quantity_kind as 'count' | 'measure') || 'count'
+  );
+  const [countedUnit, setCountedUnit] = useState(
+    initialProduct?.quantity_kind === 'count' ? initialProduct.base_unit : 'item'
+  );
+  const [baseUnit, setBaseUnit] = useState(
+    initialProduct?.quantity_kind === 'measure' ? initialProduct.base_unit : 'kg'
+  );
+  const [priceBasis, setPriceBasis] = useState(initialProduct?.price_basis_quantity || '1');
   const [minimumQty, setMinimumQty] = useState('0.5');
   const [increment, setIncrement] = useState('0.25');
 
@@ -93,43 +267,93 @@ function NewProductEditor() {
   });
 
   // Variants
-  const [variants, setVariants] = useState<VariantRow[]>([
-    { sku: '', name: 'Standard', price: '', stock: '0' },
-  ]);
+  const initialVariants = useMemo<VariantRow[]>(() => {
+    if (initialProduct?.variants && initialProduct.variants.length > 0) {
+      return initialProduct.variants.map((v) => ({
+        id: v.id,
+        sku: v.sku,
+        name: v.attributes?.option || v.sku || 'Standard',
+        price: (v.asking_price_minor / 100).toFixed(2),
+        stock: available(v.on_hand_base, v.reserved_base),
+        version: v.version,
+      }));
+    }
+    return [{ sku: '', name: 'Standard', price: '', stock: '0' }];
+  }, [initialProduct]);
+
+  const [variants, setVariants] = useState<VariantRow[]>(initialVariants);
 
   // Negotiation
-  const [negotiable, setNegotiable] = useState(true);
-  const [privateMinimum, setPrivateMinimum] = useState('');
+  const [negotiable, setNegotiable] = useState(initialProduct ? initialProduct.negotiable : true);
+  const [privateMinimum, setPrivateMinimum] = useState(
+    initialProduct?.private_minimum_minor
+      ? (initialProduct.private_minimum_minor / 100).toFixed(2)
+      : ''
+  );
 
   // Status & Submission
   const storeName = store.data?.store_name || 'Your store';
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [partial, setPartial] = useState<string | null>(null);
+  const [uncertain, setUncertain] = useState(false);
+  const locked = useRef(false);
+
+  // Handle Main Category Change
+  const handleMainCategoryChange = (newMain: string) => {
+    setMainCategory(newMain);
+    const subList = CATEGORY_TAXONOMY[newMain] || [];
+    setSubCategory(subList[0] || 'General Merchandise');
+  };
 
   const handlePhotoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (
-      file.size > 8 * 1024 * 1024 ||
-      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
-    ) {
-      setErrorMsg('Choose JPEG, PNG or WebP up to 8 MiB.');
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
+
+    const availableSlots = 10 - images.length;
+    if (availableSlots <= 0) {
+      toast.error('A product can have up to 10 photos maximum. Remove one before adding more.');
       return;
     }
-    if (preview.current) URL.revokeObjectURL(preview.current);
-    const url = URL.createObjectURL(file);
-    preview.current = url;
-    setSelectedFile(file);
-    setImages([url]);
-    setCoverIndex(0);
+
+    const fileList = Array.from(files).slice(0, availableSlots);
+    if (files.length > availableSlots) {
+      toast.info(`Added ${availableSlots} photos (maximum of 10 reached).`);
+    }
+
+    const newItems: ImageItem[] = [];
+    for (const file of fileList) {
+      if (file.size > 8 * 1024 * 1024) {
+        toast.error(`${file.name} exceeds 8 MB.`);
+        continue;
+      }
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        toast.error(`${file.name} must be JPG, PNG or WebP.`);
+        continue;
+      }
+      const url = URL.createObjectURL(file);
+      newItems.push({ url, file });
+    }
+
+    if (newItems.length > 0) {
+      setImages((prev) => [...prev, ...newItems]);
+    }
+    event.target.value = '';
   };
-  const removePhoto = (_index: number) => {
-    if (preview.current) URL.revokeObjectURL(preview.current);
-    preview.current = null;
-    setImages([]);
-    setSelectedFile(null);
-    setCoverIndex(0);
+
+  const removePhoto = (index: number) => {
+    const item = images[index];
+    if (item?.id) {
+      setDeletedAssetIds((prev) => [...prev, item.id!]);
+    } else if (item?.url?.startsWith('blob:')) {
+      URL.revokeObjectURL(item.url);
+    }
+    setImages((prev) => prev.filter((_, i) => i !== index));
+    if (coverIndex >= index && coverIndex > 0) {
+      setCoverIndex((prev) => prev - 1);
+    }
   };
+
   // Variant operations
   const addVariant = () => {
     const nextIndex = variants.length + 1;
@@ -178,7 +402,7 @@ function NewProductEditor() {
     quantityKind === 'measure'
       ? `${priceBasis !== '1' ? priceBasis + ' ' : ''}${baseUnit}`
       : countedUnit || 'item';
-  const coverImage = images[coverIndex] || '/assets/product-placeholder.svg';
+  const coverImage = images[coverIndex]?.url || '/assets/product-placeholder.svg';
 
   function price(value: string) {
     const n = parseFee(value);
@@ -186,13 +410,113 @@ function NewProductEditor() {
       throw new Error('Enter a positive price with at most two decimal places.');
     return n;
   }
+
   const handleSubmit = async (intent: 'draft' | 'publish') => {
-    if (locked.current || created.current || uncertain || !store.data) return;
+    if (locked.current || submitting) return;
     setErrorMsg('');
+
+    const formattedCategory = `${mainCategory} > ${subCategory}`;
+
+    // EDIT MODE
+    if (isEditing && editId && initialProduct) {
+      locked.current = true;
+      setSubmitting(true);
+      try {
+        if (!name.trim()) throw new Error('Enter a product name.');
+        const minimum = negotiable ? price(privateMinimum) : null;
+        if (!variants.length || new Set(variants.map((v) => v.sku.trim())).size !== variants.length)
+          throw new Error('Give every variant a distinct SKU.');
+
+        // Update main product
+        const updatePayload: Record<string, unknown> = {
+          expected_version: initialProduct.version,
+          name: name.trim(),
+          description: description.trim(),
+          category: formattedCategory,
+          asking_price_minor: price(variants[0].price),
+          private_minimum_minor: minimum,
+          negotiable,
+          state: intent === 'publish' ? 'published' : 'draft',
+        };
+
+        await api.patch(`/api/v1/catalog/merchant/products/${editId}`, updatePayload);
+
+        // Update / Add variants
+        for (const v of variants) {
+          const amt = price(v.price);
+          if (v.id) {
+            // Existing variant: update price and attributes
+            await api.patch(`/api/v1/catalog/merchant/variants/${v.id}`, {
+              expected_version: v.version || 1,
+              asking_price_minor: amt,
+              attributes: { option: v.name.trim() },
+            });
+          } else {
+            // New variant
+            const base = quantityKind === 'measure' ? baseUnit : countedUnit.trim() || 'item';
+            await api.post(`/api/v1/catalog/merchant/products/${editId}/variants`, {
+              sku: v.sku.trim(),
+              attributes: { option: v.name.trim() },
+              asking_price_minor: amt,
+              units: [
+                {
+                  name: base,
+                  description: '',
+                  base_units_per_unit: '1',
+                  minimum_quantity: quantityKind === 'measure' ? minimumQty : '1',
+                  increment: quantityKind === 'measure' ? increment : '1',
+                },
+              ],
+            });
+          }
+        }
+
+        // 1. Delete any photos marked for deletion
+        for (const assetId of deletedAssetIds) {
+          try {
+            const latest = (await api.get(`/api/v1/catalog/merchant/products/${editId}`)).data;
+            await api.delete(`/api/v1/media/merchant/products/${editId}/photos/${assetId}`, {
+              params: { expected_version: latest.version },
+            });
+          } catch {
+            // non-blocking
+          }
+        }
+
+        // 2. Upload any newly added files
+        const newFiles = images.filter((img) => img.file).map((img) => img.file!);
+        for (const file of newFiles) {
+          const form = new FormData();
+          form.append('file', file);
+          await api.post(`/api/v1/media/merchant/products/${editId}`, form);
+        }
+
+        await cache.invalidateQueries({ queryKey: ['catalog'] });
+        toast.success(
+          intent === 'publish' ? 'Product published to storefront.' : 'Product draft updated.'
+        );
+        router.push('/inventory');
+      } catch (error) {
+        const detail = isAxiosError(error) ? error.response?.data?.detail : null;
+        setErrorMsg(
+          typeof detail === 'string'
+            ? detail
+            : error instanceof Error
+              ? error.message
+              : 'Could not update product. Please check the values and retry.'
+        );
+      } finally {
+        locked.current = false;
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    // CREATE MODE
     let payload;
     let variantPayloads;
     try {
-      if (!name.trim() || !category.trim()) throw new Error('Enter a product name and category.');
+      if (!name.trim()) throw new Error('Enter a product name.');
       const minimum = negotiable ? price(privateMinimum) : null;
       if (!variants.length || new Set(variants.map((v) => v.sku.trim())).size !== variants.length)
         throw new Error('Give every variant a distinct SKU.');
@@ -210,7 +534,7 @@ function NewProductEditor() {
           throw new Error(
             'Opening stock must be nonnegative; counted items require whole quantities.'
           );
-        const base = quantityKind === 'measure' ? baseUnit : countedUnit.trim();
+        const base = quantityKind === 'measure' ? baseUnit : countedUnit.trim() || 'item';
         if (!base) throw new Error('Enter the base stock unit.');
         const min = quantityKind === 'measure' ? minimumQty : '1';
         const step = quantityKind === 'measure' ? increment : '1';
@@ -255,10 +579,10 @@ function NewProductEditor() {
       });
       payload = {
         name: name.trim(),
-        category,
+        category: formattedCategory,
         description: description.trim(),
         quantity_kind: quantityKind,
-        base_unit: quantityKind === 'measure' ? baseUnit : countedUnit.trim(),
+        base_unit: quantityKind === 'measure' ? baseUnit : countedUnit.trim() || 'item',
         price_basis_quantity: quantityKind === 'measure' ? priceBasis : '1',
         asking_price_minor: price(variants[0].price),
         private_minimum_minor: minimum,
@@ -270,6 +594,7 @@ function NewProductEditor() {
       setErrorMsg(error instanceof Error ? error.message : 'Check the fields.');
       return;
     }
+
     locked.current = true;
     setSubmitting(true);
     try {
@@ -287,7 +612,6 @@ function NewProductEditor() {
           'Could not confirm creation. Check inventory before creating another product.'
         );
       }
-      created.current = product.id;
       setPartial(product.id);
       for (let i = 0; i < variantPayloads.length; i++) {
         const v = (
@@ -306,9 +630,10 @@ function NewProductEditor() {
             expected_version: v.version,
           });
       }
-      if (selectedFile) {
+      const newFiles = images.filter((img) => img.file).map((img) => img.file!);
+      for (const file of newFiles) {
         const form = new FormData();
-        form.append('file', selectedFile);
+        form.append('file', file);
         await api.post(`/api/v1/media/merchant/products/${product.id}`, form);
       }
       if (intent === 'publish') {
@@ -318,15 +643,18 @@ function NewProductEditor() {
           state: 'published',
         });
       }
-      toast.success(intent === 'publish' ? 'Product published.' : 'Draft saved.');
-      router.replace(`/add-product?id=${product.id}`);
+      await cache.invalidateQueries({ queryKey: ['catalog'] });
+      toast.success(
+        intent === 'publish' ? 'Product published to store.' : 'Product saved as draft.'
+      );
+      router.push('/inventory');
     } catch (error) {
       const detail = isAxiosError(error) ? error.response?.data?.detail : null;
       setErrorMsg(
         typeof detail === 'string'
           ? detail
-          : created.current
-            ? 'Your draft is saved, but setup is incomplete. Continue editing it below; no second product will be created.'
+          : partial
+            ? 'Your draft is saved, but setup is incomplete. Continue editing it below.'
             : error instanceof Error && !isAxiosError(error)
               ? error.message
               : 'Could not confirm creation. Check inventory before retrying.'
@@ -342,7 +670,7 @@ function NewProductEditor() {
       {/* Top Header */}
       <div className={styles.pageTop}>
         <div>
-          <span className={styles.eyebrow}>Your shelf. Your way.</span>
+          <span className={styles.eyebrow}>YOUR SHELF. YOUR WAY.</span>
           <h1 className={styles.pageTitle}>
             {isEditing ? 'Make the details count.' : 'Something good to put out there.'}
           </h1>
@@ -373,7 +701,7 @@ function NewProductEditor() {
                   id="product-name"
                   type="text"
                   maxLength={150}
-                  placeholder="e.g. Fresh Yam Tubers or Hand-woven Basket"
+                  placeholder="e.g. Stylish Agbada or Hand-woven Basket"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
@@ -381,15 +709,30 @@ function NewProductEditor() {
               </div>
 
               <div className={styles.field}>
-                <label htmlFor="product-category">Category *</label>
+                <label htmlFor="product-main-category">Category *</label>
                 <select
-                  id="product-category"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
+                  id="product-main-category"
+                  value={mainCategory}
+                  onChange={(e) => handleMainCategoryChange(e.target.value)}
                 >
-                  {CATEGORIES.map((c) => (
+                  {MAIN_CATEGORIES.map((c) => (
                     <option key={c} value={c}>
                       {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className={styles.field}>
+                <label htmlFor="product-sub-category">Sub-category *</label>
+                <select
+                  id="product-sub-category"
+                  value={subCategory}
+                  onChange={(e) => setSubCategory(e.target.value)}
+                >
+                  {(CATEGORY_TAXONOMY[mainCategory] || []).map((sub) => (
+                    <option key={sub} value={sub}>
+                      {sub}
                     </option>
                   ))}
                 </select>
@@ -416,7 +759,7 @@ function NewProductEditor() {
                   id="product-description"
                   rows={4}
                   maxLength={5000}
-                  placeholder="Describe freshness, origin, sizing, care, or what makes it special…"
+                  placeholder="Describe material, sizing, origin, care, or what makes it special…"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                 />
@@ -428,18 +771,19 @@ function NewProductEditor() {
               <Image
                 width={640}
                 height={480}
-                unoptimized={Boolean(selectedFile)}
+                unoptimized
                 src={coverImage}
                 alt="Product cover preview"
                 className={styles.coverImagePreview}
               />
               <div className={styles.uploadMeta}>
-                <strong>A clear photo is a good introduction.</strong>
-                <p>Upload one managed cover image. More product photos will be supported later.</p>
+                <strong>Clear photos make a great impression.</strong>
+                <p>Upload up to 10 photos. JPG, PNG or WebP up to 8 MB each.</p>
                 <label className={styles.uploadBtn}>
                   <span>+</span> Add product photos
                   <input
                     type="file"
+                    multiple
                     accept="image/jpeg,image/png,image/webp"
                     onChange={handlePhotoUpload}
                     hidden
@@ -447,8 +791,8 @@ function NewProductEditor() {
                 </label>
                 <span className={styles.photoStatus}>
                   {images.length > 0
-                    ? `${images.length} photo${images.length > 1 ? 's' : ''} uploaded. First photo is the cover.`
-                    : 'Photo needed before publishing.'}
+                    ? `${images.length} of 10 photos added. Click any photo below to set as cover.`
+                    : 'Add up to 10 photos. First photo is the cover.'}
                 </span>
               </div>
             </div>
@@ -466,9 +810,9 @@ function NewProductEditor() {
                     <Image
                       width={640}
                       height={480}
-                      unoptimized={Boolean(selectedFile)}
-                      src={img}
-                      alt={`Thumbnail ${idx + 1}`}
+                      unoptimized
+                      src={img.url}
+                      alt={`Product photo ${idx + 1}`}
                     />
                     {coverIndex === idx && <span className={styles.coverBadge}>Cover</span>}
                     <button
@@ -504,6 +848,7 @@ function NewProductEditor() {
                   type="radio"
                   name="quantityKind"
                   value="count"
+                  disabled={isEditing}
                   checked={quantityKind === 'count'}
                   onChange={() => setQuantityKind('count')}
                 />
@@ -521,6 +866,7 @@ function NewProductEditor() {
                   type="radio"
                   name="quantityKind"
                   value="measure"
+                  disabled={isEditing}
                   checked={quantityKind === 'measure'}
                   onChange={() => setQuantityKind('measure')}
                 />
@@ -540,11 +886,16 @@ function NewProductEditor() {
                     id="counted-unit"
                     type="text"
                     maxLength={40}
+                    disabled={isEditing}
                     placeholder="item, pair, pack, carton…"
                     value={countedUnit}
                     onChange={(e) => setCountedUnit(e.target.value)}
                   />
-                  <small>Display name shown to buyers after the price.</small>
+                  <small>
+                    {isEditing
+                      ? 'Base unit is locked after product creation.'
+                      : 'Display name shown to buyers after the price.'}
+                  </small>
                 </div>
               </div>
             ) : (
@@ -554,6 +905,7 @@ function NewProductEditor() {
                     <label htmlFor="base-unit">Base stock unit</label>
                     <select
                       id="base-unit"
+                      disabled={isEditing}
                       value={baseUnit}
                       onChange={(e) => setBaseUnit(e.target.value)}
                     >
@@ -570,6 +922,7 @@ function NewProductEditor() {
                       type="number"
                       step="0.000001"
                       min="0.000001"
+                      disabled={isEditing}
                       value={priceBasis}
                       onChange={(e) => setPriceBasis(e.target.value)}
                     />
@@ -583,6 +936,7 @@ function NewProductEditor() {
                       type="number"
                       step="0.000001"
                       min="0.000001"
+                      disabled={isEditing}
                       value={minimumQty}
                       onChange={(e) => setMinimumQty(e.target.value)}
                     />
@@ -595,6 +949,7 @@ function NewProductEditor() {
                       type="number"
                       step="0.000001"
                       min="0.000001"
+                      disabled={isEditing}
                       value={increment}
                       onChange={(e) => setIncrement(e.target.value)}
                     />
@@ -606,55 +961,56 @@ function NewProductEditor() {
                   multiples of the increment, at or above the minimum.
                 </div>
 
-                {/* Collapsible custom measure */}
-                <details className={styles.customMeasure} open={hasCustomMeasure}>
-                  <summary onClick={() => setHasCustomMeasure(!hasCustomMeasure)}>
-                    Add a merchant-defined measure
-                    <span className={styles.optionalBadge}>Optional</span>
-                  </summary>
-                  <p className={styles.subheading} style={{ marginTop: 8, marginBottom: 16 }}>
-                    A cup, bucket or scoop needs your exact conversion. Marts must never guess it.
-                  </p>
-                  <div className={styles.formGrid}>
-                    <div className={styles.field}>
-                      <label htmlFor="measure-name">Measure name</label>
-                      <input
-                        id="measure-name"
-                        placeholder="e.g. Cup, Bucket"
-                        maxLength={30}
-                        value={customMeasure.name}
-                        onChange={(e) =>
-                          setCustomMeasure({ ...customMeasure, name: e.target.value })
-                        }
-                      />
+                {!isEditing && (
+                  <details className={styles.customMeasure} open={hasCustomMeasure}>
+                    <summary onClick={() => setHasCustomMeasure(!hasCustomMeasure)}>
+                      Add a merchant-defined measure
+                      <span className={styles.optionalBadge}>Optional</span>
+                    </summary>
+                    <p className={styles.subheading} style={{ marginTop: 8, marginBottom: 16 }}>
+                      A cup, bucket or scoop needs your exact conversion. Marts must never guess it.
+                    </p>
+                    <div className={styles.formGrid}>
+                      <div className={styles.field}>
+                        <label htmlFor="measure-name">Measure name</label>
+                        <input
+                          id="measure-name"
+                          placeholder="e.g. Cup, Bucket"
+                          maxLength={30}
+                          value={customMeasure.name}
+                          onChange={(e) =>
+                            setCustomMeasure({ ...customMeasure, name: e.target.value })
+                          }
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor="conversion-rate">Base units per measure ({baseUnit})</label>
+                        <input
+                          id="conversion-rate"
+                          type="number"
+                          step="0.000001"
+                          placeholder="e.g. 0.25"
+                          value={customMeasure.conversion}
+                          onChange={(e) =>
+                            setCustomMeasure({ ...customMeasure, conversion: e.target.value })
+                          }
+                        />
+                      </div>
+                      <div className={`${styles.field} ${styles.fullWidth}`}>
+                        <label htmlFor="measure-desc">Explain its size</label>
+                        <input
+                          id="measure-desc"
+                          placeholder="e.g. One standard painter bucket holds 4.2 kg"
+                          maxLength={120}
+                          value={customMeasure.description}
+                          onChange={(e) =>
+                            setCustomMeasure({ ...customMeasure, description: e.target.value })
+                          }
+                        />
+                      </div>
                     </div>
-                    <div className={styles.field}>
-                      <label htmlFor="conversion-rate">Base units per measure ({baseUnit})</label>
-                      <input
-                        id="conversion-rate"
-                        type="number"
-                        step="0.000001"
-                        placeholder="e.g. 0.25"
-                        value={customMeasure.conversion}
-                        onChange={(e) =>
-                          setCustomMeasure({ ...customMeasure, conversion: e.target.value })
-                        }
-                      />
-                    </div>
-                    <div className={`${styles.field} ${styles.fullWidth}`}>
-                      <label htmlFor="measure-desc">Explain its size</label>
-                      <input
-                        id="measure-desc"
-                        placeholder="e.g. One standard painter bucket holds 4.2 kg"
-                        maxLength={120}
-                        value={customMeasure.description}
-                        onChange={(e) =>
-                          setCustomMeasure({ ...customMeasure, description: e.target.value })
-                        }
-                      />
-                    </div>
-                  </div>
-                </details>
+                  </details>
+                )}
               </div>
             )}
           </section>
@@ -678,6 +1034,7 @@ function NewProductEditor() {
                       maxLength={80}
                       id={`variant-sku-${idx}`}
                       value={v.sku}
+                      disabled={Boolean(v.id)}
                       onChange={(e) => updateVariant(idx, 'sku', e.target.value)}
                       placeholder="SKU"
                       required
@@ -692,7 +1049,7 @@ function NewProductEditor() {
                       id={`variant-name-${idx}`}
                       value={v.name}
                       onChange={(e) => updateVariant(idx, 'name', e.target.value)}
-                      placeholder="e.g. Standard, XL, 500g"
+                      placeholder="e.g. Standard, XL, Red"
                       required
                     />
                   </div>
@@ -717,16 +1074,20 @@ function NewProductEditor() {
                       min="0"
                       id={`variant-stock-${idx}`}
                       value={v.stock}
+                      disabled={isEditing && Boolean(v.id)}
                       onChange={(e) => updateVariant(idx, 'stock', e.target.value)}
                     />
+                    {isEditing && Boolean(v.id) && (
+                      <small>Record stock movements from inventory.</small>
+                    )}
                   </div>
 
                   <button
                     type="button"
                     className={styles.removeVariantBtn}
                     onClick={() => removeVariant(idx)}
-                    disabled={variants.length <= 1}
-                    title="Remove variant"
+                    disabled={variants.length <= 1 || Boolean(v.id)}
+                    title={v.id ? 'Existing variants cannot be deleted here' : 'Remove variant'}
                   >
                     ×
                   </button>
@@ -739,7 +1100,7 @@ function NewProductEditor() {
             </button>
           </section>
 
-          {/* Section 04: Negotiation & Marts */}
+          {/* Section 04: Negotiation & Boundaries */}
           <section className={styles.editorCard}>
             <div className={styles.sectionNumber}>04</div>
             <h2 className={styles.cardTitle}>Give Marts clear boundaries.</h2>
@@ -816,21 +1177,23 @@ function NewProductEditor() {
             <button
               type="button"
               className={styles.btnSecondary}
-              disabled={submitting || !store.data || Boolean(partial) || uncertain}
+              disabled={submitting || (isEditing && initialProduct?.state === 'published')}
               onClick={() => handleSubmit('draft')}
             >
-              Save as draft
+              {isEditing ? 'Save draft changes' : 'Save as draft'}
             </button>
             <button
               type="button"
               className={styles.btnPrimary}
-              disabled={submitting || !store.data || Boolean(partial) || uncertain}
+              disabled={submitting}
               onClick={() => handleSubmit('publish')}
             >
               {submitting
                 ? 'Saving…'
                 : isEditing
-                  ? 'Update published product →'
+                  ? initialProduct?.state === 'published'
+                    ? 'Save published product →'
+                    : 'Publish product →'
                   : 'Publish product →'}
             </button>
           </div>
@@ -844,7 +1207,7 @@ function NewProductEditor() {
             <Image
               width={640}
               height={480}
-              unoptimized={Boolean(selectedFile)}
+              unoptimized
               src={coverImage}
               alt="Customer product preview"
               className={styles.previewImage}

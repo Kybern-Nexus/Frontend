@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { CheckCircle2, MoreHorizontal } from 'lucide-react';
 import { ChatIcon, HeartIcon, SendIcon, BookmarkIcon } from '@/components/icon/FeedIcons';
 import { FeedProduct, FeedStore } from '@/lib/feed';
@@ -9,6 +10,7 @@ import { money } from '@/lib/fulfilment';
 import { ReactNode } from 'react';
 import FeedGallery from './FeedGallery';
 import styles from './feed-post-card.module.css';
+import { publicImagePath } from '@/components/media/product-image';
 
 interface FeedPostCardProps {
   product: FeedProduct;
@@ -81,10 +83,21 @@ export default function FeedPostCard({
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href={`/store/${store.id}`}
-            className="w-9 h-9 rounded-full bg-[var(--peach)] text-[var(--orange)] font-bold flex items-center justify-center text-xs shrink-0 border border-[var(--line)] hover:opacity-90 transition-opacity"
+            className="w-9 h-9 rounded-full bg-[var(--peach)] text-[var(--orange)] font-bold flex items-center justify-center text-xs shrink-0 border border-[var(--line)] overflow-hidden hover:opacity-90 transition-opacity relative"
             aria-label={`${store.initials}: Visit ${store.name} storefront`}
           >
-            {store.initials}
+            {store.logo_url ? (
+              <Image
+                src={publicImagePath(store.logo_url) || store.logo_url}
+                alt={store.name}
+                width={36}
+                height={36}
+                unoptimized
+                className="object-cover w-full h-full"
+              />
+            ) : (
+              store.initials
+            )}
           </Link>
           <div className="flex flex-col min-w-0 leading-tight">
             <Link

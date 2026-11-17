@@ -19,6 +19,7 @@ import {
 import { ChatIcon, GridIcon, BoxIcon } from '@/components/icon/FeedIcons';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
+import { publicImagePath } from '@/components/media/product-image';
 import styles from './MerchantDashboard.module.css';
 
 interface StoreData {
@@ -122,10 +123,11 @@ export default function MerchantSidebar() {
         {store?.logo_url ? (
           <div className="w-[34px] h-[34px] rounded-lg overflow-hidden flex-shrink-0 border border-[var(--line)]">
             <Image
-              src={store.logo_url}
+              src={publicImagePath(store.logo_url) || store.logo_url}
               alt={store.store_name}
               width={34}
               height={34}
+              unoptimized
               className="object-cover w-full h-full"
             />
           </div>

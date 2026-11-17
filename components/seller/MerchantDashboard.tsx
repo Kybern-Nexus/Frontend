@@ -31,6 +31,7 @@ import api from '@/config/axiosConfig';
 import { formatProceedsMoney } from '@/lib/proceeds';
 import MerchantBenefits from './MerchantBenefits';
 import { useAuth } from '@/hooks/useAuth';
+import { publicImagePath } from '@/components/media/product-image';
 
 import styles from './MerchantDashboard.module.css';
 
@@ -431,10 +432,11 @@ export default function MerchantDashboard() {
               {store.data.logo_url ? (
                 <div className={styles.storeAvatar}>
                   <Image
-                    src={store.data.logo_url}
+                    src={publicImagePath(store.data.logo_url) || store.data.logo_url}
                     alt={store.data.store_name}
                     width={64}
                     height={64}
+                    unoptimized
                     className="object-cover w-full h-full"
                   />
                 </div>
@@ -546,7 +548,7 @@ export default function MerchantDashboard() {
             </Link>
           </div>
 
-          <p className="text-xs text-[var(--muted)]">
+          <p className="text-xs text-[var(--muted)]" style={{ marginBottom: '28px' }}>
             Catalog and order metrics cover your whole store. Sales show paid merchandise before
             refunds, excluding delivery and charges.
           </p>

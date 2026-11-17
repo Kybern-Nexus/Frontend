@@ -137,7 +137,7 @@ export default function FeedRail({ currentCategory, onSelectCategory }: FeedRail
       {/* Merchant Promo */}
       {user?.role !== 'MERCHANT' && (
         <Link
-          href="/user-type"
+          href="/create-store"
           className="mt-6 p-3 flex items-center gap-2.5 rounded-xl bg-[var(--peach)] border border-[var(--line-strong)]/30 text-[var(--ink)] hover:border-[var(--orange)] transition-colors group block"
         >
           <div className="w-8 h-8 rounded-lg bg-[var(--surface)] text-[var(--orange)] flex items-center justify-center shrink-0 shadow-sm border border-[var(--line)]">

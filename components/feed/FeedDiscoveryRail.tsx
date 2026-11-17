@@ -2,9 +2,11 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Sparkles, ChevronRight, ArrowRight } from 'lucide-react';
 import { ChatIcon } from '@/components/icon/FeedIcons';
 import type { FeedStore } from '@/lib/feed';
+import { publicImagePath } from '@/components/media/product-image';
 
 export default function FeedDiscoveryRail({ stores }: { stores: FeedStore[] }) {
   return (
@@ -44,9 +46,22 @@ export default function FeedDiscoveryRail({ stores }: { stores: FeedStore[] }) {
               className="py-3 flex items-center justify-between gap-3 group transition-colors"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-[var(--peach)] text-[var(--orange)] text-xs font-bold flex items-center justify-center shrink-0 border border-[var(--line)]">
-                  {store.initials}
-                </div>
+                {store.logo_url ? (
+                  <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 border border-[var(--line)]">
+                    <Image
+                      src={publicImagePath(store.logo_url) || store.logo_url}
+                      alt={store.name}
+                      width={32}
+                      height={32}
+                      unoptimized
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-8 h-8 rounded-full bg-[var(--peach)] text-[var(--orange)] text-xs font-bold flex items-center justify-center shrink-0 border border-[var(--line)]">
+                    {store.initials}
+                  </div>
+                )}
                 <div className="min-w-0 leading-tight">
                   <strong className="text-xs font-bold text-[var(--ink)] group-hover:text-[var(--orange)] transition-colors block truncate">
                     {store.name}

@@ -233,10 +233,47 @@
   outline: 3px solid var(--blue);
   outline-offset: 4px;
 }
+.coordinateGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.locationBadge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--peach);
+  color: var(--orange);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.orDivider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin: 6px 0;
+}
+.orDivider::before,
+.orDivider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
 @media (max-width: 760px) {
   .content,
   .card {
     padding: 20px;
+  }
+  .coordinateGrid {
+    grid-template-columns: minmax(0, 1fr);
   }
   .grid {
     display: block;

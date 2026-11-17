@@ -79,13 +79,23 @@ function LocationForm({
         setLongitude(position.coords.longitude.toFixed(6));
         setLocating(false);
       },
-      () => {
-        setInputError(
-          'Could not read your current location. Allow location access or enter coordinates manually.'
-        );
+      (geoError) => {
+        let msg = 'Could not read your current location.';
+        if (geoError.code === 1) {
+          msg =
+            'Location permission was denied. Please allow location access in your browser settings or enter coordinates manually.';
+        } else if (geoError.code === 2) {
+          msg =
+            'Location information is unavailable on your device or network. Please enter coordinates manually.';
+        } else if (geoError.code === 3) {
+          msg = 'Location request timed out. Please try again or enter coordinates manually.';
+        } else if (geoError.message) {
+          msg = geoError.message;
+        }
+        setInputError(msg);
         setLocating(false);
       },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 }
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
     );
   }
   return (

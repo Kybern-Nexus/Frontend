@@ -352,6 +352,60 @@
   height: 16px;
 }
 
+.hoursQuickPresets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.presetPill {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.presetPill:hover {
+  border-color: var(--orange);
+  color: var(--orange);
+  background: rgba(234, 111, 8, 0.05);
+}
+
+.timeInputWrapper {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 2px 6px;
+  transition: all 0.15s ease;
+}
+
+.timeInputWrapper:hover:not(:has(:disabled)) {
+  border-color: var(--orange);
+}
+
+.timeInputWrapper:focus-within {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 2px rgba(234, 111, 8, 0.15);
+}
+
+.timeInputWrapper .timeInput {
+  border: none;
+  background: transparent;
+  padding: 6px 4px;
+  cursor: pointer;
+  width: 100%;
+}
+
 .timeInput {
   background: var(--surface);
   border: 1px solid var(--line);

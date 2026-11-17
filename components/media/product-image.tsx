@@ -14,20 +14,25 @@ export function publicImagePath(source: string): string | null {
 
 export default function ProductImage({ source, name }: { source: string; name: string }) {
   const path = publicImagePath(source);
-  if (!path) return null;
+  const src = path || source;
+  if (!src) return null;
   return (
     <Image
-      src={path}
+      src={src}
       alt={name}
       width={768}
       height={768}
       sizes="(max-width: 640px) 100vw, 320px"
       className="aspect-square w-full rounded-lg object-contain"
-      loader={({ src, width }) =>
-        src.replace(
-          /\/(320|768|1600)\.webp$/,
-          `/${width <= 320 ? 320 : width <= 768 ? 768 : 1600}.webp`
-        )
+      unoptimized
+      loader={
+        path
+          ? ({ src, width }) =>
+              src.replace(
+                /\/(320|768|1600)\.webp$/,
+                `/${width <= 320 ? 320 : width <= 768 ? 768 : 1600}.webp`
+              )
+          : undefined
       }
     />
   );

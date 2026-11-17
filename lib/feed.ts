@@ -4,6 +4,7 @@ export type FeedStore = {
   name: string;
   initials: string;
   location: string;
+  logo_url?: string | null;
   verified?: boolean;
   rating?: string;
   reviews?: number;

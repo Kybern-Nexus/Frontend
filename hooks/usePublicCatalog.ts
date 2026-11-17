@@ -20,6 +20,7 @@ export type PublicProduct = {
     id: string;
     name: string;
     location?: string;
+    logo_url?: string | null;
     accepting_orders?: boolean;
     is_verified?: boolean;
     verification_state?: string;

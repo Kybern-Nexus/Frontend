@@ -38,7 +38,7 @@ export default function MerchantBenefits() {
   });
   return (
     <section
-      className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 mt-4 space-y-2"
+      className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 my-6 space-y-3"
       aria-label="Launch commission benefit"
     >
       <h2 className="font-bold">Your launch commission benefit</h2>

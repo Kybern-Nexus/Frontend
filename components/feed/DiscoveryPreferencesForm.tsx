@@ -2,8 +2,29 @@
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
+import { MapPin } from 'lucide-react';
 import { useDiscoveryPreferences } from '@/lib/discovery-preferences';
 import styles from './discovery-preferences.module.css';
+
+const NIGERIAN_CITIES = [
+  { name: 'Akure (Ondo State)', latitude: 7.2571, longitude: 5.2058 },
+  { name: 'Lagos - Ikeja / Mainland', latitude: 6.596, longitude: 3.3431 },
+  { name: 'Lagos - Island / Lekki', latitude: 6.4549, longitude: 3.6046 },
+  { name: 'Abuja (FCT)', latitude: 9.0765, longitude: 7.3986 },
+  { name: 'Ibadan (Oyo State)', latitude: 7.3775, longitude: 3.947 },
+  { name: 'Port Harcourt (Rivers State)', latitude: 4.8156, longitude: 7.0498 },
+  { name: 'Benin City (Edo State)', latitude: 6.335, longitude: 5.6037 },
+  { name: 'Kano (Kano State)', latitude: 12.0022, longitude: 8.592 },
+  { name: 'Enugu (Enugu State)', latitude: 6.4584, longitude: 7.5464 },
+  { name: 'Abeokuta (Ogun State)', latitude: 7.1557, longitude: 3.3451 },
+  { name: 'Ilorin (Kwara State)', latitude: 8.4966, longitude: 4.5421 },
+  { name: 'Owerri (Imo State)', latitude: 5.4836, longitude: 7.0332 },
+  { name: 'Calabar (Cross River)', latitude: 4.9757, longitude: 8.3417 },
+  { name: 'Warri (Delta State)', latitude: 5.5442, longitude: 5.7603 },
+  { name: 'Asaba / Onitsha', latitude: 6.1984, longitude: 6.7326 },
+  { name: 'Jos (Plateau State)', latitude: 9.8965, longitude: 8.8583 },
+  { name: 'Uyo (Akwa Ibom)', latitude: 5.0377, longitude: 7.9128 },
+];
 
 type Discovery = ReturnType<typeof useDiscoveryPreferences>;
 function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?: () => void }) {
@@ -26,39 +47,118 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
       ? { latitude: prefs.latitude, longitude: prefs.longitude }
       : null
   );
+  const [pointLabel, setPointLabel] = useState<string>(() => {
+    if (prefs.latitude !== null && prefs.longitude !== null) {
+      const match = NIGERIAN_CITIES.find(
+        (c) =>
+          Math.abs(c.latitude - prefs.latitude!) < 0.01 &&
+          Math.abs(c.longitude - prefs.longitude!) < 0.01
+      );
+      return match ? match.name : `${prefs.latitude.toFixed(4)}, ${prefs.longitude.toFixed(4)}`;
+    }
+    return '';
+  });
+  const [selectedCity, setSelectedCity] = useState('');
+  const [showManualCoords, setShowManualCoords] = useState(false);
+  const [customLat, setCustomLat] = useState(prefs.latitude !== null ? String(prefs.latitude) : '');
+  const [customLng, setCustomLng] = useState(
+    prefs.longitude !== null ? String(prefs.longitude) : ''
+  );
   const [radius, setRadius] = useState(String(prefs.radius_km));
   const [geolocating, setGeolocating] = useState(false);
   const [geoStatus, setGeoStatus] = useState('');
   const [error, setError] = useState('');
   const busy = discovery.save.isPending || discovery.reset.isPending;
   const categories = [...new Set([...(discovery.options.data?.categories ?? []), ...interests])];
+
   function locate() {
     setError('');
     setGeoStatus('');
+    if (
+      typeof window !== 'undefined' &&
+      !window.isSecureContext &&
+      window.location.hostname !== 'localhost' &&
+      window.location.hostname !== '127.0.0.1'
+    ) {
+      setError(
+        'Location access requires HTTPS or localhost. Choose your city below or enter coordinates manually.'
+      );
+      return;
+    }
     if (!navigator.geolocation) {
       setError(
-        'Current location is not available in this browser. Choose a state or store location instead.'
+        'Current location is not available in this browser. Choose your city below or enter coordinates manually.'
       );
       return;
     }
     setGeolocating(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setPoint({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        setPoint({ latitude: lat, longitude: lng });
+        setCustomLat(lat.toFixed(6));
+        setCustomLng(lng.toFixed(6));
+        setSelectedCity('');
+        setPointLabel(`${lat.toFixed(4)}, ${lng.toFixed(4)}`);
         setGeoStatus(
           'Current location selected. Save your preferences to find stores in your chosen radius.'
         );
         setGeolocating(false);
       },
-      () => {
-        setError(
-          'Your current location could not be accessed. You can try again or choose a location manually.'
-        );
+      (geoError) => {
+        let msg = 'Your current location could not be accessed.';
+        if (geoError.code === 1) {
+          msg =
+            'Location permission was denied. Please allow location access in your browser settings (click the lock or site settings icon in the address bar), or select your city from the list below.';
+        } else if (geoError.code === 2) {
+          msg =
+            'Location information is unavailable on your device or network. Please select your city from the list below or enter coordinates manually.';
+        } else if (geoError.code === 3) {
+          msg =
+            'Location request timed out. Please try again or select your city from the list below.';
+        } else if (geoError.message) {
+          msg = geoError.message;
+        }
+        setError(msg);
         setGeolocating(false);
       },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
     );
   }
+
+  function handleCitySelect(cityName: string) {
+    setSelectedCity(cityName);
+    setError('');
+    if (!cityName) return;
+    const city = NIGERIAN_CITIES.find((c) => c.name === cityName);
+    if (city) {
+      setPoint({ latitude: city.latitude, longitude: city.longitude });
+      setCustomLat(String(city.latitude));
+      setCustomLng(String(city.longitude));
+      setPointLabel(city.name);
+      setGeoStatus(`Location set to ${city.name}. Save preferences to apply.`);
+    }
+  }
+
+  function handleManualCoords(latStr: string, lngStr: string) {
+    setCustomLat(latStr);
+    setCustomLng(lngStr);
+    setError('');
+    const lat = Number(latStr.trim());
+    const lng = Number(lngStr.trim());
+    if (latStr.trim() && lngStr.trim() && Number.isFinite(lat) && Number.isFinite(lng)) {
+      if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+        setPoint({ latitude: lat, longitude: lng });
+        setSelectedCity('');
+        setPointLabel(`${lat.toFixed(4)}, ${lng.toFixed(4)}`);
+        setGeoStatus('Coordinates set. Save preferences to apply.');
+      } else {
+        setError('Latitude must be between -90 and 90, and Longitude between -180 and 180.');
+      }
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     discovery.reset.reset();
@@ -72,13 +172,17 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
       setError('Choose or enter a store location.');
       return;
     }
-    if (scope === 'nearby' && !point) {
-      setError('Use current location before saving nearby discovery.');
-      return;
-    }
-    if (scope === 'nearby' && (!Number.isFinite(distance) || distance < 1 || distance > 500)) {
-      setError('Choose a nearby radius between 1 and 500 km.');
-      return;
+    if (scope === 'nearby') {
+      if (!point) {
+        setError(
+          'Select your location using current location, a city preset, or custom coordinates.'
+        );
+        return;
+      }
+      if (!Number.isFinite(distance) || distance < 1 || distance > 500) {
+        setError('Choose a nearby radius between 1 and 500 km.');
+        return;
+      }
     }
     try {
       await discovery.save.mutateAsync({
@@ -229,14 +333,86 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
         )}
         {scope === 'nearby' && (
           <div className="mt-4 space-y-3">
-            <button
-              type="button"
-              className={`${styles.button} ${styles.secondary}`}
-              disabled={geolocating}
-              onClick={locate}
-            >
-              {geolocating ? 'Finding your location…' : 'Use current location'}
-            </button>
+            {point && (
+              <div className={styles.locationBadge} role="status">
+                <MapPin size={15} aria-hidden="true" />
+                <span>
+                  Active location:{' '}
+                  {pointLabel || `${point.latitude.toFixed(4)}, ${point.longitude.toFixed(4)}`}
+                </span>
+              </div>
+            )}
+
+            <div>
+              <button
+                type="button"
+                className={`${styles.button} ${styles.secondary}`}
+                disabled={geolocating}
+                onClick={locate}
+              >
+                {geolocating ? 'Finding your location…' : 'Use current location'}
+              </button>
+            </div>
+
+            <div className={styles.orDivider}>or choose a city</div>
+
+            <label className={styles.field}>
+              Nearby city / commercial hub
+              <select
+                aria-label="Nearby city or hub"
+                value={selectedCity}
+                onChange={(event) => handleCitySelect(event.target.value)}
+              >
+                <option value="">Select a city or hub…</option>
+                {NIGERIAN_CITIES.map((city) => (
+                  <option key={city.name} value={city.name}>
+                    {city.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div>
+              <button
+                type="button"
+                className={styles.link}
+                onClick={() => setShowManualCoords(!showManualCoords)}
+              >
+                {showManualCoords ? 'Hide coordinate inputs' : 'Enter coordinates manually'}
+              </button>
+            </div>
+
+            {showManualCoords && (
+              <div className={styles.coordinateGrid}>
+                <label className={styles.field}>
+                  Latitude
+                  <input
+                    aria-label="Custom latitude"
+                    type="number"
+                    step="any"
+                    min="-90"
+                    max="90"
+                    value={customLat}
+                    placeholder="e.g. 7.2571"
+                    onChange={(e) => handleManualCoords(e.target.value, customLng)}
+                  />
+                </label>
+                <label className={styles.field}>
+                  Longitude
+                  <input
+                    aria-label="Custom longitude"
+                    type="number"
+                    step="any"
+                    min="-180"
+                    max="180"
+                    value={customLng}
+                    placeholder="e.g. 5.2058"
+                    onChange={(e) => handleManualCoords(customLat, e.target.value)}
+                  />
+                </label>
+              </div>
+            )}
+
             <label className={styles.field}>
               Nearby radius (km)
               <input
@@ -250,15 +426,9 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
               />
             </label>
             <p className={styles.copy}>
-              Your browser asks for permission only when you choose this button. Saving uses your
-              coordinates to find stores within the chosen radius. Only stores with a
-              merchant-supplied map location can appear.
+              Saving uses your coordinates to find stores within the chosen radius. Only stores with
+              a merchant-supplied map location will appear.
             </p>
-            {point && !geoStatus && (
-              <p className={styles.copy}>
-                A previously selected current location is ready to use. You can update it above.
-              </p>
-            )}
             {geoStatus && (
               <p role="status" className={styles.success}>
                 {geoStatus}

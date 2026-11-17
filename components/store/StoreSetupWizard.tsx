@@ -36,12 +36,27 @@ const weekdays: [string, string][] = [
   ['sun', 'Sunday'],
 ];
 
+export const STORE_CATEGORIES = [
+  'Fashion & Apparel',
+  'Electronics & Gadgets',
+  'Beauty & Personal Care',
+  'Home, Kitchen & Living',
+  'Groceries & Supermarket',
+  'Food & Dining',
+  'Health & Wellness',
+  'Baby, Kids & Toys',
+  'Automotive & Industrial',
+  'Books & Stationery',
+  'General Merchandise & Other',
+];
+
 type BusinessHours = Record<string, [string, string] | null>;
 
 interface StoreFormState {
   store_name: string;
   description: string;
   location: string;
+  category?: string;
   merchant_presence: 'available' | 'away';
   store_status: 'ACTIVE' | 'INACTIVE';
   accepting_orders: boolean;
@@ -93,28 +108,42 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
 
   // Form State
   const [formData, setFormData] = useState<StoreFormState>(
-    initialStore || {
-      store_name: '',
-      description: '',
-      location: '',
-      merchant_presence: 'away',
-      store_status: 'ACTIVE',
-      accepting_orders: true,
-      business_hours: {
-        mon: ['09:00', '18:00'],
-        tue: ['09:00', '18:00'],
-        wed: ['09:00', '18:00'],
-        thu: ['09:00', '18:00'],
-        fri: ['09:00', '18:00'],
-        sat: ['09:00', '18:00'],
-        sun: null,
-      },
-      logo_url: null,
-    }
+    initialStore
+      ? {
+          ...initialStore,
+          category:
+            initialStore.category ||
+            (typeof window !== 'undefined'
+              ? localStorage.getItem('marts_store_category') || STORE_CATEGORIES[0]
+              : STORE_CATEGORIES[0]),
+        }
+      : {
+          store_name: '',
+          description: '',
+          location: '',
+          category:
+            typeof window !== 'undefined'
+              ? localStorage.getItem('marts_store_category') || STORE_CATEGORIES[0]
+              : STORE_CATEGORIES[0],
+          merchant_presence: 'away',
+          store_status: 'ACTIVE',
+          accepting_orders: true,
+          business_hours: {
+            mon: ['09:00', '18:00'],
+            tue: ['09:00', '18:00'],
+            wed: ['09:00', '18:00'],
+            thu: ['09:00', '18:00'],
+            fri: ['09:00', '18:00'],
+            sat: ['09:00', '18:00'],
+            sun: null,
+          },
+          logo_url: null,
+        }
   );
 
+  const [selectedLogoFile, setSelectedLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(
-    initialStore?.logo_url ? publicImagePath(initialStore.logo_url) : null
+    initialStore?.logo_url ? publicImagePath(initialStore.logo_url) || initialStore.logo_url : null
   );
   const [hoursError, setHoursError] = useState<string | null>(null);
   const [step1Error, setStep1Error] = useState<string | null>(null);
@@ -162,6 +191,36 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
     }));
   };
 
+  const handleSetAlwaysOpen = () => {
+    const hours: BusinessHours = {};
+    for (const [k] of weekdays) {
+      hours[k] = ['00:00', '23:59'];
+    }
+    setFormData((prev) => ({ ...prev, business_hours: hours }));
+    setHoursError(null);
+    toast.info('Opening hours set to 24/7 (Always open)');
+  };
+
+  const handleSetStandardHours = () => {
+    const hours: BusinessHours = {};
+    for (const [k] of weekdays) {
+      hours[k] = k === 'sun' ? null : ['09:00', '18:00'];
+    }
+    setFormData((prev) => ({ ...prev, business_hours: hours }));
+    setHoursError(null);
+    toast.info('Opening hours set to Monday – Saturday (9:00 AM – 6:00 PM)');
+  };
+
+  const handleSetWeekdaysOnly = () => {
+    const hours: BusinessHours = {};
+    for (const [k] of weekdays) {
+      hours[k] = ['sat', 'sun'].includes(k) ? null : ['09:00', '17:00'];
+    }
+    setFormData((prev) => ({ ...prev, business_hours: hours }));
+    setHoursError(null);
+    toast.info('Opening hours set to Monday – Friday (9:00 AM – 5:00 PM)');
+  };
+
   const handleTimeChange = (key: string, index: 0 | 1, value: string) => {
     setFormData((prev) => {
       const current = prev.business_hours[key] || ['09:00', '18:00'];
@@ -196,9 +255,9 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Step 3: Create store API call
-  const handleCreateStore = async () => {
-    if (creationPending.current || isComplete) return;
+  // Step 3: Create or Update store API call
+  const handleSaveStore = async () => {
+    if (creationPending.current) return;
     creationPending.current = true;
     setRequestError('');
     setIsSubmitting(true);
@@ -212,22 +271,71 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
       business_hours: formData.business_hours,
     };
 
+    const isUpdate = Boolean(initialStore || createdStoreId);
+
     try {
-      const res = await apiClient.post('/api/v1/store/create', payload);
-      const storeId = res.data?.data?.id;
-      if (!storeId)
-        throw new Error('Could not confirm your store. Reload to check before retrying.');
-      setCreatedStoreId(String(storeId));
-      setIsComplete(true);
-      setStep(4);
-      setMaxStep(4);
-      toast.success(res.data?.message || 'Store created successfully!');
+      if (isUpdate) {
+        const storeId = createdStoreId || initialStore!.id;
+        await apiClient.patch(`/api/v1/store/update/${storeId}`, payload);
+        if (selectedLogoFile) {
+          try {
+            const uploadData = new FormData();
+            uploadData.append('file', selectedLogoFile);
+            const logoRes = await apiClient.post('/api/v1/media/merchant/store-logo', uploadData);
+            if (logoRes.data?.url) {
+              setFormData((prev) => ({ ...prev, logo_url: logoRes.data.url }));
+              setLogoPreview(publicImagePath(logoRes.data.url) || logoRes.data.url);
+            }
+          } catch {
+            // Non-fatal
+          }
+        }
+        if (formData.category && typeof window !== 'undefined') {
+          localStorage.setItem('marts_store_category', formData.category);
+        }
+        toast.success('Store settings updated successfully!');
+        await cache.invalidateQueries({ queryKey: ['setup-owned-store'] });
+        await cache.invalidateQueries({ queryKey: ['merchant-dashboard-store'] });
+        setIsComplete(true);
+        setStep(4);
+        setMaxStep(4);
+      } else {
+        const res = await apiClient.post('/api/v1/store/create', payload);
+        const storeId = res.data?.data?.id;
+        if (!storeId)
+          throw new Error('Could not confirm your store. Reload to check before retrying.');
+        setCreatedStoreId(String(storeId));
+        if (selectedLogoFile) {
+          try {
+            const uploadData = new FormData();
+            uploadData.append('file', selectedLogoFile);
+            const logoRes = await apiClient.post('/api/v1/media/merchant/store-logo', uploadData);
+            if (logoRes.data?.url) {
+              setFormData((prev) => ({ ...prev, logo_url: logoRes.data.url }));
+              setLogoPreview(publicImagePath(logoRes.data.url) || logoRes.data.url);
+            }
+          } catch {
+            // Non-fatal
+          }
+        }
+        if (formData.category && typeof window !== 'undefined') {
+          localStorage.setItem('marts_store_category', formData.category);
+        }
+        await cache.invalidateQueries({ queryKey: ['setup-owned-store'] });
+        await cache.invalidateQueries({ queryKey: ['merchant-dashboard-store'] });
+        setIsComplete(true);
+        setStep(4);
+        setMaxStep(4);
+        toast.success(res.data?.message || 'Store created successfully!');
+      }
     } catch (error: unknown) {
       const detail = isAxiosError(error) ? error.response?.data?.detail : null;
       setRequestError(
         typeof detail === 'string'
           ? detail
-          : 'Could not confirm creation. Reload to check your store before retrying.'
+          : isUpdate
+            ? 'Could not save store settings. Please try again.'
+            : 'Could not confirm creation. Reload to check your store before retrying.'
       );
       await cache.refetchQueries({ queryKey: ['setup-owned-store'] });
     } finally {
@@ -237,7 +345,7 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
     }
   };
 
-  // Step 4: Logo upload
+  // Logo selection (works both in Step 1 before creation and in Step 4 after creation)
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -252,23 +360,33 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
       return;
     }
 
-    if (logoBusy || !createdStoreId) return;
-    setLogoBusy(true);
-    try {
-      const uploadData = new FormData();
-      uploadData.append('file', file);
-      const res = await apiClient.post('/api/v1/media/merchant/store-logo', uploadData);
-      const url = res.data?.url;
-      const path = url ? publicImagePath(url) : null;
-      if (!path) throw new Error('Invalid upload response');
-      setLogoPreview(path);
-      setFormData((prev) => ({ ...prev, logo_url: url }));
-      toast.success('Store logo updated successfully!');
-    } catch {
-      toast.error('Logo upload failed. Your store is saved; try uploading again.');
-    } finally {
-      setLogoBusy(false);
-      e.target.value = '';
+    setSelectedLogoFile(file);
+    const objectUrl = URL.createObjectURL(file);
+    setLogoPreview(objectUrl);
+
+    const storeId = createdStoreId || initialStore?.id;
+    if (storeId && !logoBusy) {
+      setLogoBusy(true);
+      try {
+        const uploadData = new FormData();
+        uploadData.append('file', file);
+        const res = await apiClient.post('/api/v1/media/merchant/store-logo', uploadData);
+        const url = res.data?.url;
+        const path = url ? publicImagePath(url) || url : null;
+        if (!path) throw new Error('Invalid upload response');
+        setLogoPreview(path);
+        setFormData((prev) => ({ ...prev, logo_url: url }));
+        toast.success('Store logo updated successfully!');
+        await cache.invalidateQueries({ queryKey: ['setup-owned-store'] });
+        await cache.invalidateQueries({ queryKey: ['merchant-dashboard-store'] });
+      } catch {
+        toast.error('Logo upload failed. Your store is saved; try uploading again.');
+      } finally {
+        setLogoBusy(false);
+        e.target.value = '';
+      }
+    } else {
+      toast.info('Logo selected! It will be saved with your store.');
     }
   };
 
@@ -383,6 +501,23 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
                 </label>
 
                 <label className={styles.field}>
+                  Primary store category *
+                  <select
+                    value={formData.category || STORE_CATEGORIES[0]}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                  >
+                    {STORE_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                  <span className={styles.fieldCaption}>
+                    Sets your shop's primary industry and default product category.
+                  </span>
+                </label>
+
+                <label className={styles.field}>
                   About your store (optional)
                   <textarea
                     maxLength={5000}
@@ -407,6 +542,71 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
                     Physical shop or pickup point in Nigeria. 1–250 characters.
                   </span>
                 </label>
+
+                <div className={styles.field}>
+                  <span>Store logo (optional)</span>
+                  <div
+                    style={{ display: 'flex', gap: '16px', alignItems: 'center', marginTop: '8px' }}
+                  >
+                    <div
+                      className={styles.reviewAvatar}
+                      style={{ width: 64, height: 64, flexShrink: 0 }}
+                    >
+                      {logoPreview || formData.logo_url ? (
+                        <Image
+                          width={64}
+                          height={64}
+                          src={
+                            logoPreview ||
+                            publicImagePath(formData.logo_url || '') ||
+                            '/assets/product-placeholder.svg'
+                          }
+                          alt="Store logo preview"
+                          unoptimized
+                        />
+                      ) : (
+                        <span>{getInitials(formData.store_name)}</span>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          gap: '10px',
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <label
+                          className={`${styles.secondaryBtn} ${styles.smallBtn}`}
+                          style={{ cursor: 'pointer', margin: 0 }}
+                        >
+                          <Plus className="w-4 h-4 mr-1" />
+                          {logoPreview || formData.logo_url ? 'Change logo' : 'Choose store logo'}
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            disabled={logoBusy}
+                            onChange={handleLogoUpload}
+                            style={{ display: 'none' }}
+                          />
+                        </label>
+                        {(logoPreview || formData.logo_url) && (
+                          <button
+                            type="button"
+                            onClick={handleUseInitials}
+                            className={`${styles.secondaryBtn} ${styles.smallBtn}`}
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                      <span className={styles.fieldCaption}>
+                        JPG, PNG or WebP up to 1.5 MB. Skip if you don't have one ready.
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div className={styles.infoBox} style={{ marginTop: '24px' }}>
@@ -505,6 +705,27 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
                   if you are closed.
                 </p>
 
+                <div className={styles.hoursQuickPresets}>
+                  <span className={styles.presetLabel}>Quick Presets:</span>
+                  <button type="button" onClick={handleSetAlwaysOpen} className={styles.presetPill}>
+                    Always Open (24/7)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSetStandardHours}
+                    className={styles.presetPill}
+                  >
+                    Mon – Sat (9am – 6pm)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSetWeekdaysOnly}
+                    className={styles.presetPill}
+                  >
+                    Mon – Fri (9am – 5pm)
+                  </button>
+                </div>
+
                 <div className={styles.schemaHours}>
                   {weekdays.map(([key, label]) => {
                     const slot = formData.business_hours[key];
@@ -521,7 +742,18 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
                           <span>{label}</span>
                         </label>
 
-                        <div>
+                        <div
+                          className={styles.timeInputWrapper}
+                          onClick={(e) => {
+                            const input = e.currentTarget.querySelector('input');
+                            if (input && isOpen) {
+                              input.focus();
+                              try {
+                                (input as any).showPicker?.();
+                              } catch {}
+                            }
+                          }}
+                        >
                           <input
                             type="time"
                             className={styles.timeInput}
@@ -530,11 +762,23 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
                             onChange={(e) => handleTimeChange(key, 0, e.target.value)}
                             aria-label={`${label} opening time`}
                           />
+                          <Clock className="w-3.5 h-3.5 text-[var(--muted)] pointer-events-none" />
                         </div>
 
                         <span className={styles.hoursTo}>to</span>
 
-                        <div>
+                        <div
+                          className={styles.timeInputWrapper}
+                          onClick={(e) => {
+                            const input = e.currentTarget.querySelector('input');
+                            if (input && isOpen) {
+                              input.focus();
+                              try {
+                                (input as any).showPicker?.();
+                              } catch {}
+                            }
+                          }}
+                        >
                           <input
                             type="time"
                             className={styles.timeInput}
@@ -543,6 +787,7 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
                             onChange={(e) => handleTimeChange(key, 1, e.target.value)}
                             aria-label={`${label} closing time`}
                           />
+                          <Clock className="w-3.5 h-3.5 text-[var(--muted)] pointer-events-none" />
                         </div>
                       </div>
                     );
@@ -579,7 +824,9 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
               <span className={styles.miniLabel}>STEP 03 / REVIEW YOUR STORE</span>
               <h2 className={styles.cardTitle}>A little check before you open.</h2>
               <p className={styles.cardSubtitle}>
-                Review your store details, then create your store.
+                {Boolean(initialStore || createdStoreId)
+                  ? 'Review and update your store details and availability.'
+                  : 'Review your store details, then create your store.'}
               </p>
 
               {/* Review Identity Banner */}
@@ -595,6 +842,7 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
                         '/assets/product-placeholder.svg'
                       }
                       alt={formData.store_name}
+                      unoptimized
                     />
                   ) : (
                     <span>{getInitials(formData.store_name)}</span>
@@ -618,7 +866,9 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
                     Edit details
                   </button>
                 </div>
-                <p>{formData.location}</p>
+                <p>
+                  <strong>{formData.category || 'Retail'}</strong> · {formData.location}
+                </p>
                 <p style={{ fontSize: '11px', color: 'var(--muted)' }}>
                   Public shareable link generated after creation.
                 </p>
@@ -673,11 +923,17 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
                 <button
                   type="button"
                   id="create-store-btn"
-                  onClick={handleCreateStore}
+                  onClick={handleSaveStore}
                   disabled={isSubmitting}
                   className={styles.primaryBtn}
                 >
-                  {isSubmitting ? 'Creating store...' : 'Create store'}
+                  {isSubmitting
+                    ? Boolean(initialStore || createdStoreId)
+                      ? 'Saving settings...'
+                      : 'Creating store...'
+                    : Boolean(initialStore || createdStoreId)
+                      ? 'Save store settings'
+                      : 'Create store'}
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -709,6 +965,7 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
                         '/assets/product-placeholder.svg'
                       }
                       alt={formData.store_name}
+                      unoptimized
                     />
                   ) : (
                     <span>{getInitials(formData.store_name)}</span>

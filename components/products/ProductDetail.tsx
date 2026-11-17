@@ -213,6 +213,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
     quantity: firstQuantity(firstUnit(initialVariant)),
   }));
   const [saved, setSaved] = useLocalFinds('martsplaza-saved');
+  const [logoError, setLogoError] = useState(false);
   const engagement = useProductEngagement(item.id, true);
   const { recordSignal } = useDiscoveryPreferences();
   useEffect(() => {
@@ -371,7 +372,19 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
           <section className={styles.purchase} aria-label="Choose your product selection">
             <Link className={styles.merchant} href={`/store/${item.store.id}`}>
               <span className={styles.avatar}>
-                <Store size={22} aria-hidden="true" />
+                {item.store.logo_url && !logoError ? (
+                  <Image
+                    src={publicImagePath(item.store.logo_url) || item.store.logo_url}
+                    alt={item.store.name}
+                    width={42}
+                    height={42}
+                    unoptimized
+                    className={styles.avatarImg}
+                    onError={() => setLogoError(true)}
+                  />
+                ) : (
+                  <Store size={22} aria-hidden="true" />
+                )}
               </span>
               <span>
                 <strong>{item.store.name}</strong>
