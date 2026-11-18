@@ -17,6 +17,7 @@ import ReceiptConfirmation, { type ReceiptConfirmationData } from './receipt-con
 import PaidCancellation from './paid-cancellation';
 import ItemDisputes, { type DisputeSummary } from './item-disputes';
 import RefundCenter from './refund-center';
+import PaylukTestCheckout from './payluk-test-checkout';
 import ReturnPolicySummary, { type PurchaseReturnPolicy } from './return-policy-summary';
 import {
   BuyerLifecycle,
@@ -771,6 +772,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
                           ? 'Refund confirmed.'
                           : 'This payment needs confirmation or review. Do not pay again.'}
                   </p>
+                  <PaylukTestCheckout key={order.id} orderId={order.id} status={order.status} />
                   {['unpaid', 'payment_pending'].includes(order.status) && (
                     <p className={styles.caption}>
                       Payment deadline: {new Date(order.expires_at).toLocaleString()}

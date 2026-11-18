@@ -587,3 +587,13 @@ proceeds financial cards/notices provide the visual pattern. The private API now
 supplies outstanding wallet-refund money, same-store credit still owed and its
 reserved subset. This additive notice preserves the responsive layout and makes
 no claim of new approved standalone artwork or provider payout acceptance.
+
+## Payluk sandbox checkout extension (2026-11-18)
+
+The explicit test-only profile/checkout panel reuses the inspected handoff
+`prototype/buyer-orders.js` and `prototype/checkout-ui.js` financial notice,
+card, button and acknowledgement patterns. It is a functional extension, not a
+separately approved prototype. The provider widget uses its official SDK widget
+contract with a backend-issued session; callbacks only refresh server state.
+The setup route is `/payments/test`, and the panel appears on buyer order detail
+only when the backend enables sandbox checkout. No sample success is authority.
