@@ -579,3 +579,11 @@ explain the issue. Orders preserve the selected credit and cancellation flow.
 The isolated Playwright journey uses actual cookie/CSRF/API/SQL at 390px/1440px;
 its screenshots were inspected for the existing theme and responsive structure.
 It does not establish real provider custody or bank settlement acceptance.
+
+## Seller refund obligations (2026-11-18)
+
+The inspected handoff `prototype/merchant-payouts.js` and existing merchant
+proceeds financial cards/notices provide the visual pattern. The private API now
+supplies outstanding wallet-refund money, same-store credit still owed and its
+reserved subset. This additive notice preserves the responsive layout and makes
+no claim of new approved standalone artwork or provider payout acceptance.

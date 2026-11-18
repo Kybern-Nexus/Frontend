@@ -91,6 +91,36 @@ try {
     'Passed: real-cookie/API credit acceptance, checkout cash split, reservation and cancellation release; 390px/1440px.'
   );
   await context.close();
+  const merchant = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await merchant.addCookies([
+    {
+      name: input.cookieName,
+      value: input.merchantAccess,
+      domain: '127.0.0.1',
+      path: '/',
+      httpOnly: true,
+      sameSite: 'Lax',
+    },
+  ]);
+  const merchantPage = await merchant.newPage();
+  await merchantPage.goto(origin + '/seller/payouts');
+  const debt = merchantPage.getByRole('region', { name: 'Outstanding buyer refunds' });
+  await expect(debt).toBeVisible();
+  await expect(debt).toContainText('Same-store credit still owed: ₦200.00');
+  await expect(debt).toContainText('Pending wallet refunds: ₦0.00');
+  await expect(merchantPage.locator('main')).not.toContainText(input.store);
+  for (const width of [390, 1440]) {
+    await merchantPage.setViewportSize({ width, height: 1000 });
+    await merchantPage.evaluate(() => window.scrollTo(0, 0));
+    await merchantPage.screenshot({
+      path: `${input.artifacts}/seller-refund-obligations-${width}.png`,
+      fullPage: true,
+    });
+  }
+  console.log(
+    'Passed: merchant refund liability display against real cookie/API data at 390px/1440px.'
+  );
+  await merchant.close();
 } finally {
   await browser.close();
 }

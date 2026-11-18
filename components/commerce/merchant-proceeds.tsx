@@ -17,6 +17,10 @@ type Summary = {
   available_minor: string | null;
   processing_minor: string | null;
   reconciliation_required: boolean;
+  cash_refund_owed_minor: string;
+  store_credit_owed_minor: string;
+  store_credit_reserved_minor: string;
+  refund_obligations_block_payout: boolean;
 };
 type Payout = {
   id: string;
@@ -82,6 +86,23 @@ function SummaryCards({ data }: { data: Summary }) {
           </section>
         ))}
       </div>
+      {(data.refund_obligations_block_payout ||
+        BigInt(data.store_credit_owed_minor ?? '0') > BigInt(0)) && (
+        <section className={own.notice} aria-label="Outstanding buyer refunds">
+          <h3>Refunds still owed to buyers</h3>
+          <p>Pending wallet refunds: {amount(data.cash_refund_owed_minor)}.</p>
+          <p>
+            Same-store credit still owed: {amount(data.store_credit_owed_minor)}. This includes{' '}
+            {amount(data.store_credit_reserved_minor)} reserved for unpaid orders.
+          </p>
+          <p>
+            Choosing credit does not clear the debt. It is redeemed only when the new order is paid.
+            Unresolved cash refunds require review before a withdrawal can proceed. Accepted credit
+            remains a separate store obligation. These amounts are separate from the proceeds
+            balances above.
+          </p>
+        </section>
+      )}
       {data.coverage === 'incomplete' && (
         <p role="status">
           Some confirmed payments need accounting review. Their balances are unavailable rather than
