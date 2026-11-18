@@ -22,7 +22,20 @@ type Stock = {
   disposition: string | null;
   can_assess: boolean;
 };
+type RefundSource = {
+  source_kind: 'dispute' | 'cancellation';
+  source_id: string;
+  version: string;
+  eligible: boolean;
+  fee_confirmation_required: boolean;
+  effective_deduction_percent: string;
+  gross_minor: number;
+  amount_minor: number;
+  retained_provider_fee_minor: number;
+  retained_commission_minor: number;
+};
 type Overview = {
+  sources?: RefundSource[];
   wallet_refunds_available?: boolean;
   wallet_refunds?: {
     reference: string;
@@ -387,6 +400,71 @@ function WithdrawalQuote({
   );
 }
 
+function RefundFeeReview({
+  source,
+  path,
+  refresh,
+}: {
+  source: RefundSource;
+  path: string;
+  refresh: () => Promise<unknown>;
+}) {
+  const [ack, setAck] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function confirm() {
+    setBusy(true);
+    setError('');
+    try {
+      await api.post(`${path}/refunds/confirm-fees`, {
+        source_kind: source.source_kind,
+        source_id: source.source_id,
+        version: source.version,
+        acknowledged: true,
+      });
+      await refresh();
+    } catch {
+      setError(
+        'Could not confirm this breakdown. Refresh and review the current amounts before retrying.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className={styles.notice} aria-label="Review refund deductions">
+      <h4 className="font-bold">Review your refund</h4>
+      <p>
+        Total retained charges: approximately {source.effective_deduction_percent}% of the approved
+        amount. The exact amounts below control your refund.
+      </p>
+      <p>Approved amount before retained charges: {money(source.gross_minor)}</p>
+      <p>Non-refundable Payluk processing charge: {money(source.retained_provider_fee_minor)}</p>
+      <p>MartsPlaza commission already collected: {money(source.retained_commission_minor)}</p>
+      <p>
+        <strong>Refund to your buyer wallet: {money(source.amount_minor)}</strong>
+      </p>
+      <p>
+        These charges are retained from the original payment. No uncollected or waived commission is
+        deducted. A separate bank withdrawal has its own disclosed fee and minimum.
+      </p>
+      <label className="flex gap-2">
+        <input
+          type="checkbox"
+          checked={ack}
+          disabled={busy}
+          onChange={(e) => setAck(e.target.checked)}
+        />
+        I have reviewed the retained charges and agree to this wallet refund amount.
+      </label>
+      <button className={styles.link} disabled={!ack || busy} onClick={() => void confirm()}>
+        {busy ? 'Confirming…' : 'Confirm refund breakdown'}
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
+}
+
 export default function RefundCenter({
   orderId,
   principal,
@@ -432,6 +510,17 @@ export default function RefundCenter({
       </button>
       {data && (
         <>
+          {!merchant &&
+            data.sources
+              ?.filter((source) => source.eligible && source.fee_confirmation_required)
+              .map((source) => (
+                <RefundFeeReview
+                  key={source.version}
+                  source={source}
+                  path={path}
+                  refresh={() => query.refetch()}
+                />
+              ))}
           {!data.operations.length && <p>No bank refund has been submitted for this order.</p>}
           {data.operations.map((op) => (
             <div key={op.reference} className={styles.notice}>

@@ -65,7 +65,7 @@ export default function MerchantBenefits() {
         </>
       )}
       <p className="text-sm text-[var(--muted)]">
-        Standard MartsPlaza commission is 3% of the agreed item price before promotional discounts,
+        Standard MartsPlaza commission is 5% of the agreed item price before promotional discounts,
         excluding delivery. Payments and billing are not available yet.
       </p>
     </section>

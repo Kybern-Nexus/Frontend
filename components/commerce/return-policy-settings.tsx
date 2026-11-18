@@ -54,6 +54,12 @@ function PolicyForm({ policy }: { policy: Policy }) {
         Optional returns are off by default. Faulty, incorrect, damaged or misdescribed goods remain
         protected regardless of these settings.
       </p>
+      <p>
+        For voluntary refunds, buyers review retained Payluk processing charges and only MartsPlaza
+        commission already collected before confirming their wallet refund. Standard sales
+        commission is 5%; your eligible waitlist waiver is unchanged. These deductions do not apply
+        to protected seller-fault refunds.
+      </p>
       <fieldset disabled={busy || !!command} className="space-y-3 rounded border p-4">
         <label className="block">
           <input

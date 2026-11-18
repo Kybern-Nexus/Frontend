@@ -555,3 +555,14 @@ sign-in for changes. Resolved or user-confirmed details remain pending provider
 approval; no sample KYC status, document collection or payout activation is used.
 TypeScript, focused ESLint and the production build passed. Actual provider-backed
 browser lifecycle acceptance remains pending; compilation does not establish it.
+
+## Refund-fee disclosure amendment (2026-11-18)
+
+The T-05 refund card and checkout/order return-policy notice retain their approved
+merchant-cases.js card/notice/acknowledgement patterns. They now consume exact API
+gross, retained provider charge, collected commission, effective percentage and
+wallet net, with explicit confirmation of the current quote version. Merchant
+benefits/settings disclose the 5% launch rate and fault-protection exception.
+The public refund-policy page uses a simple readable text layout; no separate
+approved policy-page prototype is claimed. Provider-backed browser lifecycle
+acceptance remains separate from build/type/lint validation.

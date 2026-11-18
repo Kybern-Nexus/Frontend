@@ -1,7 +1,13 @@
+import Link from 'next/link';
 import styles from './checkout.module.css';
 
 export type PurchaseReturnPolicy = {
   revision: number;
+  refund_fees?: {
+    policy: string;
+    provider_rate_basis_points: number;
+    standard_commission_basis_points: number;
+  };
   terms: {
     change_of_mind_enabled: boolean;
     window_days: number;
@@ -47,6 +53,21 @@ export default function ReturnPolicySummary({ policy }: { policy?: PurchaseRetur
         </>
       ) : (
         <p>This store does not offer change-of-mind returns under this purchase’s policy.</p>
+      )}
+      {policy?.refund_fees && (
+        <p>
+          For voluntary cancellations or approved change-of-mind returns, non-refundable Payluk
+          processing charges (currently 2%) and any MartsPlaza commission already collected are
+          retained. Standard commission is 5% of the agreed item price before promotional discounts;
+          waived or uncollected commission is not deducted. You will see and confirm the exact
+          breakdown before a fee-bearing refund proceeds. Refunds go to your Payluk-held buyer
+          wallet; bank withdrawals are separate, with a ₦1,000 minimum bank amount plus a disclosed
+          withdrawal fee.{' '}
+          <Link href="/refund-policy" className={styles.link}>
+            Read the refund policy
+          </Link>
+          .
+        </p>
       )}
       <p>
         Faulty, incorrect, damaged or misdescribed goods remain protected. Later store-policy
