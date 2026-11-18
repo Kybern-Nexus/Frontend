@@ -105,6 +105,11 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
           </div>
           <span className={styles.pill}>Review before payment</span>
         </div>
+        <p className={styles.notice}>
+          Approved refunds go to your MartsPlaza buyer wallet, held by the payment provider. Bank
+          withdrawals are separate, start at ₦1,000 and include a provider fee shown before you
+          confirm.
+        </p>
         {isInitializing ? (
           <p role="status">Loading your session…</p>
         ) : !user ? (

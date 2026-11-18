@@ -1,5 +1,16 @@
 # Approved MartsPlaza UI reference
 
+## Buyer refund wallet extension (2026-11-18)
+
+The buyer wallet reuses the existing checkout shell, financial cards, notice,
+form and explicit-acknowledgement patterns described below. Checkout/order
+refund screens explain wallet credit versus bank withdrawal. Only verified API
+amounts populate balances; pending money is separate. Bank labels use account
+names, bank names and masked digits. There is no dedicated approved wallet
+prototype screen, so this is a functional extension of existing financial
+patterns, not a claim of a separately approved design. TypeScript, focused lint
+and production build pass; provider-backed browser acceptance remains item 5.
+
 T-05 refund and return-policy controls reuse the inspected handover
 `prototype/merchant-cases.js` and `prototype/merchant-fulfilment.js` card, notice,
 named-item and explicit-acknowledgement patterns with live endpoints. Bank-name

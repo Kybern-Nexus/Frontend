@@ -23,6 +23,14 @@ type Stock = {
   can_assess: boolean;
 };
 type Overview = {
+  wallet_refunds_available?: boolean;
+  wallet_refunds?: {
+    reference: string;
+    state: string;
+    expected_minor: number;
+    credited_minor: number;
+    pending_minor: number;
+  }[];
   bank_verification_available: boolean;
   financial_processing_available: boolean;
   bank: Bank | null;
@@ -30,6 +38,13 @@ type Overview = {
     reference: string;
     state: string;
     amount_minor: number;
+    buyer_receives_minor: number;
+    buyer_withdrawal_fee_minor: number;
+    confirmation_required: boolean;
+    quote_version: string;
+    quote_expires_at: string;
+    quote_expired: boolean;
+    bank_resolution_id: string;
     refund_completed: boolean;
     reconciliation_required: boolean;
   }[];
@@ -280,6 +295,98 @@ function StockControl({
   );
 }
 
+function WithdrawalQuote({
+  path,
+  operation,
+  bank,
+  refresh,
+}: {
+  path: string;
+  operation: Overview['operations'][number];
+  bank: Bank | null;
+  refresh: () => Promise<unknown>;
+}) {
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [pending, setPending] = useState<Command | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const expired = operation.quote_expired;
+  const currentBank =
+    bank && !bank.expired && bank.state === 'confirmed' && bank.id === operation.bank_resolution_id;
+  async function confirm(command?: Command) {
+    const next = command ?? {
+      url: `${path}/refunds/${encodeURIComponent(operation.reference)}/confirm-withdrawal`,
+      body: {
+        client_id: crypto.randomUUID(),
+        quote_version: operation.quote_version,
+        acknowledged: true,
+      },
+    };
+    setPending(next);
+    setBusy(true);
+    setMessage('');
+    try {
+      const result = await api.post<{ state: string }>(next.url, next.body);
+      setPending(null);
+      setAcknowledged(false);
+      setMessage(
+        result.data.state === 'cancelled'
+          ? 'This quote expired or changed. Refresh your bank details and request a new quote.'
+          : 'Withdrawal approved for processing. Bank payment is not confirmed yet.'
+      );
+      await refresh();
+    } catch {
+      setMessage(
+        'Confirmation could not be verified. Retry the same request or refresh the quote.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section aria-label="Confirm refund withdrawal" className={styles.notice}>
+      <p>Approved refund: {money(operation.amount_minor)}</p>
+      <p>Withdrawal fee, including applicable VAT: {money(operation.buyer_withdrawal_fee_minor)}</p>
+      <p>
+        <strong>Your bank receives: {money(operation.buyer_receives_minor)}</strong>
+      </p>
+      {currentBank && (
+        <p>
+          To {bank.account_name}, account ending {bank.account_last_four}.
+        </p>
+      )}
+      <p>
+        The withdrawal fee is deducted from your refund. You must confirm this quote before we
+        submit the bank payment.
+      </p>
+      <p>Quote expires {new Date(operation.quote_expires_at).toLocaleString()}.</p>
+      {(expired || !currentBank) && (
+        <p role="status">
+          Refresh the quote and confirm your current bank details before continuing.
+        </p>
+      )}
+      <label>
+        <input
+          type="checkbox"
+          checked={acknowledged}
+          disabled={busy || !!pending || expired || !currentBank}
+          onChange={(event) => setAcknowledged(event.target.checked)}
+        />
+        I accept the displayed withdrawal fee and the exact amount my bank will receive.
+      </label>
+      <button
+        type="button"
+        className={styles.button}
+        disabled={busy || !acknowledged || expired || !currentBank}
+        onClick={() => void confirm(pending ?? undefined)}
+      >
+        {busy ? 'Confirming…' : pending ? 'Retry same confirmation' : 'Confirm withdrawal'}
+      </button>
+      {message && <p role="status">{message}</p>}
+    </section>
+  );
+}
+
 export default function RefundCenter({
   orderId,
   principal,
@@ -334,14 +441,25 @@ export default function RefundCenter({
               <p>
                 {op.refund_completed
                   ? 'Bank payment confirmed'
-                  : op.state === 'failed'
-                    ? 'Payment failed; review required'
-                    : op.reconciliation_required
-                      ? 'Financial partner confirmation requires review'
-                      : op.state === 'cancelled'
-                        ? 'This unsubmitted refund was cancelled'
-                        : 'Refund processing pending'}
+                  : op.state === 'awaiting_confirmation'
+                    ? 'Review and confirm the withdrawal fee'
+                    : op.state === 'failed'
+                      ? 'Payment failed; review required'
+                      : op.reconciliation_required
+                        ? 'Financial partner confirmation requires review'
+                        : op.state === 'cancelled'
+                          ? 'This unsubmitted refund was cancelled'
+                          : 'Refund processing pending'}
               </p>
+              {!merchant && op.confirmation_required && (
+                <WithdrawalQuote
+                  key={`${op.reference}:${op.quote_version}`}
+                  path={path}
+                  operation={op}
+                  bank={data.bank}
+                  refresh={() => query.refetch()}
+                />
+              )}
               {op.refund_completed && op.reconciliation_required && (
                 <p>
                   The confirmed bank payment is recorded; a later provider discrepancy needs review.
@@ -349,7 +467,23 @@ export default function RefundCenter({
               )}
             </div>
           ))}
+          {data.wallet_refunds?.map((refund) => (
+            <div className={styles.notice} key={refund.reference}>
+              <p>Refund to buyer wallet · {money(refund.expected_minor)}</p>
+              <p>
+                Confirmed wallet credit: {money(refund.credited_minor)} · Still pending:{' '}
+                {money(refund.pending_minor)}
+              </p>
+              <p>Funds are held by Payluk. A wallet credit is separate from a bank withdrawal.</p>
+            </div>
+          ))}
+          {!merchant && data.wallet_refunds_available && (
+            <Link href="/account/wallet" className={styles.link}>
+              View buyer wallet and bank withdrawals
+            </Link>
+          )}
           {!merchant &&
+            !data.wallet_refunds_available &&
             (data.bank_verification_available ? (
               <BankForm
                 key={`${principal}:${orderId}`}
@@ -360,7 +494,7 @@ export default function RefundCenter({
             ) : (
               <p>Refund bank verification is awaiting financial-partner activation.</p>
             ))}
-          {data.financial_processing_available ? (
+          {data.financial_processing_available || data.wallet_refunds_available ? (
             <button className={styles.link} disabled={processing} onClick={() => void process()}>
               Check pending refund processing
             </button>
