@@ -544,3 +544,14 @@ This preserves the documented E-04 card/notice/confirmation extension above.
 The notice distinguishes a local review hold from a provider freeze and explicitly
 labels bank refund amount/completion as unverified. No refund execution or new
 layout is introduced.
+
+## Merchant bank setup extension (2026-11-18)
+
+Reviewed the approved merchant-verification implementation notes and prototype.
+The existing bank card now consumes merchant profile enrollment, bank directory,
+account-name resolution and explicit ownership confirmation APIs. It preserves
+existing theme/card/form structure, masks account digits, and requires fresh
+sign-in for changes. Resolved or user-confirmed details remain pending provider
+approval; no sample KYC status, document collection or payout activation is used.
+TypeScript, focused ESLint and the production build passed. Actual provider-backed
+browser lifecycle acceptance remains pending; compilation does not establish it.

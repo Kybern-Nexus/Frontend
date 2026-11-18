@@ -7,8 +7,9 @@ import { ArrowLeft, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import styles from './MerchantDashboard.module.css';
+import MerchantBankSetup, { type BankSetupStatus } from './MerchantBankSetup';
 
-interface EligibilityData {
+interface EligibilityData extends BankSetupStatus {
   store_name: string;
   status: string;
   withdrawals_enabled: boolean;
@@ -68,7 +69,7 @@ export default function MerchantVerification() {
           <span className={styles.eyebrow}>A little trust goes a long way</span>
           <h1 className={styles.dashboardTitle}>Bank account & verification</h1>
           <p className={styles.subheading}>
-            Check the availability of bank account and identity verification.
+            Set up where payouts go and track your identity checks.
           </p>
         </div>
       </div>
@@ -81,7 +82,9 @@ export default function MerchantVerification() {
                 <span className={styles.eyebrow}>Payout readiness</span>
                 <h2 className="text-lg font-bold text-[var(--ink)]">Payout verification status</h2>
               </div>
-              <span className={styles.pill}>Unavailable</span>
+              <span className={styles.pill}>
+                {eligibilityQuery.data?.bank_setup_available ? 'Setup pending' : 'Unavailable'}
+              </span>
             </div>
 
             {eligibilityQuery.isPending ? (
@@ -115,12 +118,32 @@ export default function MerchantVerification() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-[var(--ink)]">Payout bank account</h3>
-                    <span className={styles.pill}>Not available</span>
+                    <span className={styles.pill}>
+                      {eligibilityQuery.data?.bank &&
+                      (!eligibilityQuery.data.bank.current || eligibilityQuery.data.bank.expired)
+                        ? 'Fresh check needed'
+                        : eligibilityQuery.data?.bank?.state === 'confirmed'
+                          ? 'Details confirmed'
+                          : eligibilityQuery.data?.bank_setup_available
+                            ? 'Setup available'
+                            : 'Not available'}
+                    </span>
                   </div>
-                  <p className="text-xs text-[var(--muted)] mt-1">
-                    Bank account verification is not available yet. No account details are collected
-                    here.
-                  </p>
+                  {eligibilityQuery.data &&
+                  (eligibilityQuery.data.bank_setup_available ||
+                    eligibilityQuery.data.profile_enrollment_available) ? (
+                    <MerchantBankSetup
+                      key={user.id}
+                      principal={user.id}
+                      data={eligibilityQuery.data}
+                      refresh={() => eligibilityQuery.refetch()}
+                    />
+                  ) : (
+                    <p className="text-xs text-[var(--muted)] mt-1">
+                      Bank account setup is not available yet. No account details are collected
+                      here.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -155,7 +178,7 @@ export default function MerchantVerification() {
             <h3 className="text-sm font-bold text-[var(--ink)] mb-2">Keep building your store</h3>
             <p className="text-xs text-[var(--muted)] leading-relaxed">
               You can set up your store and manage your catalog while payout verification is
-              unavailable.
+              incomplete.
             </p>
             <p className="text-xs text-[var(--muted)] leading-relaxed mt-2">
               Payment, proceeds release and bank payout each have separate eligibility checks. A
