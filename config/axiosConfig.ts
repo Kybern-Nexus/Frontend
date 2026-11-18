@@ -52,11 +52,12 @@ async function refreshSession() {
 
       // Browser-wide exclusion prevents genuine parallel tabs replaying a token.
       // On plain HTTP LAN origins (e.g. 192.168.x.x), navigator.locks is unavailable,
-      // so fall back to the in-tab refreshPending single-flight lock.
+      // so permit a session check but require sign-in once the access token expires.
       if (typeof navigator !== 'undefined' && navigator.locks) {
         await navigator.locks.request('martsplaza-session-refresh', runRefresh);
       } else {
-        await runRefresh();
+        // In-tab single-flight cannot protect a rotating refresh token across tabs.
+        await transport.get('/api/v1/auth/session');
       }
     })().finally(() => {
       refreshPending = null;
