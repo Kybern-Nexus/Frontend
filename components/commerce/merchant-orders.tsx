@@ -34,6 +34,8 @@ type Record = {
   store_name: string;
   buyer_name: string;
   known_total_minor: number;
+  store_credit?: { amount_minor: number };
+  goods_subtotal_minor?: number;
   items: {
     product_name: string;
     variant_name: string;
@@ -616,8 +618,19 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                 aria-label="Fulfilment summary"
               >
                 <h2 className="font-bold text-xl">Order summary</h2>
+                {item.store_credit && (
+                  <div className={styles.notice}>
+                    <p>Goods value: {money(item.goods_subtotal_minor!)}</p>
+                    <p>
+                      Buyer used {money(item.store_credit.amount_minor)} of refund credit owed by
+                      your store. The cash payment excludes this amount; it is not a promotional
+                      discount or a new wallet deposit.
+                    </p>
+                  </div>
+                )}
                 <p>
-                  Goods and fulfilment: <strong>{money(item.known_total_minor)}</strong>
+                  {item.store_credit ? 'Cash items and fulfilment' : 'Goods and fulfilment'}:{' '}
+                  <strong>{money(item.known_total_minor)}</strong>
                 </p>
                 <p>
                   {item.fulfilment.method === 'pickup' ? 'Prepare pickup by' : 'Dispatch by'}

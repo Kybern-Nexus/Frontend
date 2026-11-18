@@ -566,3 +566,16 @@ benefits/settings disclose the 5% launch rate and fault-protection exception.
 The public refund-policy page uses a simple readable text layout; no separate
 approved policy-page prototype is claimed. Provider-backed browser lifecycle
 acceptance remains separate from build/type/lint validation.
+
+## Same-store credit remediation (2026-11-18)
+
+The refund acceptance notice, cart credit picker and checkout/order split reuse
+T-05 merchant-cases.js acknowledgement and existing checkout notice/card/summary
+patterns. No separate approved credit screen is claimed. Credit is opt-in,
+labelled as debt owed by this seller, and shown separately from Payluk wallet cash.
+The API supplies real available amounts and the supported cash minimum. Checkout
+shows goods value, credit and cash independently; below-minimum review requests
+explain the issue. Orders preserve the selected credit and cancellation flow.
+The isolated Playwright journey uses actual cookie/CSRF/API/SQL at 390px/1440px;
+its screenshots were inspected for the existing theme and responsive structure.
+It does not establish real provider custody or bank settlement acceptance.

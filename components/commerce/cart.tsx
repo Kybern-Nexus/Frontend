@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import api, { invalidateCSRF } from '@/config/axiosConfig';
+import StoreCreditPicker from './store-credit-picker';
 import FulfilmentPicker from '@/components/commerce/fulfilment-picker';
 import { FulfilmentChoice } from '@/lib/fulfilment';
 import { cartSession } from '@/lib/cart-session';
@@ -201,6 +202,7 @@ function QuantityEditor({
 }
 
 export default function CartWorkspace() {
+  const [credits, setCredits] = useState<Record<string, number>>({});
   const [acceptedPromotions, setAcceptedPromotions] = useState<Record<string, boolean>>({});
   const promotionKey = (store: Cart['stores'][number]) =>
     `${store.store_id}:${store.promotion?.revision}:${store.promotion?.discount_minor}`;
@@ -266,6 +268,7 @@ export default function CartWorkspace() {
               expected_discount_minor: store.promotion.discount_minor,
             }
           : {}),
+        store_credit_minor: credits[`${user?.id}:${store.store_id}`] ?? 0,
         expected_revision: cart.data?.revision,
         expected_totals: Object.fromEntries(
           store.items.map((item) => [item.key, item.total_minor])
@@ -369,8 +372,10 @@ export default function CartWorkspace() {
                 )}
                 {review.isError && (
                   <p className={styles.alert} role="alert">
-                    Checkout could not be prepared. Refresh and review your cart before trying
-                    again.
+                    {axios.isAxiosError(review.error) &&
+                    typeof review.error.response?.data?.detail === 'string'
+                      ? review.error.response.data.detail
+                      : 'Checkout could not be prepared. Refresh and review your cart before trying again.'}
                   </p>
                 )}
                 {!cart.isError && cart.data?.stores.length === 0 && (
@@ -511,6 +516,20 @@ export default function CartWorkspace() {
                             </strong>
                           </div>
                         </div>
+                        {user && (
+                          <StoreCreditPicker
+                            key={`${user.id}:${store.store_id}`}
+                            principal={user.id}
+                            store={store.store_id}
+                            selected={credits[`${user.id}:${store.store_id}`] ?? 0}
+                            choose={(minor) =>
+                              setCredits((previous) => ({
+                                ...previous,
+                                [`${user.id}:${store.store_id}`]: minor,
+                              }))
+                            }
+                          />
+                        )}
                         {store.promotion && (
                           <section
                             aria-label={`Promotion from ${store.store_name}`}

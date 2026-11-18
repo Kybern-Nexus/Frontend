@@ -144,6 +144,8 @@ type Order = {
   retention_expires_at: string | null;
   snapshot: {
     return_policy?: PurchaseReturnPolicy;
+    goods_subtotal_minor?: number;
+    store_credit?: { amount_minor: number };
     store_name: string;
     merchandise_subtotal_minor: number;
     fulfilment_fee_minor: number | null;
@@ -644,6 +646,21 @@ export default function Orders({ orderId }: { orderId?: string }) {
                         await cache.invalidateQueries({ queryKey: ['checkout-orders', user?.id] });
                       }}
                     />
+                  )}
+                  {order.snapshot.store_credit && (
+                    <div className={styles.notice}>
+                      <p>Goods value: {money(order.snapshot.goods_subtotal_minor!)}</p>
+                      <p>
+                        Same-store credit selected:{' '}
+                        {money(order.snapshot.store_credit.amount_minor)}. Used only on confirmed
+                        payment; released after a confirmed failure or cancellation.
+                      </p>
+                      <p>
+                        Cash items and fulfilment: {money(order.snapshot.known_total_minor ?? 0)}. A
+                        later refund restores the used credit separately from its confirmed cash
+                        refund.
+                      </p>
+                    </div>
                   )}
                   <ReturnPolicySummary policy={order.snapshot.return_policy} />
                   {order.status === 'paid' && (

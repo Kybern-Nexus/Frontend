@@ -19,6 +19,8 @@ type Review = {
   snapshot: {
     return_policy?: PurchaseReturnPolicy;
     store_name: string;
+    goods_subtotal_minor?: number;
+    store_credit?: { amount_minor: number };
     merchandise_subtotal_minor: number;
     merchandise_before_discount_minor?: number;
     promotion?: { title: string; discount_minor: number; fee_validation: string } | null;
@@ -37,6 +39,8 @@ type Review = {
       unit_name: string;
       quantity: string;
       total_minor: number;
+      goods_total_minor?: number;
+      store_credit_minor?: number;
       agreement_id: string | null;
       terms: { conditions: string; delivery_note: string } | null;
     }[];
@@ -154,7 +158,9 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
                             {item.terms?.delivery_note && <p>{item.terms.delivery_note}</p>}
                           </div>
                           <div className={styles.itemAction}>
-                            <strong className={styles.price}>{money(item.total_minor)}</strong>
+                            <strong className={styles.price}>
+                              {money(item.goods_total_minor ?? item.total_minor)}
+                            </strong>
                           </div>
                         </article>
                       ))}
@@ -178,7 +184,12 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
                         </p>
                         {data.snapshot.known_total_minor !== null &&
                           data.snapshot.known_total_minor !== undefined && (
-                            <p>Items and fulfilment: {money(data.snapshot.known_total_minor)}</p>
+                            <p>
+                              {data.snapshot.store_credit
+                                ? 'Cash items and fulfilment'
+                                : 'Items and fulfilment'}
+                              : {money(data.snapshot.known_total_minor)}
+                            </p>
                           )}
                         {data.snapshot.fulfilment.terms &&
                           'address' in data.snapshot.fulfilment.terms && (
@@ -271,8 +282,24 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
                         </p>
                       </>
                     )}
+                    {data.snapshot.store_credit && (
+                      <>
+                        <div className={styles.summaryRow}>
+                          <span>Goods value</span>
+                          <strong>{money(data.snapshot.goods_subtotal_minor!)}</strong>
+                        </div>
+                        <div className={styles.summaryRow}>
+                          <span>Same-store refund credit</span>
+                          <strong>−{money(data.snapshot.store_credit.amount_minor)}</strong>
+                        </div>
+                        <p className={styles.caption}>
+                          This seller debt is reserved when you submit the order and used only when
+                          payment is confirmed. It is separate from wallet cash.
+                        </p>
+                      </>
+                    )}
                     <div className={styles.summaryRow}>
-                      <span>Merchandise subtotal:</span>
+                      <span>Merchandise to pay in cash:</span>
                       <strong>{money(data.snapshot.merchandise_subtotal_minor)}</strong>
                     </div>
                     <div className={styles.summaryRow}>
@@ -286,7 +313,11 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
                     {data.snapshot.known_total_minor !== null &&
                       data.snapshot.known_total_minor !== undefined && (
                         <div className={`${styles.summaryRow} ${styles.summaryTotal}`}>
-                          <span>Items and fulfilment</span>
+                          <span>
+                            {data.snapshot.store_credit
+                              ? 'Cash items and fulfilment'
+                              : 'Items and fulfilment'}
+                          </span>
                           <strong>{money(data.snapshot.known_total_minor)}</strong>
                         </div>
                       )}

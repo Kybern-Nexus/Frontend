@@ -47,6 +47,23 @@ export default function RefundPolicyPage() {
         quoted withdrawal charge. The charge, bank amount and total wallet debit are shown before
         you confirm. Smaller balances remain in the wallet until withdrawal requirements are met.
       </p>
+      <h2 className="text-xl font-semibold">Optional same-store refund credit</h2>
+      <p>
+        If the seller owes a protected refund top-up smaller than Payluk’s transfer minimum, you can
+        leave it pending or explicitly accept that exact amount as credit owed by the same seller.
+        It is separate from Payluk wallet cash and has no automatic expiry. You choose how much to
+        apply at a future checkout. It is reserved when you submit the order, consumed only after
+        confirmed payment, and released after a confirmed failure or cancellation. An uncertain
+        payment keeps its credit reserved until resolved.
+      </p>
+      <p>
+        The remaining cash merchandise amount must meet the provider’s minimum, currently ₦1,000. A
+        ₦1,000 purchase minus ₦200 credit leaves an unsupported ₦800; a ₦1,200 purchase minus ₦200
+        leaves ₦1,000. You can change your basket or leave the credit unused. A later refund returns
+        the actual eligible cash amount and restores used credit separately, without counting it
+        twice as wallet cash. A store’s closure or ownership change does not erase the original
+        seller’s debt; redemption may require review.
+      </p>
       <h2 className="text-xl font-semibold">Refund records and privacy</h2>
       <p>
         We keep the purchase terms, approved refund scope, fee breakdown, confirmation and provider

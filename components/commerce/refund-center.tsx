@@ -35,6 +35,7 @@ type RefundSource = {
   retained_commission_minor: number;
 };
 type Overview = {
+  store_credit_restored_minor: number;
   sources?: RefundSource[];
   wallet_refunds_available?: boolean;
   wallet_refunds?: {
@@ -43,6 +44,9 @@ type Overview = {
     expected_minor: number;
     credited_minor: number;
     pending_minor: number;
+    store_credit_issued_minor: number;
+    store_credit_offer_minor: number;
+    store_credit_policy: string;
   }[];
   bank_verification_available: boolean;
   financial_processing_available: boolean;
@@ -465,6 +469,69 @@ function RefundFeeReview({
   );
 }
 
+function AcceptStoreCredit({
+  refund,
+  refresh,
+}: {
+  refund: NonNullable<Overview['wallet_refunds']>[number];
+  refresh: () => Promise<unknown>;
+}) {
+  const [ack, setAck] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function accept() {
+    setBusy(true);
+    setError('');
+    try {
+      await api.post(`/api/v1/commerce/store-credit/refunds/${refund.reference}/accept`, {
+        expected_minor: refund.store_credit_offer_minor,
+        policy: refund.store_credit_policy,
+        acknowledged: true,
+      });
+      await refresh();
+    } catch {
+      setError(
+        'Could not confirm acceptance. Refresh the refund and retry the same amount; no credit is assumed issued.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className={styles.notice} aria-label="Accept same-store refund credit">
+      <p>
+        The seller still owes {money(refund.store_credit_offer_minor)}. Payluk’s transfer minimum
+        prevents this small top-up through the current route. You can leave it pending, or accept
+        same-store credit toward a future purchase. MartsPlaza is working to resolve the provider
+        limitation.
+      </p>
+      <label className="flex gap-2">
+        <input
+          type="checkbox"
+          checked={ack}
+          disabled={busy}
+          onChange={(e) => setAck(e.target.checked)}
+        />
+        I choose this amount as credit owed by this seller. It is not Payluk wallet cash, has no
+        automatic expiry, and can only be applied at this store.
+      </label>
+      <p>
+        A later checkout must still meet the payment provider’s minimum cash amount. If that paid
+        order is refunded, used credit is restored separately from its cash refund.
+      </p>
+      <button
+        type="button"
+        className={styles.link}
+        disabled={!ack || busy}
+        onClick={() => void accept()}
+      >
+        {busy ? 'Confirming…' : 'Accept same-store credit'}
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
+}
+
 export default function RefundCenter({
   orderId,
   principal,
@@ -556,13 +623,42 @@ export default function RefundCenter({
               )}
             </div>
           ))}
+          {data.store_credit_restored_minor > 0 && (
+            <p className={styles.notice}>
+              Same-store credit restored: {money(data.store_credit_restored_minor)}. This is
+              separate from your cash refund and remains owed by the original seller. Availability
+              is checked at checkout.
+            </p>
+          )}
           {data.wallet_refunds?.map((refund) => (
             <div className={styles.notice} key={refund.reference}>
-              <p>Refund to buyer wallet · {money(refund.expected_minor)}</p>
+              <p>Approved refund amount · {money(refund.expected_minor)}</p>
               <p>
                 Confirmed wallet credit: {money(refund.credited_minor)} · Still pending:{' '}
                 {money(refund.pending_minor)}
               </p>
+              {refund.pending_minor > 0 && refund.credited_minor > 0 && (
+                <p>
+                  The remaining approved refund is still owed by the seller. It is not available
+                  wallet cash and will not be marked paid without verified funding or an explicitly
+                  accepted credit resolution.
+                </p>
+              )}
+              {refund.store_credit_issued_minor > 0 && (
+                <p>
+                  Seller credit issued separately: {money(refund.store_credit_issued_minor)}. It is
+                  owed by this store and available through its checkout, subject to prior use and
+                  reservations. It is not wallet cash.
+                </p>
+              )}
+              {!merchant && refund.store_credit_offer_minor > 0 && (
+                <AcceptStoreCredit
+                  key={`${refund.reference}:${refund.store_credit_offer_minor}`}
+                  refund={refund}
+
+                  refresh={() => query.refetch()}
+                />
+              )}
               <p>Funds are held by Payluk. A wallet credit is separate from a bank withdrawal.</p>
             </div>
           ))}
