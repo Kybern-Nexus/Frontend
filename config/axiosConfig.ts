@@ -34,11 +34,7 @@ export async function csrfToken(): Promise<string> {
 async function refreshSession() {
   if (!refreshPending) {
     refreshPending = (async () => {
-      // Browser-wide exclusion prevents genuine parallel tabs replaying a token.
-      // Without Web Locks, fail to sign-in rather than weaken replay detection.
-      if (typeof navigator === 'undefined' || !navigator.locks)
-        throw new Error('Sign in again to continue');
-      await navigator.locks.request('martsplaza-session-refresh', async () => {
+      const runRefresh = async () => {
         try {
           await transport.get('/api/v1/auth/session');
           return;
@@ -52,7 +48,16 @@ async function refreshSession() {
           { headers: { 'X-CSRF-Token': await csrfToken() } }
         );
         invalidateCSRF();
-      });
+      };
+
+      // Browser-wide exclusion prevents genuine parallel tabs replaying a token.
+      // On plain HTTP LAN origins (e.g. 192.168.x.x), navigator.locks is unavailable,
+      // so fall back to the in-tab refreshPending single-flight lock.
+      if (typeof navigator !== 'undefined' && navigator.locks) {
+        await navigator.locks.request('martsplaza-session-refresh', runRefresh);
+      } else {
+        await runRefresh();
+      }
     })().finally(() => {
       refreshPending = null;
     });
