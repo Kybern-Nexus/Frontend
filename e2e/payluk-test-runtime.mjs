@@ -30,17 +30,17 @@ try {
     })
   );
   await page.goto(`http://127.0.0.1:3011/orders/${data.order}`);
-  const panel = page.getByRole('region', { name: 'Payluk sandbox testing' });
+  const panel = page.getByRole('region', { name: 'Payluk payments' });
   await panel.waitFor();
-  const prepare = panel.getByRole('button', { name: 'Prepare test payment', exact: true });
+  const prepare = panel.getByRole('button', { name: 'Prepare payment', exact: true });
   assert.equal(await prepare.isDisabled(), true);
   await panel.getByRole('checkbox').check();
   await prepare.click();
-  await panel.getByText('Test escrow prepared. Continue to verify its quote.').waitFor();
-  await panel.getByRole('button', { name: 'Continue test checkout', exact: true }).click();
-  await panel.getByText('Quote verified. Continue to open Payluk Test Bank checkout.').waitFor();
-  await panel.getByRole('button', { name: 'Continue test checkout', exact: true }).click();
-  await panel.getByRole('button', { name: 'Open Payluk test checkout', exact: true }).click();
+  await panel.getByText('Payment prepared. Continue to verify its quote.').waitFor();
+  await panel.getByRole('button', { name: 'Continue checkout', exact: true }).click();
+  await panel.getByText('Quote verified. Continue to open Payluk checkout.').waitFor();
+  await panel.getByRole('button', { name: 'Continue checkout', exact: true }).click();
+  await panel.getByRole('button', { name: 'Open Payluk checkout', exact: true }).click();
   assert.equal(await page.evaluate(() => window.testWidgetStarted), true);
   await panel.getByRole('button', { name: 'Refresh payment status', exact: true }).click();
   await page.getByText('Payment pending', { exact: true }).first().waitFor();

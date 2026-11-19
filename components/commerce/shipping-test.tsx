@@ -9,7 +9,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { money, parseFee } from '@/lib/fulfilment';
 import styles from './checkout.module.css';
 
-const root = '/api/v1/commerce/shipping-test';
+const root = '/api/v1/commerce/shipping';
 const field =
   'block w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[var(--ink)]';
 type Rate = {
@@ -37,6 +37,7 @@ type Operation = {
 type Overview = {
   enabled: boolean;
   store_name?: string;
+  environment?: 'sandbox' | 'live';
   allowed_cities?: string[];
   allowed_states?: string[];
   operations?: Operation[];
@@ -58,8 +59,8 @@ function Result({ value }: { value?: Operation }) {
   return (
     <p role="status">
       {value.kind === 'address'
-        ? `Validated test address: ${value.result?.formatted_address}`
-        : 'Sandbox courier quotes received. No shipment was booked.'}
+        ? `Validated address: ${value.result?.formatted_address}`
+        : 'Courier quotes received. No shipment was booked.'}
     </p>
   );
 }
@@ -102,7 +103,7 @@ function AddressForm({
     event.preventDefault();
     command.mutate(new FormData(event.currentTarget));
   }
-  const title = purpose === 'origin' ? 'Pickup test address' : 'Destination test address';
+  const title = purpose === 'origin' ? 'Pickup address' : 'Destination address';
   return (
     <form
       onSubmit={submit}
@@ -142,7 +143,7 @@ function AddressForm({
         </select>
       </label>
       <label className="block">
-        Your test contact phone
+        Contact phone
         <input
           name="phone"
           className={field}
@@ -157,7 +158,7 @@ function AddressForm({
         className={styles.button}
         disabled={!consent || command.isPending || Boolean(command.data)}
       >
-        {command.isPending ? 'Validating…' : 'Validate test address'}
+        {command.isPending ? 'Validating…' : 'Validate address'}
       </button>
       <Result value={command.data} />
       {command.isError && <p role="alert">{failure(command.error)}</p>}
@@ -188,7 +189,7 @@ function QuoteForm({
   const { user } = useAuth();
   const [nonce, setNonce] = useState(() => crypto.randomUUID());
   const categories = useQuery({
-    queryKey: ['shipping-test-categories', user?.id],
+    queryKey: ['shipping-categories', user?.id],
     retry: false,
     staleTime: 120000,
     queryFn: async () =>
@@ -239,10 +240,10 @@ function QuoteForm({
   return (
     <form
       onSubmit={submit}
-      aria-label="Shipping test quote"
+      aria-label="Shipping quote"
       className="space-y-4 rounded-2xl border border-[var(--line)] p-5"
     >
-      <h2 className="text-xl font-semibold">Compare test courier options</h2>
+      <h2 className="text-xl font-semibold">Compare courier options</h2>
       <p className={styles.caption}>
         Use real package measurements. This planning quote is separate from an order and cannot add
         a delivery charge to checkout.
@@ -373,7 +374,7 @@ function QuoteForm({
           !consent || command.isPending || Boolean(command.data) || !categories.data?.length
         }
       >
-        {command.isPending ? 'Checking couriers…' : 'Get test delivery quotes'}
+        {command.isPending ? 'Checking couriers…' : 'Get delivery quotes'}
       </button>
       <Result value={command.data} />
       {command.isError && <p role="alert">{failure(command.error)}</p>}
@@ -386,7 +387,7 @@ function QuoteForm({
             command.reset();
           }}
         >
-          Prepare a new test quote
+          Prepare a new quote
         </button>
       )}
     </form>
@@ -397,14 +398,14 @@ export default function ShippingTest() {
   const cache = useQueryClient();
   const [consent, setConsent] = useState(false);
   const overview = useQuery({
-    queryKey: ['shipping-test', user?.id],
+    queryKey: ['shipping', user?.id],
     enabled: Boolean(user) && !isInitializing,
     retry: false,
     gcTime: 0,
     queryFn: async () => (await api.get<Overview>(root)).data,
   });
   const refresh = () => {
-    void cache.invalidateQueries({ queryKey: ['shipping-test', user?.id] });
+    void cache.invalidateQueries({ queryKey: ['shipping', user?.id] });
   };
   const addresses =
     overview.data?.operations?.filter(
@@ -414,12 +415,12 @@ export default function ShippingTest() {
     overview.data?.operations?.filter((x) => x.kind === 'quote' && x.state === 'complete') ?? [];
   return (
     <section
-      aria-label="Shipbubble sandbox"
+      aria-label="Courier delivery"
       className="mx-auto max-w-5xl space-y-6 p-6 text-[var(--ink)]"
     >
       <div>
-        <span className={styles.eyebrow}>Shipping sandbox</span>
-        <h1 className="text-3xl font-bold">Test delivery options</h1>
+        <span className={styles.eyebrow}>Courier delivery</span>
+        <h1 className="text-3xl font-bold">Delivery options</h1>
         <p className={styles.caption}>Shipbubble for {overview.data?.store_name || 'your store'}</p>
       </div>
       <Link className={styles.link} href="/fulfilment">
@@ -429,15 +430,16 @@ export default function ShippingTest() {
       {overview.isError && <p role="alert">{failure(overview.error)}</p>}
       {overview.data && !overview.data.enabled && (
         <p role="status">
-          Shipping sandbox is disabled. Configure it on the backend before testing.
+          Courier delivery is disabled. Configure it on the backend before continuing.
         </p>
       )}
       {overview.data?.enabled && (
         <>
           <div className={styles.notice}>
-            Sandbox only. No shipment is booked and no money is released. Test courier prices do not
-            establish live Akure availability. Both addresses use your account name and email with
-            the contact phone you supply.
+            {overview.data.environment === 'sandbox' &&
+              'Test mode: courier results are simulated. '}
+            Both addresses use your account name and email with the contact phone you supply.
+            Booking and checkout selection are not available yet.
           </div>
           <label className="flex items-start gap-3">
             <input
@@ -446,7 +448,7 @@ export default function ShippingTest() {
               onChange={(e) => setConsent(e.target.checked)}
             />
             <span>
-              I have permission to share these test addresses and contact details with the shipping
+              I have permission to share these addresses and contact details with the shipping
               provider. I understand address validation may consume provider credits.
             </span>
           </label>
@@ -481,23 +483,23 @@ export default function ShippingTest() {
                 </div>
               ))}
           </section>
-          <section aria-label="Saved test delivery quotes" className="space-y-4">
+          <section aria-label="Saved delivery quotes" className="space-y-4">
             <div className="flex items-center justify-between gap-4">
               <h2 className="text-xl font-semibold">Saved courier quotes</h2>
               <button type="button" className={styles.link} onClick={refresh}>
                 Refresh preparations
               </button>
             </div>
-            {!quotes.length && <p>No test quotes have been accepted yet.</p>}
+            {!quotes.length && <p>No quotes have been accepted yet.</p>}
             {quotes.map((q) => (
               <article key={q.id} className="space-y-3 rounded-2xl border border-[var(--line)] p-5">
                 <p className={styles.caption}>
                   {q.expired
                     ? 'Expired — request a fresh quote'
-                    : `Test quote expires ${new Date(q.expires_at).toLocaleString()}`}
+                    : `Quote expires ${new Date(q.expires_at).toLocaleString()}`}
                 </p>
                 {!q.result?.options?.length && (
-                  <p>No courier options were returned for this test request.</p>
+                  <p>No courier options were returned for this request.</p>
                 )}
                 {q.result?.options?.map((r) => (
                   <section key={r.option_id} className={styles.check}>
@@ -522,7 +524,7 @@ export default function ShippingTest() {
                       <p className={styles.caption}>Dropoff station: {r.station_address}</p>
                     )}
                     <p className={styles.caption}>
-                      Test information only. Booking and checkout selection are not enabled.
+                      Booking and checkout selection are not available yet.
                     </p>
                   </section>
                 ))}

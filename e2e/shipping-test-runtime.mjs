@@ -21,29 +21,29 @@ try {
     },
   ]);
   const page = await context.newPage();
-  await page.goto('http://127.0.0.1:3011/fulfilment/shipping-test');
-  await page.getByRole('heading', { name: 'Test delivery options', exact: true }).waitFor();
-  const origin = page.getByRole('form', { name: 'Pickup test address' });
+  await page.goto('http://127.0.0.1:3011/fulfilment/shipping');
+  await page.getByRole('heading', { name: 'Delivery options', exact: true }).waitFor();
+  const origin = page.getByRole('form', { name: 'Pickup address' });
   assert.equal(
-    await origin.getByRole('button', { name: 'Validate test address', exact: true }).isDisabled(),
+    await origin.getByRole('button', { name: 'Validate address', exact: true }).isDisabled(),
     true
   );
   await page.getByRole('checkbox').check();
   for (const [purpose, title] of [
-    ['Store pickup', 'Pickup test address'],
-    ['Test destination', 'Destination test address'],
+    ['Store pickup', 'Pickup address'],
+    ['Test destination', 'Destination address'],
   ]) {
     const form = page.getByRole('form', { name: title });
     await form.getByLabel('Address label', { exact: true }).fill(purpose);
     await form
       .getByLabel('Street and landmark', { exact: true })
       .fill(purpose === 'Store pickup' ? '22 Synthetic Street' : '24 Synthetic Street');
-    await form.getByLabel('Your test contact phone', { exact: true }).fill('08000000001');
+    await form.getByLabel('Contact phone', { exact: true }).fill('08000000001');
     await page.waitForTimeout(1200);
-    await form.getByRole('button', { name: 'Validate test address', exact: true }).click();
-    await expect(form.getByRole('status')).toContainText('Validated test address:');
+    await form.getByRole('button', { name: 'Validate address', exact: true }).click();
+    await expect(form.getByRole('status')).toContainText('Validated address:');
   }
-  const form = page.getByRole('form', { name: 'Shipping test quote' });
+  const form = page.getByRole('form', { name: 'Shipping quote' });
   await form
     .getByLabel('Validated pickup address', { exact: true })
     .selectOption({ label: 'Store pickup — 22 Synthetic Street, Akure, Ondo, Nigeria' });
@@ -65,13 +65,13 @@ try {
   ])
     await form.getByLabel(label, { exact: true }).fill(value);
   await page.waitForTimeout(1200);
-  await form.getByRole('button', { name: 'Get test delivery quotes', exact: true }).click();
-  await expect(form.getByRole('status')).toContainText('Sandbox courier quotes received');
-  const quotes = page.getByRole('region', { name: 'Saved test delivery quotes' });
+  await form.getByRole('button', { name: 'Get delivery quotes', exact: true }).click();
+  await expect(form.getByRole('status')).toContainText('Courier quotes received');
+  const quotes = page.getByRole('region', { name: 'Saved delivery quotes' });
   await quotes.getByRole('heading', { name: 'Synthetic Courier' }).waitFor();
   await expect(quotes).toContainText('₦1,500.25');
   await expect(quotes).toContainText('₦1,400.10');
-  await expect(quotes).toContainText('Booking and checkout selection are not enabled');
+  await expect(quotes).toContainText('Booking and checkout selection are not available yet');
   await page.screenshot({ path: input.artifacts + '/shipping-sandbox-1440.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: input.artifacts + '/shipping-sandbox-390.png', fullPage: true });

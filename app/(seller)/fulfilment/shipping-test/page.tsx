@@ -1,4 +1,4 @@
-import ShippingTest from '@/components/commerce/shipping-test';
+import { redirect } from 'next/navigation';
 export default function Page() {
-  return <ShippingTest />;
+  redirect('/fulfilment/shipping');
 }

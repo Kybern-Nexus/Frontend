@@ -25,16 +25,10 @@ type Widget = (options: {
 function message(error: unknown) {
   return axios.isAxiosError(error) && typeof error.response?.data?.detail === 'string'
     ? error.response.data.detail
-    : 'The test payment service is unavailable. Check the order before retrying.';
+    : 'The payment service is unavailable. Check the order before retrying.';
 }
 
-export default function PaylukTestCheckout({
-  orderId,
-  status,
-}: {
-  orderId?: string;
-  status?: string;
-}) {
+export default function PaylukCheckout({ orderId, status }: { orderId?: string; status?: string }) {
   const cache = useQueryClient();
   const { user, isInitializing } = useAuth();
   const [consent, setConsent] = useState(false);
@@ -43,36 +37,39 @@ export default function PaylukTestCheckout({
   const [widgetReady, setWidgetReady] = useState(false);
   const [widgetError, setWidgetError] = useState('');
   const profile = useQuery({
-    queryKey: ['payluk-test-profile', user?.id],
+    queryKey: ['payluk-profile', user?.id],
     retry: false,
     enabled: Boolean(user) && !isInitializing,
     queryFn: async () =>
       (
-        await api.get<{ enabled: boolean; state?: string; phone_required?: boolean }>(
-          '/api/v1/commerce/payluk-test/profile'
-        )
+        await api.get<{
+          enabled: boolean;
+          state?: string;
+          phone_required?: boolean;
+          environment?: 'test' | 'live';
+        }>('/api/v1/commerce/payluk/profile')
       ).data,
   });
   const enroll = useMutation({
     mutationFn: async () =>
       (
         await api.post(
-          '/api/v1/commerce/payluk-test/profile',
+          '/api/v1/commerce/payluk/profile',
           {
             acknowledged: consent,
-            notice_version: 'martsplaza-payluk-sandbox-v1',
+            notice_version: 'martsplaza-payluk-v1',
             ...(phone ? { phone } : {}),
           },
           { timeout: 30000 }
         )
       ).data as { state: string },
-    onSuccess: () => cache.invalidateQueries({ queryKey: ['payluk-test-profile'] }),
+    onSuccess: () => cache.invalidateQueries({ queryKey: ['payluk-profile'] }),
   });
   const payment = useMutation({
     mutationFn: async () =>
       (
         await api.post<Checkout>(
-          `/api/v1/commerce/payluk-test/orders/${orderId}/continue`,
+          `/api/v1/commerce/payluk/orders/${orderId}/continue`,
           {
             client_id: clientId,
             acknowledged: consent,
@@ -89,8 +86,12 @@ export default function PaylukTestCheckout({
     setWidgetError('');
     const widget = (window as Window & { EscrowCheckout?: Widget }).EscrowCheckout;
     const data = payment.data;
-    if (!widget || !data?.session || !data.public_key?.startsWith('pk_test_')) {
-      setWidgetError('Test checkout could not load. No payment is confirmed.');
+    if (
+      !widget ||
+      !data?.session ||
+      !data.public_key?.startsWith(profile.data?.environment === 'live' ? 'pk_live_' : 'pk_test_')
+    ) {
+      setWidgetError('Checkout could not load. No payment is confirmed.');
       return;
     }
     widget({
@@ -105,17 +106,16 @@ export default function PaylukTestCheckout({
     payment.data?.state ?? ''
   );
   return (
-    <section className={styles.check} aria-label="Payluk sandbox testing">
-      <h3 className="font-semibold">Payluk test payments</h3>
+    <section className={styles.check} aria-label="Payluk payments">
+      <h3 className="font-semibold">Pay securely with Payluk</h3>
       <p className={styles.caption}>
-        Sandbox only: use test accounts and Payluk Test Bank. No real money moves. Seller settlement
-        is not enabled. Sandbox fees and zero additional tax assumptions do not establish launch
-        charges.
+        {profile.data.environment === 'test'
+          ? 'Test mode: payments are simulated. Use Payluk Test Bank.'
+          : 'Payments are held by Payluk while your order is fulfilled.'}
       </p>
       <label className={styles.caption}>
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> I
-        agree to share my name, email and phone with Payluk for this test profile, and understand
-        these payments are simulated.
+        agree to share my name, email and phone with Payluk to set up my payment profile.
       </label>
       {profile.data.state !== 'verified' ? (
         <>
@@ -136,7 +136,7 @@ export default function PaylukTestCheckout({
             disabled={!consent || enroll.isPending}
             onClick={() => enroll.mutate()}
           >
-            {enroll.isPending ? 'Setting up…' : 'Set up Payluk test profile'}
+            {enroll.isPending ? 'Setting up…' : 'Set up payment profile'}
           </button>
           {enroll.data && enroll.data.state !== 'verified' && (
             <p role="status">
@@ -150,7 +150,7 @@ export default function PaylukTestCheckout({
       ) : (
         <>
           <p className={styles.caption}>
-            Your Payluk test profile is ready. The store owner must also set up their profile.
+            Your Payluk profile is ready. The store owner must also set up their profile.
           </p>
           {orderId && ['unpaid', 'payment_pending'].includes(status ?? '') && (
             <>
@@ -179,7 +179,7 @@ export default function PaylukTestCheckout({
                     disabled={!consent || !widgetReady}
                     onClick={launch}
                   >
-                    Open Payluk test checkout
+                    Open Payluk checkout
                   </button>
                 </>
               ) : (
@@ -192,8 +192,8 @@ export default function PaylukTestCheckout({
                   {payment.isPending
                     ? 'Preparing…'
                     : payment.data
-                      ? 'Continue test checkout'
-                      : 'Prepare test payment'}
+                      ? 'Continue checkout'
+                      : 'Prepare payment'}
                 </button>
               )}
               {payment.data && <p role="status">{payment.data.message}</p>}
