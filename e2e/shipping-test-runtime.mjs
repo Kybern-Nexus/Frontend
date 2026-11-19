@@ -38,6 +38,8 @@ try {
     await form
       .getByLabel('Street and landmark', { exact: true })
       .fill(purpose === 'Store pickup' ? '22 Synthetic Street' : '24 Synthetic Street');
+    await form.getByLabel('City', { exact: true }).fill('Akure');
+    await form.getByLabel('State', { exact: true }).fill('Ondo');
     await form.getByLabel('Contact phone', { exact: true }).fill('08000000001');
     await page.waitForTimeout(1200);
     await form.getByRole('button', { name: 'Validate address', exact: true }).click();
@@ -71,7 +73,16 @@ try {
   await quotes.getByRole('heading', { name: 'Synthetic Courier' }).waitFor();
   await expect(quotes).toContainText('₦1,500.25');
   await expect(quotes).toContainText('₦1,400.10');
-  await expect(quotes).toContainText('Booking and checkout selection are not available yet');
+  await expect(quotes).toContainText('Checkout selection is not available yet');
+  const book = quotes.getByRole('button', { name: 'Book shipment', exact: true }).first();
+  await expect(book).toBeDisabled();
+  await quotes.getByRole('checkbox').first().check();
+  await page.waitForTimeout(1200);
+  await book.click();
+  await expect(quotes.getByRole('status').first()).toContainText('Booking received');
+  await page.waitForTimeout(1200);
+  await quotes.getByRole('button', { name: 'Refresh shipment', exact: true }).first().click();
+  await expect(quotes.getByRole('status').first()).toContainText('Courier booking verified');
   await page.screenshot({ path: input.artifacts + '/shipping-sandbox-1440.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: input.artifacts + '/shipping-sandbox-390.png', fullPage: true });
