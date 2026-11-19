@@ -1,6 +1,7 @@
 'use client';
 import HoursSummary from '@/components/store/hours-summary';
 import { useState, FormEvent } from 'react';
+import { MapPin, Truck } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
 import styles from './checkout.module.css';
@@ -66,25 +67,43 @@ function PickerForm({
         </select>
       </label>
       {selected && (
-        <>
-          <p>
-            {selected.fee_minor === null
-              ? 'Fee needs confirmation'
-              : `Fulfilment fee: ${money(selected.fee_minor)}`}
-          </p>
-          {selected.instructions && <p>{selected.instructions}</p>}
-        </>
+        <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2.5 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)]">
+              <Truck className="h-3.5 w-3.5 text-[var(--orange)]" aria-hidden="true" />
+              Fulfilment fee
+            </span>
+            <strong className="text-sm font-bold text-[var(--ink)]">
+              {selected.fee_minor === null
+                ? 'Needs confirmation'
+                : selected.fee_minor === 0
+                  ? 'Free (₦0.00)'
+                  : money(selected.fee_minor)}
+            </strong>
+          </div>
+          {method === 'pickup' && data && (
+            <>
+              <div className="flex items-start gap-2 text-xs leading-relaxed text-[var(--ink)]">
+                <MapPin
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--orange)]"
+                  aria-hidden="true"
+                />
+                <span>Collect from {data.terms.pickup.address}</span>
+              </div>
+              <p className="text-xs text-[var(--muted)]">
+                {data.terms.pickup.ready_within_days === null
+                  ? 'Pickup timing needs confirmation.'
+                  : `Seller prepares pickup within ${data.terms.pickup.ready_within_days} days.`}
+              </p>
+            </>
+          )}
+          {selected.instructions && (
+            <p className="text-xs leading-relaxed text-[var(--muted)]">{selected.instructions}</p>
+          )}
+        </div>
       )}
       {method === 'pickup' && data && (
-        <>
-          <p>Collect from {data.terms.pickup.address}</p>
-          <HoursSummary hours={data.business_hours} timeZone={data.hours_timezone} />
-          <p>
-            {data.terms.pickup.ready_within_days === null
-              ? 'Pickup timing needs confirmation.'
-              : `Seller prepares pickup within ${data.terms.pickup.ready_within_days} days.`}
-          </p>
-        </>
+        <HoursSummary hours={data.business_hours} timeZone={data.hours_timezone} />
       )}
       {method === 'delivery' && data && (
         <fieldset>

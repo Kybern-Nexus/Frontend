@@ -46,10 +46,13 @@ export default function MerchantBankSetup({
   const [command, setCommand] = useState<Command | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [showChangeForm, setShowChangeForm] = useState(false);
   const banks = useQuery({
     queryKey: ['seller-bank-directory', principal],
     enabled: !!data.bank_setup_available,
-    retry: false,
+    retry: (failureCount, error) =>
+      axios.isAxiosError(error) && error.response?.status === 429 && failureCount < 2,
+    retryDelay: 6500,
     staleTime: 600000,
     queryFn: async () =>
       (await api.get<{ banks: { code: string; name: string }[] }>(`${root}/banks`)).data.banks,
@@ -66,6 +69,7 @@ export default function MerchantBankSetup({
       setNumber('');
       setSharingConsent(false);
       setOwnership(false);
+      setShowChangeForm(false);
       if (current.path.endsWith('/profile') && response.data.state !== 'verified') {
         setMessage(
           response.data.state === 'profile_required'
@@ -221,77 +225,106 @@ export default function MerchantBankSetup({
               )}
             </div>
           )}
-          <form onSubmit={resolve} className="space-y-3">
-            <fieldset
-              disabled={busy || !!command || !data.bank_setup_available}
-              className="space-y-3"
-            >
-              <legend className="text-xs font-bold">
-                {bank ? 'Check a new payout account' : 'Resolve your account name'}
-              </legend>
-              <label className="block text-xs">
-                Account type
-                <select
-                  className={inputClass}
-                  value={ownerType}
-                  onChange={(e) => setOwnerType(e.target.value)}
-                >
-                  <option value="individual">Individual</option>
-                  <option value="business">Registered business</option>
-                </select>
-              </label>
-              <label className="block text-xs">
-                Bank
-                <select
-                  className={inputClass}
-                  value={code}
-                  required
-                  onChange={(e) => setCode(e.target.value)}
-                >
-                  <option value="">Choose your bank</option>
-                  {banks.data?.map((b) => (
-                    <option key={b.code} value={b.code}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-xs">
-                Account number
-                <input
-                  className={inputClass}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  pattern="[0-9]{10}"
-                  maxLength={10}
-                  value={number}
-                  required
-                  onChange={(e) => setNumber(e.target.value)}
-                />
-              </label>
+          {bank?.state === 'confirmed' && bank.current && !bank.expired && !showChangeForm ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <p className="text-xs text-[var(--muted)]">
-                We send this bank code and account number to Payluk to resolve the account name.
-                Details are encrypted in storage; summaries show only the last four digits. Setup
-                history is retained for account security and payment support.
+                No further bank action is required right now.
               </p>
-              <label className="flex items-start gap-2 text-xs">
-                <input
-                  type="checkbox"
-                  checked={sharingConsent}
-                  required
-                  onChange={(e) => setSharingConsent(e.target.checked)}
-                />
-                <span>I agree to this bank-details check.</span>
-              </label>
               <button
-                className={`${styles.primaryBtn} disabled:opacity-50`}
-                type="submit"
-                disabled={!banks.isSuccess || !sharingConsent}
+                type="button"
+                className={styles.btnSecondarySmall}
+                onClick={() => setShowChangeForm(true)}
               >
-                {busy ? 'Checking…' : 'Resolve account name'}
+                Change payout bank account
               </button>
-            </fieldset>
-          </form>
+            </div>
+          ) : (
+            <form onSubmit={resolve} className="space-y-3">
+              {bank?.state === 'confirmed' && bank.current && !bank.expired && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--muted)]">
+                    Replacing your confirmed payout bank account
+                  </span>
+                  <button
+                    type="button"
+                    className="text-xs font-semibold text-[var(--orange)] hover:underline"
+                    onClick={() => setShowChangeForm(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+              <fieldset
+                disabled={busy || !!command || !data.bank_setup_available}
+                className="space-y-3"
+              >
+                <legend className="text-xs font-bold">
+                  {bank ? 'Check a new payout account' : 'Resolve your account name'}
+                </legend>
+                <label className="block text-xs">
+                  Account type
+                  <select
+                    className={inputClass}
+                    value={ownerType}
+                    onChange={(e) => setOwnerType(e.target.value)}
+                  >
+                    <option value="individual">Individual</option>
+                    <option value="business">Registered business</option>
+                  </select>
+                </label>
+                <label className="block text-xs">
+                  Bank
+                  <select
+                    className={inputClass}
+                    value={code}
+                    required
+                    onChange={(e) => setCode(e.target.value)}
+                  >
+                    <option value="">Choose your bank</option>
+                    {banks.data?.map((b) => (
+                      <option key={b.code} value={b.code}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-xs">
+                  Account number
+                  <input
+                    className={inputClass}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    pattern="[0-9]{10}"
+                    maxLength={10}
+                    value={number}
+                    required
+                    onChange={(e) => setNumber(e.target.value)}
+                  />
+                </label>
+                <p className="text-xs text-[var(--muted)]">
+                  We send this bank code and account number to Payluk to resolve the account name.
+                  Details are encrypted in storage; summaries show only the last four digits. Setup
+                  history is retained for account security and payment support.
+                </p>
+                <label className="flex items-start gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={sharingConsent}
+                    required
+                    onChange={(e) => setSharingConsent(e.target.checked)}
+                  />
+                  <span>I agree to this bank-details check.</span>
+                </label>
+                <button
+                  className={`${styles.primaryBtn} disabled:opacity-50`}
+                  type="submit"
+                  disabled={!banks.isSuccess || !sharingConsent}
+                >
+                  {busy ? 'Checking…' : 'Resolve account name'}
+                </button>
+              </fieldset>
+            </form>
+          )}
           {banks.isError && (
             <button
               className={styles.storefrontLink}

@@ -16,6 +16,7 @@ import {
   Bell,
   HelpCircle,
   MapPin,
+  Truck,
 } from 'lucide-react';
 import { ChatIcon, GridIcon, BoxIcon } from '@/components/icon/FeedIcons';
 import api from '@/config/axiosConfig';
@@ -67,12 +68,10 @@ export default function MerchantSidebar() {
   const isDisputedOrders = pathname.startsWith('/seller/orders') && orderFilter === 'dispute';
   const isStandardOrders =
     pathname.startsWith('/seller/orders') && !orderType && orderFilter !== 'dispute';
-  const isSettings = [
-    '/selling-preferences',
-    '/seller/marts-settings',
-    '/fulfilment',
-    '/promotions',
-  ].includes(pathname);
+  const isFulfilment = pathname === '/fulfilment' || pathname.startsWith('/fulfilment/');
+  const isSettings = ['/selling-preferences', '/seller/marts-settings', '/promotions'].includes(
+    pathname
+  );
   const isPayouts = pathname === '/seller/payouts';
   const isVerification = pathname === '/seller/verification';
   const isNotifications = pathname === '/notifications';
@@ -88,6 +87,12 @@ export default function MerchantSidebar() {
       active: isDiscoveryLocation,
     },
     { href: '/inventory', label: 'Products & stock', icon: BoxIcon, active: isInventory },
+    {
+      href: '/fulfilment',
+      label: 'Delivery & pickup',
+      icon: Truck,
+      active: isFulfilment,
+    },
     {
       href: '/seller/conversations',
       label: 'Conversations',

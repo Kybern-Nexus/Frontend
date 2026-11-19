@@ -3,6 +3,7 @@
 import { FormEvent, useId, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
+import { FieldInfo } from './field-info';
 
 type Terms = {
   change_of_mind_enabled: boolean;
@@ -49,32 +50,47 @@ function PolicyForm({ policy }: { policy: Policy }) {
   }
   return (
     <form onSubmit={save} className="space-y-4" aria-label="Store return policy">
-      <h2 className="text-xl font-semibold">Returns when a buyer changes their mind</h2>
-      <p>
+      <h2 className="text-lg font-bold text-[var(--ink)]">
+        Returns when a buyer changes their mind
+      </h2>
+      <p className="text-xs leading-relaxed text-[var(--muted)]">
         Optional returns are off by default. Faulty, incorrect, damaged or misdescribed goods remain
         protected regardless of these settings.
       </p>
-      <p>
+      <p className="text-xs leading-relaxed text-[var(--muted)]">
         For voluntary refunds, buyers review retained Payluk processing charges and only MartsPlaza
         commission already collected before confirming their wallet refund. Standard sales
         commission is 5%; your eligible waitlist waiver is unchanged. These deductions do not apply
         to protected seller-fault refunds.
       </p>
-      <fieldset disabled={busy || !!command} className="space-y-3 rounded border p-4">
-        <label className="block">
+      <fieldset
+        disabled={busy || !!command}
+        className="space-y-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4"
+      >
+        <label className="flex items-center gap-2 text-sm text-[var(--ink)]">
           <input
             type="checkbox"
             checked={terms.change_of_mind_enabled}
             onChange={(e) => setTerms({ ...terms, change_of_mind_enabled: e.target.checked })}
-          />{' '}
-          Allow change-of-mind returns
+          />
+          <span>Allow change-of-mind returns</span>
+          <FieldInfo
+            label="Allow change-of-mind returns"
+            description="When enabled, buyers can request a voluntary return within your return window even if the item is not faulty."
+          />
         </label>
         {terms.change_of_mind_enabled && (
           <>
-            <label className="block">
-              Days after verified receipt
+            <label className="block text-xs font-semibold text-[var(--ink)]">
+              <span className="inline-flex items-center gap-1.5">
+                <span>Days after verified receipt</span>
+                <FieldInfo
+                  label="Days after verified receipt"
+                  description="How many days (1–30) after confirmed delivery or pickup a buyer can request a voluntary return."
+                />
+              </span>
               <input
-                className="block border p-2"
+                className="mt-1 block rounded-xl border border-[var(--line)] bg-[var(--paper,#fff)] px-3 py-2 text-sm text-[var(--ink)]"
                 type="number"
                 min={1}
                 max={30}
@@ -83,28 +99,43 @@ function PolicyForm({ policy }: { policy: Policy }) {
                 onChange={(e) => setTerms({ ...terms, window_days: Number(e.target.value) })}
               />
             </label>
-            <label className="block">
+            <label className="flex items-center gap-2 text-sm text-[var(--ink)]">
               <input
                 type="checkbox"
                 checked={terms.require_unused}
                 onChange={(e) => setTerms({ ...terms, require_unused: e.target.checked })}
-              />{' '}
-              Goods must be unused
+              />
+              <span>Goods must be unused</span>
+              <FieldInfo
+                label="Goods must be unused"
+                description="Requires the returned item to be in unused condition."
+              />
             </label>
-            <label className="block">
+            <label className="flex items-center gap-2 text-sm text-[var(--ink)]">
               <input
                 type="checkbox"
                 checked={terms.require_unopened}
                 onChange={(e) => setTerms({ ...terms, require_unopened: e.target.checked })}
-              />{' '}
-              Goods must be unopened
+              />
+              <span>Goods must be unopened</span>
+              <FieldInfo
+                label="Goods must be unopened"
+                description="Requires original packaging/seals to remain unopened for change-of-mind returns."
+              />
             </label>
-            <label className="block" htmlFor={shippingId}>
-              Return shipping
+            <label
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink)]"
+              htmlFor={shippingId}
+            >
+              <span>Return shipping</span>
+              <FieldInfo
+                label="Return shipping"
+                description="Determines who pays for shipping the item back on voluntary change-of-mind returns."
+              />
             </label>
             <select
               id={shippingId}
-              className="block border p-2"
+              className="mt-1 block rounded-xl border border-[var(--line)] bg-[var(--paper,#fff)] px-3 py-2 text-sm text-[var(--ink)]"
               value={terms.buyer_pays_return ? 'buyer' : 'seller'}
               onChange={(e) =>
                 setTerms({ ...terms, buyer_pays_return: e.target.value === 'buyer' })
@@ -113,11 +144,20 @@ function PolicyForm({ policy }: { policy: Policy }) {
               <option value="buyer">Buyer pays</option>
               <option value="seller">Store pays</option>
             </select>
-            <p>Opened food and perishable food are excluded from change-of-mind returns.</p>
-            <label className="block">
-              Additional return instructions
+            <p className="text-xs text-[var(--muted)]">
+              Opened food and perishable food are excluded from change-of-mind returns.
+            </p>
+            <label className="block text-xs font-semibold text-[var(--ink)]">
+              <span className="inline-flex items-center gap-1.5">
+                <span>Additional return instructions</span>
+                <FieldInfo
+                  label="Additional return instructions"
+                  description="Optional instructions shown to buyers at checkout (e.g., drop-off desk or packaging requirements)."
+                />
+              </span>
               <textarea
-                className="block w-full border p-2"
+                className="mt-1 block w-full rounded-xl border border-[var(--line)] bg-[var(--paper,#fff)] px-3 py-2 text-sm text-[var(--ink)]"
+                rows={2}
                 maxLength={1000}
                 value={terms.instructions}
                 onChange={(e) => setTerms({ ...terms, instructions: e.target.value })}
@@ -126,10 +166,18 @@ function PolicyForm({ policy }: { policy: Policy }) {
           </>
         )}
       </fieldset>
-      <button className="rounded border px-4 py-2" disabled={busy} type="submit">
+      <button
+        className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--ink)] transition hover:border-[var(--orange)] disabled:opacity-50"
+        disabled={busy}
+        type="submit"
+      >
         {busy ? 'Saving…' : command ? 'Retry saving the same policy' : 'Save return policy'}
       </button>
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <p role="status" className="text-xs font-medium text-[var(--orange)]">
+          {message}
+        </p>
+      )}
     </form>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import axios from 'axios';
@@ -12,6 +13,7 @@ import { Pickup, Delivery, DeliveryAddress, money } from '@/lib/fulfilment';
 import HoursSummary from '@/components/store/hours-summary';
 import { useAuth } from '@/hooks/useAuth';
 import ReturnPolicySummary, { type PurchaseReturnPolicy } from './return-policy-summary';
+import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 
 type Review = {
   status: string;
@@ -35,6 +37,7 @@ type Review = {
     items: {
       key: string;
       product_name: string;
+      product_image_url?: string | null;
       variant_name: string;
       unit_name: string;
       quantity: string;
@@ -144,7 +147,22 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
                       {data.snapshot.items.map((item) => (
                         <article key={item.key} className={styles.item}>
                           <span className={styles.productIcon}>
-                            <Package size={21} aria-hidden="true" />
+                            {(() => {
+                              const raw = item.product_image_url;
+                              const src = raw ? publicImagePath(raw) : null;
+                              return src ? (
+                                <Image
+                                  src={src}
+                                  alt={item.product_name}
+                                  width={56}
+                                  height={64}
+                                  className="w-full h-full object-cover"
+                                  loader={publicImageLoader}
+                                />
+                              ) : (
+                                <Package size={21} aria-hidden="true" />
+                              );
+                            })()}
                           </span>
                           <div className={styles.itemDetails}>
                             <h3>{item.product_name}</h3>
