@@ -785,7 +785,10 @@ export default function Orders({ orderId }: { orderId?: string }) {
                         ? 'Payment confirmed.'
                         : order.payment_status === 'refunded'
                           ? 'Refund confirmed.'
-                          : order.recovery_required
+                          : order.recovery_required ||
+                              ['unknown', 'review', 'refund_required'].includes(
+                                order.payment_status
+                              )
                             ? 'This payment needs review. Do not pay again.'
                             : 'Complete payment below or refresh status if you already paid.'}
                     </p>

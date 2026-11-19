@@ -83,6 +83,7 @@ try {
   await page.waitForTimeout(1200);
   await quotes.getByRole('button', { name: 'Refresh shipment', exact: true }).first().click();
   await expect(quotes.getByRole('status').first()).toContainText('Courier booking verified');
+  await expect(quotes).toContainText('Courier status: Awaiting courier confirmation');
   await page.screenshot({ path: input.artifacts + '/shipping-sandbox-1440.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: input.artifacts + '/shipping-sandbox-390.png', fullPage: true });

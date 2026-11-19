@@ -43,6 +43,8 @@ type Booking = {
   courier_name: string;
   wallet_debit_minor: number;
   can_refresh: boolean;
+  courier_status?: string;
+  tracking?: { state: string; last_lookup_at?: string | null };
 };
 type Overview = {
   enabled: boolean;
@@ -115,6 +117,9 @@ function BookingControl({
     return (
       <div className="space-y-3">
         <p role="status">{current.message}</p>
+        {current.courier_status && (
+          <p className={styles.caption}>Courier status: {current.courier_status}</p>
+        )}
         <p className={styles.caption}>
           Courier: {current.courier_name} · Agreed shipping charge:{' '}
           {money(current.wallet_debit_minor)}
@@ -182,6 +187,20 @@ function BookingHistory({ value, refresh }: { value: Booking; refresh: () => voi
     <article className={styles.check}>
       <h3>{value.courier_name}</h3>
       <p>{value.message}</p>
+      {value.courier_status && (
+        <p className={styles.caption}>Courier status: {value.courier_status}</p>
+      )}
+      {value.tracking && (
+        <p className={styles.caption}>
+          {value.tracking.state === 'disabled'
+            ? 'Automatic courier updates are disabled.'
+            : value.tracking.last_lookup_at
+              ? `Last automatic courier lookup: ${new Date(value.tracking.last_lookup_at).toLocaleString()}`
+              : 'Awaiting automatic courier lookup.'}
+          {['stale', 'delayed'].includes(value.tracking.state) &&
+            ' Updates are delayed; refresh or contact support.'}
+        </p>
+      )}
       <p className={styles.caption}>Agreed shipping charge: {money(value.wallet_debit_minor)}</p>
       {value.can_refresh && (
         <button
@@ -567,6 +586,7 @@ export default function ShippingTest() {
   const [consent, setConsent] = useState(false);
   const overview = useQuery({
     queryKey: ['shipping', user?.id],
+    refetchInterval: 30000,
     enabled: Boolean(user) && !isInitializing,
     retry: false,
     gcTime: 0,
