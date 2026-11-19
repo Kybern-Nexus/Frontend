@@ -275,6 +275,9 @@ export default function FulfilmentSettings() {
       <button className="underline" onClick={() => void data.refetch()}>
         Refresh settings
       </button>
+      <Link href="/fulfilment/shipping-test" className="underline">
+        Test Shipbubble delivery options
+      </Link>
       <p role="status">{savedMessage}</p>
       {data.data && (
         <SettingsForm

@@ -597,3 +597,14 @@ separately approved prototype. The provider widget uses its official SDK widget
 contract with a backend-issued session; callbacks only refresh server state.
 The setup route is `/payments/test`, and the panel appears on buyer order detail
 only when the backend enables sandbox checkout. No sample success is authority.
+
+## Shipping preparation extension (2026-11-19)
+
+The merchant-only `/fulfilment/shipping-test` screen reuses the inspected
+`prototype/merchant-fulfilment.js` and existing checkout notice/button/form
+patterns. This is a functional sandbox extension, not a separately approved
+prototype screen. Carrier/category names, address labels, exact prices and
+status come from the owned API; provider references remain internal. Consent
+precedes address validation; returned quotes do not enable booking or charge
+checkout. The real UI/API browser journey uses synthetic provider responses,
+separate from actual Shipbubble sandbox contract evidence.
