@@ -36,6 +36,7 @@ export default function PaylukCheckout({ orderId, status }: { orderId?: string; 
   const [clientId] = useState(() => crypto.randomUUID());
   const [widgetReady, setWidgetReady] = useState(false);
   const [widgetError, setWidgetError] = useState('');
+  const [showDetails, setShowDetails] = useState(false);
   const profile = useQuery({
     queryKey: ['payluk-profile', user?.id],
     retry: false,
@@ -107,15 +108,13 @@ export default function PaylukCheckout({ orderId, status }: { orderId?: string; 
   );
   return (
     <section className={styles.check} aria-label="Payluk payments">
-      <h3 className="font-semibold">Pay securely with Payluk</h3>
-      <p className={styles.caption}>
-        {profile.data.environment === 'test'
-          ? 'Test mode: payments are simulated. Use Payluk Test Bank.'
-          : 'Payments are held by Payluk while your order is fulfilled.'}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">Pay securely with Payluk</h3>
+        {profile.data.environment === 'test' && <span className={styles.pill}>Test mode</span>}
+      </div>
       <label className={styles.caption}>
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> I
-        agree to share my name, email and phone with Payluk to set up my payment profile.
+        agree to share my name, email and phone with Payluk.
       </label>
       {profile.data.state !== 'verified' ? (
         <>
@@ -141,24 +140,15 @@ export default function PaylukCheckout({ orderId, status }: { orderId?: string; 
           {enroll.data && enroll.data.state !== 'verified' && (
             <p role="status">
               Profile setup needs attention. Ensure your account has a first name, last name and
-              valid phone number. An uncertain setup must be checked before creating another
-              profile.
+              valid phone number.
             </p>
           )}
           {enroll.isError && <p role="alert">{message(enroll.error)}</p>}
         </>
       ) : (
         <>
-          <p className={styles.caption}>
-            Your Payluk profile is ready. The store owner must also set up their profile.
-          </p>
           {orderId && ['unpaid', 'payment_pending'].includes(status ?? '') && (
             <>
-              <p className={styles.caption}>
-                Use one order line with no delivery charge or store credit and a total of at least
-                ₦1,000. Preparation takes several checks. Continue after a few seconds when
-                prompted; this reuses the existing checkout.
-              </p>
               {payment.data?.state === 'ready' ? (
                 <>
                   {payment.data.widget_url && (
@@ -202,10 +192,35 @@ export default function PaylukCheckout({ orderId, status }: { orderId?: string; 
               <button type="button" className={styles.button} onClick={refresh}>
                 Refresh payment status
               </button>
-              <p className={styles.caption}>
-                Only server verification marks your order paid. A checkout callback is not payment
-                proof. Do not create another order to retry an uncertain payment.
-              </p>
+              <button
+                type="button"
+                className={styles.link}
+                aria-expanded={showDetails}
+                onClick={() => setShowDetails((prev) => !prev)}
+              >
+                {showDetails ? 'Hide payment details' : 'Payment details & instructions'}
+              </button>
+              {showDetails && (
+                <div className="space-y-1.5 text-xs text-[var(--muted)]">
+                  <p>
+                    {profile.data.environment === 'test'
+                      ? 'Test mode: payments are simulated. Use Payluk Test Bank.'
+                      : 'Payments are held by Payluk while your order is fulfilled.'}
+                  </p>
+                  <p>
+                    Your Payluk profile is ready. The store owner must also set up their profile.
+                  </p>
+                  <p>
+                    Use one order line with no delivery charge or store credit and a total of at
+                    least ₦1,000. Preparation takes several checks. Continue after a few seconds
+                    when prompted; this reuses the existing checkout.
+                  </p>
+                  <p>
+                    Only server verification marks your order paid. A checkout callback is not
+                    payment proof. Do not create another order to retry an uncertain payment.
+                  </p>
+                </div>
+              )}
             </>
           )}
         </>

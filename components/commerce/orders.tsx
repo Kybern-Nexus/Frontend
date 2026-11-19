@@ -771,7 +771,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
                   {order.payment_total_minor !== null && (
                     <p>
                       Payment total: <strong>{money(order.payment_total_minor)}</strong>
-                      {order.buyer_taxes_minor !== null && (
+                      {order.buyer_taxes_minor !== null && order.buyer_taxes_minor > 0 && (
                         <span className={styles.caption}>
                           {' '}
                           · additional buyer taxes {money(order.buyer_taxes_minor)}
@@ -779,15 +779,17 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       )}
                     </p>
                   )}
-                  <p className={styles.caption}>
-                    {order.payment_status === 'unavailable'
-                      ? 'Final payment charges still need confirmation. No payment has been taken.'
-                      : order.payment_status === 'confirmed'
+                  {(order.payment_status !== 'unavailable' || order.recovery_required) && (
+                    <p className={styles.caption}>
+                      {order.payment_status === 'confirmed'
                         ? 'Payment confirmed.'
                         : order.payment_status === 'refunded'
                           ? 'Refund confirmed.'
-                          : 'This payment needs confirmation or review. Do not pay again.'}
-                  </p>
+                          : order.recovery_required
+                            ? 'This payment needs review. Do not pay again.'
+                            : 'Complete payment below or refresh status if you already paid.'}
+                    </p>
+                  )}
                   <PaylukTestCheckout key={order.id} orderId={order.id} status={order.status} />
                   {['unpaid', 'payment_pending'].includes(order.status) && (
                     <p className={styles.caption}>
