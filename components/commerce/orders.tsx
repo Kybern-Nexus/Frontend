@@ -9,7 +9,7 @@ import axios from 'axios';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { money } from '@/lib/fulfilment';
-import { publicImagePath } from '@/components/media/product-image';
+import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 import CheckoutShell from './checkout-shell';
 import styles from './checkout.module.css';
 import orderStyles from './orders.module.css';
@@ -172,6 +172,7 @@ type Order = {
       unit_name: string;
       total_minor: number;
       product_image?: string | null;
+      product_image_url?: string | null;
     }[];
   };
 };
@@ -193,22 +194,37 @@ function errorMessage(error: unknown, fallback: string) {
 function Selections({ order }: { order: Order }) {
   return (
     <div className={orderStyles.preview}>
-      {order.snapshot.items.map((item) => (
-        <div className={orderStyles.item} key={item.key}>
-          <span className={orderStyles.image}>
-            <Package aria-hidden="true" />
-          </span>
-          <div>
-            <Link href={`/product/${item.product_id}`} className="font-bold">
-              {item.product_name}
-            </Link>
-            <p className={styles.caption}>
-              {item.variant_name} · {item.quantity} {item.unit_name}
-            </p>
+      {order.snapshot.items.map((item) => {
+        const rawImg = item.product_image_url ?? item.product_image;
+        const img = rawImg ? publicImagePath(rawImg) : null;
+        return (
+          <div className={orderStyles.item} key={item.key}>
+            <span className={orderStyles.image}>
+              {img ? (
+                <Image
+                  src={img}
+                  alt={item.product_name}
+                  width={56}
+                  height={64}
+                  className={orderStyles.thumbnail}
+                  loader={publicImageLoader}
+                />
+              ) : (
+                <Package aria-hidden="true" />
+              )}
+            </span>
+            <div>
+              <Link href={`/product/${item.product_id}`} className="font-bold">
+                {item.product_name}
+              </Link>
+              <p className={styles.caption}>
+                {item.variant_name} · {item.quantity} {item.unit_name}
+              </p>
+            </div>
+            <strong className={orderStyles.amount}>{money(item.total_minor)}</strong>
           </div>
-          <strong className={orderStyles.amount}>{money(item.total_minor)}</strong>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -440,9 +456,8 @@ export default function Orders({ orderId }: { orderId?: string }) {
                         </div>
                         <div className={orderStyles.preview}>
                           {item.snapshot.items.slice(0, 3).map((line) => {
-                            const img = line.product_image
-                              ? publicImagePath(line.product_image)
-                              : null;
+                            const rawImg = line.product_image_url ?? line.product_image;
+                            const img = rawImg ? publicImagePath(rawImg) : null;
                             return (
                               <div className={orderStyles.item} key={line.key}>
                                 <div className={orderStyles.imageWrapper}>
@@ -453,6 +468,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
                                       width={70}
                                       height={78}
                                       className={orderStyles.thumbnail}
+                                      loader={publicImageLoader}
                                     />
                                   ) : (
                                     <span className={orderStyles.imageFallback}>
