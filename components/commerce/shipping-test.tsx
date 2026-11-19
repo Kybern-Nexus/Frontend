@@ -34,6 +34,16 @@ type Operation = {
   message?: string;
   result?: { purpose?: string; label?: string; formatted_address?: string; options?: Rate[] };
 };
+type Booking = {
+  id: string;
+  quote_id: string;
+  option_id: string;
+  state: string;
+  message: string;
+  courier_name: string;
+  wallet_debit_minor: number;
+  can_refresh: boolean;
+};
 type Overview = {
   enabled: boolean;
   store_name?: string;
@@ -41,6 +51,8 @@ type Overview = {
   allowed_cities?: string[];
   allowed_states?: string[];
   operations?: Operation[];
+  booking_available?: boolean;
+  bookings?: Booking[];
 };
 function failure(error: unknown) {
   if (axios.isAxiosError(error)) {
@@ -52,6 +64,138 @@ function failure(error: unknown) {
   return error instanceof Error
     ? error.message
     : 'The shipping provider could not be checked. Review saved preparations before trying again.';
+}
+function BookingControl({
+  quote,
+  rate,
+  known,
+  enabled,
+  refresh,
+}: {
+  quote: Operation;
+  rate: Rate;
+  known?: Booking;
+  enabled: boolean;
+  refresh: () => void;
+}) {
+  const [approved, setApproved] = useState(false);
+  const [nonce] = useState(() => crypto.randomUUID());
+  const action = useMutation({
+    mutationFn: async () =>
+      (
+        await api.post<Booking>(
+          `${root}/quotes/${quote.id}/book`,
+          {
+            client_id: nonce,
+            option_id: rate.option_id,
+            acknowledged: approved,
+            expected_wallet_debit_minor: rate.wallet_debit_minor,
+          },
+          { timeout: 30000 }
+        )
+      ).data,
+    onSuccess: refresh,
+  });
+  const booking = action.data ?? known;
+  const recovery = useMutation({
+    mutationFn: async () =>
+      (await api.post<Booking>(`${root}/bookings/${booking?.id}/refresh`, {}, { timeout: 30000 }))
+        .data,
+    onSuccess: refresh,
+  });
+  const current = known ?? recovery.data ?? booking;
+  if (known && known.option_id !== rate.option_id)
+    return (
+      <p className={styles.caption}>
+        This quote already has a booking with {known.courier_name}. Review that shipment before
+        continuing.
+      </p>
+    );
+  if (current)
+    return (
+      <div className="space-y-3">
+        <p role="status">{current.message}</p>
+        <p className={styles.caption}>
+          Courier: {current.courier_name} · Agreed shipping charge:{' '}
+          {money(current.wallet_debit_minor)}
+        </p>
+        {current.can_refresh && (
+          <button
+            type="button"
+            className={styles.button}
+            disabled={recovery.isPending}
+            onClick={() => recovery.mutate()}
+          >
+            {recovery.isPending ? 'Checking shipment…' : 'Refresh shipment'}
+          </button>
+        )}
+        {recovery.isError && <p role="alert">{failure(recovery.error)}</p>}
+      </div>
+    );
+  if (!enabled) return <p className={styles.caption}>Courier booking is unavailable.</p>;
+  return (
+    <div className="space-y-3">
+      <label className="flex items-start gap-3">
+        <input
+          type="checkbox"
+          checked={approved}
+          onChange={(e) => setApproved(e.target.checked)}
+          disabled={quote.expired || action.isPending}
+        />
+        <span>
+          I authorize {money(rate.wallet_debit_minor)} to be charged to the shipping wallet to book{' '}
+          {rate.courier_name}.
+        </span>
+      </label>
+      <button
+        type="button"
+        className={styles.button}
+        disabled={!approved || quote.expired || action.isPending}
+        onClick={() => action.mutate()}
+      >
+        {action.isPending
+          ? 'Booking shipment…'
+          : action.isError
+            ? 'Check or resume booking'
+            : 'Book shipment'}
+      </button>
+      {action.isError && (
+        <p role="alert">
+          {failure(action.error)} Check or resume this same booking. Do not request a new quote
+          until the result is confirmed.
+        </p>
+      )}
+      <p className={styles.caption}>
+        Booking confirms a courier request. It does not confirm pickup or buyer receipt.
+      </p>
+    </div>
+  );
+}
+function BookingHistory({ value, refresh }: { value: Booking; refresh: () => void }) {
+  const check = useMutation({
+    mutationFn: async () =>
+      (await api.post<Booking>(`${root}/bookings/${value.id}/refresh`, {}, { timeout: 30000 }))
+        .data,
+    onSuccess: refresh,
+  });
+  return (
+    <article className={styles.check}>
+      <h3>{value.courier_name}</h3>
+      <p>{value.message}</p>
+      <p className={styles.caption}>Agreed shipping charge: {money(value.wallet_debit_minor)}</p>
+      {value.can_refresh && (
+        <button
+          type="button"
+          className={styles.button}
+          disabled={check.isPending}
+          onClick={() => check.mutate()}
+        >
+          {check.isPending ? 'Checking shipment…' : 'Refresh shipment'}
+        </button>
+      )}
+      {check.isError && <p role="alert">{failure(check.error)}</p>}
+    </article>
+  );
 }
 function Result({ value }: { value?: Operation }) {
   if (!value) return null;
@@ -119,7 +263,7 @@ function AddressForm({
           required
           minLength={2}
           maxLength={80}
-          placeholder={purpose === 'origin' ? 'Store pickup' : 'Test destination'}
+          placeholder={purpose === 'origin' ? 'Store pickup' : 'Customer destination'}
         />
       </label>
       <label className="block">
@@ -128,19 +272,43 @@ function AddressForm({
       </label>
       <label className="block">
         City
-        <select name="city" className={field}>
-          {cities.map((city) => (
-            <option key={city}>{city}</option>
-          ))}
-        </select>
+        {cities.length && !cities.includes('*') ? (
+          <select name="city" className={field} required>
+            {cities.map((city) => (
+              <option key={city}>{city}</option>
+            ))}
+          </select>
+        ) : (
+          <input
+            name="city"
+            className={field}
+            required
+            minLength={2}
+            maxLength={100}
+            autoComplete="address-level2"
+            placeholder="City or local government area"
+          />
+        )}
       </label>
       <label className="block">
         State
-        <select name="state" className={field}>
-          {states.map((state) => (
-            <option key={state}>{state}</option>
-          ))}
-        </select>
+        {states.length && !states.includes('*') ? (
+          <select name="state" className={field} required>
+            {states.map((state) => (
+              <option key={state}>{state}</option>
+            ))}
+          </select>
+        ) : (
+          <input
+            name="state"
+            className={field}
+            required
+            minLength={2}
+            maxLength={100}
+            autoComplete="address-level1"
+            placeholder="State or FCT"
+          />
+        )}
       </label>
       <label className="block">
         Contact phone
@@ -438,8 +606,9 @@ export default function ShippingTest() {
           <div className={styles.notice}>
             {overview.data.environment === 'sandbox' &&
               'Test mode: courier results are simulated. '}
-            Both addresses use your account name and email with the contact phone you supply.
-            Booking and checkout selection are not available yet.
+            Delivery options are available across Nigeria, subject to courier serviceability for the
+            route and package. Both addresses use your account name and email with the contact phone
+            you supply. Checkout selection is not available yet.
           </div>
           <label className="flex items-start gap-3">
             <input
@@ -483,6 +652,14 @@ export default function ShippingTest() {
                 </div>
               ))}
           </section>
+          {!!overview.data?.bookings?.length && (
+            <section aria-label="Your courier bookings" className="space-y-4">
+              <h2 className="text-xl font-semibold">Your courier bookings</h2>
+              {overview.data.bookings.map((value) => (
+                <BookingHistory key={value.id} value={value} refresh={refresh} />
+              ))}
+            </section>
+          )}
           <section aria-label="Saved delivery quotes" className="space-y-4">
             <div className="flex items-center justify-between gap-4">
               <h2 className="text-xl font-semibold">Saved courier quotes</h2>
@@ -523,9 +700,14 @@ export default function ShippingTest() {
                     {r.station_address && (
                       <p className={styles.caption}>Dropoff station: {r.station_address}</p>
                     )}
-                    <p className={styles.caption}>
-                      Booking and checkout selection are not available yet.
-                    </p>
+                    <p className={styles.caption}>Checkout selection is not available yet.</p>
+                    <BookingControl
+                      quote={q}
+                      rate={r}
+                      enabled={Boolean(overview.data?.booking_available)}
+                      known={overview.data?.bookings?.find((b) => b.quote_id === q.id)}
+                      refresh={refresh}
+                    />
                   </section>
                 ))}
               </article>
