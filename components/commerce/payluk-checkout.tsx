@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Script from 'next/script';
+import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsFetching, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
 import styles from './checkout.module.css';
@@ -17,6 +18,7 @@ type Checkout = {
 };
 type Widget = (options: {
   session: string;
+  brand: string;
   publicKey: string;
   callback: () => void;
   onClose: () => void;
@@ -28,7 +30,15 @@ function message(error: unknown) {
     : 'The payment service is unavailable. Check the order before retrying.';
 }
 
-export default function PaylukCheckout({ orderId, status }: { orderId?: string; status?: string }) {
+export default function PaylukCheckout({
+  orderId,
+  status,
+  expiresAt,
+}: {
+  orderId?: string;
+  status?: string;
+  expiresAt?: string;
+}) {
   const cache = useQueryClient();
   const { user, isInitializing } = useAuth();
   const [consent, setConsent] = useState(false);
@@ -37,6 +47,18 @@ export default function PaylukCheckout({ orderId, status }: { orderId?: string; 
   const [widgetReady, setWidgetReady] = useState(false);
   const [widgetError, setWidgetError] = useState('');
   const [showDetails, setShowDetails] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const autoLaunchedRef = useRef(false);
+  const cancelledRef = useRef(false);
+  const isFetchingOrder = useIsFetching({ queryKey: ['checkout-order'] }) > 0;
+  useEffect(() => {
+    cancelledRef.current = false;
+    return () => {
+      cancelledRef.current = true;
+    };
+  }, []);
   const profile = useQuery({
     queryKey: ['payluk-profile', user?.id],
     retry: false,
@@ -79,9 +101,23 @@ export default function PaylukCheckout({ orderId, status }: { orderId?: string; 
         )
       ).data,
   });
-  function refresh() {
-    void cache.invalidateQueries({ queryKey: ['checkout-orders'] });
-    void cache.invalidateQueries({ queryKey: ['checkout-order'] });
+  async function refresh() {
+    setRefreshing(true);
+    try {
+      if (orderId) {
+        try {
+          await api.post(`/api/v1/commerce/payluk/orders/${orderId}/sync`, {});
+        } catch {
+          // If sync encounters an issue, fallback to refetching local order
+        }
+      }
+      await Promise.all([
+        cache.refetchQueries({ queryKey: ['checkout-order'] }),
+        cache.invalidateQueries({ queryKey: ['checkout-orders'] }),
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
   }
   function launch() {
     setWidgetError('');
@@ -95,14 +131,59 @@ export default function PaylukCheckout({ orderId, status }: { orderId?: string; 
       setWidgetError('Checkout could not load. No payment is confirmed.');
       return;
     }
-    widget({
-      session: data.session,
-      publicKey: data.public_key,
-      callback: refresh,
-      onClose: refresh,
-    });
+    try {
+      widget({
+        session: data.session,
+        brand: 'MartsPlaza',
+        publicKey: data.public_key,
+        callback: () => {
+          setConfirming(true);
+          refresh();
+        },
+        onClose: refresh,
+      });
+    } catch (err) {
+      setWidgetError(
+        err instanceof Error ? err.message : 'Checkout could not open. No payment is confirmed.'
+      );
+    }
   }
+  async function startCheckout() {
+    if (preparing) return;
+    setPreparing(true);
+    setWidgetError('');
+    autoLaunchedRef.current = false;
+    try {
+      for (let step = 0; step < 8; step += 1) {
+        const res = await payment.mutateAsync();
+        if (cancelledRef.current || res.state !== 'preparing') break;
+        const waitMs = /busy|paced/i.test(res.message) ? 1500 : 350;
+        await new Promise((resolve) => setTimeout(resolve, waitMs));
+        if (cancelledRef.current) break;
+      }
+    } catch {
+      // Error state is handled by the payment mutation
+    } finally {
+      if (!cancelledRef.current) setPreparing(false);
+    }
+  }
+  const hasGlobalWidget =
+    typeof window !== 'undefined' &&
+    Boolean((window as Window & { EscrowCheckout?: Widget }).EscrowCheckout);
+  useEffect(() => {
+    if (
+      payment.data?.state === 'ready' &&
+      (widgetReady || hasGlobalWidget) &&
+      !autoLaunchedRef.current &&
+      consent
+    ) {
+      autoLaunchedRef.current = true;
+      launch();
+    }
+  });
   if (!profile.data?.enabled) return null;
+  if (orderId && !['unpaid', 'payment_pending'].includes(status ?? '')) return null;
+  const expired = Boolean(expiresAt && new Date(expiresAt).getTime() <= Date.now());
   const stopped = ['unknown', 'review', 'submitting', 'rejected'].includes(
     payment.data?.state ?? ''
   );
@@ -112,10 +193,17 @@ export default function PaylukCheckout({ orderId, status }: { orderId?: string; 
         <h3 className="font-semibold">Pay securely with Payluk</h3>
         {profile.data.environment === 'test' && <span className={styles.pill}>Test mode</span>}
       </div>
-      <label className={styles.caption}>
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> I
-        agree to share my name, email and phone with Payluk.
-      </label>
+      {!expired && (
+        <label className="flex items-start gap-2 text-xs text-[var(--muted)]">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+          />
+          <span>I agree to share my name, email and phone with Payluk.</span>
+        </label>
+      )}
       {profile.data.state !== 'verified' ? (
         <>
           {profile.data.phone_required && (
@@ -149,12 +237,35 @@ export default function PaylukCheckout({ orderId, status }: { orderId?: string; 
         <>
           {orderId && ['unpaid', 'payment_pending'].includes(status ?? '') && (
             <>
-              {payment.data?.state === 'ready' ? (
+              {confirming ? (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-xs leading-relaxed text-[var(--ink)]"
+                >
+                  <div className="flex items-center gap-2 font-semibold">
+                    <Loader2
+                      className="h-4 w-4 shrink-0 animate-spin text-[var(--accent)]"
+                      aria-hidden="true"
+                    />
+                    <span>Confirming your payment with Payluk…</span>
+                  </div>
+                  <p className="mt-1.5 text-[var(--muted)]">
+                    Checking automatically every few seconds. Do not pay again.
+                  </p>
+                </div>
+              ) : expired ? (
+                <p role="status" className={styles.caption}>
+                  This order&apos;s 15-minute payment window has expired. Add the items back to your
+                  cart to start a fresh checkout, or refresh status if you already paid.
+                </p>
+              ) : payment.data?.state === 'ready' ? (
                 <>
                   {payment.data.widget_url && (
                     <Script
                       src={payment.data.widget_url}
                       strategy="afterInteractive"
+                      onLoad={() => setWidgetReady(true)}
                       onReady={() => setWidgetReady(true)}
                       onError={() =>
                         setWidgetError(
@@ -166,7 +277,12 @@ export default function PaylukCheckout({ orderId, status }: { orderId?: string; 
                   <button
                     type="button"
                     className={styles.button}
-                    disabled={!consent || !widgetReady}
+                    disabled={
+                      !consent ||
+                      (!widgetReady &&
+                        (typeof window === 'undefined' ||
+                          !(window as Window & { EscrowCheckout?: Widget }).EscrowCheckout))
+                    }
                     onClick={launch}
                   >
                     Open Payluk checkout
@@ -175,26 +291,51 @@ export default function PaylukCheckout({ orderId, status }: { orderId?: string; 
               ) : (
                 <button
                   type="button"
-                  className={styles.button}
-                  disabled={!consent || payment.isPending || stopped}
-                  onClick={() => payment.mutate()}
+                  className={`${styles.button} inline-flex w-full items-center justify-center gap-2`}
+                  disabled={!consent || preparing || payment.isPending || stopped}
+                  onClick={() => void startCheckout()}
                 >
-                  {payment.isPending
-                    ? 'Preparing…'
-                    : payment.data
-                      ? 'Continue checkout'
-                      : 'Prepare payment'}
+                  {(preparing || payment.isPending) && (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  )}
+                  <span>
+                    {preparing || payment.isPending
+                      ? /busy|paced/i.test(payment.data?.message ?? '')
+                        ? 'Payluk is busy, retrying…'
+                        : /verify/i.test(payment.data?.message ?? '')
+                          ? 'Verifying payment quote…'
+                          : /open/i.test(payment.data?.message ?? '')
+                            ? 'Opening Payluk checkout…'
+                            : 'Preparing secure checkout…'
+                      : payment.data
+                        ? 'Continue checkout'
+                        : 'Prepare payment'}
+                  </span>
                 </button>
               )}
-              {payment.data && <p role="status">{payment.data.message}</p>}
+              {payment.data && !preparing && <p role="status">{payment.data.message}</p>}
               {payment.isError && <p role="alert">{message(payment.error)}</p>}
               {widgetError && <p role="alert">{widgetError}</p>}
-              <button type="button" className={styles.button} onClick={refresh}>
-                Refresh payment status
-              </button>
+              {(status === 'payment_pending' || confirming) && (
+                <button
+                  type="button"
+                  className={`${styles.button} ${styles.secondary} inline-flex w-full items-center justify-center gap-2`}
+                  disabled={refreshing || isFetchingOrder}
+                  onClick={() => void refresh()}
+                >
+                  {(refreshing || isFetchingOrder) && (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  )}
+                  <span>
+                    {refreshing || isFetchingOrder
+                      ? 'Checking payment status with Payluk…'
+                      : 'Refresh payment status'}
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
-                className={styles.link}
+                className={`${styles.link} text-left`}
                 aria-expanded={showDetails}
                 onClick={() => setShowDetails((prev) => !prev)}
               >

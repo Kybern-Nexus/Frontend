@@ -80,8 +80,6 @@ function ReceiptLine({
           <br />
           Already confirmed: {item.confirmed_quantity} {item.unit_name}
           <br />
-          Release recorded: {item.released_quantity ?? '0'} {item.unit_name}
-          <br />
           {remaining(item) ? (
             <>
               To confirm: {item.remaining_quantity} {item.unit_name}
@@ -284,38 +282,6 @@ export default function ReceiptConfirmation({
           </p>
         )}
       </form>
-      <div className={styles.notice} aria-label="Payment release status">
-        <strong>
-          {fullyReleased
-            ? 'Payment release recorded'
-            : partlyReleased
-              ? 'Some item proceeds released'
-              : 'Payment release remains pending'}
-        </strong>
-        {fullyReleased ? (
-          <p>
-            The financial partner’s release of eligible seller proceeds has been recorded. Bank
-            payout is separate.
-          </p>
-        ) : (
-          <>
-            <p>
-              {partlyReleased
-                ? 'Release of the remaining item proceeds is pending.'
-                : 'Recording receipt does not complete a seller payout or a refund.'}
-            </p>
-            {[
-              ...new Set(
-                data.release_blockers.map(
-                  (code) => releaseCopy[code] ?? 'Payment release is awaiting platform review.'
-                )
-              ),
-            ].map((copy) => (
-              <p key={copy}>{copy}</p>
-            ))}
-          </>
-        )}
-      </div>
       <Link href="/messages" className={styles.link}>
         Open your store conversations
       </Link>

@@ -590,7 +590,7 @@ export default function ItemDisputes({
                     )}
                   </div>
                 ))}
-              <label className="block">
+              <label className="block text-sm font-medium">
                 What happened?
                 <select
                   required
@@ -599,6 +599,7 @@ export default function ItemDisputes({
                     setAck(false);
                     setReason(event.target.value);
                   }}
+                  className="mt-1.5 block w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2.5 text-sm"
                 >
                   <option value="">Choose a reason</option>
                   {Object.entries(reasons)
@@ -667,7 +668,7 @@ export default function ItemDisputes({
               <button
                 type="submit"
                 disabled={!ack || !Object.keys(selected).length}
-                className={styles.link}
+                className={styles.button}
               >
                 Open item dispute
               </button>

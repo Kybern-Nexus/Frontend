@@ -1,4 +1,4 @@
-import PaylukTestCheckout from '@/components/commerce/payluk-test-checkout';
+import PaylukCheckout from '@/components/commerce/payluk-checkout';
 import CheckoutShell from '@/components/commerce/checkout-shell';
 
 export const metadata = {
@@ -15,7 +15,7 @@ export default function Page() {
           Sign in as the merchant or buyer whose test profile you want to set up. This does not
           approve financial KYC or enable seller withdrawals.
         </p>
-        <PaylukTestCheckout />
+        <PaylukCheckout />
       </main>
     </CheckoutShell>
   );

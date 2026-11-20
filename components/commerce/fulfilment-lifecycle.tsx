@@ -287,14 +287,34 @@ export function BuyerLifecycle({
     onRefresh,
     tracking.scope_version
   );
+  const storageKey = `mp_handover_code:${orderId}`;
   const [cancelConfirmed, setCancelConfirmed] = useState(false);
   const [secret, setSecret] = useState<{
     code: string;
     expires_at: string;
     scopeVersion?: string;
     packingRevision?: number;
-  } | null>(null);
-  const [issued, setIssued] = useState(false);
+  } | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = window.sessionStorage.getItem(storageKey);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (
+        !parsed?.code ||
+        !parsed?.expires_at ||
+        new Date(parsed.expires_at).getTime() <= Date.now()
+      ) {
+        window.sessionStorage.removeItem(storageKey);
+        return null;
+      }
+      return parsed;
+    } catch {
+      return null;
+    }
+  });
+  const [revealed, setRevealed] = useState(true);
+  const [issued, setIssued] = useState(() => Boolean(secret));
   const [issuing, setIssuing] = useState(false);
   const issuePending = useRef(false);
   const codeCommand = useRef<{
@@ -304,19 +324,18 @@ export function BuyerLifecycle({
     packingRevision?: number;
   } | null>(null);
   useEffect(() => {
-    function hide() {
-      if (document.visibilityState !== 'visible') setSecret(null);
-    }
-    function pageHidden() {
+    if (typeof window === 'undefined') return;
+    if (tracking.handover_verified) {
+      window.sessionStorage.removeItem(storageKey);
       setSecret(null);
+      return;
     }
-    document.addEventListener('visibilitychange', hide);
-    window.addEventListener('pagehide', pageHidden);
-    return () => {
-      document.removeEventListener('visibilitychange', hide);
-      window.removeEventListener('pagehide', pageHidden);
-    };
-  }, []);
+    if (secret) {
+      window.sessionStorage.setItem(storageKey, JSON.stringify(secret));
+    } else {
+      window.sessionStorage.removeItem(storageKey);
+    }
+  }, [secret, storageKey, tracking.handover_verified]);
   useEffect(() => {
     if (!secret) return;
     const timer = window.setTimeout(
@@ -350,12 +369,12 @@ export function BuyerLifecycle({
           expected_scope_version: tracking.scope_version,
         })
       ).data;
-      if (document.visibilityState === 'visible')
-        setSecret({
-          ...result,
-          scopeVersion: tracking.scope_version,
-          packingRevision: tracking.packing_revision,
-        });
+      setSecret({
+        ...result,
+        scopeVersion: tracking.scope_version,
+        packingRevision: tracking.packing_revision,
+      });
+      setRevealed(true);
       setIssued(true);
       codeCommand.current = null;
       await onRefresh();
@@ -454,17 +473,38 @@ export function BuyerLifecycle({
           {secret &&
           secret.scopeVersion === tracking.scope_version &&
           secret.packingRevision === tracking.packing_revision ? (
-            <>
-              <output className={orderStyles.handoverCode} aria-label="Your handover code">
-                {secret.code.slice(0, 4)} {secret.code.slice(4)}
-              </output>
-              <p className={styles.caption}>
-                Code expires <DateLabel value={secret.expires_at} />.
-              </p>
-              <button type="button" className={styles.link} onClick={() => setSecret(null)}>
-                Hide handover code
-              </button>
-            </>
+            revealed ? (
+              <>
+                <output className={orderStyles.handoverCode} aria-label="Your handover code">
+                  {secret.code.slice(0, 4)} {secret.code.slice(4)}
+                </output>
+                <p className={styles.caption}>
+                  Code expires <DateLabel value={secret.expires_at} />.
+                </p>
+                <button type="button" className={styles.link} onClick={() => setRevealed(false)}>
+                  Hide handover code
+                </button>
+              </>
+            ) : (
+              <>
+                <p className={styles.caption}>
+                  Code is hidden. Expires <DateLabel value={secret.expires_at} />.
+                </p>
+                <div className={orderStyles.actionRow}>
+                  <button type="button" className={styles.button} onClick={() => setRevealed(true)}>
+                    Reveal handover code
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.button} ${styles.secondary}`}
+                    disabled={busy}
+                    onClick={() => void issue()}
+                  >
+                    {issuing ? 'Getting your code…' : 'Issue a new handover code'}
+                  </button>
+                </div>
+              </>
+            )
           ) : (
             <button
               type="button"

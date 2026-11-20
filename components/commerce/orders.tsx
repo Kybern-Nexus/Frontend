@@ -2,8 +2,9 @@
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Package } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronUp, Package, X } from 'lucide-react';
 import { BoxIcon } from '@/components/icon/FeedIcons';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
@@ -17,7 +18,7 @@ import ReceiptConfirmation, { type ReceiptConfirmationData } from './receipt-con
 import PaidCancellation from './paid-cancellation';
 import ItemDisputes, { type DisputeSummary } from './item-disputes';
 import RefundCenter from './refund-center';
-import PaylukTestCheckout from './payluk-test-checkout';
+import PaylukCheckout from './payluk-checkout';
 import ReturnPolicySummary, { type PurchaseReturnPolicy } from './return-policy-summary';
 import {
   BuyerLifecycle,
@@ -142,6 +143,7 @@ type Order = {
   disputes?: DisputeSummary | null;
   created_at: string;
   expires_at: string;
+  payment_expires_at?: string | null;
   retention_expires_at: string | null;
   snapshot: {
     return_policy?: PurchaseReturnPolicy;
@@ -166,6 +168,9 @@ type Order = {
     items: {
       key: string;
       product_id: string;
+      variant_id?: string;
+      unit_id?: string;
+      agreement_id?: string | null;
       product_name: string;
       variant_name: string;
       quantity: string;
@@ -229,12 +234,15 @@ function Selections({ order }: { order: Order }) {
   );
 }
 export default function Orders({ orderId }: { orderId?: string }) {
+  const router = useRouter();
   const { user, isInitializing } = useAuth();
   const [page, setPage] = useState(1);
   const [selectedFilter, setSelectedFilter] = useState<BuyerOrderBucket>('All');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [confirm, setConfirm] = useState(false);
+  const [activeModal, setActiveModal] = useState<'cancel' | 'dispute' | null>(null);
+  const [showMoreDetails, setShowMoreDetails] = useState(false);
   const cache = useQueryClient();
   const listing = useQuery({
     queryKey: ['checkout-orders', user?.id, page, query],
@@ -254,7 +262,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
     queryFn: async () => (await api.get<Order>(`${path}/${orderId}`)).data,
     retry: false,
     gcTime: 0,
-    refetchInterval: 30000,
+    refetchInterval: (q) => (q.state.data?.status === 'payment_pending' ? 4000 : 30000),
   });
   const validation = useMutation({
     mutationFn: async () =>
@@ -270,6 +278,32 @@ export default function Orders({ orderId }: { orderId?: string }) {
   });
   const active = orderId ? detail : listing;
   const order = detail.data;
+  const reorder = useMutation({
+    mutationFn: async () => {
+      if (!order) return;
+      let revision = (await api.get<{ revision: number }>('/api/v1/commerce/cart')).data.revision;
+      for (const item of order.snapshot.items) {
+        if (!item.variant_id || !item.unit_id) {
+          throw new Error('This order cannot be re-added automatically. Open the product page.');
+        }
+        const updated = (
+          await api.put<{ revision: number }>('/api/v1/commerce/cart/items', {
+            expected_revision: revision,
+            product_id: item.product_id,
+            variant_id: item.variant_id,
+            unit_id: item.unit_id,
+            quantity: item.quantity,
+            agreement_id: item.agreement_id ?? null,
+          })
+        ).data;
+        revision = updated.revision;
+      }
+    },
+    onSuccess: async () => {
+      await cache.invalidateQueries({ queryKey: ['commerce-cart'] });
+      router.push('/cart');
+    },
+  });
   function find(event: FormEvent) {
     event.preventDefault();
     setPage(1);
@@ -447,9 +481,14 @@ export default function Orders({ orderId }: { orderId?: string }) {
                             <span className={orderStyles.storeLink}>
                               {item.snapshot.store_name}
                             </span>
-                            <h3 className={orderStyles.orderRef}>{item.reference}</h3>
+                            <h3 className={orderStyles.orderRef}>
+                              {item.snapshot.items[0]?.product_name ?? item.reference}
+                              {item.snapshot.items.length > 1
+                                ? ` + ${item.snapshot.items.length - 1} more`
+                                : ''}
+                            </h3>
                             <p className={orderStyles.orderDate}>
-                              {formatOrderPlacedDate(item.created_at)}
+                              Order #{item.reference} · {formatOrderPlacedDate(item.created_at)}
                             </p>
                           </div>
                           {renderStatusBadge(item)}
@@ -548,8 +587,15 @@ export default function Orders({ orderId }: { orderId?: string }) {
                   <section className={styles.card}>
                     <div className={styles.storeHead}>
                       <div>
-                        <p className={styles.caption}>{order.snapshot.store_name}</p>
-                        <h2 className="font-bold">{order.reference}</h2>
+                        <p className={styles.caption}>
+                          {order.snapshot.store_name} · Order #{order.reference}
+                        </p>
+                        <h2 className="font-bold">
+                          {order.snapshot.items[0]?.product_name ?? order.reference}
+                          {order.snapshot.items.length > 1
+                            ? ` + ${order.snapshot.items.length - 1} more`
+                            : ''}
+                        </h2>
                       </div>
                       <span className={styles.pill}>{names[order.status]}</span>
                     </div>
@@ -623,181 +669,340 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       </p>
                     </section>
                   )}
-                  {order.fulfilment_tracking && (
-                    <BuyerLifecycle
-                      orderId={order.id}
-                      tracking={order.fulfilment_tracking}
-                      disabled={detail.isFetching}
-                      onRefresh={async () => {
-                        await cache.invalidateQueries({
-                          queryKey: ['checkout-order', user?.id, orderId],
-                        });
-                        await cache.invalidateQueries({ queryKey: ['checkout-orders', user?.id] });
-                      }}
-                    />
-                  )}
-                  {order.receipt_confirmation && (
-                    <ReceiptConfirmation
-                      orderId={order.id}
-                      data={order.receipt_confirmation}
-                      disabled={detail.isFetching}
-                      onRefresh={async () => {
-                        await cache.invalidateQueries({
-                          queryKey: ['checkout-order', user?.id, orderId],
-                        });
-                        await cache.invalidateQueries({ queryKey: ['checkout-orders', user?.id] });
-                      }}
-                    />
-                  )}
-                  {order.fulfilment_tracking?.cancellation_summary && (
-                    <PaidCancellation
-                      key={order.id}
-                      orderId={order.id}
-                      principalKey={user?.id}
-                      data={order.fulfilment_tracking.cancellation_summary}
-                      disabled={detail.isFetching}
-                      onRefresh={async () => {
-                        await cache.invalidateQueries({
-                          queryKey: ['checkout-order', user?.id, orderId],
-                        });
-                        await cache.invalidateQueries({ queryKey: ['checkout-orders', user?.id] });
-                      }}
-                    />
-                  )}
-                  {order.snapshot.store_credit && (
-                    <div className={styles.notice}>
-                      <p>Goods value: {money(order.snapshot.goods_subtotal_minor!)}</p>
-                      <p>
-                        Same-store credit selected:{' '}
-                        {money(order.snapshot.store_credit.amount_minor)}. Used only on confirmed
-                        payment; released after a confirmed failure or cancellation.
-                      </p>
-                      <p>
-                        Cash items and fulfilment: {money(order.snapshot.known_total_minor ?? 0)}. A
-                        later refund restores the used credit separately from its confirmed cash
-                        refund.
-                      </p>
-                    </div>
-                  )}
-                  <ReturnPolicySummary policy={order.snapshot.return_policy} />
-                  {order.status === 'paid' && (
-                    <RefundCenter orderId={order.id} principal={user?.id} merchant={false} />
-                  )}
-                  {order.disputes && (
-                    <ItemDisputes
-                      key={`${user?.id}:${order.id}`}
-                      orderId={order.id}
-                      data={order.disputes}
-                      merchant={false}
-                      principalKey={user?.id}
-                      disabled={detail.isFetching}
-                      onRefresh={async () => {
-                        await cache.invalidateQueries({
-                          queryKey: ['checkout-order', user?.id, orderId],
-                        });
-                        await cache.invalidateQueries({ queryKey: ['checkout-orders', user?.id] });
-                      }}
-                    />
-                  )}
-                  {order.fulfilment_tracking?.cancellation_summary?.requests.some(
-                    (request) => request.state === 'deal_accepted'
-                  ) && (
-                    <p className={styles.notice}>
-                      Original payment totals remain in the order summary. Accepted revised prices
-                      and refunds due are listed separately above.
-                    </p>
-                  )}
-                  <section
-                    className={styles.notice}
-                    aria-label={
-                      ['unpaid', 'cancelled', 'expired'].includes(order.status)
-                        ? 'Unpaid order status'
-                        : 'Order status'
-                    }
-                  >
-                    <p>
-                      {order.message}{' '}
-                      {order.status === 'unpaid' &&
-                        (order.reservations.some((hold) => hold.stock_secured)
-                          ? 'Only the selections marked as reserved below have a temporary hold.'
-                          : 'Stock is not reserved and may change before payment.')}
-                      {order.recovery_required && ' A payment requires review. Do not pay again.'}
-                    </p>
-                  </section>
-                  {order.reservations.length > 0 && (
-                    <section className={styles.card} aria-label="Item reservations">
-                      <h2 className="font-bold text-xl">Item reservations</h2>
-                      {order.reservations.map((hold, index) => (
-                        <p key={index}>
-                          {hold.product_name} · {hold.quantity} {hold.unit_name}:{' '}
-                          {hold.state === 'consumed' ? (
-                            'Allocated after confirmed payment.'
-                          ) : (
-                            <>
-                              {hold.stock_secured
-                                ? 'Reserved until '
-                                : 'Reservation no longer active. Original deadline: '}
-                              {new Date(hold.expires_at).toLocaleString()}
-                            </>
-                          )}
-                        </p>
-                      ))}
-                      <p className={styles.caption}>
-                        Reservation expiry and agreed-price expiry are separate. No reservation is
-                        extended by refreshing this page.
-                      </p>
+                  {(() => {
+                    const allItemsReceived = Boolean(
+                      order.receipt_confirmation?.handover_verified &&
+                      order.receipt_confirmation.items.length > 0 &&
+                      order.receipt_confirmation.items.every(
+                        (item) => !/[1-9]/.test(item.remaining_quantity)
+                      )
+                    );
+                    const canCancel = Boolean(
+                      !allItemsReceived && order.fulfilment_tracking?.cancellation_summary
+                    );
+                    const canReport = Boolean(
+                      order.disputes &&
+                      (!allItemsReceived ||
+                        order.disputes.can_open ||
+                        order.disputes.cases.length > 0)
+                    );
+                    return (
+                      <>
+                        {!allItemsReceived && order.fulfilment_tracking && (
+                          <BuyerLifecycle
+                            orderId={order.id}
+                            tracking={order.fulfilment_tracking}
+                            disabled={detail.isFetching}
+                            onRefresh={async () => {
+                              await cache.invalidateQueries({
+                                queryKey: ['checkout-order', user?.id, orderId],
+                              });
+                              await cache.invalidateQueries({
+                                queryKey: ['checkout-orders', user?.id],
+                              });
+                            }}
+                          />
+                        )}
+                        {!allItemsReceived && order.receipt_confirmation && (
+                          <ReceiptConfirmation
+                            orderId={order.id}
+                            data={order.receipt_confirmation}
+                            disabled={detail.isFetching}
+                            onRefresh={async () => {
+                              await cache.invalidateQueries({
+                                queryKey: ['checkout-order', user?.id, orderId],
+                              });
+                              await cache.invalidateQueries({
+                                queryKey: ['checkout-orders', user?.id],
+                              });
+                            }}
+                          />
+                        )}
+                        {(canCancel || canReport) && (
+                          <section
+                            className={`${styles.card} flex flex-wrap items-center justify-between gap-3`}
+                            aria-label="Order actions"
+                          >
+                            <div>
+                              <h2 className="text-sm font-semibold">Need help with this order?</h2>
+                              <p className="text-xs text-[var(--muted)]">
+                                {allItemsReceived
+                                  ? order.disputes?.change_of_mind?.available &&
+                                    order.disputes.change_of_mind.due_at
+                                    ? `You can report an issue or return eligible items until ${new Date(
+                                        order.disputes.change_of_mind.due_at
+                                      ).toLocaleDateString()}.`
+                                    : 'Report an issue with your received items.'
+                                  : 'Cancel an eligible order or report an issue with your items.'}
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                              {canCancel && (
+                                <button
+                                  type="button"
+                                  className={`${styles.button} ${styles.secondary}`}
+                                  onClick={() => setActiveModal('cancel')}
+                                >
+                                  Cancel order
+                                </button>
+                              )}
+                              {canReport && (
+                                <button
+                                  type="button"
+                                  className={`${styles.button} ${styles.secondary}`}
+                                  onClick={() => setActiveModal('dispute')}
+                                >
+                                  Report an issue
+                                </button>
+                              )}
+                            </div>
+                          </section>
+                        )}
+                      </>
+                    );
+                  })()}
+                  {order.recovery_required && (
+                    <section className={styles.notice} aria-label="Order status">
+                      <p>{order.message} A payment requires review. Do not pay again.</p>
                     </section>
                   )}
-                </div>
-                <aside className={styles.card} aria-label="Order summary">
-                  <span className={styles.eyebrow}>Your order summary</span>
-                  <h2 className="font-bold text-xl mt-3">{order.snapshot.store_name}</h2>
-                  {order.snapshot.promotion && (
-                    <p className={styles.caption}>
-                      {order.snapshot.promotion.title}: −
-                      {money(order.snapshot.promotion.discount_minor)}
-                    </p>
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      className={`${styles.button} ${styles.secondary} inline-flex w-full items-center justify-between`}
+                      aria-expanded={showMoreDetails}
+                      onClick={() => setShowMoreDetails((prev) => !prev)}
+                    >
+                      <span>More order details &amp; policy</span>
+                      {showMoreDetails ? (
+                        <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                  {showMoreDetails && (
+                    <div className="space-y-4">
+                      {order.snapshot.store_credit && (
+                        <div className={styles.notice}>
+                          <p>Goods value: {money(order.snapshot.goods_subtotal_minor!)}</p>
+                          <p>
+                            Same-store credit selected:{' '}
+                            {money(order.snapshot.store_credit.amount_minor)}. Used only on
+                            confirmed payment; released after a confirmed failure or cancellation.
+                          </p>
+                          <p>
+                            Cash items and fulfilment:{' '}
+                            {money(order.snapshot.known_total_minor ?? 0)}. A later refund restores
+                            the used credit separately from its confirmed cash refund.
+                          </p>
+                        </div>
+                      )}
+                      <ReturnPolicySummary policy={order.snapshot.return_policy} />
+                      {order.status === 'paid' && (
+                        <RefundCenter orderId={order.id} principal={user?.id} merchant={false} />
+                      )}
+                      {order.fulfilment_tracking?.cancellation_summary?.requests.some(
+                        (request) => request.state === 'deal_accepted'
+                      ) && (
+                        <p className={styles.notice}>
+                          Original payment totals remain in the order summary. Accepted revised
+                          prices and refunds due are listed separately above.
+                        </p>
+                      )}
+                      {!order.recovery_required && (
+                        <section
+                          className={styles.notice}
+                          aria-label={
+                            ['unpaid', 'cancelled', 'expired'].includes(order.status)
+                              ? 'Unpaid order status'
+                              : 'Order status'
+                          }
+                        >
+                          <p>
+                            {order.message}{' '}
+                            {order.status === 'unpaid' &&
+                              (order.reservations.some((hold) => hold.stock_secured)
+                                ? 'Only the selections marked as reserved below have a temporary hold.'
+                                : 'Stock is not reserved and may change before payment.')}
+                          </p>
+                        </section>
+                      )}
+                      {order.reservations.length > 0 && (
+                        <section className={styles.card} aria-label="Item reservations">
+                          <h2 className="font-bold text-xl">Item reservations</h2>
+                          {order.reservations.map((hold, index) => (
+                            <p key={index}>
+                              {hold.product_name} · {hold.quantity} {hold.unit_name}:{' '}
+                              {hold.state === 'consumed' ? (
+                                'Allocated after confirmed payment.'
+                              ) : (
+                                <>
+                                  {hold.stock_secured
+                                    ? 'Reserved until '
+                                    : 'Reservation no longer active. Original deadline: '}
+                                  {new Date(hold.expires_at).toLocaleString()}
+                                </>
+                              )}
+                            </p>
+                          ))}
+                          <p className={styles.caption}>
+                            Reservation expiry and agreed-price expiry are separate. No reservation
+                            is extended by refreshing this page.
+                          </p>
+                        </section>
+                      )}
+                    </div>
                   )}
-                  <p className="my-3">
-                    Goods subtotal:{' '}
-                    <strong>{money(order.snapshot.merchandise_subtotal_minor)}</strong>
-                  </p>
-                  <p>
-                    Delivery or pickup:{' '}
-                    {order.snapshot.fulfilment_fee_minor === null
-                      ? 'Needs confirmation'
-                      : money(order.snapshot.fulfilment_fee_minor)}
-                  </p>
-                  {order.payment_total_minor !== null && (
-                    <p>
-                      Payment total: <strong>{money(order.payment_total_minor)}</strong>
-                      {order.buyer_taxes_minor !== null && order.buyer_taxes_minor > 0 && (
-                        <span className={styles.caption}>
-                          {' '}
-                          · additional buyer taxes {money(order.buyer_taxes_minor)}
-                        </span>
+                  {activeModal && (
+                    <div
+                      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label={activeModal === 'cancel' ? 'Cancel order' : 'Report an issue'}
+                      onClick={() => setActiveModal(null)}
+                    >
+                      <div
+                        className="relative max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-[var(--ink)] shadow-2xl"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="mb-4 flex items-center justify-between gap-4">
+                          <h2 className="text-lg font-bold">
+                            {activeModal === 'cancel' ? 'Cancel order' : 'Report an issue'}
+                          </h2>
+                          <button
+                            type="button"
+                            className="rounded-lg border border-[var(--line)] p-1.5 text-[var(--muted)] hover:text-[var(--ink)]"
+                            aria-label="Close modal"
+                            onClick={() => setActiveModal(null)}
+                          >
+                            <X className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                        {activeModal === 'cancel' &&
+                          order.fulfilment_tracking?.cancellation_summary && (
+                            <PaidCancellation
+                              key={order.id}
+                              orderId={order.id}
+                              principalKey={user?.id}
+                              data={order.fulfilment_tracking.cancellation_summary}
+                              disabled={detail.isFetching}
+                              onRefresh={async () => {
+                                await cache.invalidateQueries({
+                                  queryKey: ['checkout-order', user?.id, orderId],
+                                });
+                                await cache.invalidateQueries({
+                                  queryKey: ['checkout-orders', user?.id],
+                                });
+                              }}
+                            />
+                          )}
+                        {activeModal === 'dispute' && order.disputes && (
+                          <ItemDisputes
+                            key={`${user?.id}:${order.id}`}
+                            orderId={order.id}
+                            data={order.disputes}
+                            merchant={false}
+                            principalKey={user?.id}
+                            disabled={detail.isFetching}
+                            onRefresh={async () => {
+                              await cache.invalidateQueries({
+                                queryKey: ['checkout-order', user?.id, orderId],
+                              });
+                              await cache.invalidateQueries({
+                                queryKey: ['checkout-orders', user?.id],
+                              });
+                            }}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <aside className={`${styles.card} space-y-4`} aria-label="Order summary">
+                  <div>
+                    <span className={styles.eyebrow}>Your order summary</span>
+                    <h2 className="mt-2 text-xl font-bold">{order.snapshot.store_name}</h2>
+                  </div>
+
+                  <div className="space-y-2 border-b border-[var(--line)] pb-4 text-sm">
+                    {order.snapshot.promotion && (
+                      <p className={styles.caption}>
+                        {order.snapshot.promotion.title}: −
+                        {money(order.snapshot.promotion.discount_minor)}
+                      </p>
+                    )}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[var(--muted)]">Goods subtotal</span>
+                      <strong>{money(order.snapshot.merchandise_subtotal_minor)}</strong>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[var(--muted)]">Delivery or pickup</span>
+                      <span>
+                        {order.snapshot.fulfilment_fee_minor === null
+                          ? 'Needs confirmation'
+                          : money(order.snapshot.fulfilment_fee_minor)}
+                      </span>
+                    </div>
+                    {order.payment_total_minor !== null && (
+                      <div className="flex items-center justify-between gap-2 pt-1 text-base">
+                        <span className="font-semibold">Payment total</span>
+                        <strong>{money(order.payment_total_minor)}</strong>
+                      </div>
+                    )}
+                    {order.buyer_taxes_minor !== null && order.buyer_taxes_minor > 0 && (
+                      <p className={styles.caption}>
+                        Additional buyer taxes: {money(order.buyer_taxes_minor)}
+                      </p>
+                    )}
+                    {(order.payment_status !== 'unavailable' || order.recovery_required) && (
+                      <p className={styles.caption}>
+                        {order.payment_status === 'confirmed'
+                          ? 'Payment confirmed.'
+                          : order.payment_status === 'refunded'
+                            ? 'Refund confirmed.'
+                            : order.recovery_required ||
+                                ['unknown', 'review', 'refund_required'].includes(
+                                  order.payment_status
+                                )
+                              ? 'This payment needs review. Do not pay again.'
+                              : 'Complete payment below or refresh status if you already paid.'}
+                      </p>
+                    )}
+                  </div>
+
+                  <PaylukCheckout
+                    key={order.id}
+                    orderId={order.id}
+                    status={order.status}
+                    expiresAt={order.payment_expires_at ?? order.expires_at}
+                  />
+                  {['unpaid', 'payment_pending'].includes(order.status) &&
+                    new Date(order.expires_at).getTime() <= Date.now() && (
+                      <button
+                        type="button"
+                        className={`${styles.button} w-full`}
+                        disabled={reorder.isPending}
+                        onClick={() => reorder.mutate()}
+                      >
+                        {reorder.isPending ? 'Adding to cart…' : 'Add items back to cart'}
+                      </button>
+                    )}
+                  {reorder.isError && (
+                    <p role="alert" className={styles.caption}>
+                      {errorMessage(
+                        reorder.error,
+                        'Could not add items back to cart. Open the product page to add them manually.'
                       )}
                     </p>
                   )}
-                  {(order.payment_status !== 'unavailable' || order.recovery_required) && (
-                    <p className={styles.caption}>
-                      {order.payment_status === 'confirmed'
-                        ? 'Payment confirmed.'
-                        : order.payment_status === 'refunded'
-                          ? 'Refund confirmed.'
-                          : order.recovery_required ||
-                              ['unknown', 'review', 'refund_required'].includes(
-                                order.payment_status
-                              )
-                            ? 'This payment needs review. Do not pay again.'
-                            : 'Complete payment below or refresh status if you already paid.'}
-                    </p>
-                  )}
-                  <PaylukTestCheckout key={order.id} orderId={order.id} status={order.status} />
                   {['unpaid', 'payment_pending'].includes(order.status) && (
-                    <p className={styles.caption}>
-                      Payment deadline: {new Date(order.expires_at).toLocaleString()}
-                    </p>
+                    <div className="border-t border-[var(--line)] pt-3">
+                      <p className={styles.caption}>
+                        Payment deadline:{' '}
+                        {new Date(order.payment_expires_at ?? order.expires_at).toLocaleString()}
+                      </p>
+                    </div>
                   )}
                   {order.status === 'unpaid' && (
                     <section className={styles.check} aria-label="Order availability">
@@ -832,10 +1037,10 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       Review your purchase
                     </Link>
                   )}
-                  <button type="button" className={styles.link} onClick={exportOrder}>
-                    Download order details
-                  </button>
-                  {order.status === 'unpaid' && (
+                  {(order.status === 'unpaid' ||
+                    (order.status === 'payment_pending' &&
+                      new Date(order.payment_expires_at ?? order.expires_at).getTime() <=
+                        Date.now())) && (
                     <section className={styles.check}>
                       <label>
                         <input
@@ -843,7 +1048,9 @@ export default function Orders({ orderId }: { orderId?: string }) {
                           checked={confirm}
                           onChange={(e) => setConfirm(e.target.checked)}
                         />{' '}
-                        Cancel this unpaid order
+                        {order.status === 'payment_pending'
+                          ? 'Cancel this expired order'
+                          : 'Cancel this unpaid order'}
                       </label>
                       <button
                         className={styles.button}
@@ -862,17 +1069,12 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       )}
                     </section>
                   )}
-                  <p className={styles.caption}>
-                    {order.retention_expires_at ? (
-                      <>
-                        These unpaid checkout details may be removed after{' '}
-                        {new Date(order.retention_expires_at).toLocaleDateString()}. Download a copy
-                        if you need it.
-                      </>
-                    ) : (
-                      'Payment audit records are retained for reconciliation. Download your order details if you need a copy.'
-                    )}
-                  </p>
+                  {order.retention_expires_at && (
+                    <p className={styles.caption}>
+                      These unpaid checkout details may be removed after{' '}
+                      {new Date(order.retention_expires_at).toLocaleDateString()}.
+                    </p>
+                  )}
                   <Link className={styles.link} href="/cart">
                     Back to your cart
                   </Link>

@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import Link from 'next/link';
 import Image from 'next/image';
+import { ArrowLeft, Star } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import CheckoutShell from '@/components/commerce/checkout-shell';
@@ -16,8 +17,9 @@ type Review = {
   body: string;
   author: string;
 };
-const card = 'rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3';
-const button = 'rounded-xl border border-[var(--line)] px-4 py-2 font-semibold disabled:opacity-50';
+const card = 'rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-5';
+const button =
+  'inline-flex items-center justify-center rounded-xl bg-[var(--orange)] px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50';
 function failure(error: unknown) {
   const detail = isAxiosError(error) ? error.response?.data?.detail : null;
   return typeof detail === 'string'
@@ -353,51 +355,75 @@ function FeedbackForm({
       }}
     >
       <h2 className="text-xl font-bold">{name}</h2>
-      <fieldset>
-        <legend>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium text-[var(--ink)]">
           {kind === 'product' ? 'How was this product?' : 'How was the store service?'}
         </legend>
-        <div className="flex gap-4">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <label key={n}>
-              <input
-                type="radio"
-                name={`${kind}-${targetId}-rating`}
-                value={n}
-                checked={rating === n}
-                required
-                onChange={() => setRating(n)}
-              />
-              {n} ★
-            </label>
-          ))}
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {[1, 2, 3, 4, 5].map((n) => {
+            const active = n <= rating;
+            return (
+              <label
+                key={n}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold transition ${
+                  rating === n
+                    ? 'border-[var(--orange)] bg-[var(--orange)]/10 text-[var(--orange)]'
+                    : 'border-[var(--line)] bg-transparent text-[var(--muted)] hover:border-[var(--orange)]/60'
+                }`}
+              >
+                <input
+                  type="radio"
+                  className="sr-only"
+                  name={`${kind}-${targetId}-rating`}
+                  value={n}
+                  checked={rating === n}
+                  required
+                  onChange={() => setRating(n)}
+                />
+                <Star
+                  className={`h-4 w-4 ${
+                    active ? 'fill-[var(--orange)] text-[var(--orange)]' : 'text-[var(--muted)]'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>{n}</span>
+              </label>
+            );
+          })}
         </div>
       </fieldset>
-      <label className="block">
-        Your feedback
+      <label className="block space-y-2 text-sm font-medium">
+        <span>Your feedback</span>
         <textarea
-          className="block w-full rounded-lg border p-3 bg-[var(--surface)]"
+          className="block min-h-[110px] w-full rounded-xl border border-[var(--line)] bg-transparent p-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--orange)] focus:outline-none"
+          placeholder="Share what worked well or what could be improved…"
           maxLength={2000}
           required
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
       </label>
-      <p>
+      <p className="text-xs text-[var(--muted)]">
         Avoid contact, bank and identity details. Your original rating and text stay unchanged; you
         can add follow-ups.
       </p>
       {rating > 0 && rating <= 2 && (
-        <p>
+        <p className="rounded-xl border border-[var(--line)] p-3 text-xs text-[var(--muted)]">
           You may contact the merchant or report a problem first. You can still publish honest
           feedback now.
         </p>
       )}
-      <label className="block">
-        <input type="checkbox" checked={ack} required onChange={(e) => setAck(e.target.checked)} />{' '}
-        I understand this feedback will be public.
+      <label className="flex items-start gap-2.5 text-sm text-[var(--muted)]">
+        <input
+          type="checkbox"
+          className="mt-1 h-4 w-4 rounded border-[var(--line)] accent-[var(--orange)]"
+          checked={ack}
+          required
+          onChange={(e) => setAck(e.target.checked)}
+        />
+        <span>I understand this feedback will be public.</span>
       </label>
-      <button className={button} disabled={save.isPending || !ack}>
+      <button className={button} disabled={save.isPending || !ack || rating === 0}>
         {save.isPending ? 'Publishing…' : 'Publish review'}
       </button>
       {save.isError && <p role="alert">{failure(save.error)}</p>}
@@ -420,13 +446,21 @@ export function PurchaseReviews({ orderId }: { orderId: string }) {
   });
   return (
     <CheckoutShell>
-      <main className="max-w-3xl mx-auto px-4 py-8 space-y-5">
-        <Link href={`/orders/${orderId}`}>Back to your order</Link>
-        <h1 className="text-3xl font-bold">Review your purchase</h1>
-        <p>
-          Product quality and store service are separate experiences. Reviews do not confirm
-          receipt, release funds or resolve a dispute.
-        </p>
+      <main className="mx-auto max-w-3xl px-4 py-10 space-y-6">
+        <div className="space-y-2">
+          <Link
+            href={`/orders/${orderId}`}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--orange)] hover:underline"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Back to your order</span>
+          </Link>
+          <h1 className="text-3xl font-bold tracking-tight">Review your purchase</h1>
+          <p className="text-sm text-[var(--muted)]">
+            Product quality and store service are separate experiences. Reviews do not confirm
+            receipt, release funds or resolve a dispute.
+          </p>
+        </div>
         {query.isPending && <p role="status">Checking verified receipt…</p>}
         {query.isError && <p role="alert">{failure(query.error)}</p>}
         {query.data && (
