@@ -168,10 +168,11 @@ export default function PaylukCheckout({
     setWidgetError('');
     autoLaunchedRef.current = false;
     try {
-      for (let step = 0; step < 8; step += 1) {
+      for (let step = 0; step < 6; step += 1) {
         const res = await payment.mutateAsync();
         if (cancelledRef.current || res.state !== 'preparing') break;
-        const waitMs = /busy|paced/i.test(res.message) ? 1500 : 350;
+        if (/busy with another/i.test(res.message)) break;
+        const waitMs = /paced|shortly/i.test(res.message) ? 6200 : 400;
         await new Promise((resolve) => setTimeout(resolve, waitMs));
         if (cancelledRef.current) break;
       }
@@ -379,21 +380,33 @@ export default function PaylukCheckout({
                   )}
                   <span>
                     {preparing || payment.isPending
-                      ? /busy|paced/i.test(payment.data?.message ?? '')
-                        ? 'Payluk is busy, retrying…'
-                        : /verify/i.test(payment.data?.message ?? '')
-                          ? 'Verifying payment quote…'
-                          : /open/i.test(payment.data?.message ?? '')
-                            ? 'Opening Payluk checkout…'
-                            : 'Preparing secure checkout…'
+                      ? /verify/i.test(payment.data?.message ?? '')
+                        ? 'Confirming payment details…'
+                        : /open/i.test(payment.data?.message ?? '')
+                          ? 'Opening payment window…'
+                          : 'Setting up payment…'
                       : payment.data
-                        ? 'Continue checkout'
-                        : 'Prepare payment'}
+                        ? 'Continue to payment'
+                        : 'Pay with Payluk'}
                   </span>
                 </button>
               )}
-              {payment.data && !preparing && <p role="status">{payment.data.message}</p>}
-              {payment.isError && <p role="alert">{message(payment.error)}</p>}
+              {payment.data && !preparing && payment.data.state !== 'ready' && (
+                <p role="status" className="text-xs text-[var(--muted)]">
+                  {/busy with another|unavailable|review|confirmation/i.test(payment.data.message)
+                    ? "We couldn't connect to the payment service right now. Please wait a moment and try again."
+                    : /paced|shortly/i.test(payment.data.message)
+                      ? 'Payment setup is taking a little longer than usual. Click Continue to payment to finish.'
+                      : payment.data.message}
+                </p>
+              )}
+              {payment.isError && (
+                <p role="alert" className="text-xs text-rose-700">
+                  {/too many|busy|unavailable/i.test(message(payment.error))
+                    ? "We couldn't start your payment right now. Please wait a moment and try again."
+                    : message(payment.error)}
+                </p>
+              )}
               {widgetError && <p role="alert">{widgetError}</p>}
               <button
                 type="button"

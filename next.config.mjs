@@ -4,6 +4,9 @@
 // next.config.mjs
 const nextConfig = {
   output: 'standalone',
+  experimental: {
+    agentUpgrade: 'security',
+  },
   async redirects() {
     return [
       '/explore',
