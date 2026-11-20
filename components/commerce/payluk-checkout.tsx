@@ -119,6 +119,20 @@ export default function PaylukCheckout({
       setRefreshing(false);
     }
   }
+
+  useEffect(() => {
+    if (!confirming || status === 'paid') return;
+    let attempts = 0;
+    const maxAttempts = 6;
+    const interval = setInterval(async () => {
+      attempts += 1;
+      await refresh();
+      if (attempts >= maxAttempts) {
+        setConfirming(false);
+      }
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [confirming, status]);
   function launch() {
     setWidgetError('');
     const widget = (window as Window & { EscrowCheckout?: Widget }).EscrowCheckout;
@@ -259,6 +273,71 @@ export default function PaylukCheckout({
                   This order&apos;s 15-minute payment window has expired. Add the items back to your
                   cart to start a fresh checkout, or refresh status if you already paid.
                 </p>
+              ) : status === 'payment_pending' ? (
+                <>
+                  <button
+                    type="button"
+                    className={`${styles.button} inline-flex w-full items-center justify-center gap-2`}
+                    disabled={refreshing || isFetchingOrder}
+                    onClick={() => void refresh()}
+                  >
+                    {(refreshing || isFetchingOrder) && (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    )}
+                    <span>
+                      {refreshing || isFetchingOrder
+                        ? 'Checking payment status with Payluk…'
+                        : 'Refresh payment status'}
+                    </span>
+                  </button>
+
+                  {payment.data?.state === 'ready' ? (
+                    <>
+                      {payment.data.widget_url && (
+                        <Script
+                          src={payment.data.widget_url}
+                          strategy="afterInteractive"
+                          onLoad={() => setWidgetReady(true)}
+                          onReady={() => setWidgetReady(true)}
+                          onError={() =>
+                            setWidgetError(
+                              'Payluk checkout script could not load. No payment is confirmed.'
+                            )
+                          }
+                        />
+                      )}
+                      <button
+                        type="button"
+                        className={`${styles.button} ${styles.secondary}`}
+                        disabled={
+                          !consent ||
+                          (!widgetReady &&
+                            (typeof window === 'undefined' ||
+                              !(window as Window & { EscrowCheckout?: Widget }).EscrowCheckout))
+                        }
+                        onClick={launch}
+                      >
+                        Re-open Payluk checkout
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className={`${styles.button} ${styles.secondary} inline-flex w-full items-center justify-center gap-2`}
+                      disabled={!consent || preparing || payment.isPending || stopped}
+                      onClick={() => void startCheckout()}
+                    >
+                      {(preparing || payment.isPending) && (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      )}
+                      <span>
+                        {preparing || payment.isPending
+                          ? 'Preparing secure checkout…'
+                          : 'Resume payment checkout'}
+                      </span>
+                    </button>
+                  )}
+                </>
               ) : payment.data?.state === 'ready' ? (
                 <>
                   {payment.data.widget_url && (
@@ -316,23 +395,6 @@ export default function PaylukCheckout({
               {payment.data && !preparing && <p role="status">{payment.data.message}</p>}
               {payment.isError && <p role="alert">{message(payment.error)}</p>}
               {widgetError && <p role="alert">{widgetError}</p>}
-              {(status === 'payment_pending' || confirming) && (
-                <button
-                  type="button"
-                  className={`${styles.button} ${styles.secondary} inline-flex w-full items-center justify-center gap-2`}
-                  disabled={refreshing || isFetchingOrder}
-                  onClick={() => void refresh()}
-                >
-                  {(refreshing || isFetchingOrder) && (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  )}
-                  <span>
-                    {refreshing || isFetchingOrder
-                      ? 'Checking payment status with Payluk…'
-                      : 'Refresh payment status'}
-                  </span>
-                </button>
-              )}
               <button
                 type="button"
                 className={`${styles.link} text-left`}

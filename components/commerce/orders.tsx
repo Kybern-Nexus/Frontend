@@ -977,8 +977,9 @@ export default function Orders({ orderId }: { orderId?: string }) {
                     status={order.status}
                     expiresAt={order.payment_expires_at ?? order.expires_at}
                   />
-                  {['unpaid', 'payment_pending'].includes(order.status) &&
-                    new Date(order.expires_at).getTime() <= Date.now() && (
+                  {['unpaid', 'payment_pending', 'expired'].includes(order.status) &&
+                    new Date(order.payment_expires_at ?? order.expires_at).getTime() <=
+                      Date.now() && (
                       <button
                         type="button"
                         className={`${styles.button} w-full`}
@@ -996,11 +997,13 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       )}
                     </p>
                   )}
-                  {['unpaid', 'payment_pending'].includes(order.status) && (
+                  {['unpaid', 'payment_pending', 'expired'].includes(order.status) && (
                     <div className="border-t border-[var(--line)] pt-3">
                       <p className={styles.caption}>
-                        Payment deadline:{' '}
-                        {new Date(order.payment_expires_at ?? order.expires_at).toLocaleString()}
+                        {new Date(order.payment_expires_at ?? order.expires_at).getTime() <=
+                        Date.now()
+                          ? `Payment window expired: ${new Date(order.payment_expires_at ?? order.expires_at).toLocaleString()}`
+                          : `Payment deadline: ${new Date(order.payment_expires_at ?? order.expires_at).toLocaleString()}`}
                       </p>
                     </div>
                   )}

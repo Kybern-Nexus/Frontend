@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
+import axios from 'axios';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import dashboard from '@/components/seller/MerchantDashboard.module.css';
@@ -125,6 +126,11 @@ export default function MerchantProceeds() {
   const { query, enabled, isInitializing } = useProceeds();
   const { user } = useAuth();
   const [page, setPage] = useState(1);
+  const [payoutAmount, setPayoutAmount] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [payoutSuccess, setPayoutSuccess] = useState<string | null>(null);
+  const [payoutError, setPayoutError] = useState<string | null>(null);
+
   const eligibility = useQuery({
     queryKey: ['payout-eligibility', user?.id],
     enabled,
@@ -140,6 +146,42 @@ export default function MerchantProceeds() {
     refetchInterval: 30000,
     queryFn: async () => (await api.get<History>(`${base}/payouts`, { params: { page } })).data,
   });
+
+  const handleRequestPayout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPayoutError(null);
+    setPayoutSuccess(null);
+    const amountNum = parseFloat(payoutAmount);
+    if (isNaN(amountNum) || amountNum < 1000) {
+      setPayoutError('Minimum withdrawal amount is ₦1,000.');
+      return;
+    }
+    const amountMinor = Math.round(amountNum * 100);
+    const availableMinor = parseInt(query.data?.available_minor || '0', 10);
+    if (amountMinor > availableMinor) {
+      setPayoutError('Requested amount exceeds available proceeds.');
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const res = await api.post(`${base}/payouts`, {
+        client_id: crypto.randomUUID(),
+        amount_minor: amountMinor,
+      });
+      setPayoutSuccess(`Payout requested successfully. Reference: ${res.data.reference}`);
+      setPayoutAmount('');
+      void query.refetch();
+      void history.refetch();
+    } catch (err: unknown) {
+      const msg =
+        axios.isAxiosError(err) && err.response?.data?.detail
+          ? String(err.response.data.detail)
+          : 'Unable to initiate payout request. Please try again.';
+      setPayoutError(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
   return (
     <div className={`${dashboard.container} ${own.main}`}>
       <div className={styles.top}>
@@ -179,31 +221,165 @@ export default function MerchantProceeds() {
                 Only eligible released proceeds can be requested. Pending, disputed and processing
                 amounts are not available for a new payout.
               </p>
-              <div className={own.notice}>
-                <h3>Withdrawals are not available yet</h3>
-                {eligibility.isPending ? (
-                  <p role="status">Checking verification availability…</p>
-                ) : eligibility.isError ? (
-                  <p role="alert">
-                    Verification availability could not be confirmed.{' '}
-                    <button onClick={() => void eligibility.refetch()}>Check again</button>
+              {eligibility.isPending ? (
+                <p role="status">Checking verification availability…</p>
+              ) : eligibility.isError ? (
+                <div role="alert" className={own.notice}>
+                  <p>Verification availability could not be confirmed.</p>
+                  <button onClick={() => void eligibility.refetch()}>Check again</button>
+                </div>
+              ) : eligibility.data?.withdrawals_enabled ? (
+                <div className="mt-4 space-y-4">
+                  {eligibility.data.bank && (
+                    <div className="p-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs text-[var(--ink)] flex items-center justify-between">
+                      <div>
+                        <strong>{eligibility.data.bank.bank_name}</strong>
+                        <span className="text-[var(--muted)]">
+                          {' '}
+                          •••• {eligibility.data.bank.account_last_four}
+                        </span>
+                        <div className="text-[var(--muted)]">
+                          {eligibility.data.bank.account_name}
+                        </div>
+                      </div>
+                      <Link
+                        href="/seller/verification"
+                        className="text-[var(--orange)] font-semibold hover:underline text-xs"
+                      >
+                        Manage
+                      </Link>
+                    </div>
+                  )}
+
+                  {payoutSuccess && (
+                    <div
+                      role="status"
+                      className="p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs"
+                    >
+                      {payoutSuccess}
+                    </div>
+                  )}
+                  {payoutError && (
+                    <div
+                      role="alert"
+                      className="p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-xs"
+                    >
+                      {payoutError}
+                    </div>
+                  )}
+
+                  <form onSubmit={handleRequestPayout} className="space-y-3">
+                    <div>
+                      <div className="flex justify-between items-center text-xs mb-1">
+                        <label htmlFor="payout-amount" className="font-semibold text-[var(--ink)]">
+                          Amount (₦)
+                        </label>
+                        <span className="text-[var(--muted)]">
+                          Max: {amount(query.data?.available_minor)}
+                        </span>
+                      </div>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] font-bold text-sm">
+                          ₦
+                        </span>
+                        <input
+                          id="payout-amount"
+                          type="number"
+                          step="1"
+                          min="1000"
+                          max={
+                            query.data?.available_minor
+                              ? Math.floor(parseInt(query.data.available_minor, 10) / 100)
+                              : undefined
+                          }
+                          value={payoutAmount}
+                          onChange={(e) => setPayoutAmount(e.target.value)}
+                          placeholder="1,000"
+                          disabled={
+                            isSubmitting ||
+                            !query.data?.available_minor ||
+                            parseInt(query.data.available_minor, 10) < 100000
+                          }
+                          className="w-full pl-8 pr-16 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-sm font-semibold text-[var(--ink)] focus:outline-none focus:border-[var(--orange)]"
+                        />
+                        {query.data?.available_minor &&
+                          parseInt(query.data.available_minor, 10) >= 100000 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const availKobo = parseInt(query.data.available_minor || '0', 10);
+                                setPayoutAmount(String(Math.floor(availKobo / 100)));
+                              }}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--orange)] px-2 py-1 rounded bg-[var(--peach)] hover:opacity-80 transition"
+                            >
+                              Max
+                            </button>
+                          )}
+                      </div>
+                    </div>
+
+                    <div className="flex justify-between items-center text-xs text-[var(--muted)] py-1">
+                      <span>Provider fee: ₦0.00</span>
+                      <span>
+                        Net to bank:{' '}
+                        <strong className="text-[var(--ink)]">
+                          ₦{payoutAmount ? Number(payoutAmount).toLocaleString() : '0'}
+                        </strong>
+                      </span>
+                    </div>
+
+                    <div className={own.actions}>
+                      <button
+                        type="submit"
+                        disabled={
+                          isSubmitting ||
+                          !payoutAmount ||
+                          parseFloat(payoutAmount) < 1000 ||
+                          !query.data?.available_minor ||
+                          parseInt(query.data.available_minor, 10) < 100000 ||
+                          parseFloat(payoutAmount) * 100 > parseInt(query.data.available_minor, 10)
+                        }
+                        className={own.payoutSubmitBtn}
+                      >
+                        {isSubmitting ? 'Submitting…' : 'Request payout'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              ) : (
+                <>
+                  <div className={own.notice}>
+                    <h3>
+                      {eligibility.data?.bank_setup_available
+                        ? 'Bank account confirmation required'
+                        : 'Withdrawals are not available yet'}
+                    </h3>
+                    <p>
+                      {eligibility.data?.message ||
+                        'Identity and bank verification are not available yet. No verified status or bank beneficiary has been confirmed here.'}
+                    </p>
+                    {eligibility.data?.bank_setup_available && (
+                      <div className="mt-3">
+                        <Link
+                          href="/seller/verification"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[var(--orange)] hover:underline"
+                        >
+                          Set up payout bank account →
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                  <div className={own.actions}>
+                    <button disabled aria-describedby="payout-closed">
+                      Request payout
+                    </button>
+                  </div>
+                  <p id="payout-closed" className={styles.caption}>
+                    No payout can be initiated from this page. Provider fees, limits and bank
+                    details must be confirmed before withdrawals become available.
                   </p>
-                ) : (
-                  <p>
-                    Identity and bank verification are not available yet. No verified status or bank
-                    beneficiary has been confirmed here.
-                  </p>
-                )}
-              </div>
-              <div className={own.actions}>
-                <button disabled aria-describedby="payout-closed">
-                  Request payout
-                </button>
-              </div>
-              <p id="payout-closed" className={styles.caption}>
-                No payout can be initiated from this page. Provider fees, limits and bank details
-                must be confirmed before withdrawals become available.
-              </p>
+                </>
+              )}
             </section>
             <aside className={dashboard.card}>
               <h2>How proceeds become available</h2>
