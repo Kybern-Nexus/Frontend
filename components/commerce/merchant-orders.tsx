@@ -56,6 +56,15 @@ type Record = {
   };
   tracking: FulfilmentTracking;
   disputes?: DisputeSummary;
+  shipping_booking?: {
+    id: string;
+    courier_name: string;
+    courier_status: string;
+    state: string;
+    tracking_reference?: string | null;
+    wallet_debit_minor: number;
+    tracking?: { state: string; last_lookup_at?: string | null };
+  } | null;
 };
 const path = '/api/v1/commerce/fulfilments/merchant';
 const needsAttention = (i: Record) =>
@@ -184,11 +193,21 @@ function Action({ item, onSaved }: { item: Record; onSaved: (item: Record) => vo
         <>
           <label>
             Carrier (optional)
-            <input name="carrier" maxLength={100} disabled={action.isPending} />
+            <input
+              name="carrier"
+              maxLength={100}
+              defaultValue={item.shipping_booking?.courier_name ?? ''}
+              disabled={action.isPending}
+            />
           </label>
           <label>
             Tracking reference (optional)
-            <input name="tracking" maxLength={100} disabled={action.isPending} />
+            <input
+              name="tracking"
+              maxLength={100}
+              defaultValue={item.shipping_booking?.tracking_reference ?? ''}
+              disabled={action.isPending}
+            />
           </label>
           <label className={formStyles.ack}>
             <input type="checkbox" name="handed" required disabled={action.isPending} />I handed the
@@ -651,6 +670,36 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                   </address>
                 ) : (
                   <p>{item.fulfilment.terms.address}</p>
+                )}
+                {item.fulfilment.method === 'delivery' && (
+                  <div className={formStyles.notice}>
+                    {item.shipping_booking ? (
+                      <>
+                        <p>
+                          <strong>Shipbubble: {item.shipping_booking.courier_name}</strong> ·{' '}
+                          {item.shipping_booking.courier_status}
+                        </p>
+                        {item.shipping_booking.tracking_reference && (
+                          <p className="text-xs">
+                            Tracking ref: <code>{item.shipping_booking.tracking_reference}</code>
+                          </p>
+                        )}
+                        <Link
+                          className={styles.link}
+                          href={`/fulfilment/shipping?order_id=${item.id}`}
+                        >
+                          Manage Shipbubble shipment →
+                        </Link>
+                      </>
+                    ) : !item.completion?.complete ? (
+                      <Link
+                        className={styles.link}
+                        href={`/fulfilment/shipping?order_id=${item.id}`}
+                      >
+                        Book Shipbubble courier →
+                      </Link>
+                    ) : null}
+                  </div>
                 )}
                 <Link className={styles.link} href="/inventory">
                   View inventory →

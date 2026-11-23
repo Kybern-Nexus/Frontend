@@ -1,11 +1,21 @@
 'use client';
 import HoursSummary from '@/components/store/hours-summary';
-import { useState, FormEvent } from 'react';
+import { useState, useRef, FormEvent } from 'react';
 import { MapPin, Truck } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
+import axios from 'axios';
 import api from '@/config/axiosConfig';
 import styles from './checkout.module.css';
 import { FulfilmentData, FulfilmentChoice, money } from '@/lib/fulfilment';
+
+type LiveRateOption = {
+  option_id: string;
+  courier_name: string;
+  service_type: string;
+  customer_rate_minor: number;
+  pickup_estimate: string;
+  delivery_estimate: string;
+};
 
 type Props = {
   storeId: string;
@@ -14,13 +24,78 @@ type Props = {
   onReview: (choice: FulfilmentChoice | null) => void;
 };
 function PickerForm({
+  storeId,
   storeName,
   disabled,
   onReview,
   data,
-}: Omit<Props, 'storeId'> & { data: FulfilmentData }) {
+}: Props & { data: FulfilmentData }) {
   const [method, setMethod] = useState<'' | 'pickup' | 'delivery'>('');
+  const [quoteId, setQuoteId] = useState<string | null>(null);
+  const [rates, setRates] = useState<LiveRateOption[]>([]);
+  const [selectedOptionId, setSelectedOptionId] = useState<string>('');
+  const [loadingRates, setLoadingRates] = useState(false);
+  const [ratesError, setRatesError] = useState('');
+  const formRef = useRef<HTMLFormElement | null>(null);
   const selected = data && method ? data.terms[method] : null;
+  const activeRate = rates.find((r) => r.option_id === selectedOptionId) ?? null;
+
+  async function fetchLiveRates() {
+    if (!formRef.current) return;
+    const fields = new FormData(formRef.current);
+    const recipient = String(fields.get('recipient') || '').trim();
+    const phone = String(fields.get('phone') || '').trim();
+    const line = String(fields.get('line') || '').trim();
+    const city = String(fields.get('city') || '').trim();
+    const state = String(fields.get('state') || '').trim();
+    if (recipient.length < 2 || phone.length < 7 || line.length < 8 || city.length < 2 || !state) {
+      setRatesError(
+        'Fill in all recipient address fields above before fetching live courier rates.'
+      );
+      return;
+    }
+    setLoadingRates(true);
+    setRatesError('');
+    try {
+      const res = await api.post<{
+        id: string;
+        state: string;
+        message?: string;
+        result?: { options?: LiveRateOption[] };
+      }>(
+        '/api/v1/commerce/shipping/checkout-rates',
+        {
+          client_id: crypto.randomUUID(),
+          store_id: storeId,
+          address: { recipient, phone, line, city, state, country: 'NG' },
+        },
+        { timeout: 30000 }
+      );
+      const opts = res.data.result?.options ?? [];
+      if (res.data.state !== 'complete' || !opts.length) {
+        setRates([]);
+        setQuoteId(null);
+        setSelectedOptionId('');
+        setRatesError(
+          res.data.message || 'No live courier options were returned for this address.'
+        );
+        return;
+      }
+      setQuoteId(res.data.id);
+      setRates(opts);
+      setSelectedOptionId(opts[0].option_id);
+    } catch (err) {
+      const detail = axios.isAxiosError(err) ? err.response?.data?.detail : null;
+      setRatesError(
+        typeof detail === 'string'
+          ? detail
+          : 'Could not fetch live courier rates right now. You can retry or use store delivery.'
+      );
+    } finally {
+      setLoadingRates(false);
+    }
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!data) return;
@@ -29,10 +104,13 @@ function PickerForm({
       return;
     }
     const fields = new FormData(event.currentTarget);
+    const useLiveRate = method === 'delivery' && quoteId && activeRate;
     onReview({
       method,
       expected_settings_revision: data.revision,
-      expected_fee_minor: data.terms[method].fee_minor,
+      expected_fee_minor: useLiveRate
+        ? activeRate.customer_rate_minor
+        : data.terms[method].fee_minor,
       ...(method === 'delivery'
         ? {
             address: {
@@ -43,12 +121,16 @@ function PickerForm({
               state: String(fields.get('state')),
               country: 'NG' as const,
             },
+            ...(useLiveRate
+              ? { shipping_quote_id: quoteId, shipping_option_id: activeRate.option_id }
+              : {}),
           }
         : {}),
     });
   }
   return (
     <form
+      ref={formRef}
       className={styles.form}
       onSubmit={submit}
       aria-label={`Checkout options from ${storeName}`}
@@ -74,11 +156,13 @@ function PickerForm({
               Fulfilment fee
             </span>
             <strong className="text-sm font-bold text-[var(--ink)]">
-              {selected.fee_minor === null
-                ? 'Needs confirmation'
-                : selected.fee_minor === 0
-                  ? 'Free (₦0.00)'
-                  : money(selected.fee_minor)}
+              {method === 'delivery' && activeRate
+                ? `${money(activeRate.customer_rate_minor)} (${activeRate.courier_name})`
+                : selected.fee_minor === null
+                  ? 'Needs confirmation'
+                  : selected.fee_minor === 0
+                    ? 'Free (₦0.00)'
+                    : money(selected.fee_minor)}
             </strong>
           </div>
           {method === 'pickup' && data && (
@@ -178,6 +262,50 @@ function PickerForm({
               ? 'Delivery timing needs confirmation.'
               : `Seller estimates delivery ${data.terms.delivery.estimated_min_days}–${data.terms.delivery.estimated_max_days} days after dispatch.`}
           </p>
+          <div className="space-y-2.5 pt-2">
+            <button
+              type="button"
+              className={styles.link}
+              disabled={disabled || loadingRates}
+              onClick={() => void fetchLiveRates()}
+            >
+              {loadingRates ? 'Fetching live courier rates…' : 'Get live Shipbubble delivery rates'}
+            </button>
+            {ratesError && (
+              <p role="alert" className="text-xs text-red-600">
+                {ratesError}
+              </p>
+            )}
+            {rates.length > 0 && (
+              <div className="space-y-2" role="radiogroup" aria-label="Shipbubble courier options">
+                <p className="text-xs font-semibold text-[var(--muted)]">
+                  Select a live courier option:
+                </p>
+                {rates.map((r) => (
+                  <label
+                    key={r.option_id}
+                    className="flex cursor-pointer items-start justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2.5 text-xs"
+                  >
+                    <span className="flex items-start gap-2">
+                      <input
+                        type="radio"
+                        name="shipbubble_option"
+                        value={r.option_id}
+                        checked={selectedOptionId === r.option_id}
+                        onChange={() => setSelectedOptionId(r.option_id)}
+                      />
+                      <span>
+                        <strong>{r.courier_name}</strong>
+                        <br />
+                        <span className="text-[var(--muted)]">{r.delivery_estimate}</span>
+                      </span>
+                    </span>
+                    <strong className="shrink-0">{money(r.customer_rate_minor)}</strong>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
         </fieldset>
       )}
       <button
@@ -212,6 +340,7 @@ export default function FulfilmentPicker(props: Props) {
       {options.data && (
         <PickerForm
           {...props}
+          storeId={props.storeId}
           data={options.data}
           key={`${options.data.revision}:${options.data.accepting_orders}`}
           disabled={props.disabled || options.isFetching || options.isError}

@@ -41,6 +41,8 @@ export type FulfilmentChoice = {
   expected_settings_revision: number;
   expected_fee_minor: number | null;
   address?: DeliveryAddress;
+  shipping_quote_id?: string;
+  shipping_option_id?: string;
 };
 export const money = (amount: number) =>
   `₦${(BigInt(amount) / BigInt(100)).toLocaleString('en-NG')}.${(BigInt(amount) % BigInt(100)).toString().padStart(2, '0')}`;

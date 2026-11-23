@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
@@ -72,12 +73,14 @@ function BookingControl({
   rate,
   known,
   enabled,
+  orderId,
   refresh,
 }: {
   quote: Operation;
   rate: Rate;
   known?: Booking;
   enabled: boolean;
+  orderId?: string | null;
   refresh: () => void;
 }) {
   const [approved, setApproved] = useState(false);
@@ -92,6 +95,7 @@ function BookingControl({
             option_id: rate.option_id,
             acknowledged: approved,
             expected_wallet_debit_minor: rate.wallet_debit_minor,
+            ...(orderId ? { order_id: orderId } : {}),
           },
           { timeout: 30000 }
         )
@@ -582,6 +586,8 @@ function QuoteForm({
 }
 export default function ShippingTest() {
   const { user, isInitializing } = useAuth();
+  const searchParams = useSearchParams();
+  const orderId = searchParams?.get('order_id') || null;
   const cache = useQueryClient();
   const [consent, setConsent] = useState(false);
   const overview = useQuery({
@@ -592,8 +598,38 @@ export default function ShippingTest() {
     gcTime: 0,
     queryFn: async () => (await api.get<Overview>(root)).data,
   });
+  const prefill = useQuery({
+    queryKey: ['shipping-order-prefill', user?.id, orderId],
+    enabled: Boolean(user) && !isInitializing && Boolean(orderId),
+    retry: false,
+    queryFn: async () =>
+      (
+        await api.get<{
+          order_id: string;
+          order_reference: string;
+          recipient_address: {
+            label: string;
+            phone: string;
+            line: string;
+            city: string;
+            state: string;
+          };
+          store_address: string;
+          package_items: {
+            name: string;
+            description: string;
+            unit_amount_minor: number;
+            quantity: number;
+          }[];
+          booking: Booking | null;
+        }>(`${root}/orders/${orderId}/prefill`)
+      ).data,
+  });
   const refresh = () => {
     void cache.invalidateQueries({ queryKey: ['shipping', user?.id] });
+    if (orderId) {
+      void cache.invalidateQueries({ queryKey: ['shipping-order-prefill', user?.id, orderId] });
+    }
   };
   const addresses =
     overview.data?.operations?.filter(
@@ -611,9 +647,31 @@ export default function ShippingTest() {
         <h1 className="text-3xl font-bold">Delivery options</h1>
         <p className={styles.caption}>Shipbubble for {overview.data?.store_name || 'your store'}</p>
       </div>
-      <Link className={styles.link} href="/fulfilment">
-        Back to delivery and pickup
+      <Link className={styles.link} href={orderId ? `/seller/orders` : '/fulfilment'}>
+        {orderId ? 'Back to seller orders' : 'Back to delivery and pickup'}
       </Link>
+      {prefill.data && (
+        <div className={styles.notice} role="status">
+          <strong>Booking courier for Order {prefill.data.order_reference}</strong>
+          <p className="text-sm">
+            Destination: {prefill.data.recipient_address.label} ·{' '}
+            {prefill.data.recipient_address.line}, {prefill.data.recipient_address.city},{' '}
+            {prefill.data.recipient_address.state} ({prefill.data.recipient_address.phone})
+          </p>
+          {prefill.data.package_items[0] && (
+            <p className="text-sm">
+              Item: {prefill.data.package_items[0].name} · Value:{' '}
+              {money(prefill.data.package_items[0].unit_amount_minor)}
+            </p>
+          )}
+          {prefill.data.booking && (
+            <p className="text-sm font-semibold">
+              Linked booking: {prefill.data.booking.courier_name} ·{' '}
+              {prefill.data.booking.courier_status}
+            </p>
+          )}
+        </div>
+      )}
       {overview.isPending && <p role="status">Loading shipping setup…</p>}
       {overview.isError && <p role="alert">{failure(overview.error)}</p>}
       {overview.data && !overview.data.enabled && (
@@ -725,6 +783,7 @@ export default function ShippingTest() {
                       quote={q}
                       rate={r}
                       enabled={Boolean(overview.data?.booking_available)}
+                      orderId={orderId}
                       known={overview.data?.bookings?.find((b) => b.quote_id === q.id)}
                       refresh={refresh}
                     />
