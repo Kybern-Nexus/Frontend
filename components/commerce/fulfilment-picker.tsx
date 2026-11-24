@@ -222,7 +222,7 @@ function PickerForm({
             </span>
             <strong className="text-sm font-bold text-[var(--ink)]">
               {method === 'delivery'
-                ? 'Calculated on checkout review'
+                ? 'Calculated at payment'
                 : selected.fee_minor === null
                   ? 'Needs confirmation'
                   : selected.fee_minor === 0
@@ -233,7 +233,7 @@ function PickerForm({
           {method === 'delivery' && (
             <p className="text-xs leading-relaxed text-[var(--muted)]">
               We automatically select the best delivery option for your address based on speed and
-              price, and show the exact fee on your checkout review.
+              price, and show the exact fee on the payment page.
             </p>
           )}
           {method === 'pickup' && data && (
@@ -395,7 +395,7 @@ function PickerForm({
           (method === 'pickup' && !data.terms.pickup.enabled)
         }
       >
-        {loadingRates ? 'Calculating best delivery…' : `Review checkout from ${storeName}`}
+        {loadingRates ? 'Preparing payment…' : 'Continue to payment'}
       </button>
     </form>
   );
