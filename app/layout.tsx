@@ -4,6 +4,7 @@ import { Plus_Jakarta_Sans, Poppins, Inter } from 'next/font/google';
 import { PrimeReactProvider } from 'primereact/api';
 import { AuthProviderWithQueryClient } from '../context/authContext';
 import { RegistrationProvider } from '../context/registrationContext';
+import MobileNavBar from '@/components/navigation/MobileNavBar';
 import { ToastContainer } from 'react-toastify';
 import { StoreProviderWithQueryClient } from '@/context/storeContext';
 import { AddProductProviderWithQueryClient } from '@/context/addProductContext';
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <RegistrationProvider>
                   <AuthProviderWithQueryClient>
                     {children}
+                    <MobileNavBar />
                     <ToastContainer
                       limit={1}
                       position="top-right"

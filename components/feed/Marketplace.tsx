@@ -4,7 +4,6 @@ import React, { useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import PlatformHeader from '@/components/navigation/PlatformHeader';
 import PlatformFooter from '@/components/navigation/PlatformFooter';
-import MobileNavBar from '@/components/navigation/MobileNavBar';
 import SocialFeed from '@/components/feed/SocialFeed';
 
 function HomeContent() {
@@ -21,7 +20,6 @@ function HomeContent() {
       </div>
 
       <PlatformFooter />
-      <MobileNavBar />
     </div>
   );
 }

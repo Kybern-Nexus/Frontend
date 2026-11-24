@@ -11,7 +11,7 @@ export default function PlatformFooter() {
   const { user } = useAuth();
   const sellerUpgrade = useUpgradeToSeller();
   return (
-    <footer className="border-t border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] py-12 px-4 sm:px-6 lg:px-8 mt-12 transition-colors">
+    <footer className="border-t border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] pt-12 pb-24 md:py-12 px-4 sm:px-6 lg:px-8 mt-12 transition-colors">
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-center md:text-left">
         <div>
           <div className="mb-2 flex items-center justify-center md:justify-start">

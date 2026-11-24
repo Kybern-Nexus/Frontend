@@ -19,14 +19,15 @@ import {
   Compass,
   CheckCircle2,
   Bell,
+  Menu,
+  X,
+  Sun,
+  Moon,
 } from 'lucide-react';
-import { ChatIcon } from '@/components/icon/FeedIcons';
 import { useAuth } from '@/hooks/useAuth';
 import { useUpgradeToSeller } from '@/hooks/useUpgradeToSeller';
-import ThemeToggle from '@/components/theme/ThemeToggle';
-import MartsPlazaLogo from './MartsPlazaLogo';
+import { useTheme } from '@/components/theme/ThemeProvider';
 import { useDiscoveryPreferences } from '@/lib/discovery-preferences';
-import { useUnreadConversations } from '@/hooks/useUnreadConversations';
 
 interface PlatformHeaderProps {
   onSearch?: (query: string) => void;
@@ -45,6 +46,7 @@ export default function PlatformHeader({
   const router = useRouter();
   const { user, logoutUser } = useAuth();
   const sellerUpgrade = useUpgradeToSeller();
+  const { resolvedTheme, toggleTheme } = useTheme();
 
   const [search, setSearch] = useState({ source: currentSearch, value: currentSearch });
   if (search.source !== currentSearch) setSearch({ source: currentSearch, value: currentSearch });
@@ -81,9 +83,7 @@ export default function PlatformHeader({
         sum + (store.items?.reduce((n, item) => n + (Number(item.quantity) || 1), 0) ?? 0),
       0
     ) ?? 0;
-  const { unreadCount } = useUnreadConversations();
   const isMerchant = user?.role === 'MERCHANT';
-  const messagesHref = isMerchant ? '/seller/conversations' : '/messages';
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -196,190 +196,193 @@ export default function PlatformHeader({
           </button>
         </form>
 
-        {/* Header Actions */}
+        {/* Header Actions: Search + Cart + Hamburger icon at far right */}
         <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* Mobile search toggle */}
           <button
             type="button"
-            onClick={() => setMobileSearchOpen(!mobileSearchOpen)}
-            className="md:hidden p-2 rounded-xl text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--paper)] transition"
-            aria-label="Toggle search"
+            onClick={() => {
+              if (typeof window !== 'undefined' && window.innerWidth >= 768) {
+                searchInputRef.current?.focus();
+              } else {
+                setMobileSearchOpen(!mobileSearchOpen);
+              }
+            }}
+            className="p-2 rounded-xl text-white/90 hover:text-[var(--lime)] hover:bg-white/10 transition cursor-pointer"
+            aria-label="Search"
+            title="Search"
           >
             <Search className="w-5 h-5" />
           </button>
 
-          {/* Messages */}
-          <Link
-            href={messagesHref}
-            className="relative hidden min-[360px]:flex p-2 sm:px-3 sm:py-2 rounded-xl text-white/90 hover:text-[var(--lime)] hover:bg-white/10 items-center gap-1.5 transition text-xs font-semibold"
-            title="Messages"
-          >
-            <div className="relative">
-              <ChatIcon size={18} className="w-[18px] h-[18px]" />
-              {unreadCount > 0 && (
-                <span className="xl:hidden absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[var(--action-bg)] text-[var(--action-text)] text-[9px] font-black flex items-center justify-center leading-none">
-                  {unreadCount}
-                </span>
-              )}
-            </div>
-            <span className="hidden xl:inline">Messages</span>
-            {unreadCount > 0 && (
-              <span className="hidden xl:flex min-w-4 h-4 px-1 rounded-full bg-[var(--action-bg)] text-[var(--action-text)] text-[10px] font-black items-center justify-center leading-none">
-                {unreadCount}
-              </span>
-            )}
-          </Link>
-
-          {/* Saved */}
-          <Link
-            href="/saved"
-            className="hidden min-[360px]:flex p-2 sm:px-3 sm:py-2 rounded-xl text-white/90 hover:text-[var(--lime)] hover:bg-white/10 items-center gap-1.5 transition text-xs font-semibold"
-            title="Saved"
-          >
-            <Heart className="w-4 h-4" />
-            <span className="hidden xl:inline">Saved</span>
-          </Link>
-
-          {/* Cart Bag */}
+          {/* Cart */}
           <Link
             href="/cart"
-            className="relative p-2 sm:px-3 sm:py-2 rounded-xl text-white/90 hover:text-[var(--lime)] hover:bg-white/10 flex items-center gap-1.5 transition text-xs font-semibold"
+            className="relative p-2 rounded-xl text-white/90 hover:text-[var(--lime)] hover:bg-white/10 flex items-center justify-center transition"
+            aria-label="Cart"
             title="Cart"
           >
-            <ShoppingBag className="w-4 h-4" />
-            <span className="hidden xl:inline">Cart</span>
+            <ShoppingBag className="w-5 h-5" />
             {cartCount > 0 && (
-              <span className="absolute top-1 right-1 sm:static w-4 h-4 rounded-full bg-[var(--action-bg)] text-[var(--action-text)] text-[10px] font-black flex items-center justify-center leading-none">
+              <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-[var(--action-bg)] text-[var(--action-text)] text-[10px] font-black flex items-center justify-center leading-none">
                 {cartCount}
               </span>
             )}
           </Link>
 
-          {/* Theme Toggle */}
-          <ThemeToggle />
-
-          {/* User Profile / Menu */}
+          {/* Hamburger Menu */}
           <div className="relative" ref={dropdownRef}>
-            {user ? (
-              <button
-                type="button"
-                onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                className="w-9 h-9 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] font-bold text-xs flex items-center justify-center hover:border-[var(--line-strong)] focus:ring-2 focus:ring-[#9BBDFF] transition cursor-pointer"
-                aria-label="User menu"
-              >
-                {user.first_name?.[0]?.toUpperCase() || user.email[0].toUpperCase()}
-              </button>
-            ) : (
-              <Link
-                href="/login"
-                className="p-2 sm:px-3.5 sm:py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:text-[var(--orange)] hover:border-[var(--line-strong)] flex items-center gap-1.5 transition text-xs font-bold"
-                title="Log in"
-              >
-                <User className="w-4 h-4 text-[var(--orange)]" />
-                <span className="hidden sm:inline">Log in</span>
-              </Link>
-            )}
+            <button
+              type="button"
+              onClick={() => setUserDropdownOpen(!userDropdownOpen)}
+              className="p-2 rounded-xl text-white/90 hover:text-[var(--lime)] hover:bg-white/10 flex items-center justify-center transition cursor-pointer"
+              aria-label="Menu"
+              aria-expanded={userDropdownOpen}
+            >
+              {userDropdownOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
 
-            {/* Dropdown Menu */}
-            {userDropdownOpen && user && (
-              <div className="absolute right-0 mt-2 w-56 bg-[var(--surface)] border border-[var(--line)] rounded-2xl shadow-xl py-2 z-50 text-xs text-[var(--ink)] animate-in fade-in zoom-in-95 duration-150">
-                <div className="px-4 py-2.5 border-b border-[var(--line)]">
-                  <p className="font-bold truncate">
-                    {user.first_name ? `${user.first_name} ${user.last_name || ''}` : user.email}
-                  </p>
-                  <p className="text-[11px] text-[var(--muted)] truncate">{user.email}</p>
-                  <span className="inline-block mt-1 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--peach)] text-[var(--orange)] border border-[var(--orange)]/30">
-                    {user.role || 'BUYER'}
-                  </span>
-                </div>
+            {/* Hamburger Dropdown Menu */}
+            {userDropdownOpen && (
+              <div className="absolute right-0 mt-2 w-64 bg-[var(--surface)] border border-[var(--line)] rounded-2xl shadow-xl py-2 z-50 text-xs text-[var(--ink)] animate-in fade-in zoom-in-95 duration-150">
+                {user ? (
+                  <>
+                    <div className="px-4 py-2.5 border-b border-[var(--line)]">
+                      <p className="font-bold truncate">
+                        {user.first_name
+                          ? `${user.first_name} ${user.last_name || ''}`.trim()
+                          : user.email}
+                      </p>
+                      <p className="text-[11px] text-[var(--muted)] truncate">{user.email}</p>
+                      <span className="inline-block mt-1 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--peach)] text-[var(--orange)] border border-[var(--orange)]/30">
+                        {user.role || 'BUYER'}
+                      </span>
+                    </div>
 
-                {user.role === 'MERCHANT' && (
-                  <Link
-                    href="/seller"
-                    onClick={() => setUserDropdownOpen(false)}
-                    className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
-                  >
-                    <Store className="w-4 h-4 text-[var(--orange)]" />
-                    <span>Merchant Workspace</span>
-                  </Link>
-                )}
+                    {user.role === 'MERCHANT' && (
+                      <>
+                        <Link
+                          href="/seller"
+                          onClick={() => setUserDropdownOpen(false)}
+                          className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition font-semibold"
+                        >
+                          <Store className="w-4 h-4 text-[var(--orange)]" />
+                          <span>Merchant Workspace</span>
+                        </Link>
+                        {user.has_store === false && (
+                          <Link
+                            href="/create-store"
+                            onClick={() => setUserDropdownOpen(false)}
+                            className="flex items-center gap-2.5 px-4 py-2.5 text-[var(--orange)] font-semibold hover:bg-[var(--paper)] transition"
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                            <span>Complete store setup</span>
+                          </Link>
+                        )}
+                      </>
+                    )}
 
-                <Link
-                  href="/account/profile"
-                  onClick={() => setUserDropdownOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
-                >
-                  <User className="w-4 h-4 text-[var(--muted)]" />
-                  <span>My Profile</span>
-                </Link>
-
-                <Link
-                  href="/orders"
-                  onClick={() => setUserDropdownOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
-                >
-                  <ShoppingBag className="w-4 h-4 text-[var(--muted)]" />
-                  <span>My Orders</span>
-                </Link>
-
-                <Link
-                  href="/account/preferences"
-                  onClick={() => setUserDropdownOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
-                >
-                  <Compass className="w-4 h-4 text-[var(--muted)]" />
-                  <span>Discovery preferences</span>
-                </Link>
-                {user.role === 'MERCHANT' ? (
-                  user.has_store === false ? (
                     <Link
-                      href="/create-store"
-                      onClick={() => setUserDropdownOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2.5 text-[var(--orange)] font-semibold hover:bg-[var(--paper)] transition"
-                    >
-                      <Store className="w-4 h-4" />
-                      <span>Complete store setup</span>
-                    </Link>
-                  ) : (
-                    <Link
-                      href="/discovery-location"
+                      href="/notifications"
                       onClick={() => setUserDropdownOpen(false)}
                       className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
                     >
-                      <MapPin className="w-4 h-4 text-[var(--muted)]" />
-                      <span>Store discovery location</span>
+                      <Bell className="w-4 h-4 text-[var(--muted)]" />
+                      <span>Notification</span>
                     </Link>
-                  )
+
+                    <Link
+                      href="/saved"
+                      onClick={() => setUserDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
+                    >
+                      <Heart className="w-4 h-4 text-[var(--muted)]" />
+                      <span>Saved</span>
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={toggleTheme}
+                      className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-[var(--paper)] transition cursor-pointer text-left"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        {resolvedTheme === 'dark' ? (
+                          <Sun className="w-4 h-4 text-[#FFB36D]" />
+                        ) : (
+                          <Moon className="w-4 h-4 text-[var(--orange)]" />
+                        )}
+                        <span>Theme</span>
+                      </span>
+                      <span className="text-[11px] font-semibold text-[var(--muted)]">
+                        {resolvedTheme === 'dark' ? 'Dark' : 'Light'}
+                      </span>
+                    </button>
+
+                    {user.role !== 'MERCHANT' && (
+                      <button
+                        type="button"
+                        disabled={sellerUpgrade.isPending}
+                        onClick={() => {
+                          setUserDropdownOpen(false);
+                          sellerUpgrade.startSellerUpgrade();
+                        }}
+                        className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition text-left cursor-pointer disabled:opacity-50"
+                      >
+                        <Store className="w-4 h-4 text-[var(--orange)]" />
+                        <span>{sellerUpgrade.isPending ? 'Upgrading…' : 'Upgrade to seller'}</span>
+                      </button>
+                    )}
+
+                    <div className="border-t border-[var(--line)] my-1" />
+
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setUserDropdownOpen(false);
+                        await logoutUser();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-[var(--red)] hover:bg-[var(--red-soft)] transition cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      <span>Sign out</span>
+                    </button>
+                  </>
                 ) : (
-                  <button
-                    type="button"
-                    disabled={sellerUpgrade.isPending}
-                    onClick={() => {
-                      setUserDropdownOpen(false);
-                      sellerUpgrade.startSellerUpgrade();
-                    }}
-                    className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition text-left cursor-pointer disabled:opacity-50"
-                  >
-                    <Store className="w-4 h-4 text-[var(--muted)]" />
-                    <span>
-                      {sellerUpgrade.isPending ? 'Upgrading…' : 'Upgrade to seller account'}
-                    </span>
-                  </button>
+                  <>
+                    <Link
+                      href="/login"
+                      onClick={() => setUserDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 font-semibold hover:bg-[var(--paper)] transition"
+                    >
+                      <User className="w-4 h-4 text-[var(--orange)]" />
+                      <span>Log in</span>
+                    </Link>
+                    <Link
+                      href="/sign-up"
+                      onClick={() => setUserDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
+                    >
+                      <Store className="w-4 h-4 text-[var(--muted)]" />
+                      <span>Create an account</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={toggleTheme}
+                      className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-[var(--paper)] transition cursor-pointer text-left"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        {resolvedTheme === 'dark' ? (
+                          <Sun className="w-4 h-4 text-[#FFB36D]" />
+                        ) : (
+                          <Moon className="w-4 h-4 text-[var(--orange)]" />
+                        )}
+                        <span>Theme</span>
+                      </span>
+                      <span className="text-[11px] font-semibold text-[var(--muted)]">
+                        {resolvedTheme === 'dark' ? 'Dark' : 'Light'}
+                      </span>
+                    </button>
+                  </>
                 )}
-
-                <div className="border-t border-[var(--line)] my-1" />
-
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setUserDropdownOpen(false);
-                    await logoutUser();
-                  }}
-                  className="w-full flex items-center gap-2.5 px-4 py-2.5 text-[var(--red)] hover:bg-[var(--red-soft)] transition cursor-pointer"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span>Sign out</span>
-                </button>
               </div>
             )}
           </div>
