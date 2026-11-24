@@ -582,25 +582,25 @@ export default function Orders({ orderId }: { orderId?: string }) {
               </>
             )}
             {orderId && order && !detail.isError && (
-              <div className={styles.columns}>
-                <div className={styles.stack}>
-                  <section className={styles.card}>
-                    <div className={styles.storeHead}>
-                      <div>
-                        <p className={styles.caption}>
-                          {order.snapshot.store_name} · Order #{order.reference}
-                        </p>
-                        <h2 className="font-bold">
-                          {order.snapshot.items[0]?.product_name ?? order.reference}
-                          {order.snapshot.items.length > 1
-                            ? ` + ${order.snapshot.items.length - 1} more`
-                            : ''}
-                        </h2>
-                      </div>
-                      <span className={styles.pill}>{names[order.status]}</span>
+              <div className={styles.orderColumns}>
+                <section className={`${styles.card} ${styles.orderPrimary}`}>
+                  <div className={styles.storeHead}>
+                    <div>
+                      <p className={styles.caption}>
+                        {order.snapshot.store_name} · Order #{order.reference}
+                      </p>
+                      <h2 className="font-bold">
+                        {order.snapshot.items[0]?.product_name ?? order.reference}
+                        {order.snapshot.items.length > 1
+                          ? ` + ${order.snapshot.items.length - 1} more`
+                          : ''}
+                      </h2>
                     </div>
-                    <Selections order={order} />
-                  </section>
+                    <span className={styles.pill}>{names[order.status]}</span>
+                  </div>
+                  <Selections order={order} />
+                </section>
+                <div className={styles.orderDetails}>
                   <section className={styles.card} aria-label="Order fulfilment">
                     <h2 className="font-bold text-xl">
                       {order.snapshot.fulfilment.method === 'pickup'
@@ -919,7 +919,10 @@ export default function Orders({ orderId }: { orderId?: string }) {
                     </div>
                   )}
                 </div>
-                <aside className={`${styles.card} space-y-4`} aria-label="Order summary">
+                <aside
+                  className={`${styles.card} ${styles.orderAside} space-y-4`}
+                  aria-label="Order summary"
+                >
                   <div>
                     <span className={styles.eyebrow}>Your order summary</span>
                     <h2 className="mt-2 text-xl font-bold">{order.snapshot.store_name}</h2>

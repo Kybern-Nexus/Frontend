@@ -42,7 +42,7 @@ export default function PaylukCheckout({
 }) {
   const cache = useQueryClient();
   const { user, isInitializing } = useAuth();
-  const [consent, setConsent] = useState(false);
+  const [consent] = useState(true);
   const [phone, setPhone] = useState('');
   const [showPhoneModal, setShowPhoneModal] = useState(false);
   const [modalPhone, setModalPhone] = useState('');
@@ -268,22 +268,11 @@ export default function PaylukCheckout({
     payment.data?.state ?? ''
   );
   return (
-    <section className={styles.check} aria-label="Payluk payments">
+    <section className={styles.check} aria-label="Payment">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">Pay securely with Payluk</h3>
+        <h3 className="font-semibold">Complete payment</h3>
         {profile.data.environment === 'test' && <span className={styles.pill}>Test mode</span>}
       </div>
-      {!expired && (
-        <label className="flex items-start gap-2 text-xs text-[var(--muted)]">
-          <input
-            type="checkbox"
-            className="mt-0.5"
-            checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
-          />
-          <span>I agree to share my name, email and phone with Payluk.</span>
-        </label>
-      )}
       {profile.data.state !== 'verified' ? (
         <>
           {profile.data.phone_required && (
@@ -308,9 +297,9 @@ export default function PaylukCheckout({
           {enroll.data && enroll.data.state !== 'verified' && (
             <p role="status">
               {enroll.data.state === 'reconciliation_required'
-                ? 'Payluk could not verify your payment profile right now. Please try again in a moment.'
+                ? 'We could not verify your payment profile right now. Please try again in a moment.'
                 : enroll.data.state === 'review_required'
-                  ? 'Your payment profile is pending review (this can happen if your name or phone changed after an earlier Payluk setup). Please contact support or try again shortly.'
+                  ? 'Your payment profile is pending review (this can happen if your name or phone changed after an earlier payment profile setup). Please contact support or try again shortly.'
                   : 'Profile setup needs attention. Ensure your account has a first name, last name and valid phone number.'}
             </p>
           )}
@@ -331,7 +320,7 @@ export default function PaylukCheckout({
                       className="h-4 w-4 shrink-0 animate-spin text-[var(--accent)]"
                       aria-hidden="true"
                     />
-                    <span>Confirming your payment with Payluk…</span>
+                    <span>Confirming your payment…</span>
                   </div>
                   <p className="mt-1.5 text-[var(--muted)]">
                     Checking automatically every few seconds. Do not pay again.
@@ -355,7 +344,7 @@ export default function PaylukCheckout({
                     )}
                     <span>
                       {refreshing || isFetchingOrder
-                        ? 'Checking payment status with Payluk…'
+                        ? 'Checking payment status…'
                         : 'Refresh payment status'}
                     </span>
                   </button>
@@ -370,7 +359,7 @@ export default function PaylukCheckout({
                           onReady={() => setWidgetReady(true)}
                           onError={() =>
                             setWidgetError(
-                              'Payluk checkout script could not load. No payment is confirmed.'
+                              'Payment checkout could not load. No payment is confirmed.'
                             )
                           }
                         />
@@ -386,7 +375,7 @@ export default function PaylukCheckout({
                         }
                         onClick={launch}
                       >
-                        Re-open Payluk checkout
+                        Re-open payment checkout
                       </button>
                     </>
                   ) : (
@@ -416,9 +405,7 @@ export default function PaylukCheckout({
                       onLoad={() => setWidgetReady(true)}
                       onReady={() => setWidgetReady(true)}
                       onError={() =>
-                        setWidgetError(
-                          'Payluk checkout script could not load. No payment is confirmed.'
-                        )
+                        setWidgetError('Payment checkout could not load. No payment is confirmed.')
                       }
                     />
                   )}
@@ -433,7 +420,7 @@ export default function PaylukCheckout({
                     }
                     onClick={launch}
                   >
-                    Open Payluk checkout
+                    Open payment checkout
                   </button>
                 </>
               ) : (
@@ -455,7 +442,7 @@ export default function PaylukCheckout({
                           : 'Setting up payment…'
                       : payment.data
                         ? 'Continue to payment'
-                        : 'Pay with Payluk'}
+                        : 'Pay now'}
                   </span>
                 </button>
               )}
@@ -488,11 +475,11 @@ export default function PaylukCheckout({
                 <div className="space-y-1.5 text-xs text-[var(--muted)]">
                   <p>
                     {profile.data.environment === 'test'
-                      ? 'Test mode: payments are simulated. Use Payluk Test Bank.'
-                      : 'Payments are held by Payluk while your order is fulfilled.'}
+                      ? 'Test mode: payments are simulated using the test bank option.'
+                      : 'Payments are held securely while your order is fulfilled.'}
                   </p>
                   <p>
-                    Your Payluk profile is ready. The store owner must also set up their profile.
+                    Your payment profile is ready. The store owner must also set up their profile.
                   </p>
                   <p>
                     Use one order line with no delivery charge or store credit and a total of at
@@ -521,7 +508,7 @@ export default function PaylukCheckout({
               Phone number required for payment
             </h4>
             <p className="text-xs leading-relaxed text-[var(--muted)]">
-              Add a valid phone number to your account before continuing to Payluk payment.
+              Add a valid phone number to your account before continuing to payment.
             </p>
             <form onSubmit={(e) => void savePhoneAndContinue(e)} className="space-y-3">
               <label className="block text-xs font-semibold text-[var(--ink)]">

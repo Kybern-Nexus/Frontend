@@ -50,6 +50,49 @@
   gap: 28px;
   align-items: start;
 }
+.orderColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 350px);
+  gap: 22px 28px;
+  align-items: start;
+}
+.orderPrimary {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+.orderAside {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-width: 0;
+}
+.orderDetails {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+@media (max-width: 880px) {
+  .orderColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .orderPrimary,
+  .orderAside,
+  .orderDetails {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .orderPrimary {
+    order: 1;
+  }
+  .orderAside {
+    order: 2;
+  }
+  .orderDetails {
+    order: 3;
+  }
+}
 .stack {
   display: grid;
   gap: 22px;
