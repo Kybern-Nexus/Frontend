@@ -126,8 +126,8 @@ export default function MerchantBankSetup({
               <p className="text-xs text-[var(--muted)]">
                 With your permission, MartsPlaza sends your name, email and phone number to Payluk
                 to set up your payment profile. Profile and consent history are retained for payment
-                support and account security. This does not approve identity verification or
-                withdrawals.
+                support and account security. This does not verify your identity or business.
+                Resolve and confirm your payout bank account next.
               </p>
               <label className="flex items-start gap-2 text-xs">
                 <input
@@ -188,7 +188,7 @@ export default function MerchantBankSetup({
                 {!bank.current || bank.expired
                   ? 'A fresh account check is needed.'
                   : bank.state === 'confirmed'
-                    ? 'Details confirmed by you. Bank approval and identity checks are still pending.'
+                    ? 'Bank account resolved and confirmed. Withdrawal fees, available proceeds and account review checks still apply.'
                     : bank.state === 'resolved'
                       ? 'Account name resolved. Review these details before confirming.'
                       : bank.state === 'review'
@@ -206,7 +206,8 @@ export default function MerchantBankSetup({
                     />
                     <span>
                       I confirm these payout details and that I am authorised to use this individual
-                      or business account.
+                      or business account. If the resolved name is not yours or your business’s, do
+                      not confirm; check the details or contact support.
                     </span>
                   </label>
                   <button
@@ -335,8 +336,8 @@ export default function MerchantBankSetup({
             </button>
           )}
           <p className="text-xs text-[var(--muted)]">
-            Changing bank details requires a recent sign-in and fresh confirmation. It does not
-            change an existing payout’s destination. Confirmation alone does not enable new payouts.
+            Changing bank details requires a recent sign-in, a new account-name check and fresh
+            confirmation. It does not change an existing payout’s destination.
           </p>
         </>
       )}
@@ -364,8 +365,9 @@ export default function MerchantBankSetup({
         </div>
       )}
       <p className="text-xs text-[var(--muted)]">
-        Payout activation remains unavailable while identity and provider settlement checks are
-        incomplete.
+        Identity documents and CAC verification are not required for launch withdrawals. Bank
+        confirmation does not verify your identity or business. Account and financial review holds
+        can still pause withdrawals.
       </p>
     </div>
   );

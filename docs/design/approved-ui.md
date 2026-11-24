@@ -1,5 +1,26 @@
 # Approved MartsPlaza UI reference
 
+## Merchant bank-only launch policy (2026-11-24)
+
+The owner-approved Payluk bank-only policy changes copy and truthful statuses in
+`MerchantVerification`, `MerchantBankSetup` and merchant proceeds. The existing
+2026-10-24 handoff's merchant-verification/payout cards and styles are preserved.
+Bank confirmation is complete when current provider resolution and merchant
+consent exist; it never displays identity or business approval. Business/CAC
+verification is labelled as later scope and does not gate initial withdrawals.
+No BVN/NIN/document input or new verification badge is introduced.
+
+## Merchant payout fee review (2026-11-24)
+
+The merchant proceeds screen retains the card, notice, bank-mask and explicit
+review patterns inspected in the 2026-10-24 handoff's
+`prototype/merchant-payouts.js`. Its functional extension displays actual API
+bank amount, provider fee, total debit and expiry before acknowledgement and
+confirmation. It removes the assumed-zero fee and maximum shortcut. Adjusting
+the amount requires a new quote. No new standalone design approval is claimed.
+TypeScript, focused lint and the Vinext production build were validated;
+provider-backed browser acceptance remains separate.
+
 ## Buyer refund wallet extension (2026-11-18)
 
 The buyer wallet reuses the existing checkout shell, financial cards, notice,

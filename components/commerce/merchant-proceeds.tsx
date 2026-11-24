@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
@@ -35,6 +35,18 @@ type Payout = {
   created_at: string;
   reconciliation_required: boolean;
   restoration_pending: boolean;
+};
+type FeeQuote = {
+  id: string;
+  state: string;
+  bank_net_minor: string;
+  fee_minor: string | null;
+  amount_minor: string | null;
+  available_minor: string;
+  expires_at: string;
+  quote_version: string | null;
+  confirmation_required: boolean;
+  expired: boolean;
 };
 type History = { total: number; page_size: number; items: Payout[] };
 const base = '/api/v1/commerce';
@@ -131,6 +143,20 @@ export default function MerchantProceeds() {
   const [payoutSuccess, setPayoutSuccess] = useState<string | null>(null);
   const [payoutError, setPayoutError] = useState<string | null>(null);
 
+  const [feeQuote, setFeeQuote] = useState<FeeQuote | null>(null);
+  const [feeConsent, setFeeConsent] = useState(false);
+  const [quoteExpired, setQuoteExpired] = useState(false);
+  useEffect(() => {
+    if (!feeQuote) return;
+    const timer = setTimeout(
+      () => setQuoteExpired(true),
+      Math.max(0, Date.parse(feeQuote.expires_at) - Date.now())
+    );
+    return () => clearTimeout(timer);
+  }, [feeQuote]);
+  const quoteCommand = useRef<{ client_id: string; amount_minor: number } | null>(null);
+  const confirmationCommand = useRef<{ quote_id: string; client_id: string } | null>(null);
+
   const eligibility = useQuery({
     queryKey: ['payout-eligibility', user?.id],
     enabled,
@@ -151,33 +177,82 @@ export default function MerchantProceeds() {
     e.preventDefault();
     setPayoutError(null);
     setPayoutSuccess(null);
-    const amountNum = parseFloat(payoutAmount);
-    if (isNaN(amountNum) || amountNum < 1000) {
-      setPayoutError('Minimum withdrawal amount is ₦1,000.');
+    const parsed = /^(\d+)(?:\.(\d{1,2}))?$/.exec(payoutAmount);
+    const exact = parsed
+      ? BigInt(parsed[1]) * BigInt(100) + BigInt((parsed[2] || '').padEnd(2, '0'))
+      : BigInt(0);
+    if (exact < BigInt(100000) || exact > BigInt(Number.MAX_SAFE_INTEGER)) {
+      setPayoutError('Enter at least ₦1,000, with no more than two decimal places.');
       return;
     }
-    const amountMinor = Math.round(amountNum * 100);
-    const availableMinor = parseInt(query.data?.available_minor || '0', 10);
-    if (amountMinor > availableMinor) {
-      setPayoutError('Requested amount exceeds available proceeds.');
-      return;
+    const amountMinor = Number(exact);
+    if (feeQuote?.expired || quoteExpired) quoteCommand.current = null;
+    if (!quoteCommand.current || quoteCommand.current.amount_minor !== amountMinor) {
+      quoteCommand.current = { client_id: crypto.randomUUID(), amount_minor: amountMinor };
     }
     setIsSubmitting(true);
     try {
-      const res = await api.post(`${base}/payouts`, {
-        client_id: crypto.randomUUID(),
-        amount_minor: amountMinor,
-      });
-      setPayoutSuccess(`Payout requested successfully. Reference: ${res.data.reference}`);
-      setPayoutAmount('');
-      void query.refetch();
-      void history.refetch();
+      const res = await api.post<FeeQuote>(`${base}/payouts/quotes`, quoteCommand.current);
+      setFeeQuote(res.data);
+      setFeeConsent(false);
+      setQuoteExpired(false);
+      if (res.data.expired) quoteCommand.current = null;
     } catch (err: unknown) {
+      if (axios.isAxiosError(err) && err.response?.status === 409) quoteCommand.current = null;
       const msg =
         axios.isAxiosError(err) && err.response?.data?.detail
           ? String(err.response.data.detail)
           : 'Unable to initiate payout request. Please try again.';
       setPayoutError(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+  const confirmPayout = async () => {
+    if (!feeQuote?.quote_version || !feeConsent) return;
+    if (confirmationCommand.current?.quote_id !== feeQuote.id) {
+      confirmationCommand.current = { quote_id: feeQuote.id, client_id: crypto.randomUUID() };
+    }
+    setIsSubmitting(true);
+    setPayoutError(null);
+    try {
+      await api.post(`${base}/payouts`, {
+        ...confirmationCommand.current,
+        quote_version: feeQuote.quote_version,
+        acknowledged: true,
+      });
+      setPayoutSuccess('Payout requested. Track bank payment in your payout history below.');
+      setFeeQuote(null);
+      setFeeConsent(false);
+      setPayoutAmount('');
+      quoteCommand.current = null;
+      void query.refetch();
+      void history.refetch();
+    } catch (err) {
+      setPayoutError(
+        axios.isAxiosError(err) && typeof err.response?.data?.detail === 'string'
+          ? err.response.data.detail
+          : 'Unable to confirm payout. Retry this same confirmation.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+  const refreshQuote = async () => {
+    if (!feeQuote) return;
+    setIsSubmitting(true);
+    setPayoutError(null);
+    try {
+      const res = await api.get<FeeQuote>(`${base}/payouts/quotes/${feeQuote.id}`);
+      setFeeQuote(res.data);
+      setFeeConsent(false);
+      setQuoteExpired(false);
+    } catch (err) {
+      setPayoutError(
+        axios.isAxiosError(err) && typeof err.response?.data?.detail === 'string'
+          ? err.response.data.detail
+          : 'Fee confirmation is unavailable. Check again shortly.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -272,10 +347,10 @@ export default function MerchantProceeds() {
                     <div>
                       <div className="flex justify-between items-center text-xs mb-1">
                         <label htmlFor="payout-amount" className="font-semibold text-[var(--ink)]">
-                          Amount (₦)
+                          Amount to receive in your bank (₦)
                         </label>
                         <span className="text-[var(--muted)]">
-                          Max: {amount(query.data?.available_minor)}
+                          Available: {amount(query.data?.available_minor)}
                         </span>
                       </div>
                       <div className="relative">
@@ -285,15 +360,14 @@ export default function MerchantProceeds() {
                         <input
                           id="payout-amount"
                           type="number"
-                          step="1"
+                          step="0.01"
                           min="1000"
-                          max={
-                            query.data?.available_minor
-                              ? Math.floor(parseInt(query.data.available_minor, 10) / 100)
-                              : undefined
-                          }
                           value={payoutAmount}
-                          onChange={(e) => setPayoutAmount(e.target.value)}
+                          onChange={(e) => {
+                            setPayoutAmount(e.target.value);
+                            setFeeQuote(null);
+                            setFeeConsent(false);
+                          }}
                           placeholder="1,000"
                           disabled={
                             isSubmitting ||
@@ -302,32 +376,13 @@ export default function MerchantProceeds() {
                           }
                           className="w-full pl-8 pr-16 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-sm font-semibold text-[var(--ink)] focus:outline-none focus:border-[var(--orange)]"
                         />
-                        {query.data?.available_minor &&
-                          parseInt(query.data.available_minor, 10) >= 100000 && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const availKobo = parseInt(query.data.available_minor || '0', 10);
-                                setPayoutAmount(String(Math.floor(availKobo / 100)));
-                              }}
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--orange)] px-2 py-1 rounded bg-[var(--peach)] hover:opacity-80 transition"
-                            >
-                              Max
-                            </button>
-                          )}
                       </div>
                     </div>
 
-                    <div className="flex justify-between items-center text-xs text-[var(--muted)] py-1">
-                      <span>Provider fee: ₦0.00</span>
-                      <span>
-                        Net to bank:{' '}
-                        <strong className="text-[var(--ink)]">
-                          ₦{payoutAmount ? Number(payoutAmount).toLocaleString() : '0'}
-                        </strong>
-                      </span>
-                    </div>
-
+                    <p className="text-xs text-[var(--muted)]">
+                      The provider fee is added to your bank amount. Review the exact total before
+                      confirming.
+                    </p>
                     <div className={own.actions}>
                       <button
                         type="submit"
@@ -341,10 +396,99 @@ export default function MerchantProceeds() {
                         }
                         className={own.payoutSubmitBtn}
                       >
-                        {isSubmitting ? 'Submitting…' : 'Request payout'}
+                        {isSubmitting ? 'Checking…' : 'Review fees'}
                       </button>
                     </div>
                   </form>
+                  {feeQuote && (
+                    <section className={own.notice} aria-label="Review payout fees">
+                      <h3>Review your withdrawal</h3>
+                      {feeQuote.state === 'unknown' ? (
+                        <>
+                          <p>
+                            The provider fee is not confirmed yet. No withdrawal has been executed.
+                          </p>
+                          <button
+                            type="button"
+                            disabled={isSubmitting}
+                            onClick={() => void refreshQuote()}
+                          >
+                            Check fee quote
+                          </button>
+                        </>
+                      ) : feeQuote.state === 'consumed' ? (
+                        <p>
+                          This withdrawal has already been requested. Check your payout history
+                          below.
+                        </p>
+                      ) : feeQuote.state === 'review' ? (
+                        <p>This quote requires review. No withdrawal has been executed.</p>
+                      ) : (
+                        <>
+                          <p>To your bank: {amount(feeQuote.bank_net_minor)}</p>
+                          <p>Provider withdrawal fee: {amount(feeQuote.fee_minor)}</p>
+                          <p>
+                            <strong>
+                              Total from your proceeds: {amount(feeQuote.amount_minor)}
+                            </strong>
+                          </p>
+                          <p>
+                            Quote valid until {new Date(feeQuote.expires_at).toLocaleTimeString()}.
+                          </p>
+                          {feeQuote.expired || quoteExpired ? (
+                            <p>This quote has expired. Request a fresh fee quote.</p>
+                          ) : feeQuote.confirmation_required ? (
+                            <>
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={feeConsent}
+                                  onChange={(e) => setFeeConsent(e.target.checked)}
+                                />{' '}
+                                I agree to this fee and total deduction.
+                              </label>
+                              <button
+                                type="button"
+                                className={own.payoutSubmitBtn}
+                                disabled={isSubmitting || !feeConsent}
+                                onClick={() => void confirmPayout()}
+                              >
+                                {isSubmitting ? 'Confirming…' : 'Confirm withdrawal'}
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <p>
+                                Your available proceeds cannot cover this bank amount plus its fee.
+                              </p>
+                              {feeQuote.fee_minor !== null &&
+                                BigInt(feeQuote.available_minor) - BigInt(feeQuote.fee_minor) >=
+                                  BigInt(100000) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const adjusted =
+                                        BigInt(feeQuote.available_minor) -
+                                        BigInt(feeQuote.fee_minor!);
+                                      setPayoutAmount(
+                                        `${adjusted / BigInt(100)}.${(adjusted % BigInt(100)).toString().padStart(2, '0')}`
+                                      );
+                                      setFeeQuote(null);
+                                      setFeeConsent(false);
+                                    }}
+                                  >
+                                    Adjust amount for this fee
+                                  </button>
+                                )}
+                              <p>
+                                Review a fresh quote after changing the amount; its fee may differ.
+                              </p>
+                            </>
+                          )}
+                        </>
+                      )}
+                    </section>
+                  )}
                 </div>
               ) : (
                 <>
@@ -356,7 +500,7 @@ export default function MerchantProceeds() {
                     </h3>
                     <p>
                       {eligibility.data?.message ||
-                        'Identity and bank verification are not available yet. No verified status or bank beneficiary has been confirmed here.'}
+                        'Payout bank verification is not available yet. No verified identity or business status is implied.'}
                     </p>
                     {eligibility.data?.bank_setup_available && (
                       <div className="mt-3">

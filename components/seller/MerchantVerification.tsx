@@ -69,7 +69,7 @@ export default function MerchantVerification() {
           <span className={styles.eyebrow}>A little trust goes a long way</span>
           <h1 className={styles.dashboardTitle}>Bank account & verification</h1>
           <p className={styles.subheading}>
-            Set up where payouts go and track your identity checks.
+            Confirm where payouts go. Business verification comes later.
           </p>
         </div>
       </div>
@@ -83,7 +83,13 @@ export default function MerchantVerification() {
                 <h2 className="text-lg font-bold text-[var(--ink)]">Payout verification status</h2>
               </div>
               <span className={styles.pill}>
-                {eligibilityQuery.data?.bank_setup_available ? 'Setup pending' : 'Unavailable'}
+                {eligibilityQuery.data?.withdrawals_enabled
+                  ? 'Bank confirmed'
+                  : eligibilityQuery.data?.status === 'review_required'
+                    ? 'Review needed'
+                    : eligibilityQuery.data?.bank_setup_available
+                      ? 'Setup pending'
+                      : 'Unavailable'}
               </span>
             </div>
 
@@ -104,9 +110,9 @@ export default function MerchantVerification() {
               <p role="status">{eligibilityQuery.data?.message}</p>
             )}
             <p className="text-xs text-[var(--muted)] leading-relaxed mb-6">
-              Bank account validation and identity checks protect your earnings and maintain trust
-              across the MartsPlaza marketplace. Both checks must be completed before funds can be
-              transferred to your Nigerian bank account.
+              For launch, resolve your bank account name and confirm that you are authorised to use
+              the account. Payluk does not require additional identity documents. Available funds,
+              quoted fees and account security checks still apply to withdrawals.
             </p>
 
             <div className="space-y-4">
@@ -147,19 +153,19 @@ export default function MerchantVerification() {
                 </div>
               </div>
 
-              {/* Task 2: KYC & Business Identity */}
+              {/* Business verification: later scope */}
               <div className="p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] flex items-start gap-4">
                 <div className="w-10 h-10 rounded-xl bg-[var(--peach)] text-[var(--orange)] flex items-center justify-center flex-shrink-0">
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[var(--ink)]">Identity & business</h3>
-                    <span className={styles.pill}>Not available</span>
+                    <h3 className="text-sm font-bold text-[var(--ink)]">Business verification</h3>
+                    <span className={styles.pill}>Coming later</span>
                   </div>
                   <p className="text-xs text-[var(--muted)] mt-1">
-                    Identity verification is not available yet. Store verification badges do not
-                    confirm payout eligibility.
+                    Business/CAC verification is planned after launch and is not required for
+                    initial withdrawals. Bank confirmation does not grant a verified-business badge.
                   </p>
                 </div>
               </div>
@@ -195,8 +201,9 @@ export default function MerchantVerification() {
           <section className={styles.card}>
             <h3 className="text-sm font-bold text-[var(--ink)] mb-2">Compliance & Privacy</h3>
             <p className="text-xs text-[var(--muted)] leading-relaxed">
-              Do not send identity documents or bank details through conversations. Secure
-              verification instructions will appear here when the service is available.
+              Do not send identity documents or bank details through conversations. No BVN, NIN or
+              identity documents are collected in this launch flow. MartsPlaza may request
+              additional checks through a secure process when account concerns require review.
             </p>
           </section>
         </aside>
