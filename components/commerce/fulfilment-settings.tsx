@@ -230,193 +230,9 @@ function SettingsForm({
         </label>
       </fieldset>
 
-      <fieldset className={fieldsetClass} disabled={busy}>
-        <legend className="inline-flex items-center gap-1.5 px-1 text-sm font-bold text-[var(--ink)]">
-          <span>Seller delivery</span>
-          <FieldInfo
-            label="Seller delivery"
-            description="Allows buyers to choose delivery arranged directly by your store (separate from MartsPlaza courier delivery)."
-          />
-        </legend>
-
-        <label className="flex items-center gap-2 text-sm text-[var(--ink)]">
-          <input
-            type="checkbox"
-            checked={delivery.enabled}
-            onChange={(e) => setDelivery({ ...delivery, enabled: e.target.checked })}
-          />
-          <span>Offer seller delivery</span>
-          <FieldInfo
-            label="Offer seller delivery"
-            description="Shows Seller delivery as an option in the buyer's cart when their state is within your coverage."
-          />
-        </label>
-
-        <label className="block text-xs font-semibold text-[var(--ink)]">
-          <span className="inline-flex items-center gap-1.5">
-            <span>Delivery coverage</span>
-            <FieldInfo
-              label="Delivery coverage"
-              description="Choose whether your store delivers only to selected Nigerian states or nationwide."
-            />
-          </span>
-          <select
-            className={inputClass}
-            value={delivery.coverage}
-            onChange={(e) =>
-              setDelivery({
-                ...delivery,
-                coverage: e.target.value as 'states' | 'nationwide',
-                states: [],
-              })
-            }
-          >
-            <option value="states">Selected states</option>
-            <option value="nationwide">Nationwide in Nigeria</option>
-          </select>
-        </label>
-
-        {delivery.coverage === 'states' && (
-          <fieldset className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--paper,#fff)] p-3 text-xs text-[var(--ink)] sm:grid-cols-3">
-            <legend className="inline-flex items-center gap-1.5 px-1 font-semibold">
-              <span>Delivery states</span>
-              <FieldInfo
-                label="Delivery states"
-                description="Select every state your store can deliver to."
-              />
-            </legend>
-            {data.states.map((state) => (
-              <label key={state} className="flex items-center gap-1.5">
-                <input
-                  type="checkbox"
-                  checked={delivery.states.includes(state)}
-                  onChange={(e) =>
-                    setDelivery({
-                      ...delivery,
-                      states: e.target.checked
-                        ? [...delivery.states, state]
-                        : delivery.states.filter((s) => s !== state),
-                    })
-                  }
-                />
-                <span>{state}</span>
-              </label>
-            ))}
-          </fieldset>
-        )}
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className="block text-xs font-semibold text-[var(--ink)]">
-            <span className="inline-flex items-center gap-1.5">
-              <span>Delivery fee (₦)</span>
-              <FieldInfo
-                label="Delivery fee"
-                description="Flat delivery fee per store checkout. Enter 0 for free delivery, or leave blank if fee needs confirmation."
-              />
-            </span>
-            <input
-              className={inputClass}
-              type="number"
-              min="0"
-              step="0.01"
-              value={deliveryFee}
-              placeholder="Needs confirmation"
-              onChange={(e) => setDeliveryFee(e.target.value)}
-            />
-          </label>
-          <label className="block text-xs font-semibold text-[var(--ink)]">
-            <span className="inline-flex items-center gap-1.5">
-              <span>Dispatch within (days)</span>
-              <FieldInfo
-                label="Dispatch within"
-                description="How many days (1–7) after payment confirmation it takes your store to hand the order to a rider/courier."
-              />
-            </span>
-            <input
-              className={inputClass}
-              type="number"
-              min="1"
-              max="7"
-              value={delivery.dispatch_within_days ?? ''}
-              placeholder="e.g. 2"
-              onChange={(e) =>
-                setDelivery({
-                  ...delivery,
-                  dispatch_within_days: e.target.value ? Number(e.target.value) : null,
-                })
-              }
-            />
-          </label>
-          <label className="block text-xs font-semibold text-[var(--ink)]">
-            <span className="inline-flex items-center gap-1.5">
-              <span>Estimated delivery, min (days)</span>
-              <FieldInfo
-                label="Minimum delivery days"
-                description="Earliest expected arrival in days (1–60) after the order has been dispatched."
-              />
-            </span>
-            <input
-              className={inputClass}
-              type="number"
-              min="1"
-              max="60"
-              value={delivery.estimated_min_days ?? ''}
-              placeholder="e.g. 1"
-              onChange={(e) =>
-                setDelivery({
-                  ...delivery,
-                  estimated_min_days: e.target.value ? Number(e.target.value) : null,
-                })
-              }
-            />
-          </label>
-          <label className="block text-xs font-semibold text-[var(--ink)]">
-            <span className="inline-flex items-center gap-1.5">
-              <span>Estimated delivery, max (days)</span>
-              <FieldInfo
-                label="Maximum delivery days"
-                description="Latest expected arrival in days (1–60) after the order has been dispatched."
-              />
-            </span>
-            <input
-              className={inputClass}
-              type="number"
-              min="1"
-              max="60"
-              value={delivery.estimated_max_days ?? ''}
-              placeholder="e.g. 5"
-              onChange={(e) =>
-                setDelivery({
-                  ...delivery,
-                  estimated_max_days: e.target.value ? Number(e.target.value) : null,
-                })
-              }
-            />
-          </label>
-        </div>
-
-        <label className="block text-xs font-semibold text-[var(--ink)]">
-          <span className="inline-flex items-center gap-1.5">
-            <span>Delivery instructions</span>
-            <FieldInfo
-              label="Delivery instructions"
-              description="Optional notes shown to buyers (e.g., same-day dispatch cutoff times or rider call notice)."
-            />
-          </span>
-          <textarea
-            className={inputClass}
-            rows={2}
-            maxLength={1000}
-            placeholder="e.g., Orders paid before 2pm ship same day."
-            value={delivery.instructions}
-            onChange={(e) => setDelivery({ ...delivery, instructions: e.target.value })}
-          />
-        </label>
-      </fieldset>
-
       <p className="text-xs text-[var(--muted)]">
-        MartsPlaza delivery is not available yet. These options describe fulfilment arranged by your
-        store.
+        MartsPlaza delivery is enabled automatically using your store pickup address. Configure
+        store pickup above if you also allow buyers to collect orders in person.
       </p>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -474,7 +290,7 @@ export default function FulfilmentSettings() {
           <span className={dash.eyebrow}>Fulfilment &amp; store hours</span>
           <h1 className={dash.dashboardTitle}>Delivery and pickup</h1>
           <p className={dash.subheading}>
-            Configure opening hours, store pickup, seller delivery, and return policy terms.
+            Configure opening hours, store pickup, and return policy terms.
           </p>
         </div>
         <div className={dash.headerActions}>
@@ -486,10 +302,6 @@ export default function FulfilmentSettings() {
             <RefreshCw className="mr-1.5 inline h-3.5 w-3.5" />
             Refresh settings
           </button>
-          <Link href="/fulfilment/shipping" className={dash.storefrontLink}>
-            <Truck className="mr-1.5 inline h-3.5 w-3.5" />
-            Courier delivery options
-          </Link>
         </div>
       </div>
 
@@ -532,22 +344,11 @@ export default function FulfilmentSettings() {
           <div className={dash.card}>
             <h3 className="mb-2 text-sm font-bold text-[var(--ink)]">Checkout readiness</h3>
             <p className="mb-3 text-xs leading-relaxed text-[var(--muted)]">
-              Buyers must choose Store pickup or Seller delivery in their cart before they can place
-              an order. Enable at least one option and set your opening hours.
+              MartsPlaza delivery is calculated automatically at checkout from your store address.
+              Set your opening hours and enable Store pickup if you also offer in-person pickup.
             </p>
             <Link href="/inventory" className={dash.storefrontLink}>
               Manage inventory →
-            </Link>
-          </div>
-
-          <div className={dash.card}>
-            <h3 className="mb-2 text-sm font-bold text-[var(--ink)]">Courier delivery quotes</h3>
-            <p className="mb-3 text-xs leading-relaxed text-[var(--muted)]">
-              Validate pickup and destination addresses and preview Shipbubble courier rates
-              nationwide.
-            </p>
-            <Link href="/fulfilment/shipping" className={dash.storefrontLink}>
-              Open courier delivery →
             </Link>
           </div>
         </aside>

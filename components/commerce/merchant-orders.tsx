@@ -223,6 +223,42 @@ function Action({ item, onSaved }: { item: Record; onSaved: (item: Record) => vo
   );
 }
 
+function AutoShipButton({ item, onSaved }: { item: Record; onSaved: (item: Record) => void }) {
+  const ship = useMutation({
+    mutationFn: async () =>
+      (
+        await api.post<Record>(
+          `/api/v1/commerce/fulfilments/merchant/${item.id}/ship`,
+          {
+            client_id: crypto.randomUUID(),
+            expected_revision: item.tracking.revision,
+            expected_scope_version: item.tracking.scope_version,
+          },
+          { timeout: 30000 }
+        )
+      ).data,
+    onSuccess: onSaved,
+  });
+
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        className={styles.button}
+        disabled={ship.isPending}
+        onClick={() => ship.mutate()}
+      >
+        {ship.isPending ? 'Booking MartsPlaza courier…' : 'Book MartsPlaza courier & Dispatch'}
+      </button>
+      {ship.isError && (
+        <p role="alert" className={styles.error}>
+          {message(ship.error)}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function MerchantOrders({ orderId }: { orderId?: string }) {
   const { user, isInitializing } = useAuth();
   const searchParams = useSearchParams();
@@ -556,6 +592,26 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                 </section>
                 <section className={styles.card}>
                   {saved && <p role="status">{saved}</p>}
+                  {item.fulfilment.method === 'delivery' &&
+                    item.tracking.actions.includes('dispatch') && (
+                      <div className="mb-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 space-y-2">
+                        <p className="text-xs font-semibold text-[var(--ink)]">
+                          MartsPlaza courier dispatch
+                        </p>
+                        <p className="text-xs text-[var(--muted)]">
+                          Automatically books the buyer&apos;s selected Shipbubble courier and
+                          records dispatch.
+                        </p>
+                        <AutoShipButton
+                          item={item}
+                          onSaved={(next) => {
+                            cache.setQueryData(['merchant-order', user?.id, orderId], next);
+                            void cache.invalidateQueries({ queryKey: ['merchant-orders'] });
+                            setSaved('MartsPlaza courier booked and dispatch recorded.');
+                          }}
+                        />
+                      </div>
+                    )}
                   <Action
                     key={`${item.id}:${item.tracking.revision}`}
                     item={item}
@@ -684,20 +740,12 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                             Tracking ref: <code>{item.shipping_booking.tracking_reference}</code>
                           </p>
                         )}
-                        <Link
-                          className={styles.link}
-                          href={`/fulfilment/shipping?order_id=${item.id}`}
-                        >
-                          Manage Shipbubble shipment →
-                        </Link>
                       </>
                     ) : !item.completion?.complete ? (
-                      <Link
-                        className={styles.link}
-                        href={`/fulfilment/shipping?order_id=${item.id}`}
-                      >
-                        Book Shipbubble courier →
-                      </Link>
+                      <p className="text-xs text-[var(--muted)]">
+                        MartsPlaza courier will be booked automatically when you dispatch this
+                        order.
+                      </p>
                     ) : null}
                   </div>
                 )}

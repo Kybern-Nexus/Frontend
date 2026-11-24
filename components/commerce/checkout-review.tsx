@@ -193,7 +193,7 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
                         <h3 className={styles.step}>
                           {data.snapshot.fulfilment.method === 'pickup'
                             ? 'Store pickup'
-                            : 'Seller delivery'}
+                            : 'MartsPlaza delivery'}
                         </h3>
                         <p>
                           {data.snapshot.fulfilment_fee_minor === null

@@ -30,14 +30,14 @@ function PickerForm({
   onReview,
   data,
 }: Props & { data: FulfilmentData }) {
-  const [method, setMethod] = useState<'' | 'pickup' | 'delivery'>('');
+  const [method, setMethod] = useState<'pickup' | 'delivery'>('delivery');
   const [quoteId, setQuoteId] = useState<string | null>(null);
   const [rates, setRates] = useState<LiveRateOption[]>([]);
   const [selectedOptionId, setSelectedOptionId] = useState<string>('');
   const [loadingRates, setLoadingRates] = useState(false);
   const [ratesError, setRatesError] = useState('');
   const formRef = useRef<HTMLFormElement | null>(null);
-  const selected = data && method ? data.terms[method] : null;
+  const selected = data ? data.terms[method] : null;
   const activeRate = rates.find((r) => r.option_id === selectedOptionId) ?? null;
 
   async function fetchLiveRates() {
@@ -99,12 +99,14 @@ function PickerForm({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!data) return;
-    if (!method) {
-      onReview(null);
-      return;
-    }
     const fields = new FormData(event.currentTarget);
     const useLiveRate = method === 'delivery' && quoteId && activeRate;
+    if (method === 'delivery' && !useLiveRate) {
+      setRatesError(
+        'Click "Get live MartsPlaza delivery rates" first to calculate your delivery fee.'
+      );
+      return;
+    }
     onReview({
       method,
       expected_settings_revision: data.revision,
@@ -139,13 +141,11 @@ function PickerForm({
         Fulfilment for {storeName}
         <select
           aria-label={`Fulfilment for ${storeName}`}
-
           value={method}
           onChange={(e) => setMethod(e.target.value as typeof method)}
         >
-          <option value="">Confirm fulfilment later</option>
+          <option value="delivery">MartsPlaza delivery</option>
           {data?.terms.pickup.enabled && <option value="pickup">Store pickup</option>}
-          {data?.terms.delivery.enabled && <option value="delivery">Seller delivery</option>}
         </select>
       </label>
       {selected && (
@@ -156,8 +156,10 @@ function PickerForm({
               Fulfilment fee
             </span>
             <strong className="text-sm font-bold text-[var(--ink)]">
-              {method === 'delivery' && activeRate
-                ? `${money(activeRate.customer_rate_minor)} (${activeRate.courier_name})`
+              {method === 'delivery'
+                ? activeRate
+                  ? `${money(activeRate.customer_rate_minor)} (${activeRate.courier_name})`
+                  : 'Calculate rates below'
                 : selected.fee_minor === null
                   ? 'Needs confirmation'
                   : selected.fee_minor === 0
@@ -242,26 +244,13 @@ function PickerForm({
               <option value="" disabled>
                 Choose state
               </option>
-              {(data.terms.delivery.coverage === 'nationwide'
-                ? data.states
-                : data.terms.delivery.states
-              ).map((state) => (
+              {data.states.map((state) => (
                 <option key={state} value={state}>
                   {state}
                 </option>
               ))}
             </select>
           </label>
-          <p>
-            {data.terms.delivery.dispatch_within_days === null
-              ? 'Dispatch timing needs confirmation.'
-              : `Seller dispatches within ${data.terms.delivery.dispatch_within_days} days.`}
-          </p>
-          <p>
-            {data.terms.delivery.estimated_min_days === null
-              ? 'Delivery timing needs confirmation.'
-              : `Seller estimates delivery ${data.terms.delivery.estimated_min_days}–${data.terms.delivery.estimated_max_days} days after dispatch.`}
-          </p>
           <div className="space-y-2.5 pt-2">
             <button
               type="button"
@@ -269,7 +258,7 @@ function PickerForm({
               disabled={disabled || loadingRates}
               onClick={() => void fetchLiveRates()}
             >
-              {loadingRates ? 'Fetching live courier rates…' : 'Get live Shipbubble delivery rates'}
+              {loadingRates ? 'Fetching live courier rates…' : 'Get live MartsPlaza delivery rates'}
             </button>
             {ratesError && (
               <p role="alert" className="text-xs text-red-600">
@@ -277,7 +266,7 @@ function PickerForm({
               </p>
             )}
             {rates.length > 0 && (
-              <div className="space-y-2" role="radiogroup" aria-label="Shipbubble courier options">
+              <div className="space-y-2" role="radiogroup" aria-label="MartsPlaza courier options">
                 <p className="text-xs font-semibold text-[var(--muted)]">
                   Select a live courier option:
                 </p>
@@ -311,7 +300,9 @@ function PickerForm({
       <button
         type="submit"
         className={styles.button}
-        disabled={disabled || !data?.accepting_orders || !!(selected && !selected.enabled)}
+        disabled={
+          disabled || !data?.accepting_orders || (method === 'pickup' && !data.terms.pickup.enabled)
+        }
       >
         Review checkout from {storeName}
       </button>

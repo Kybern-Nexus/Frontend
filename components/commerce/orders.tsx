@@ -605,7 +605,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
                     <h2 className="font-bold text-xl">
                       {order.snapshot.fulfilment.method === 'pickup'
                         ? 'Store pickup'
-                        : 'Seller delivery'}
+                        : 'MartsPlaza delivery'}
                     </h2>
                     {order.snapshot.fulfilment.terms?.address && (
                       <p>{order.snapshot.fulfilment.terms.address}</p>
