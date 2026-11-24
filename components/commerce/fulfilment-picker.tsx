@@ -1,10 +1,11 @@
 'use client';
 import HoursSummary from '@/components/store/hours-summary';
-import { useState, useRef, FormEvent } from 'react';
+import { useState, FormEvent } from 'react';
 import { MapPin, Truck } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
+import { useAuth } from '@/hooks/useAuth';
 import styles from './checkout.module.css';
 import { FulfilmentData, FulfilmentChoice, money } from '@/lib/fulfilment';
 
@@ -17,12 +18,109 @@ type LiveRateOption = {
   delivery_estimate: string;
 };
 
+type SavedDeliveryAddress = {
+  recipient: string;
+  phone: string;
+  line: string;
+  city: string;
+  state: string;
+};
+
+function addressStorageKey(userId?: string | null) {
+  return `martsplaza:delivery-address:${userId || 'guest'}`;
+}
+
+function loadSavedAddress(key: string): SavedDeliveryAddress | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedDeliveryAddress>;
+    if (
+      parsed &&
+      typeof parsed.recipient === 'string' &&
+      typeof parsed.phone === 'string' &&
+      typeof parsed.line === 'string' &&
+      typeof parsed.city === 'string' &&
+      typeof parsed.state === 'string' &&
+      parsed.recipient.trim().length >= 2 &&
+      parsed.phone.trim().length >= 7 &&
+      parsed.line.trim().length >= 8 &&
+      parsed.city.trim().length >= 2 &&
+      parsed.state.trim().length >= 2
+    ) {
+      return {
+        recipient: parsed.recipient.trim(),
+        phone: parsed.phone.trim(),
+        line: parsed.line.trim(),
+        city: parsed.city.trim(),
+        state: parsed.state.trim(),
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveAddress(key: string, addr: SavedDeliveryAddress) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(addr));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+function estimateDeliveryHours(estimate: string): number {
+  const text = (estimate || '').toLowerCase();
+  if (!text) return 72;
+  if (text.includes('same day') || text.includes('today')) return 8;
+  const hourRange = text.match(/(\d+)\s*[-–to]+\s*(\d+)\s*hour/);
+  if (hourRange) return (Number(hourRange[1]) + Number(hourRange[2])) / 2;
+  const singleHour = text.match(/(\d+)\s*hour/);
+  if (singleHour) return Number(singleHour[1]);
+  const dayRange = text.match(/(\d+)\s*[-–to]+\s*(\d+)\s*(?:business\s*)?day/);
+  if (dayRange) return ((Number(dayRange[1]) + Number(dayRange[2])) / 2) * 24;
+  const singleDay = text.match(/(\d+)\s*(?:business\s*)?day/);
+  if (singleDay) return Number(singleDay[1]) * 24;
+  return 72;
+}
+
+function pickBestRateOption(options: LiveRateOption[]): LiveRateOption {
+  if (options.length === 1) return options[0];
+  const prices = options.map((o) => o.customer_rate_minor);
+  const times = options.map((o) => estimateDeliveryHours(o.delivery_estimate));
+  const minPrice = Math.min(...prices);
+  const maxPrice = Math.max(...prices);
+  const minTime = Math.min(...times);
+  const maxTime = Math.max(...times);
+
+  let bestIdx = 0;
+  let bestScore = Number.POSITIVE_INFINITY;
+  options.forEach((opt, idx) => {
+    const priceNorm =
+      maxPrice > minPrice ? (opt.customer_rate_minor - minPrice) / (maxPrice - minPrice) : 0;
+    const timeNorm = maxTime > minTime ? (times[idx] - minTime) / (maxTime - minTime) : 0;
+    const score = 0.6 * priceNorm + 0.4 * timeNorm;
+    if (
+      score < bestScore ||
+      (score === bestScore && opt.customer_rate_minor < options[bestIdx].customer_rate_minor)
+    ) {
+      bestScore = score;
+      bestIdx = idx;
+    }
+  });
+  return options[bestIdx];
+}
+
 type Props = {
   storeId: string;
   storeName: string;
   disabled: boolean;
   onReview: (choice: FulfilmentChoice | null) => void;
 };
+
 function PickerForm({
   storeId,
   storeName,
@@ -30,30 +128,62 @@ function PickerForm({
   onReview,
   data,
 }: Props & { data: FulfilmentData }) {
+  const { user } = useAuth();
+  const storageKey = addressStorageKey(user?.id);
+  const [savedAddress, setSavedAddress] = useState<SavedDeliveryAddress | null>(() =>
+    loadSavedAddress(storageKey)
+  );
+  const [editingAddress, setEditingAddress] = useState<boolean>(
+    () => !loadSavedAddress(storageKey)
+  );
+
+  const defaultName = user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : '';
+  const [recipient, setRecipient] = useState(savedAddress?.recipient ?? defaultName);
+  const [phone, setPhone] = useState(savedAddress?.phone ?? '');
+  const [line, setLine] = useState(savedAddress?.line ?? '');
+  const [city, setCity] = useState(savedAddress?.city ?? '');
+  const [stateValue, setStateValue] = useState(savedAddress?.state ?? '');
+
   const [method, setMethod] = useState<'pickup' | 'delivery'>('delivery');
-  const [quoteId, setQuoteId] = useState<string | null>(null);
-  const [rates, setRates] = useState<LiveRateOption[]>([]);
-  const [selectedOptionId, setSelectedOptionId] = useState<string>('');
   const [loadingRates, setLoadingRates] = useState(false);
   const [ratesError, setRatesError] = useState('');
-  const formRef = useRef<HTMLFormElement | null>(null);
   const selected = data ? data.terms[method] : null;
-  const activeRate = rates.find((r) => r.option_id === selectedOptionId) ?? null;
 
-  async function fetchLiveRates() {
-    if (!formRef.current) return;
-    const fields = new FormData(formRef.current);
-    const recipient = String(fields.get('recipient') || '').trim();
-    const phone = String(fields.get('phone') || '').trim();
-    const line = String(fields.get('line') || '').trim();
-    const city = String(fields.get('city') || '').trim();
-    const state = String(fields.get('state') || '').trim();
-    if (recipient.length < 2 || phone.length < 7 || line.length < 8 || city.length < 2 || !state) {
-      setRatesError(
-        'Fill in all recipient address fields above before fetching live courier rates.'
-      );
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!data) return;
+
+    if (method === 'pickup') {
+      onReview({
+        method: 'pickup',
+        expected_settings_revision: data.revision,
+        expected_fee_minor: data.terms.pickup.fee_minor,
+      });
       return;
     }
+
+    const activeAddress: SavedDeliveryAddress =
+      !editingAddress && savedAddress
+        ? savedAddress
+        : {
+            recipient: recipient.trim(),
+            phone: phone.trim(),
+            line: line.trim(),
+            city: city.trim(),
+            state: stateValue.trim(),
+          };
+
+    if (
+      activeAddress.recipient.length < 2 ||
+      activeAddress.phone.length < 7 ||
+      activeAddress.line.length < 8 ||
+      activeAddress.city.length < 2 ||
+      !activeAddress.state
+    ) {
+      setRatesError('Please fill in all recipient delivery address fields.');
+      return;
+    }
+
     setLoadingRates(true);
     setRatesError('');
     try {
@@ -67,74 +197,50 @@ function PickerForm({
         {
           client_id: crypto.randomUUID(),
           store_id: storeId,
-          address: { recipient, phone, line, city, state, country: 'NG' },
+          address: { ...activeAddress, country: 'NG' },
         },
         { timeout: 30000 }
       );
       const opts = res.data.result?.options ?? [];
       if (res.data.state !== 'complete' || !opts.length) {
-        setRates([]);
-        setQuoteId(null);
-        setSelectedOptionId('');
         setRatesError(
-          res.data.message || 'No live courier options were returned for this address.'
+          res.data.message || 'No live delivery options were returned for this address.'
         );
         return;
       }
-      setQuoteId(res.data.id);
-      setRates(opts);
-      setSelectedOptionId(opts[0].option_id);
+
+      const bestRate = pickBestRateOption(opts);
+      saveAddress(storageKey, activeAddress);
+      setSavedAddress(activeAddress);
+      setEditingAddress(false);
+
+      onReview({
+        method: 'delivery',
+        expected_settings_revision: data.revision,
+        expected_fee_minor: bestRate.customer_rate_minor,
+        address: {
+          ...activeAddress,
+          country: 'NG' as const,
+        },
+        shipping_quote_id: res.data.id,
+        shipping_option_id: bestRate.option_id,
+      });
     } catch (err) {
       const detail = axios.isAxiosError(err) ? err.response?.data?.detail : null;
       setRatesError(
         typeof detail === 'string'
           ? detail
-          : 'Could not fetch live courier rates right now. You can retry or use store delivery.'
+          : 'Could not calculate delivery cost right now. Please try again.'
       );
     } finally {
       setLoadingRates(false);
     }
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!data) return;
-    const fields = new FormData(event.currentTarget);
-    const useLiveRate = method === 'delivery' && quoteId && activeRate;
-    if (method === 'delivery' && !useLiveRate) {
-      setRatesError(
-        'Click "Get live MartsPlaza delivery rates" first to calculate your delivery fee.'
-      );
-      return;
-    }
-    onReview({
-      method,
-      expected_settings_revision: data.revision,
-      expected_fee_minor: useLiveRate
-        ? activeRate.customer_rate_minor
-        : data.terms[method].fee_minor,
-      ...(method === 'delivery'
-        ? {
-            address: {
-              recipient: String(fields.get('recipient')),
-              phone: String(fields.get('phone')),
-              line: String(fields.get('line')),
-              city: String(fields.get('city')),
-              state: String(fields.get('state')),
-              country: 'NG' as const,
-            },
-            ...(useLiveRate
-              ? { shipping_quote_id: quoteId, shipping_option_id: activeRate.option_id }
-              : {}),
-          }
-        : {}),
-    });
-  }
   return (
     <form
-      ref={formRef}
       className={styles.form}
-      onSubmit={submit}
+      onSubmit={(e) => void submit(e)}
       aria-label={`Checkout options from ${storeName}`}
     >
       <label>
@@ -142,12 +248,16 @@ function PickerForm({
         <select
           aria-label={`Fulfilment for ${storeName}`}
           value={method}
-          onChange={(e) => setMethod(e.target.value as typeof method)}
+          onChange={(e) => {
+            setMethod(e.target.value as typeof method);
+            setRatesError('');
+          }}
         >
           <option value="delivery">MartsPlaza delivery</option>
           {data?.terms.pickup.enabled && <option value="pickup">Store pickup</option>}
         </select>
       </label>
+
       {selected && (
         <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2.5 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -157,9 +267,7 @@ function PickerForm({
             </span>
             <strong className="text-sm font-bold text-[var(--ink)]">
               {method === 'delivery'
-                ? activeRate
-                  ? `${money(activeRate.customer_rate_minor)} (${activeRate.courier_name})`
-                  : 'Calculate rates below'
+                ? 'Calculated on checkout review'
                 : selected.fee_minor === null
                   ? 'Needs confirmation'
                   : selected.fee_minor === 0
@@ -167,6 +275,12 @@ function PickerForm({
                     : money(selected.fee_minor)}
             </strong>
           </div>
+          {method === 'delivery' && (
+            <p className="text-xs leading-relaxed text-[var(--muted)]">
+              We automatically select the best delivery option for your address based on speed and
+              price, and show the exact fee on your checkout review.
+            </p>
+          )}
           {method === 'pickup' && data && (
             <>
               <div className="flex items-start gap-2 text-xs leading-relaxed text-[var(--ink)]">
@@ -188,123 +302,145 @@ function PickerForm({
           )}
         </div>
       )}
+
       {method === 'pickup' && data && (
         <HoursSummary hours={data.business_hours} timeZone={data.hours_timezone} />
       )}
+
       {method === 'delivery' && data && (
         <fieldset>
-          <legend>Recipient address in Nigeria</legend>
-          <label>
-            Recipient name
-            <input
-              name="recipient"
-
-              required
-              minLength={2}
-              maxLength={100}
-              autoComplete="shipping name"
-            />
-          </label>
-          <label>
-            Recipient phone
-            <input
-              name="phone"
-
-              required
-              pattern="\+?[0-9]{7,15}"
-              type="tel"
-              autoComplete="shipping tel"
-            />
-          </label>
-          <label>
-            Delivery address
-            <input
-              name="line"
-
-              required
-              minLength={8}
-              maxLength={300}
-              autoComplete="shipping street-address"
-            />
-          </label>
-          <label>
-            City
-            <input
-              name="city"
-
-              required
-              minLength={2}
-              maxLength={100}
-              autoComplete="shipping address-level2"
-            />
-          </label>
-          <label>
-            State
-            <select name="state" required defaultValue="">
-              <option value="" disabled>
-                Choose state
-              </option>
-              {data.states.map((state) => (
-                <option key={state} value={state}>
-                  {state}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="space-y-2.5 pt-2">
-            <button
-              type="button"
-              className={styles.link}
-              disabled={disabled || loadingRates}
-              onClick={() => void fetchLiveRates()}
-            >
-              {loadingRates ? 'Fetching live courier rates…' : 'Get live MartsPlaza delivery rates'}
-            </button>
-            {ratesError && (
-              <p role="alert" className="text-xs text-red-600">
-                {ratesError}
-              </p>
+          <div className="flex items-center justify-between gap-2">
+            <legend>Delivery address in Nigeria</legend>
+            {savedAddress && !editingAddress && (
+              <button
+                type="button"
+                className={styles.link}
+                onClick={() => {
+                  setRecipient(savedAddress.recipient);
+                  setPhone(savedAddress.phone);
+                  setLine(savedAddress.line);
+                  setCity(savedAddress.city);
+                  setStateValue(savedAddress.state);
+                  setEditingAddress(true);
+                  setRatesError('');
+                }}
+              >
+                Change address
+              </button>
             )}
-            {rates.length > 0 && (
-              <div className="space-y-2" role="radiogroup" aria-label="MartsPlaza courier options">
-                <p className="text-xs font-semibold text-[var(--muted)]">
-                  Select a live courier option:
-                </p>
-                {rates.map((r) => (
-                  <label
-                    key={r.option_id}
-                    className="flex cursor-pointer items-start justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2.5 text-xs"
-                  >
-                    <span className="flex items-start gap-2">
-                      <input
-                        type="radio"
-                        name="shipbubble_option"
-                        value={r.option_id}
-                        checked={selectedOptionId === r.option_id}
-                        onChange={() => setSelectedOptionId(r.option_id)}
-                      />
-                      <span>
-                        <strong>{r.courier_name}</strong>
-                        <br />
-                        <span className="text-[var(--muted)]">{r.delivery_estimate}</span>
-                      </span>
-                    </span>
-                    <strong className="shrink-0">{money(r.customer_rate_minor)}</strong>
-                  </label>
-                ))}
-              </div>
+            {savedAddress && editingAddress && (
+              <button
+                type="button"
+                className={styles.link}
+                onClick={() => {
+                  setEditingAddress(false);
+                  setRatesError('');
+                }}
+              >
+                Use saved address
+              </button>
             )}
           </div>
+
+          {savedAddress && !editingAddress ? (
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3.5 text-xs space-y-1">
+              <p className="font-bold text-[var(--ink)]">{savedAddress.recipient}</p>
+              <p className="text-[var(--muted)]">{savedAddress.phone}</p>
+              <p className="text-[var(--ink)]">{savedAddress.line}</p>
+              <p className="text-[var(--muted)]">
+                {savedAddress.city}, {savedAddress.state}
+              </p>
+            </div>
+          ) : (
+            <>
+              <label>
+                Recipient name
+                <input
+                  name="recipient"
+                  value={recipient}
+                  onChange={(e) => setRecipient(e.target.value)}
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  autoComplete="shipping name"
+                />
+              </label>
+              <label>
+                Recipient phone
+                <input
+                  name="phone"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  required
+                  pattern="\+?[0-9]{7,15}"
+                  type="tel"
+                  autoComplete="shipping tel"
+                />
+              </label>
+              <label>
+                Delivery address
+                <input
+                  name="line"
+                  value={line}
+                  onChange={(e) => setLine(e.target.value)}
+                  required
+                  minLength={8}
+                  maxLength={300}
+                  autoComplete="shipping street-address"
+                />
+              </label>
+              <label>
+                City
+                <input
+                  name="city"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  autoComplete="shipping address-level2"
+                />
+              </label>
+              <label>
+                State
+                <select
+                  name="state"
+                  required
+                  value={stateValue}
+                  onChange={(e) => setStateValue(e.target.value)}
+                >
+                  <option value="" disabled>
+                    Choose state
+                  </option>
+                  {data.states.map((state) => (
+                    <option key={state} value={state}>
+                      {state}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+
+          {ratesError && (
+            <p role="alert" className="text-xs text-red-600 pt-1">
+              {ratesError}
+            </p>
+          )}
         </fieldset>
       )}
+
       <button
         type="submit"
         className={styles.button}
         disabled={
-          disabled || !data?.accepting_orders || (method === 'pickup' && !data.terms.pickup.enabled)
+          disabled ||
+          loadingRates ||
+          !data?.accepting_orders ||
+          (method === 'pickup' && !data.terms.pickup.enabled)
         }
       >
-        Review checkout from {storeName}
+        {loadingRates ? 'Calculating best delivery…' : `Review checkout from ${storeName}`}
       </button>
     </form>
   );
