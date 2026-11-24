@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { ChatIcon } from '@/components/icon/FeedIcons';
 import { useAuth } from '@/hooks/useAuth';
+import { useUpgradeToSeller } from '@/hooks/useUpgradeToSeller';
 import ThemeToggle from '@/components/theme/ThemeToggle';
 import MartsPlazaLogo from './MartsPlazaLogo';
 import { useDiscoveryPreferences } from '@/lib/discovery-preferences';
@@ -43,6 +44,7 @@ export default function PlatformHeader({
   const pathname = usePathname();
   const router = useRouter();
   const { user, logoutUser } = useAuth();
+  const sellerUpgrade = useUpgradeToSeller();
 
   const [search, setSearch] = useState({ source: currentSearch, value: currentSearch });
   if (search.source !== currentSearch) setSearch({ source: currentSearch, value: currentSearch });
@@ -329,23 +331,40 @@ export default function PlatformHeader({
                   <span>Discovery preferences</span>
                 </Link>
                 {user.role === 'MERCHANT' ? (
-                  <Link
-                    href="/discovery-location"
-                    onClick={() => setUserDropdownOpen(false)}
-                    className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
-                  >
-                    <MapPin className="w-4 h-4 text-[var(--muted)]" />
-                    <span>Store discovery location</span>
-                  </Link>
+                  user.has_store === false ? (
+                    <Link
+                      href="/create-store"
+                      onClick={() => setUserDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-[var(--orange)] font-semibold hover:bg-[var(--paper)] transition"
+                    >
+                      <Store className="w-4 h-4" />
+                      <span>Complete store setup</span>
+                    </Link>
+                  ) : (
+                    <Link
+                      href="/discovery-location"
+                      onClick={() => setUserDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
+                    >
+                      <MapPin className="w-4 h-4 text-[var(--muted)]" />
+                      <span>Store discovery location</span>
+                    </Link>
+                  )
                 ) : (
-                  <Link
-                    href="/account/profile"
-                    onClick={() => setUserDropdownOpen(false)}
-                    className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
+                  <button
+                    type="button"
+                    disabled={sellerUpgrade.isPending}
+                    onClick={() => {
+                      setUserDropdownOpen(false);
+                      sellerUpgrade.startSellerUpgrade();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition text-left cursor-pointer disabled:opacity-50"
                   >
                     <Store className="w-4 h-4 text-[var(--muted)]" />
-                    <span>Upgrade to seller account</span>
-                  </Link>
+                    <span>
+                      {sellerUpgrade.isPending ? 'Upgrading…' : 'Upgrade to seller account'}
+                    </span>
+                  </button>
                 )}
 
                 <div className="border-t border-[var(--line)] my-1" />
@@ -479,13 +498,33 @@ export default function PlatformHeader({
 
               {!isMerchantDashboard &&
                 (isMerchant ? (
-                  <Link
-                    href="/seller"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--action-bg)] text-[var(--action-text)] text-[11px] font-extrabold hover:brightness-110 transition shadow-2xs"
+                  user?.has_store === false ? (
+                    <Link
+                      href="/create-store"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--action-bg)] text-[var(--action-text)] text-[11px] font-extrabold hover:brightness-110 transition shadow-2xs"
+                    >
+                      <span>Complete store setup</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  ) : (
+                    <Link
+                      href="/seller"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--action-bg)] text-[var(--action-text)] text-[11px] font-extrabold hover:brightness-110 transition shadow-2xs"
+                    >
+                      <span>View store</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  )
+                ) : user ? (
+                  <button
+                    type="button"
+                    disabled={sellerUpgrade.isPending}
+                    onClick={() => sellerUpgrade.startSellerUpgrade()}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--action-bg)] text-[var(--action-text)] text-[11px] font-extrabold hover:brightness-110 transition shadow-2xs cursor-pointer disabled:opacity-50"
                   >
-                    <span>View store</span>
+                    <span>{sellerUpgrade.isPending ? 'Opening…' : 'Open a store'}</span>
                     <ArrowRight className="w-3 h-3" />
-                  </Link>
+                  </button>
                 ) : (
                   <Link
                     href="/create-store"

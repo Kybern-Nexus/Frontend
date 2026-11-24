@@ -26,6 +26,7 @@ import { setSessionUser, clearAuthTokens } from '@/utils/auth';
 import { invalidateCSRF } from '@/config/axiosConfig';
 import { getUserProfile } from '@/utils/api';
 import { pendingConversation, clearConversationReturn } from '@/lib/conversation-return';
+import { SellerUpgradeProvider } from '@/components/account/SellerUpgradeModal';
 
 export type UserType = 'BUYER' | 'MERCHANT' | 'UNSET';
 
@@ -35,6 +36,7 @@ export interface User {
   first_name?: string;
   last_name?: string;
   role?: 'BUYER' | 'MERCHANT' | 'UNSET';
+  has_store?: boolean;
 }
 
 export interface RegisterData {
@@ -411,7 +413,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 export function AuthProviderWithQueryClient({ children }: AuthProviderProps) {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>{children}</AuthProvider>
+      <AuthProvider>
+        <SellerUpgradeProvider>{children}</SellerUpgradeProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

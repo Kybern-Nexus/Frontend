@@ -25,6 +25,7 @@ import styles from './StoreSetupWizard.module.css';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { publicImagePath } from '@/components/media/product-image';
+import { useAuth } from '@/hooks/useAuth';
 
 const weekdays: [string, string][] = [
   ['mon', 'Monday'],
@@ -141,6 +142,7 @@ export default function StoreSetupWizard() {
 function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: string }) | null }) {
   const cache = useQueryClient();
   const router = useRouter();
+  const { user, setUser } = useAuth();
 
   // Wizard state
   const [step, setStep] = useState<number>(initialStore ? 4 : 1);
@@ -354,6 +356,9 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
         if (!storeId)
           throw new Error('Could not confirm your store. Reload to check before retrying.');
         setCreatedStoreId(String(storeId));
+        if (user) {
+          setUser({ ...user, has_store: true });
+        }
         if (selectedLogoFile) {
           try {
             const uploadData = new FormData();

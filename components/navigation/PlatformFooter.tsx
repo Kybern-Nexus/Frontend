@@ -5,9 +5,11 @@ import Link from 'next/link';
 
 import MartsPlazaLogo from './MartsPlazaLogo';
 import { useAuth } from '@/hooks/useAuth';
+import { useUpgradeToSeller } from '@/hooks/useUpgradeToSeller';
 
 export default function PlatformFooter() {
   const { user } = useAuth();
+  const sellerUpgrade = useUpgradeToSeller();
   return (
     <footer className="border-t border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] py-12 px-4 sm:px-6 lg:px-8 mt-12 transition-colors">
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-center md:text-left">
@@ -29,9 +31,24 @@ export default function PlatformFooter() {
             Explore
           </Link>
           {user?.role === 'MERCHANT' ? (
-            <Link href="/seller" className="hover:text-[var(--orange)] transition">
-              Merchant Workspace
-            </Link>
+            user.has_store === false ? (
+              <Link href="/create-store" className="hover:text-[var(--orange)] transition">
+                Complete store setup
+              </Link>
+            ) : (
+              <Link href="/seller" className="hover:text-[var(--orange)] transition">
+                Merchant Workspace
+              </Link>
+            )
+          ) : user ? (
+            <button
+              type="button"
+              disabled={sellerUpgrade.isPending}
+              onClick={() => sellerUpgrade.startSellerUpgrade()}
+              className="hover:text-[var(--orange)] transition cursor-pointer disabled:opacity-50"
+            >
+              {sellerUpgrade.isPending ? 'Opening…' : 'Open a store'}
+            </button>
           ) : (
             <Link href="/create-store" className="hover:text-[var(--orange)] transition">
               Open a store

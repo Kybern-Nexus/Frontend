@@ -5,7 +5,7 @@ import { ArrowRight, Package, ShieldCheck, ShoppingBag, Store } from 'lucide-rea
 import { BagIcon } from '@/components/icon/FeedIcons';
 import CheckoutShell from './checkout-shell';
 import styles from './checkout.module.css';
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
@@ -86,6 +86,11 @@ export function AddToCart({
   const { user, isInitializing } = useAuth();
   const cache = useQueryClient();
   const [message, setMessage] = useState('');
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(''), 3500);
+    return () => clearTimeout(timer);
+  }, [message]);
   const mutation = useMutation({
     mutationFn: async () => {
       const data = await cartSession<Cart>();
@@ -127,7 +132,7 @@ export function AddToCart({
           {mutation.isPending ? 'Adding…' : 'Add to cart'}
           {appearance === 'feed' && <BagIcon size={14} className="shrink-0" />}
         </button>
-        {(appearance !== 'feed' || message) && (
+        {appearance !== 'feed' && (
           <Link
             className="inline-flex min-h-[38px] items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)] transition hover:border-[var(--orange)] hover:text-[var(--orange)] whitespace-nowrap"
             href="/cart"
@@ -137,12 +142,19 @@ export function AddToCart({
         )}
       </div>
       {message && (
-        <p
+        <div
           role="status"
-          className={appearance === 'feed' ? 'text-xs mt-1.5 text-[var(--muted)]' : 'text-xs'}
+          aria-live="polite"
+          className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border border-[var(--line-strong)] bg-[var(--ink)] px-4 py-2 text-xs font-medium text-[var(--paper)] shadow-lg"
         >
-          {message}
-        </p>
+          <span>{message}</span>
+          <Link
+            href="/cart"
+            className="font-semibold underline underline-offset-2 text-[var(--orange)] whitespace-nowrap"
+          >
+            View cart
+          </Link>
+        </div>
       )}
     </div>
   );

@@ -25,6 +25,7 @@ import FeedDiscoveryRail from './FeedDiscoveryRail';
 import FeedPreferencesModal from './FeedPreferencesModal';
 import { useDiscoveryPreferences } from '@/lib/discovery-preferences';
 import { useAuth } from '@/hooks/useAuth';
+import { useUpgradeToSeller } from '@/hooks/useUpgradeToSeller';
 
 interface SocialFeedProps {
   initialQuery?: string;
@@ -40,6 +41,7 @@ export default function SocialFeed({
   onQueryChange,
 }: SocialFeedProps) {
   const { user } = useAuth();
+  const sellerUpgrade = useUpgradeToSeller();
   const [category, setCategory] = useState<string>('All finds');
   const [feedView, setFeedView] = useState<'For you' | 'Latest'>(storeId ? 'Latest' : 'For you');
   const query = initialQuery;
@@ -221,24 +223,45 @@ export default function SocialFeed({
         {/* Center Feed Column */}
         <section className="min-w-0 w-full" aria-label="Products from stores">
           {/* Seller Invitation Banner */}
-          {user?.role !== 'MERCHANT' && (
-            <Link
-              href="/user-type"
-              className="flex items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-[var(--peach)] border border-[var(--line-strong)]/30 mb-6 hover:border-[var(--orange)] transition-colors group"
-            >
-              <div className="min-w-0">
-                <strong className="text-sm sm:text-base font-bold text-[var(--ink)] block">
-                  Your products. Your own store.
-                </strong>
-                <small className="text-xs text-[var(--muted)] block mt-1">
-                  Reach new customers across Nigeria on MartsPlaza.
-                </small>
-              </div>
-              <span className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--action-bg)] hover:bg-[var(--orange-hover)] text-[var(--action-text)] shrink-0 flex items-center gap-1.5 transition-colors shadow-xs">
-                Open a store <ArrowRight className="w-3.5 h-3.5" />
-              </span>
-            </Link>
-          )}
+          {user?.role !== 'MERCHANT' &&
+            (user ? (
+              <button
+                type="button"
+                disabled={sellerUpgrade.isPending}
+                onClick={() => sellerUpgrade.startSellerUpgrade()}
+                className="w-full text-left flex items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-[var(--peach)] border border-[var(--line-strong)]/30 mb-6 hover:border-[var(--orange)] transition-colors group cursor-pointer disabled:opacity-60"
+              >
+                <div className="min-w-0">
+                  <strong className="text-sm sm:text-base font-bold text-[var(--ink)] block">
+                    Your products. Your own store.
+                  </strong>
+                  <small className="text-xs text-[var(--muted)] block mt-1">
+                    Reach new customers across Nigeria on MartsPlaza.
+                  </small>
+                </div>
+                <span className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--action-bg)] hover:bg-[var(--orange-hover)] text-[var(--action-text)] shrink-0 flex items-center gap-1.5 transition-colors shadow-xs">
+                  {sellerUpgrade.isPending ? 'Opening…' : 'Open a store'}{' '}
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
+            ) : (
+              <Link
+                href="/user-type"
+                className="flex items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-[var(--peach)] border border-[var(--line-strong)]/30 mb-6 hover:border-[var(--orange)] transition-colors group"
+              >
+                <div className="min-w-0">
+                  <strong className="text-sm sm:text-base font-bold text-[var(--ink)] block">
+                    Your products. Your own store.
+                  </strong>
+                  <small className="text-xs text-[var(--muted)] block mt-1">
+                    Reach new customers across Nigeria on MartsPlaza.
+                  </small>
+                </div>
+                <span className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--action-bg)] hover:bg-[var(--orange-hover)] text-[var(--action-text)] shrink-0 flex items-center gap-1.5 transition-colors shadow-xs">
+                  Open a store <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </Link>
+            ))}
 
           {/* Heading */}
           <div className="flex items-start justify-between gap-4 mb-5">

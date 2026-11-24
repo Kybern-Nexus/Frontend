@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
+import { useUpgradeToSeller } from '@/hooks/useUpgradeToSeller';
 import styles from '@/components/feed/discovery-preferences.module.css';
 
 type UserProfile = {
@@ -131,17 +132,9 @@ export default function ProfileForm() {
     onError: (err) => setPasswordMsg(errMessage(err, 'Could not save password.')),
   });
 
-  const upgradeRole = useMutation({
-    mutationFn: async () => (await api.post('/api/v1/auth/role/upgrade')).data,
-    onSuccess: async () => {
-      setUpgradeMsg('Upgraded to seller account. Redirecting to store setup…');
-      await queryClient.invalidateQueries({ queryKey: ['user-profile'] });
-      if (user) {
-        setUser({ ...user, role: 'MERCHANT' });
-      }
-      router.push('/create-store');
-    },
-    onError: (err) => setUpgradeMsg(errMessage(err, 'Could not upgrade account.')),
+  const upgradeRole = useUpgradeToSeller({
+    onSuccessMessage: (msg) => setUpgradeMsg(msg),
+    onErrorMessage: (msg) => setUpgradeMsg(msg),
   });
 
   if (isInitializing || profileQuery.isPending) {
@@ -375,7 +368,7 @@ export default function ProfileForm() {
                 disabled={upgradeRole.isPending}
                 onClick={() => {
                   setUpgradeMsg('');
-                  upgradeRole.mutate();
+                  upgradeRole.startSellerUpgrade();
                 }}
                 className="rounded-lg border border-[var(--orange)] px-4 py-2 text-xs font-semibold text-[var(--orange)] transition hover:bg-[var(--peach)]/40 disabled:opacity-50"
               >
