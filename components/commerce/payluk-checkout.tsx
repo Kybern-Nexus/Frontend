@@ -307,8 +307,11 @@ export default function PaylukCheckout({
           </button>
           {enroll.data && enroll.data.state !== 'verified' && (
             <p role="status">
-              Profile setup needs attention. Ensure your account has a first name, last name and
-              valid phone number.
+              {enroll.data.state === 'reconciliation_required'
+                ? 'Payluk could not verify your payment profile right now. Please try again in a moment.'
+                : enroll.data.state === 'review_required'
+                  ? 'Your payment profile is pending review (this can happen if your name or phone changed after an earlier Payluk setup). Please contact support or try again shortly.'
+                  : 'Profile setup needs attention. Ensure your account has a first name, last name and valid phone number.'}
             </p>
           )}
           {enroll.isError && <p role="alert">{message(enroll.error)}</p>}
