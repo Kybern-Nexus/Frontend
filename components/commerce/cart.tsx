@@ -111,32 +111,39 @@ export function AddToCart({
     );
   return (
     <div className={appearance === 'feed' ? 'min-w-0' : 'space-y-2'}>
-      <button
-        type="button"
-        disabled={mutation.isPending}
-        className={
-          buttonClassName ??
-          'rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)]'
-        }
-        onClick={() => {
-          setMessage('');
-          mutation.mutate();
-        }}
-      >
-        {mutation.isPending ? 'Adding…' : 'Add to cart'}
-        {appearance === 'feed' && <BagIcon size={14} className="shrink-0" />}
-      </button>
-      {(appearance !== 'feed' || message) && (
-        <Link
-          className="ml-2 inline-flex items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--ink)] transition hover:border-[var(--orange)] hover:text-[var(--orange)]"
-          href="/cart"
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={mutation.isPending}
+          className={
+            buttonClassName ??
+            'rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)]'
+          }
+          onClick={() => {
+            setMessage('');
+            mutation.mutate();
+          }}
         >
-          View cart
-        </Link>
+          {mutation.isPending ? 'Adding…' : 'Add to cart'}
+          {appearance === 'feed' && <BagIcon size={14} className="shrink-0" />}
+        </button>
+        {(appearance !== 'feed' || message) && (
+          <Link
+            className="inline-flex min-h-[38px] items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)] transition hover:border-[var(--orange)] hover:text-[var(--orange)] whitespace-nowrap"
+            href="/cart"
+          >
+            View cart
+          </Link>
+        )}
+      </div>
+      {message && (
+        <p
+          role="status"
+          className={appearance === 'feed' ? 'text-xs mt-1.5 text-[var(--muted)]' : 'text-xs'}
+        >
+          {message}
+        </p>
       )}
-      <p role="status" className={appearance === 'feed' ? 'text-xs mt-1' : undefined}>
-        {message}
-      </p>
     </div>
   );
 }
