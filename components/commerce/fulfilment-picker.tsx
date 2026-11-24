@@ -2,7 +2,7 @@
 import HoursSummary from '@/components/store/hours-summary';
 import { useState, FormEvent } from 'react';
 import { MapPin, Truck } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
@@ -25,52 +25,6 @@ type SavedDeliveryAddress = {
   city: string;
   state: string;
 };
-
-function addressStorageKey(userId?: string | null) {
-  return `martsplaza:delivery-address:${userId || 'guest'}`;
-}
-
-function loadSavedAddress(key: string): SavedDeliveryAddress | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<SavedDeliveryAddress>;
-    if (
-      parsed &&
-      typeof parsed.recipient === 'string' &&
-      typeof parsed.phone === 'string' &&
-      typeof parsed.line === 'string' &&
-      typeof parsed.city === 'string' &&
-      typeof parsed.state === 'string' &&
-      parsed.recipient.trim().length >= 2 &&
-      parsed.phone.trim().length >= 7 &&
-      parsed.line.trim().length >= 8 &&
-      parsed.city.trim().length >= 2 &&
-      parsed.state.trim().length >= 2
-    ) {
-      return {
-        recipient: parsed.recipient.trim(),
-        phone: parsed.phone.trim(),
-        line: parsed.line.trim(),
-        city: parsed.city.trim(),
-        state: parsed.state.trim(),
-      };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function saveAddress(key: string, addr: SavedDeliveryAddress) {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(key, JSON.stringify(addr));
-  } catch {
-    // Ignore storage quota / privacy mode errors
-  }
-}
 
 function estimateDeliveryHours(estimate: string): number {
   const text = (estimate || '').toLowerCase();
@@ -127,22 +81,21 @@ function PickerForm({
   disabled,
   onReview,
   data,
-}: Props & { data: FulfilmentData }) {
+  initialSavedAddress,
+}: Props & { data: FulfilmentData; initialSavedAddress: SavedDeliveryAddress | null }) {
   const { user } = useAuth();
-  const storageKey = addressStorageKey(user?.id);
-  const [savedAddress, setSavedAddress] = useState<SavedDeliveryAddress | null>(() =>
-    loadSavedAddress(storageKey)
+  const queryClient = useQueryClient();
+  const [savedAddress, setSavedAddress] = useState<SavedDeliveryAddress | null>(
+    initialSavedAddress
   );
-  const [editingAddress, setEditingAddress] = useState<boolean>(
-    () => !loadSavedAddress(storageKey)
-  );
+  const [editingAddress, setEditingAddress] = useState<boolean>(!initialSavedAddress);
 
   const defaultName = user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : '';
-  const [recipient, setRecipient] = useState(savedAddress?.recipient ?? defaultName);
-  const [phone, setPhone] = useState(savedAddress?.phone ?? '');
-  const [line, setLine] = useState(savedAddress?.line ?? '');
-  const [city, setCity] = useState(savedAddress?.city ?? '');
-  const [stateValue, setStateValue] = useState(savedAddress?.state ?? '');
+  const [recipient, setRecipient] = useState(initialSavedAddress?.recipient ?? defaultName);
+  const [phone, setPhone] = useState(initialSavedAddress?.phone ?? '');
+  const [line, setLine] = useState(initialSavedAddress?.line ?? '');
+  const [city, setCity] = useState(initialSavedAddress?.city ?? '');
+  const [stateValue, setStateValue] = useState(initialSavedAddress?.state ?? '');
 
   const [method, setMethod] = useState<'pickup' | 'delivery'>('delivery');
   const [loadingRates, setLoadingRates] = useState(false);
@@ -210,9 +163,11 @@ function PickerForm({
       }
 
       const bestRate = pickBestRateOption(opts);
-      saveAddress(storageKey, activeAddress);
       setSavedAddress(activeAddress);
       setEditingAddress(false);
+      queryClient.setQueryData(['saved-delivery-address', user?.id ?? 'guest'], {
+        address: { ...activeAddress, country: 'NG' },
+      });
 
       onReview({
         method: 'delivery',
@@ -447,15 +402,36 @@ function PickerForm({
 }
 
 export default function FulfilmentPicker(props: Props) {
+  const { user } = useAuth();
   const options = useQuery({
     queryKey: ['store-fulfilment', props.storeId],
     queryFn: async () =>
       (await api.get<FulfilmentData>(`/api/v1/commerce/fulfilment/stores/${props.storeId}`)).data,
     retry: false,
   });
+  const savedAddressQuery = useQuery({
+    queryKey: ['saved-delivery-address', user?.id ?? 'guest'],
+    enabled: Boolean(user),
+    retry: false,
+    queryFn: async () => {
+      try {
+        return (
+          await api.get<{ address: SavedDeliveryAddress | null }>(
+            '/api/v1/commerce/fulfilment/saved-address'
+          )
+        ).data;
+      } catch {
+        return { address: null };
+      }
+    },
+  });
+
+  const savedAddr = savedAddressQuery.data?.address ?? null;
+  const waitingForSaved = Boolean(user) && savedAddressQuery.isPending;
+
   return (
     <div>
-      {options.isPending && <p role="status">Loading fulfilment options…</p>}
+      {(options.isPending || waitingForSaved) && <p role="status">Loading fulfilment options…</p>}
       {options.isError && (
         <p role="alert">
           Could not load fulfilment options.{' '}
@@ -464,12 +440,13 @@ export default function FulfilmentPicker(props: Props) {
           </button>
         </p>
       )}
-      {options.data && (
+      {options.data && !waitingForSaved && (
         <PickerForm
           {...props}
           storeId={props.storeId}
           data={options.data}
-          key={`${options.data.revision}:${options.data.accepting_orders}`}
+          initialSavedAddress={savedAddr}
+          key={`${options.data.revision}:${options.data.accepting_orders}:${savedAddr ? 'saved' : 'new'}`}
           disabled={props.disabled || options.isFetching || options.isError}
         />
       )}
