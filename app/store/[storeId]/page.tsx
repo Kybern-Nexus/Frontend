@@ -13,7 +13,7 @@ const loadStore = cache(async (storeId: string): Promise<StoreData> => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(storeId)) notFound();
   const result = await fetch(backendURL(`/api/v1/store/public/${storeId}`), {
     cache: 'no-store',
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(10000),
   });
   if (result.status === 404) notFound();

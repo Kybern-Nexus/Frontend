@@ -13,7 +13,7 @@ const loadProduct = cache(async (productId: string): Promise<ProductDetailData> 
   const result = await fetch(backendURL(`/api/v1/catalog/products/${productId}`), {
     cache: 'no-store',
     signal: AbortSignal.timeout(10000),
-    redirect: 'error',
+    redirect: 'manual',
   });
   if (result.status === 404) notFound();
   if (!result.ok) throw new Error('Product temporarily unavailable');

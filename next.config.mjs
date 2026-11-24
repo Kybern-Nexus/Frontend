@@ -2,8 +2,10 @@
 // const nextConfig = {};
 
 // next.config.mjs
+const isVinext = process.argv.some((arg) => arg.includes('vite') || arg.includes('vinext'));
+
 const nextConfig = {
-  output: 'standalone',
+  ...(isVinext ? {} : { output: 'standalone' }),
   experimental: {
     agentUpgrade: 'security',
   },

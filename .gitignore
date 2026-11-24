@@ -137,3 +137,5 @@ dist
 # Local advisory reports; CI retains these as artifacts.
 /dependency-audit.json
 /runtime-dependency-audit.json
+.vinext/
+.cloudflare/

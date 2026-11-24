@@ -12,9 +12,15 @@
     "type-check": "next typegen && tsc --noEmit",
     "test": "node --test scripts/*.test.mjs",
     "lint:baseline": "node scripts/check-lint-baseline.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "vite build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "vinext-cloudflare deploy",
+    "deploy:response-store": "cf deploy --prebuilt --mode production --worker martplaza-response-store"
   },
   "dependencies": {
+    "@cloudflare/workers-response-store": "^1.2.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
     "@mui/material": "^7.1.1",
@@ -22,6 +28,7 @@
     "@radix-ui/react-slot": "^1.2.0",
     "@react-oauth/google": "^0.12.2",
     "@tanstack/react-query": "^5.75.2",
+    "@vinext/cloudflare": "^1.4.0",
     "axios": "^1.21.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -33,23 +40,29 @@
     "react-dom": "19.3.1",
     "react-error-boundary": "^5.0.0",
     "react-icons": "^5.5.0",
+    "react-server-dom-webpack": "^19.3.1",
     "react-slick": "^0.31.0",
     "react-toastify": "11.1.0",
     "slick-carousel": "^1.8.1",
     "styled-components": "^6.1.18",
     "swiper": "^12.0.2",
     "tailwind-merge": "^3.2.0",
-    "tailwindcss-animate": "^1.0.7"
+    "tailwindcss-animate": "^1.0.7",
+    "vinext": "^1.4.6"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.0-rc.4",
     "@playwright/test": "1.64.1",
     "@tailwindcss/postcss": "^4.1.4",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/react-slick": "^0.23.13",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-rsc": "^0.5.39",
     "autoprefixer": "^10.4.21",
     "axe-core": "4.14.0",
+    "cf": "^1.0.0-rc.4",
     "daisyui": "^5.3.10",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.2",
@@ -60,7 +73,9 @@
     "postcss": "^8",
     "prettier": "^3.5.3",
     "tailwindcss": "^4.1.4",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "vite": "^8.3.0",
+    "vite-css-modules": "^1.16.1"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,css,md,json}": [
@@ -75,5 +90,6 @@
     "@typescript-eslint/typescript-estree": {
       "minimatch": "11.0.8"
     }
-  }
+  },
+  "type": "module"
 }

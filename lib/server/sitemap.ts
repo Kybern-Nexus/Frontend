@@ -9,7 +9,7 @@ export async function publicInventory(
 ) {
   const result = await fetch(backendURL(`/api/v1/catalog/seo/${kind}?page=${page}&size=${size}`), {
     cache: 'no-store',
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(10000),
   });
   if (!result.ok) throw new Error('Public sitemap inventory unavailable');

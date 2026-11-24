@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     const key = process.env.PLACES_API_KEY?.trim() || '';
     const upstream = await fetch(url, {
       headers: { Accept: 'application/json', ...(key ? { 'X-Api-Key': key } : {}) },
-      redirect: 'error',
+      redirect: 'manual',
       cache: 'no-store',
       signal: AbortSignal.timeout(5000),
     });
