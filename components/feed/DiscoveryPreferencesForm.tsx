@@ -228,64 +228,6 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
         Choosing interests is optional. Skip this step to browse the general marketplace.
       </p>
       <fieldset disabled={busy}>
-        <legend>Discovery interests</legend>
-        {discovery.options.isPending && (
-          <p role="status" className={styles.copy}>
-            Loading interests and locations…
-          </p>
-        )}
-        {discovery.options.isError && (
-          <p role="alert" className={styles.error}>
-            Discovery options could not be loaded.{' '}
-            <button
-              type="button"
-              className={styles.link}
-              onClick={() => void discovery.options.refetch()}
-            >
-              Try again
-            </button>
-          </p>
-        )}
-        <div className={styles.chips}>
-          {categories.map((category) => (
-            <label className={styles.chip} key={category}>
-              <input
-                type="checkbox"
-                checked={interests.includes(category)}
-                disabled={!interests.includes(category) && interests.length >= 12}
-                onChange={(event) =>
-                  setInterests((current) =>
-                    event.target.checked
-                      ? [...current, category]
-                      : current.filter((value) => value !== category)
-                  )
-                }
-              />
-              {category}
-            </label>
-          ))}
-        </div>
-        {!discovery.options.isPending && !discovery.options.isError && categories.length === 0 && (
-          <p className={styles.copy}>Interest categories will appear as merchants list products.</p>
-        )}
-      </fieldset>
-      <label className={styles.toggle}>
-        <input
-          type="checkbox"
-          aria-label="Personalize from my interests and activity"
-          checked={personalize}
-          disabled={busy}
-          onChange={(event) => setPersonalize(event.target.checked)}
-        />
-        <span>
-          Personalize from my interests and activity
-          <small className={`block ${styles.copy}`}>
-            For you can use your chosen interests and, when signed in, product views, likes and
-            saves. Store-private conversations and negotiations are excluded.
-          </small>
-        </span>
-      </label>
-      <fieldset disabled={busy}>
         <legend>Choose where to discover</legend>
         <label className={styles.field}>
           Discovery location
@@ -450,6 +392,64 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
           checkout review. You can return to nationwide browsing at any time.
         </p>
       </fieldset>
+      <fieldset disabled={busy}>
+        <legend>Discovery interests</legend>
+        {discovery.options.isPending && (
+          <p role="status" className={styles.copy}>
+            Loading interests and locations…
+          </p>
+        )}
+        {discovery.options.isError && (
+          <p role="alert" className={styles.error}>
+            Discovery options could not be loaded.{' '}
+            <button
+              type="button"
+              className={styles.link}
+              onClick={() => void discovery.options.refetch()}
+            >
+              Try again
+            </button>
+          </p>
+        )}
+        <div className={styles.chips}>
+          {categories.map((category) => (
+            <label className={styles.chip} key={category}>
+              <input
+                type="checkbox"
+                checked={interests.includes(category)}
+                disabled={!interests.includes(category) && interests.length >= 12}
+                onChange={(event) =>
+                  setInterests((current) =>
+                    event.target.checked
+                      ? [...current, category]
+                      : current.filter((value) => value !== category)
+                  )
+                }
+              />
+              {category}
+            </label>
+          ))}
+        </div>
+        {!discovery.options.isPending && !discovery.options.isError && categories.length === 0 && (
+          <p className={styles.copy}>Interest categories will appear as merchants list products.</p>
+        )}
+      </fieldset>
+      <label className={styles.toggle}>
+        <input
+          type="checkbox"
+          aria-label="Personalize from my interests and activity"
+          checked={personalize}
+          disabled={busy}
+          onChange={(event) => setPersonalize(event.target.checked)}
+        />
+        <span>
+          Personalize from my interests and activity
+          <small className={`block ${styles.copy}`}>
+            For you can use your chosen interests and, when signed in, product views, likes and
+            saves. Store-private conversations and negotiations are excluded.
+          </small>
+        </span>
+      </label>
       <div className={styles.notice}>
         Your saved finds stay private. Resetting discovery returns to the general nationwide feed
         and clears the activity used for personalization.

@@ -4,6 +4,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import api from '@/config/axiosConfig';
 import {
   Search,
   Heart,
@@ -56,7 +58,27 @@ export default function PlatformHeader({
       : discovery.ready
         ? discovery.locationLabel
         : 'Discovery preferences';
-  const [cartCount, setCartCount] = useState(0);
+  const { data: cartData } = useQuery({
+    queryKey: ['market-cart', user?.id ?? 'guest'],
+    retry: false,
+    staleTime: 15000,
+    queryFn: async () => {
+      try {
+        const res = await api.get<{
+          stores?: { items?: { quantity?: string | number }[] }[];
+        }>('/api/v1/commerce/cart');
+        return res.data;
+      } catch {
+        return null;
+      }
+    },
+  });
+  const cartCount =
+    cartData?.stores?.reduce(
+      (sum, store) =>
+        sum + (store.items?.reduce((n, item) => n + (Number(item.quantity) || 1), 0) ?? 0),
+      0
+    ) ?? 0;
   const { unreadCount } = useUnreadConversations();
   const isMerchant = user?.role === 'MERCHANT';
   const messagesHref = isMerchant ? '/seller/conversations' : '/messages';
@@ -281,6 +303,15 @@ export default function PlatformHeader({
                 )}
 
                 <Link
+                  href="/account/profile"
+                  onClick={() => setUserDropdownOpen(false)}
+                  className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
+                >
+                  <User className="w-4 h-4 text-[var(--muted)]" />
+                  <span>My Profile</span>
+                </Link>
+
+                <Link
                   href="/orders"
                   onClick={() => setUserDropdownOpen(false)}
                   className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
@@ -297,7 +328,7 @@ export default function PlatformHeader({
                   <Compass className="w-4 h-4 text-[var(--muted)]" />
                   <span>Discovery preferences</span>
                 </Link>
-                {user.role === 'MERCHANT' && (
+                {user.role === 'MERCHANT' ? (
                   <Link
                     href="/discovery-location"
                     onClick={() => setUserDropdownOpen(false)}
@@ -306,15 +337,16 @@ export default function PlatformHeader({
                     <MapPin className="w-4 h-4 text-[var(--muted)]" />
                     <span>Store discovery location</span>
                   </Link>
+                ) : (
+                  <Link
+                    href="/account/profile"
+                    onClick={() => setUserDropdownOpen(false)}
+                    className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
+                  >
+                    <Store className="w-4 h-4 text-[var(--muted)]" />
+                    <span>Upgrade to seller account</span>
+                  </Link>
                 )}
-                <Link
-                  href="/user-type"
-                  onClick={() => setUserDropdownOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
-                >
-                  <Compass className="w-4 h-4 text-[var(--muted)]" />
-                  <span>Switch role</span>
-                </Link>
 
                 <div className="border-t border-[var(--line)] my-1" />
 

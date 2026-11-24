@@ -127,7 +127,10 @@ export function AddToCart({
         {appearance === 'feed' && <BagIcon size={14} className="shrink-0" />}
       </button>
       {(appearance !== 'feed' || message) && (
-        <Link className="ml-2 text-xs underline" href="/cart">
+        <Link
+          className="ml-2 inline-flex items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--ink)] transition hover:border-[var(--orange)] hover:text-[var(--orange)]"
+          href="/cart"
+        >
           View cart
         </Link>
       )}

@@ -195,15 +195,6 @@ export default function FeedPostCard({
               />
             </button>
 
-            {/* Chat / Talk Price */}
-            <Link
-              href={`/messages?store_id=${store.id}`}
-              className="p-2 rounded-lg text-[var(--ink)] hover:text-[var(--orange)] transition-colors cursor-pointer"
-              aria-label={`Ask about ${product.name}`}
-            >
-              <ChatIcon size={22} />
-            </Link>
-
             {/* Share */}
             <button
               onClick={handleShare}

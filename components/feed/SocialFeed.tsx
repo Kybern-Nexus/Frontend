@@ -48,31 +48,15 @@ export default function SocialFeed({
   const locationLabel = storeId ? 'This store' : discovery.locationLabel;
   const [preferencesOpen, setPreferencesOpen] = useState(false);
 
-  const categoriesQuery = useQuery({
-    queryKey: ['public-categories'],
-    staleTime: 60000,
-    queryFn: async () => {
-      try {
-        const res = await api.get<{ name: string; slug: string }[]>('/api/v1/category/');
-        return res.data;
-      } catch {
-        return [];
-      }
-    },
-  });
-
-  const categoryChips =
-    categoriesQuery.data && categoriesQuery.data.length > 0
-      ? [{ label: 'All finds' }, ...categoriesQuery.data.map((cat) => ({ label: cat.name }))]
-      : [
-          { label: 'All finds' },
-          { label: 'Fashion' },
-          { label: 'Home & living' },
-          { label: 'Electronics' },
-          { label: 'Food & groceries' },
-          { label: 'Beauty' },
-          { label: 'Books & more' },
-        ];
+  const categoryChips = [
+    { label: 'All finds' },
+    { label: 'Fashion' },
+    { label: 'Home & living' },
+    { label: 'Electronics' },
+    { label: 'Food & groceries' },
+    { label: 'Beauty' },
+    { label: 'Books & more' },
+  ];
 
   const [likedIds, setLikedIds] = useLocalFinds('martsplaza-liked');
   const [savedIds, setSavedIds] = useLocalFinds('martsplaza-saved');
@@ -220,7 +204,8 @@ export default function SocialFeed({
         (p) =>
           (Boolean(user) || savedIds.includes(p.id)) &&
           (!query || `${p.name} ${p.description}`.toLowerCase().includes(query.toLowerCase())) &&
-          (category === 'All finds' || p.category === category)
+          (category === 'All finds' ||
+            p.category.toLowerCase().includes(category.split(' ')[0].toLowerCase()))
       )
     : catalog.isError
       ? []

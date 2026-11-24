@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - 'development'
+  pull_request:
+    branches:
+      - 'development'
   workflow_dispatch:
 
 permissions:
@@ -35,11 +38,13 @@ jobs:
         run: npm run build:vinext
 
       - name: Deploy Response Store Worker
+        if: github.event_name == 'push'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npm run deploy:response-store
 
       - name: Deploy MartsPlaza Frontend Worker
+        if: github.event_name == 'push'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           PLACES_API_KEY: ${{ secrets.PLACES_API_KEY }}

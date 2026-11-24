@@ -38,23 +38,7 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
 };
 
 export default function FeedRail({ currentCategory, onSelectCategory }: FeedRailProps) {
-  const categoriesQuery = useQuery({
-    queryKey: ['public-categories'],
-    staleTime: 60000,
-    queryFn: async () => {
-      try {
-        const res = await api.get<{ name: string; slug: string }[]>('/api/v1/category/');
-        return res.data;
-      } catch {
-        return [];
-      }
-    },
-  });
-
-  const categories =
-    categoriesQuery.data && categoriesQuery.data.length > 0
-      ? [{ label: 'All finds' }, ...categoriesQuery.data.map((cat) => ({ label: cat.name }))]
-      : FEED_CATEGORIES;
+  const categories = FEED_CATEGORIES;
 
   const { user } = useAuth();
 

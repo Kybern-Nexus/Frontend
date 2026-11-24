@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import Script from 'next/script';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
@@ -43,6 +44,11 @@ export default function PaylukCheckout({
   const { user, isInitializing } = useAuth();
   const [consent, setConsent] = useState(false);
   const [phone, setPhone] = useState('');
+  const [showPhoneModal, setShowPhoneModal] = useState(false);
+  const [modalPhone, setModalPhone] = useState('');
+  const [modalError, setModalError] = useState('');
+  const [savingPhone, setSavingPhone] = useState(false);
+  const [pendingAction, setPendingAction] = useState<'enroll' | 'pay' | null>(null);
   const [clientId] = useState(() => crypto.randomUUID());
   const [widgetReady, setWidgetReady] = useState(false);
   const [widgetError, setWidgetError] = useState('');
@@ -59,6 +65,12 @@ export default function PaylukCheckout({
       cancelledRef.current = true;
     };
   }, []);
+  const userProfile = useQuery({
+    queryKey: ['user-profile', user?.id],
+    retry: false,
+    enabled: Boolean(user) && !isInitializing,
+    queryFn: async () => (await api.get<{ phone?: string | null }>('/api/v1/user/me')).data,
+  });
   const profile = useQuery({
     queryKey: ['payluk-profile', user?.id],
     retry: false,
@@ -74,19 +86,25 @@ export default function PaylukCheckout({
       ).data,
   });
   const enroll = useMutation({
-    mutationFn: async () =>
+    mutationFn: async (overridePhone?: string) =>
       (
         await api.post(
           '/api/v1/commerce/payluk/profile',
           {
             acknowledged: consent,
             notice_version: 'martsplaza-payluk-v1',
-            ...(phone ? { phone } : {}),
+            ...((overridePhone ?? phone) ? { phone: (overridePhone ?? phone).trim() } : {}),
           },
           { timeout: 30000 }
         )
       ).data as { state: string },
     onSuccess: () => cache.invalidateQueries({ queryKey: ['payluk-profile'] }),
+    onError: (err) => {
+      if (/phone/i.test(message(err))) {
+        setPendingAction('enroll');
+        setShowPhoneModal(true);
+      }
+    },
   });
   const payment = useMutation({
     mutationFn: async () =>
@@ -162,8 +180,52 @@ export default function PaylukCheckout({
       );
     }
   }
-  async function startCheckout() {
+  function hasPhone() {
+    return Boolean(userProfile.data?.phone?.trim() || phone.trim());
+  }
+  function handleEnrollClick() {
+    if (!hasPhone()) {
+      setPendingAction('enroll');
+      setModalError('');
+      setShowPhoneModal(true);
+      return;
+    }
+    enroll.mutate(undefined);
+  }
+  async function savePhoneAndContinue(e: React.FormEvent) {
+    e.preventDefault();
+    const cleaned = modalPhone.trim();
+    if (cleaned.length < 7) {
+      setModalError('Enter a valid phone number.');
+      return;
+    }
+    setSavingPhone(true);
+    setModalError('');
+    try {
+      await api.patch('/api/v1/user/update', { phone: cleaned });
+      setPhone(cleaned);
+      await cache.invalidateQueries({ queryKey: ['user-profile'] });
+      setShowPhoneModal(false);
+      if (pendingAction === 'enroll') {
+        enroll.mutate(cleaned);
+      } else if (pendingAction === 'pay') {
+        void startCheckout(true);
+      }
+      setPendingAction(null);
+    } catch (err) {
+      setModalError(message(err));
+    } finally {
+      setSavingPhone(false);
+    }
+  }
+  async function startCheckout(skipPhoneCheck = false) {
     if (preparing) return;
+    if (!skipPhoneCheck && !hasPhone()) {
+      setPendingAction('pay');
+      setModalError('');
+      setShowPhoneModal(true);
+      return;
+    }
     setPreparing(true);
     setWidgetError('');
     autoLaunchedRef.current = false;
@@ -176,8 +238,11 @@ export default function PaylukCheckout({
         await new Promise((resolve) => setTimeout(resolve, waitMs));
         if (cancelledRef.current) break;
       }
-    } catch {
-      // Error state is handled by the payment mutation
+    } catch (err) {
+      if (/phone/i.test(message(err))) {
+        setPendingAction('pay');
+        setShowPhoneModal(true);
+      }
     } finally {
       if (!cancelledRef.current) setPreparing(false);
     }
@@ -236,7 +301,7 @@ export default function PaylukCheckout({
             type="button"
             className={styles.button}
             disabled={!consent || enroll.isPending}
-            onClick={() => enroll.mutate()}
+            onClick={handleEnrollClick}
           >
             {enroll.isPending ? 'Setting up…' : 'Set up payment profile'}
           </button>
@@ -440,6 +505,64 @@ export default function PaylukCheckout({
             </>
           )}
         </>
+      )}
+      {showPhoneModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="payluk-phone-modal-title"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--paper,#fff)] p-6 shadow-xl space-y-4">
+            <h4 id="payluk-phone-modal-title" className="text-base font-bold text-[var(--ink)]">
+              Phone number required for payment
+            </h4>
+            <p className="text-xs leading-relaxed text-[var(--muted)]">
+              Add a valid phone number to your account before continuing to Payluk payment.
+            </p>
+            <form onSubmit={(e) => void savePhoneAndContinue(e)} className="space-y-3">
+              <label className="block text-xs font-semibold text-[var(--ink)]">
+                Phone number
+                <input
+                  type="tel"
+                  required
+                  autoComplete="tel"
+                  placeholder="e.g. 08030000000"
+                  value={modalPhone}
+                  onChange={(e) => setModalPhone(e.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--ink)]"
+                />
+              </label>
+              {modalError && (
+                <p role="alert" className="text-xs text-red-600">
+                  {modalError}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="submit"
+                    disabled={savingPhone}
+                    className="rounded-lg bg-[#d95816] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#c24d12] disabled:opacity-50 cursor-pointer"
+                  >
+                    {savingPhone ? 'Saving…' : 'Save phone & continue'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingPhone}
+                    onClick={() => setShowPhoneModal(false)}
+                    className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--surface)] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+                <Link href="/account/profile" className={styles.link}>
+                  Open My Profile →
+                </Link>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </section>
   );
