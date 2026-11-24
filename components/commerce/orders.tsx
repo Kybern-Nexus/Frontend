@@ -979,6 +979,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
                     orderId={order.id}
                     status={order.status}
                     expiresAt={order.payment_expires_at ?? order.expires_at}
+                    defaultPhone={order.snapshot.fulfilment.address?.phone}
                   />
                   {['unpaid', 'payment_pending', 'expired'].includes(order.status) &&
                     new Date(order.payment_expires_at ?? order.expires_at).getTime() <=

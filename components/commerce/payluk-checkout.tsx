@@ -35,17 +35,19 @@ export default function PaylukCheckout({
   orderId,
   status,
   expiresAt,
+  defaultPhone,
 }: {
   orderId?: string;
   status?: string;
   expiresAt?: string;
+  defaultPhone?: string;
 }) {
   const cache = useQueryClient();
   const { user, isInitializing } = useAuth();
   const [consent] = useState(true);
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(defaultPhone ?? '');
   const [showPhoneModal, setShowPhoneModal] = useState(false);
-  const [modalPhone, setModalPhone] = useState('');
+  const [modalPhone, setModalPhone] = useState(defaultPhone ?? '');
   const [modalError, setModalError] = useState('');
   const [savingPhone, setSavingPhone] = useState(false);
   const [pendingAction, setPendingAction] = useState<'enroll' | 'pay' | null>(null);
@@ -98,7 +100,16 @@ export default function PaylukCheckout({
           { timeout: 30000 }
         )
       ).data as { state: string },
-    onSuccess: () => cache.invalidateQueries({ queryKey: ['payluk-profile'] }),
+    onSuccess: async (res) => {
+      await cache.invalidateQueries({ queryKey: ['payluk-profile'] });
+      if (
+        res.state === 'verified' &&
+        orderId &&
+        ['unpaid', 'payment_pending'].includes(status ?? '')
+      ) {
+        void startCheckout(true);
+      }
+    },
     onError: (err) => {
       if (/phone/i.test(message(err))) {
         setPendingAction('enroll');
@@ -187,6 +198,7 @@ export default function PaylukCheckout({
     if (!hasPhone()) {
       setPendingAction('enroll');
       setModalError('');
+      setModalPhone((prev) => prev || defaultPhone || '');
       setShowPhoneModal(true);
       return;
     }
@@ -276,23 +288,33 @@ export default function PaylukCheckout({
       {profile.data.state !== 'verified' ? (
         <>
           {profile.data.phone_required && (
-            <label className={styles.caption}>
-              Phone number{' '}
-              <input
-                type="tel"
-                autoComplete="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            </label>
+            <div className="space-y-1.5">
+              <p className="text-xs text-[var(--muted)]">
+                A phone number is needed to complete payment. Confirm yours below or when prompted.
+              </p>
+              <label className={styles.caption}>
+                Phone number{' '}
+                <input
+                  type="tel"
+                  autoComplete="tel"
+                  placeholder="e.g. 08030000000"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                />
+              </label>
+            </div>
           )}
           <button
             type="button"
             className={styles.button}
-            disabled={!consent || enroll.isPending}
+            disabled={!consent || enroll.isPending || preparing}
             onClick={handleEnrollClick}
           >
-            {enroll.isPending ? 'Setting up…' : 'Set up payment profile'}
+            {enroll.isPending || preparing
+              ? 'Preparing payment…'
+              : orderId
+                ? 'Pay now'
+                : 'Set up payment profile'}
           </button>
           {enroll.data && enroll.data.state !== 'verified' && (
             <p role="status">
