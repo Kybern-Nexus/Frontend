@@ -173,3 +173,69 @@ test('product sharing reports clipboard failures, rejects external media and pre
   );
   expect(untrustedRequests).toEqual([]);
 });
+
+test('existing password users explicitly confirm before connecting Google', async ({ page }) => {
+  let connected = false;
+  await page.route('**/api/v1/auth/google/link/pending', (route) =>
+    route.fulfill({
+      json: { pending: true, email: 'buyer@example.test', expires_at: '2030-01-01T00:10:00Z' },
+    })
+  );
+  await page.route('**/api/v1/auth/google/link/complete', (route) => {
+    const body = route.request().postDataJSON();
+    expect(body).toEqual({
+      email: 'buyer@example.test',
+      password: 'SyntheticPassword!123',
+      acknowledged: true,
+    });
+    connected = true;
+    return route.fulfill({ json: { connected: true } });
+  });
+  await page.route('**/api/v1/auth/session', (route) =>
+    route.fulfill(
+      connected
+        ? {
+            json: {
+              user_data: {
+                id: '11111111-1111-4111-8111-111111111111',
+                email: 'buyer@example.test',
+                first_name: 'Customer',
+                last_name: 'Example',
+                role: 'BUYER',
+              },
+            },
+          }
+        : { status: 401, json: { detail: 'Authentication required' } }
+    )
+  );
+  await page.goto('/login?error=account_link_required');
+  await expect(page.getByRole('heading', { name: 'Connect Google.' })).toBeVisible();
+  expect(connected).toBe(false);
+  await page.getByLabel('MartsPlaza password', { exact: true }).fill('SyntheticPassword!123');
+  await page.getByRole('button', { name: 'Sign in and connect Google', exact: true }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3011/');
+  expect(connected).toBe(true);
+});
+
+test('Google connection password errors stay private and cancellation restores normal sign-in', async ({
+  page,
+}) => {
+  await page.route('**/api/v1/auth/google/link/pending', (route) =>
+    route.fulfill({ json: { pending: true, email: 'buyer@example.test' } })
+  );
+  await page.route('**/api/v1/auth/google/link/complete', (route) =>
+    route.fulfill({ status: 401, json: { detail: 'synthetic-private-provider-detail' } })
+  );
+  await page.route('**/api/v1/auth/google/link/cancel', (route) =>
+    route.fulfill({ json: { cancelled: true } })
+  );
+  await page.goto('/login?error=account_link_required');
+  await page.getByLabel('MartsPlaza password', { exact: true }).fill('wrong-password');
+  await page.getByRole('button', { name: 'Sign in and connect Google', exact: true }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText(
+    'Password confirmation failed'
+  );
+  await expect(page.getByRole('main')).not.toContainText('synthetic-private-provider-detail');
+  await page.getByRole('button', { name: 'Cancel and use password sign-in' }).click();
+  await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible();
+});

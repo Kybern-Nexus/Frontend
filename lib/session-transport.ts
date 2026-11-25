@@ -9,7 +9,7 @@ export async function readBackendSession(
       cache: 'no-store',
       headers: { Cookie: cookie },
       signal: AbortSignal.timeout(10000),
-      redirect: 'manual',
+      redirect: 'error',
     });
     if (result.status === 401) return null;
     if (!result.ok) throw new Error('Session service unavailable');

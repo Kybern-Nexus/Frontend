@@ -644,3 +644,16 @@ There is no separate approved packing-profile screen; this is a functional
 extension of the inspected merchant fulfilment patterns. The real-API browser
 check saves/reloads a profile and assignment in the 390 px layout, inspects the 1440 px layout and proceeds from real cart/address data to a quoted unpaid buyer order, alongside the existing desktop/mobile shipping checks. Provider I/O is synthetic; actual courier
 acceptance is tracked separately in T-02.
+
+## Explicit Google connection (2026-11-25)
+
+The owner selected independent password confirmation rather than automatic
+email-based account attachment, with the confirmation offered directly after
+Continue with Google. The existing AuthShell/PasswordField layout is reused.
+The server's browser-bound pending state supplies the account email; the user
+chooses “Sign in and connect Google” or cancels back to normal login. New Google
+users and already connected accounts keep the normal flow. The confirmation,
+fixed password error and cancellation paths pass Chromium UI checks; server
+ownership, CSRF and cookie-session checks are recorded in backend verification.
+This is an owner-requested functional extension, not a claim of a separately
+approved static design screen or real Google-provider acceptance.

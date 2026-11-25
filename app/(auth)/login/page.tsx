@@ -9,6 +9,9 @@ import { useAuth } from '@/hooks/useAuth';
 import AuthShell from '@/components/auth/AuthShell';
 import PasswordField from '@/components/auth/PasswordField';
 import { validateEmail } from '@/lib/auth-validators';
+import { useQuery } from '@tanstack/react-query';
+import api from '@/config/axiosConfig';
+import GoogleLinkConfirmation from '@/components/auth/GoogleLinkConfirmation';
 
 const alertClass =
   'p-3 rounded-[8px] bg-[var(--red-soft)] border border-[var(--red)]/30 text-[var(--red)] text-xs font-semibold';
@@ -25,6 +28,14 @@ function RedirectErrorNotice() {
 export default function LoginPage() {
   const router = useRouter();
   const { loginUser, isLoading } = useAuth();
+  const linking = useQuery({
+    queryKey: ['google-link-intent'],
+    queryFn: async () =>
+      (await api.get<{ pending: boolean; email?: string }>('/api/v1/auth/google/link/pending'))
+        .data,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -64,6 +75,10 @@ export default function LoginPage() {
       setError(passwordSignInError(status));
     }
   };
+
+  if (linking.data?.pending && linking.data.email) {
+    return <GoogleLinkConfirmation email={linking.data.email} />;
+  }
 
   return (
     <AuthShell

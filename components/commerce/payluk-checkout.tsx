@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Script from 'next/script';
 import { Loader2 } from 'lucide-react';
@@ -44,6 +44,11 @@ export default function PaylukCheckout({
 }) {
   const cache = useQueryClient();
   const { user, isInitializing } = useAuth();
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [consent] = useState(true);
   const [phone, setPhone] = useState(defaultPhone ?? '');
   const [showPhoneModal, setShowPhoneModal] = useState(false);
@@ -130,7 +135,7 @@ export default function PaylukCheckout({
         )
       ).data,
   });
-  async function refresh() {
+  const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
       if (orderId) {
@@ -147,7 +152,7 @@ export default function PaylukCheckout({
     } finally {
       setRefreshing(false);
     }
-  }
+  }, [cache, orderId]);
 
   useEffect(() => {
     if (!confirming || status === 'paid') return;
@@ -161,7 +166,7 @@ export default function PaylukCheckout({
       }
     }, 4000);
     return () => clearInterval(interval);
-  }, [confirming, status]);
+  }, [confirming, status, refresh]);
   function launch() {
     setWidgetError('');
     const widget = (window as Window & { EscrowCheckout?: Widget }).EscrowCheckout;
@@ -275,7 +280,7 @@ export default function PaylukCheckout({
   });
   if (!profile.data?.enabled) return null;
   if (orderId && !['unpaid', 'payment_pending'].includes(status ?? '')) return null;
-  const expired = Boolean(expiresAt && new Date(expiresAt).getTime() <= Date.now());
+  const expired = Boolean(expiresAt && new Date(expiresAt).getTime() <= clock);
   const stopped = ['unknown', 'review', 'submitting', 'rejected'].includes(
     payment.data?.state ?? ''
   );

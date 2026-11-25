@@ -289,7 +289,7 @@ export function BuyerLifecycle({
   );
   const storageKey = `mp_handover_code:${orderId}`;
   const [cancelConfirmed, setCancelConfirmed] = useState(false);
-  const [secret, setSecret] = useState<{
+  const [storedSecret, setSecret] = useState<{
     code: string;
     expires_at: string;
     scopeVersion?: string;
@@ -313,6 +313,7 @@ export function BuyerLifecycle({
       return null;
     }
   });
+  const secret = tracking.handover_verified ? null : storedSecret;
   const [revealed, setRevealed] = useState(true);
   const [issued, setIssued] = useState(() => Boolean(secret));
   const [issuing, setIssuing] = useState(false);
@@ -327,7 +328,6 @@ export function BuyerLifecycle({
     if (typeof window === 'undefined') return;
     if (tracking.handover_verified) {
       window.sessionStorage.removeItem(storageKey);
-      setSecret(null);
       return;
     }
     if (secret) {
@@ -337,13 +337,15 @@ export function BuyerLifecycle({
     }
   }, [secret, storageKey, tracking.handover_verified]);
   useEffect(() => {
-    if (!secret) return;
+    if (!storedSecret) return;
     const timer = window.setTimeout(
       () => setSecret(null),
-      Math.max(0, new Date(secret.expires_at).getTime() - Date.now())
+      tracking.handover_verified
+        ? 0
+        : Math.max(0, new Date(storedSecret.expires_at).getTime() - Date.now())
     );
     return () => window.clearTimeout(timer);
-  }, [secret]);
+  }, [storedSecret, tracking.handover_verified]);
   async function issue() {
     if (issuePending.current) return;
     issuePending.current = true;

@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -42,9 +42,23 @@ export default function ProfileForm() {
     queryFn: async () => (await api.get<UserProfile>('/api/v1/user/me')).data,
   });
 
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [draft, setDraft] = useState<{
+    owner: string | undefined;
+    first_name?: string;
+    last_name?: string;
+    phone?: string;
+  } | null>(null);
+  const currentDraft = draft?.owner === user?.id ? draft : null;
+  const firstName = currentDraft?.first_name ?? profileQuery.data?.first_name ?? '';
+  const lastName = currentDraft?.last_name ?? profileQuery.data?.last_name ?? '';
+  const phone = currentDraft?.phone ?? profileQuery.data?.phone ?? '';
+  function edit(field: 'first_name' | 'last_name' | 'phone', value: string) {
+    setDraft((previous) => ({
+      ...(previous?.owner === user?.id ? previous : {}),
+      owner: user?.id,
+      [field]: value,
+    }));
+  }
   const [profileMsg, setProfileMsg] = useState('');
 
   const [resetToken, setResetToken] = useState('');
@@ -54,14 +68,6 @@ export default function ProfileForm() {
   const [passwordMsg, setPasswordMsg] = useState('');
 
   const [upgradeMsg, setUpgradeMsg] = useState('');
-
-  useEffect(() => {
-    if (profileQuery.data) {
-      setFirstName(profileQuery.data.first_name || '');
-      setLastName(profileQuery.data.last_name || '');
-      setPhone(profileQuery.data.phone || '');
-    }
-  }, [profileQuery.data]);
 
   const updateProfile = useMutation({
     mutationFn: async () =>
@@ -196,7 +202,7 @@ export default function ProfileForm() {
               minLength={1}
               maxLength={80}
               value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
+              onChange={(e) => edit('first_name', e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-[var(--line)] bg-[var(--paper,#fff)] px-3 py-2 text-sm text-[var(--ink)]"
             />
           </label>
@@ -208,7 +214,7 @@ export default function ProfileForm() {
               minLength={1}
               maxLength={80}
               value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
+              onChange={(e) => edit('last_name', e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-[var(--line)] bg-[var(--paper,#fff)] px-3 py-2 text-sm text-[var(--ink)]"
             />
           </label>
@@ -230,7 +236,7 @@ export default function ProfileForm() {
             type="tel"
             placeholder="e.g. 08030000000"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => edit('phone', e.target.value)}
             className="mt-1.5 w-full rounded-lg border border-[var(--line)] bg-[var(--paper,#fff)] px-3 py-2 text-sm text-[var(--ink)]"
           />
         </label>
