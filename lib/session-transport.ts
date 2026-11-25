@@ -9,7 +9,9 @@ export async function readBackendSession(
       cache: 'no-store',
       headers: { Cookie: cookie },
       signal: AbortSignal.timeout(10000),
-      redirect: 'error',
+      // Workers supports manual/follow only. Inspect the response below so
+      // redirects still fail without forwarding the cookie to another URL.
+      redirect: 'manual',
     });
     if (result.status === 401) return null;
     if (!result.ok) throw new Error('Session service unavailable');

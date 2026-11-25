@@ -50,3 +50,20 @@ Use the project's Node 24.22.x engine. The lint baseline is empty; generated
 Next/Vinext/Cloudflare outputs are excluded, not app source. SBOM and audit outputs
 may be retained as dependency metadata; never upload auth traces, raw scanner
 findings or credential files.
+
+## Cloudflare session-fetch regression, 25 November 2026
+
+The deployed seller layout crashed with error digest `140521633` whenever a
+session cookie triggered its server-side session lookup. An invalid synthetic
+cookie reproduced that exact digest, while the normal API proxy returned 401.
+Cloudflare's native fetch rejected `redirect: 'error'` before contacting the API:
+Workers supports only `manual` and `follow`. The SSR lookup now uses `manual` and
+still rejects every non-success response except the expected unauthenticated 401;
+it never follows a redirect carrying a session cookie.
+
+`scripts/session-worker-runtime.test.mjs` runs the actual transport source in
+workerd against an isolated upstream Worker. It fails with the previous code and
+passes authenticated, expired-session and hostile-redirect cases with the fix.
+It performs no external network or provider calls and runs in the existing
+`npm test` CI gate. All 41 Node tests and TypeScript passed locally; hosted
+deployment and public expired-cookie acceptance are recorded separately.

@@ -10,7 +10,7 @@ test('SSR session fetch bypasses cache, refuses redirects and returns only user 
   const result = await readBackendSession(target, cookie, async (url, options) => {
     assert.equal(url, target);
     assert.equal(options.cache, 'no-store');
-    assert.equal(options.redirect, 'error');
+    assert.equal(options.redirect, 'manual');
     assert.equal(new Headers(options.headers).get('cookie'), cookie);
     assert.ok(options.signal instanceof AbortSignal);
     return Response.json({ user_data: { role: 'MERCHANT' }, internal_extra: marker });
