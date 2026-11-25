@@ -57,6 +57,12 @@ type Record = {
   tracking: FulfilmentTracking;
   disputes?: DisputeSummary;
   shipping_booking?: {
+    parcels?: {
+      id: string;
+      courier_name: string;
+      courier_status: string;
+      tracking_reference?: string | null;
+    }[];
     id: string;
     courier_name: string;
     courier_status: string;
@@ -731,14 +737,23 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                   <div className={formStyles.notice}>
                     {item.shipping_booking ? (
                       <>
-                        <p>
-                          <strong>Shipbubble: {item.shipping_booking.courier_name}</strong> ·{' '}
-                          {item.shipping_booking.courier_status}
-                        </p>
-                        {item.shipping_booking.tracking_reference && (
-                          <p className="text-xs">
-                            Tracking ref: <code>{item.shipping_booking.tracking_reference}</code>
-                          </p>
+                        {(item.shipping_booking.parcels ?? [item.shipping_booking]).map(
+                          (parcel, index, parcels) => (
+                            <div key={parcel.id} className="mb-2">
+                              <p>
+                                <strong>
+                                  {parcels.length > 1 ? `Parcel ${index + 1}: ` : ''}
+                                  {parcel.courier_name}
+                                </strong>{' '}
+                                · {parcel.courier_status}
+                              </p>
+                              {parcel.tracking_reference && (
+                                <p className="text-xs">
+                                  Tracking ref: <code>{parcel.tracking_reference}</code>
+                                </p>
+                              )}
+                            </div>
+                          )
                         )}
                       </>
                     ) : !item.completion?.complete ? (

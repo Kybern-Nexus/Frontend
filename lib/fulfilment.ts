@@ -10,6 +10,8 @@ export type Pickup = {
   instructions: string;
 };
 export type Delivery = {
+  delivery_estimate?: string;
+  delivery_fee_locked_on_payment?: boolean;
   enabled: boolean;
   coverage: 'states' | 'nationwide';
   states: string[];

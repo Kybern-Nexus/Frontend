@@ -73,7 +73,9 @@ try {
   await quotes.getByRole('heading', { name: 'Synthetic Courier' }).waitFor();
   await expect(quotes).toContainText('₦1,500.25');
   await expect(quotes).toContainText('₦1,400.10');
-  await expect(quotes).toContainText('Checkout selection is not available yet');
+  await expect(quotes).toContainText(
+    'Standalone quote. Store checkout uses saved packing profiles.'
+  );
   const book = quotes.getByRole('button', { name: 'Book shipment', exact: true }).first();
   await expect(book).toBeDisabled();
   await quotes.getByRole('checkbox').first().check();
@@ -91,6 +93,114 @@ try {
     await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),
     false
   );
+  await page.goto('http://127.0.0.1:3011/fulfilment');
+  const shipping = page.getByRole('form', { name: 'Shipping profiles', exact: true });
+  await shipping.waitFor();
+  for (const [label, value] of [
+    ['Contact name', 'Synthetic Merchant'],
+    ['Nigerian phone number', '08030000001'],
+    ['Street address and landmark', '10 Synthetic Market Road'],
+    ['City', 'Akure'],
+    ['State', 'Ondo'],
+  ])
+    await shipping.getByLabel(label, { exact: true }).fill(value);
+  await shipping.getByRole('button', { name: 'Add packing profile', exact: true }).click();
+  await shipping.getByLabel('Profile name', { exact: true }).fill('Synthetic rice pouch');
+  await shipping
+    .getByLabel('Shipping category', { exact: true })
+    .selectOption({ label: 'Fashion' });
+  await shipping.getByLabel('Product base unit', { exact: true }).selectOption('measure:kg');
+  for (const [label, value] of [
+    ['Content weight (kg) per kg', '1'],
+    ['Capacity (kg)', '10'],
+    ['Empty packaging (kg)', '0.050'],
+    ['Length (cm)', '30'],
+    ['Width (cm)', '20'],
+    ['Height (cm)', '10'],
+  ])
+    await shipping.getByLabel(label, { exact: true }).fill(value);
+  await shipping
+    .getByLabel('Synthetic rice · premium', { exact: true })
+    .selectOption({ label: 'Synthetic rice pouch' });
+  await shipping.getByRole('button', { name: 'Save shipping profiles', exact: true }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Shipping profiles saved.' })
+  ).toBeVisible();
+  await page.reload();
+  await expect(shipping.getByLabel('Profile name', { exact: true })).toHaveValue(
+    'Synthetic rice pouch'
+  );
+  await expect(shipping.getByLabel('Capacity (kg)', { exact: true })).toHaveValue('10');
+  await expect(shipping.getByLabel('Synthetic rice · premium', { exact: true })).not.toHaveValue(
+    ''
+  );
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),
+    false
+  );
+  await page.screenshot({ path: input.artifacts + '/shipping-packing-390.png', fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.screenshot({ path: input.artifacts + '/shipping-packing-1440.png', fullPage: true });
+  const fulfilment = page.getByRole('form', { name: 'Store fulfilment settings', exact: true });
+  await fulfilment
+    .getByRole('checkbox', { name: 'Offer MartsPlaza courier delivery', exact: true })
+    .check();
+  await fulfilment.getByRole('button', { name: 'Save fulfilment settings', exact: true }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Fulfilment settings saved.' })
+  ).toBeVisible();
+  const added = await page.evaluate(async (selection) => {
+    const csrf = await (await fetch('/api/v1/auth/csrf')).json();
+    const response = await fetch('/api/v1/commerce/cart/items', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf.csrf_token },
+      body: JSON.stringify(selection),
+    });
+    return { status: response.status, body: await response.json() };
+  }, input.selection);
+  assert.equal(added.status, 200, JSON.stringify(added.body));
+  await page.goto('http://127.0.0.1:3011/cart');
+  const checkout = page.getByRole('form', {
+    name: 'Checkout options from Synthetic shipping store',
+    exact: true,
+  });
+  await checkout.waitFor();
+  for (const [label, value] of [
+    ['Recipient name', 'Synthetic Buyer'],
+    ['Recipient phone', '08030000001'],
+    ['Delivery address', '20 Synthetic Buyer Road'],
+    ['City', 'Akure'],
+  ]) {
+    await checkout.getByLabel(label, { exact: true }).fill(value);
+  }
+  await checkout.getByRole('combobox', { name: 'State', exact: true }).selectOption('Ondo');
+  const quoteResponse = page.waitForResponse(
+    (response) =>
+      response.url().includes('/shipping/checkout-rates') && response.request().method() === 'POST'
+  );
+  await checkout.getByRole('button', { name: 'Continue to payment', exact: true }).click();
+  const quoted = await (await quoteResponse).json();
+  assert.equal(quoted.state, 'complete');
+  assert.equal(quoted.result.options.length, 1);
+  assert.equal(quoted.result.selected_option.courier_name, 'MartsPlaza delivery');
+  assert.equal(quoted.result.selected_option.customer_rate_minor, 150025);
+  await page.waitForURL(/\/orders\/[a-f0-9-]+$/);
+  await expect(page.getByText('Delivery or pickup', { exact: true })).toBeVisible();
+  await expect(page.getByText('₦1,500.25', { exact: true })).toBeVisible();
+  await expect(page.getByText('₦2,500.25', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Your delivery fee is fixed once payment succeeds.', { exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByText('Courier estimate: Within two working days', { exact: true })
+  ).toBeVisible();
+  await page.screenshot({
+    path: input.artifacts + '/shipping-buyer-quoted-order-1440.png',
+    fullPage: true,
+  });
+  await page.clock.install();
+  await page.clock.fastForward(16 * 60 * 1000);
+  await expect(page.getByText(/^Payment window expired:/)).toBeVisible();
 } finally {
   await browser.close();
 }

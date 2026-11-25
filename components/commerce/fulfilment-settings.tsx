@@ -11,6 +11,7 @@ import HoursEditor from '@/components/store/hours-editor';
 import type { BusinessHours } from '@/lib/store-hours';
 import dash from '@/components/seller/MerchantDashboard.module.css';
 import ReturnPolicySettings from './return-policy-settings';
+import ShippingSettings from './shipping-settings';
 import { FieldInfo } from './field-info';
 
 const path = '/api/v1/commerce/fulfilment/merchant';
@@ -33,7 +34,6 @@ function SettingsForm({
   const [pickup, setPickup] = useState(data.terms.pickup);
   const [delivery, setDelivery] = useState(data.terms.delivery);
   const [pickupFee, setPickupFee] = useState(feeInput(pickup.fee_minor));
-  const [deliveryFee, setDeliveryFee] = useState(feeInput(delivery.fee_minor));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -51,7 +51,14 @@ function SettingsForm({
         business_hours: hours,
         expected_business_hours: data.business_hours || {},
         pickup: { ...pickup, fee_minor: parseFee(pickupFee) },
-        delivery: { ...delivery, fee_minor: parseFee(deliveryFee) },
+        delivery: {
+          ...delivery,
+          coverage: 'nationwide',
+          states: [],
+          fee_minor: null,
+          estimated_min_days: null,
+          estimated_max_days: null,
+        },
       });
       onSaved();
       await cache.invalidateQueries({ queryKey: ['fulfilment-settings'] });
@@ -230,9 +237,18 @@ function SettingsForm({
         </label>
       </fieldset>
 
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={delivery.enabled}
+          onChange={(e) => setDelivery({ ...delivery, enabled: e.target.checked })}
+        />
+        Offer MartsPlaza courier delivery
+      </label>
       <p className="text-xs text-[var(--muted)]">
-        MartsPlaza delivery is enabled automatically using your store pickup address. Configure
-        store pickup above if you also allow buyers to collect orders in person.
+        Confirm your courier collection address and packing profiles below. Delivery is priced
+        automatically for the buyer’s basket and address. Merchant-managed delivery will be
+        available later.
       </p>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -335,6 +351,12 @@ export default function FulfilmentSettings() {
 
           {user && (
             <section className={dash.card}>
+              <ShippingSettings principal={user.id} />
+            </section>
+          )}
+
+          {user && (
+            <section className={dash.card}>
               <ReturnPolicySettings principal={user.id} />
             </section>
           )}
@@ -344,8 +366,9 @@ export default function FulfilmentSettings() {
           <div className={dash.card}>
             <h3 className="mb-2 text-sm font-bold text-[var(--ink)]">Checkout readiness</h3>
             <p className="mb-3 text-xs leading-relaxed text-[var(--muted)]">
-              MartsPlaza delivery is calculated automatically at checkout from your store address.
-              Set your opening hours and enable Store pickup if you also offer in-person pickup.
+              MartsPlaza delivery uses your confirmed collection address and measured packing
+              profiles. Set your opening hours and enable Store pickup if you also offer in-person
+              pickup.
             </p>
             <Link href="/inventory" className={dash.storefrontLink}>
               Manage inventory →

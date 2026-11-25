@@ -26,48 +26,6 @@ type SavedDeliveryAddress = {
   state: string;
 };
 
-function estimateDeliveryHours(estimate: string): number {
-  const text = (estimate || '').toLowerCase();
-  if (!text) return 72;
-  if (text.includes('same day') || text.includes('today')) return 8;
-  const hourRange = text.match(/(\d+)\s*[-–to]+\s*(\d+)\s*hour/);
-  if (hourRange) return (Number(hourRange[1]) + Number(hourRange[2])) / 2;
-  const singleHour = text.match(/(\d+)\s*hour/);
-  if (singleHour) return Number(singleHour[1]);
-  const dayRange = text.match(/(\d+)\s*[-–to]+\s*(\d+)\s*(?:business\s*)?day/);
-  if (dayRange) return ((Number(dayRange[1]) + Number(dayRange[2])) / 2) * 24;
-  const singleDay = text.match(/(\d+)\s*(?:business\s*)?day/);
-  if (singleDay) return Number(singleDay[1]) * 24;
-  return 72;
-}
-
-function pickBestRateOption(options: LiveRateOption[]): LiveRateOption {
-  if (options.length === 1) return options[0];
-  const prices = options.map((o) => o.customer_rate_minor);
-  const times = options.map((o) => estimateDeliveryHours(o.delivery_estimate));
-  const minPrice = Math.min(...prices);
-  const maxPrice = Math.max(...prices);
-  const minTime = Math.min(...times);
-  const maxTime = Math.max(...times);
-
-  let bestIdx = 0;
-  let bestScore = Number.POSITIVE_INFINITY;
-  options.forEach((opt, idx) => {
-    const priceNorm =
-      maxPrice > minPrice ? (opt.customer_rate_minor - minPrice) / (maxPrice - minPrice) : 0;
-    const timeNorm = maxTime > minTime ? (times[idx] - minTime) / (maxTime - minTime) : 0;
-    const score = 0.6 * priceNorm + 0.4 * timeNorm;
-    if (
-      score < bestScore ||
-      (score === bestScore && opt.customer_rate_minor < options[bestIdx].customer_rate_minor)
-    ) {
-      bestScore = score;
-      bestIdx = idx;
-    }
-  });
-  return options[bestIdx];
-}
-
 type Props = {
   storeId: string;
   storeName: string;
@@ -144,7 +102,7 @@ function PickerForm({
         id: string;
         state: string;
         message?: string;
-        result?: { options?: LiveRateOption[] };
+        result?: { selected_option?: LiveRateOption; options?: LiveRateOption[] };
       }>(
         '/api/v1/commerce/shipping/checkout-rates',
         {
@@ -152,17 +110,16 @@ function PickerForm({
           store_id: storeId,
           address: { ...activeAddress, country: 'NG' },
         },
-        { timeout: 30000 }
+        { timeout: 120000 }
       );
-      const opts = res.data.result?.options ?? [];
-      if (res.data.state !== 'complete' || !opts.length) {
+      const bestRate = res.data.result?.selected_option;
+      if (res.data.state !== 'complete' || !bestRate) {
         setRatesError(
           res.data.message || 'No live delivery options were returned for this address.'
         );
         return;
       }
 
-      const bestRate = pickBestRateOption(opts);
       setSavedAddress(activeAddress);
       setEditingAddress(false);
       queryClient.setQueryData(['saved-delivery-address', user?.id ?? 'guest'], {

@@ -629,3 +629,18 @@ status come from the owned API; provider references remain internal. Consent
 precedes address validation; returned quotes do not enable booking or charge
 checkout. The real UI/API browser journey uses synthetic provider responses,
 separate from actual Shipbubble sandbox contract evidence.
+
+## Shipping collection and packing extension (2026-11-25)
+
+The merchant fulfilment page extends the existing handoff's card, fieldset,
+labelled-input and named-item patterns with courier collection contacts, reusable
+measured pack profiles and named variant assignments. No internal identifier is
+shown as a label. The checkout keeps automatic backend selection and separate
+merchandise/delivery totals, with provider estimates and a fixed-after-payment fee
+notice. Merchant orders list each booked parcel's actual courier tracking code.
+Standalone shipping preparations cannot replace a paid order's frozen plan.
+
+There is no separate approved packing-profile screen; this is a functional
+extension of the inspected merchant fulfilment patterns. The real-API browser
+check saves/reloads a profile and assignment in the 390 px layout, inspects the 1440 px layout and proceeds from real cart/address data to a quoted unpaid buyer order, alongside the existing desktop/mobile shipping checks. Provider I/O is synthetic; actual courier
+acceptance is tracked separately in T-02.

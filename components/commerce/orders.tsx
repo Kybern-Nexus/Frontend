@@ -1,5 +1,5 @@
 'use client';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -163,7 +163,11 @@ type Order = {
         city: string;
         state: string;
       } | null;
-      terms?: { address?: string };
+      terms?: {
+        address?: string;
+        delivery_estimate?: string;
+        delivery_fee_locked_on_payment?: boolean;
+      };
     };
     items: {
       key: string;
@@ -243,6 +247,12 @@ export default function Orders({ orderId }: { orderId?: string }) {
   const [confirm, setConfirm] = useState(false);
   const [activeModal, setActiveModal] = useState<'cancel' | 'dispute' | null>(null);
   const [showMoreDetails, setShowMoreDetails] = useState(false);
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    if (!orderId) return;
+    const timer = setInterval(() => setClock(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [orderId]);
   const cache = useQueryClient();
   const listing = useQuery({
     queryKey: ['checkout-orders', user?.id, page, query],
@@ -622,9 +632,21 @@ export default function Orders({ orderId }: { orderId?: string }) {
                         {order.snapshot.fulfilment.address.state}
                       </address>
                     )}
-                    <p className={styles.caption}>
-                      The seller can prepare this order only after payment is confirmed.
-                    </p>
+                    {order.snapshot.fulfilment.terms?.delivery_estimate && (
+                      <p className={styles.caption}>
+                        Courier estimate: {order.snapshot.fulfilment.terms.delivery_estimate}
+                      </p>
+                    )}
+                    {order.snapshot.fulfilment.terms?.delivery_fee_locked_on_payment && (
+                      <p className={styles.caption}>
+                        Your delivery fee is fixed once payment succeeds.
+                      </p>
+                    )}
+                    {(order.status === 'unpaid' || order.status === 'payment_pending') && (
+                      <p className={styles.caption}>
+                        The seller can prepare this order only after payment is confirmed.
+                      </p>
+                    )}
                   </section>
                   {order.fulfilment_tracking && (
                     <section className={styles.card} aria-label="Fulfilment timeline">
@@ -947,6 +969,16 @@ export default function Orders({ orderId }: { orderId?: string }) {
                           : money(order.snapshot.fulfilment_fee_minor)}
                       </span>
                     </div>
+                    {order.snapshot.known_total_minor !== null && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[var(--muted)]">
+                          {order.snapshot.fulfilment.method === 'delivery'
+                            ? 'Items and delivery'
+                            : 'Items and pickup'}
+                        </span>
+                        <strong>{money(order.snapshot.known_total_minor)}</strong>
+                      </div>
+                    )}
                     {order.payment_total_minor !== null && (
                       <div className="flex items-center justify-between gap-2 pt-1 text-base">
                         <span className="font-semibold">Payment total</span>
@@ -982,8 +1014,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
                     defaultPhone={order.snapshot.fulfilment.address?.phone}
                   />
                   {['unpaid', 'payment_pending', 'expired'].includes(order.status) &&
-                    new Date(order.payment_expires_at ?? order.expires_at).getTime() <=
-                      Date.now() && (
+                    new Date(order.payment_expires_at ?? order.expires_at).getTime() <= clock && (
                       <button
                         type="button"
                         className={`${styles.button} w-full`}
@@ -1004,8 +1035,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
                   {['unpaid', 'payment_pending', 'expired'].includes(order.status) && (
                     <div className="border-t border-[var(--line)] pt-3">
                       <p className={styles.caption}>
-                        {new Date(order.payment_expires_at ?? order.expires_at).getTime() <=
-                        Date.now()
+                        {new Date(order.payment_expires_at ?? order.expires_at).getTime() <= clock
                           ? `Payment window expired: ${new Date(order.payment_expires_at ?? order.expires_at).toLocaleString()}`
                           : `Payment deadline: ${new Date(order.payment_expires_at ?? order.expires_at).toLocaleString()}`}
                       </p>
@@ -1047,7 +1077,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
                   {(order.status === 'unpaid' ||
                     (order.status === 'payment_pending' &&
                       new Date(order.payment_expires_at ?? order.expires_at).getTime() <=
-                        Date.now())) && (
+                        clock)) && (
                     <section className={styles.check}>
                       <label>
                         <input

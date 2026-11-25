@@ -230,10 +230,13 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
                                   : `Seller dispatches within ${data.snapshot.fulfilment.terms.dispatch_within_days} days.`}
                               </p>
                               <p>
-                                {data.snapshot.fulfilment.terms.estimated_min_days === null
-                                  ? 'Delivery timing needs confirmation.'
-                                  : `Seller estimates delivery ${data.snapshot.fulfilment.terms.estimated_min_days}–${data.snapshot.fulfilment.terms.estimated_max_days} days after dispatch.`}
+                                {data.snapshot.fulfilment.terms.delivery_estimate
+                                  ? `Courier estimate: ${data.snapshot.fulfilment.terms.delivery_estimate}`
+                                  : 'Courier delivery estimate is unavailable.'}
                               </p>
+                              {data.snapshot.fulfilment.terms.delivery_fee_locked_on_payment && (
+                                <p>Your delivery fee is fixed once payment succeeds.</p>
+                              )}
                             </>
                           )}
                         {data.snapshot.fulfilment.method === 'pickup' &&

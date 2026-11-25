@@ -652,7 +652,7 @@ export default function ShippingTest() {
       </Link>
       {prefill.data && (
         <div className={styles.notice} role="status">
-          <strong>Booking courier for Order {prefill.data.order_reference}</strong>
+          <strong>Saved delivery plan for Order {prefill.data.order_reference}</strong>
           <p className="text-sm">
             Destination: {prefill.data.recipient_address.label} ·{' '}
             {prefill.data.recipient_address.line}, {prefill.data.recipient_address.city},{' '}
@@ -679,14 +679,25 @@ export default function ShippingTest() {
           Courier delivery is disabled. Configure it on the backend before continuing.
         </p>
       )}
-      {overview.data?.enabled && (
+      {orderId && (
+        <p className={styles.notice}>
+          Your paid order’s collection address, quantities and packing details are saved. Book its
+          courier from{' '}
+          <Link className={styles.link} href="/seller/orders">
+            seller orders
+          </Link>{' '}
+          so every parcel uses that plan and the buyer’s delivery fee stays fixed.
+        </p>
+      )}
+      {overview.data?.enabled && !orderId && (
         <>
           <div className={styles.notice}>
             {overview.data.environment === 'sandbox' &&
               'Test mode: courier results are simulated. '}
             Delivery options are available across Nigeria, subject to courier serviceability for the
             route and package. Both addresses use your account name and email with the contact phone
-            you supply. Checkout selection is not available yet.
+            you supply. Store-order delivery uses saved packing profiles and is booked from seller
+            orders.
           </div>
           <label className="flex items-start gap-3">
             <input
@@ -778,7 +789,9 @@ export default function ShippingTest() {
                     {r.station_address && (
                       <p className={styles.caption}>Dropoff station: {r.station_address}</p>
                     )}
-                    <p className={styles.caption}>Checkout selection is not available yet.</p>
+                    <p className={styles.caption}>
+                      Standalone quote. Store checkout uses saved packing profiles.
+                    </p>
                     <BookingControl
                       quote={q}
                       rate={r}
