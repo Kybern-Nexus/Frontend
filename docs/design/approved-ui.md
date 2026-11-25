@@ -1,5 +1,10 @@
 # Approved MartsPlaza UI reference
 
+The functional notes below are dated design/implementation history, not a second
+readiness register. Backend `docs/implementation/status.md` and its current
+review evidence control completion. Later owner policy and explicit amendments
+supersede earlier test-only, fee, KYC or unfinished-module descriptions.
+
 ## Merchant bank-only launch policy (2026-11-24)
 
 The owner-approved Payluk bank-only policy changes copy and truthful statuses in
@@ -611,7 +616,7 @@ no claim of new approved standalone artwork or provider payout acceptance.
 
 ## Payluk sandbox checkout extension (2026-11-18)
 
-The explicit test-only profile/checkout panel reuses the inspected handoff
+The shared profile/checkout panel (with a conditional test-mode notice) reuses the inspected handoff
 `prototype/buyer-orders.js` and `prototype/checkout-ui.js` financial notice,
 card, button and acknowledgement patterns. It is a functional extension, not a
 separately approved prototype. The provider widget uses its official SDK widget

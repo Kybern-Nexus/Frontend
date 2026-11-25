@@ -1,13 +1,12 @@
 # MartsPlaza frontend
 
-Next.js 16.4.2, React 19.3.1, TypeScript 6.0.3, and Node 24.22.0 LTS.
-The existing UI is being reviewed against the approved MartsPlaza product design;
-build success does not imply all marketplace journeys are connected.
+Current guidance: 25 November 2026. Runtime/package versions are pinned in
+`package.json`, `package-lock.json`, `.nvmrc` and `.node-version`; use Node 24.22.x
+and npm 11. The public application uses the approved MartsPlaza design and **Marts**
+negotiation assistant. Backend `docs/implementation/status.md` is the shared
+progress register; a successful build is not acceptance of every customer flow.
 
-## Development
-
-Use Node 24.22.0 (recorded in `.nvmrc` and `.node-version`) and npm 11.
-With nvm installed:
+## Local development
 
 ```sh
 nvm install
@@ -17,112 +16,85 @@ cp .env.example .env.local
 npm run dev
 ```
 
-The application runs on http://localhost:3000. Configure the public backend base
-URL in `.env.local`. Never put backend signing, payment, SMTP, storage, or model
-secrets in `NEXT_PUBLIC_*` variables: these are exposed to browsers.
+The default frontend address is http://localhost:3000. Preserve your configured
+ports. Set the **server-only** `API_INTERNAL_URL` in `.env.local` to the backend
+origin reachable from this process (use the Compose service origin inside Docker).
+Browsers use relative `/api/v1/` routes. Never put signing, payment, SMTP, storage
+or model secrets in `NEXT_PUBLIC_*` variables. Keep all actual env files private.
 
-## Checks and builds
+`SITE_ORIGIN` / `SITE_INDEXING_ENABLED` configure deployment identity and indexing;
+keep development indexing disabled. A deployment's provider keys/endpoints remain
+backend configuration; the frontend does not contain a second test-only checkout.
+
+## Verification and deployment
 
 ```sh
+npm test
+npm run lint:baseline
 npm run type-check
-npm run lint
 npm run build
-npm test -- --runInBand
-npm audit --omit=dev
+npx playwright install --with-deps chromium
+npm run test:e2e
+npm run build:vinext
+npm audit --package-lock-only --audit-level=low
 ```
 
-`type-check` generates Next route types before running TypeScript. The production
-build uses the default Turbopack compiler. ESLint uses the flat configuration in
-`eslint.config.mjs`; `next lint` is no longer available. `npm ci` uses the committed
-lockfile rather than selecting fresh versions on every install.
+`npm test` uses Node's test runner, including the actual workerd session-transport
+regression; it is not Jest and does not accept `--runInBand`. The lint baseline is
+empty. `type-check` generates route types first. The `build` script uses webpack;
+Cloudflare deployment uses the separate Vinext/Vite bundle. `npm ci` installs the
+committed lockfile without selecting fresh versions.
 
-The Dockerfile uses Node 24.22.0 and standalone output, including public assets
-and generated static files. A full image build was not part of the upgrade checks.
-For a local standalone launch after `npm run build`:
+The development workflow requires verification, full dependency/SBOM and secret
+history gates before Cloudflare publication. Current action versions are pinned
+by immutable commits. Details and limitations are in
+[the pipeline guide](docs/security/devsecops-pipeline.md). Hosted results are
+recorded in Backend's evidence register; old upgrade-time lint/audit counts are
+historical and are not the current baseline.
 
-```sh
-cp -r public .next/standalone/
-mkdir -p .next/standalone/.next
-cp -r .next/static .next/standalone/.next/
-node .next/standalone/server.js
-```
+The default Playwright suite uses controlled API fixtures plus a native proxy
+contract. It does not establish real financial, Google-consent or courier outcomes.
+For real local cookie/API browser checks, prepare Backend's isolated migrated
+`backend_verify` database and dedicated Redis DB15, then follow its testing guide;
+`MARTSPLAZA_BROWSER_INTEGRATION=1 npm run test:e2e` enables the separate identity
+journeys. Synthetic accounts are scoped and cleaned up; external providers are
+blocked. System Chromium may be selected with
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium`.
 
-## Compatibility and remaining findings
+## Application and security contracts
 
-- Production build and type-check pass; standalone root/login/home and asset
-  responses were verified on Node 24.22.0.
-- Production dependency audit reports zero known vulnerabilities as of 2026-10-19.
-- Full tooling audit still reports 24 development-only findings (5 high, 19 moderate),
-  primarily inherited through ESLint/Jest dependency trees. No incompatible audit
-  downgrades or forced peer installation flags were used.
-- Full ESLint still reports 13 errors and one warning. The exact baseline guard
-  passes without new allowances; D-02 removed five errors and one warning by
-  retiring the localStorage-only product entry pages. Remaining findings stay
-  tracked for their relevant modules.
-- ESLint 9.39.5 is retained for the current Next plugin peer ranges; it carries an
-  upstream support warning. ESLint 10 needs coordinated plugin upgrades.
-- TypeScript 6.0 is pinned within the parser's supported `<6.1` range. UI libraries
-  are updated within their compatible major lines rather than rewritten for new
-  major APIs during a runtime upgrade.
-- Jest has no component tests yet. Playwright covers the baseline and D-01
-  identity journeys below. Complete checkout and live provider flows remain
-  unverified.
-- The unused old database client/packages and obsolete commented auth code were
-  removed. All database access should go through the MartsPlaza backend.
+- Authentication uses HTTP-only access/refresh cookies, CSRF, coordinated refresh
+  and revocation through the same-origin proxy. Legacy browser token keys are
+  removed, never used for authority. SSR validates the backend session. Cloudflare
+  session fetches use manual redirect handling and reject redirect responses.
+- Existing password accounts connect Google only after a browser-bound explicit
+  password confirmation. New or already-linked Google accounts retain their
+  normal flow. Actual Google account consent is separate acceptance.
+- Merchants use `/inventory` for catalog/variant/unit/stock management and their
+  store workspace for setup/operations. Users select stores/products by names;
+  internal database IDs are not UI labels or manual selection instructions.
+- The marketplace feed, exclusive storefronts, conversations, offers, cart,
+  orders, proceeds, wallets and support screens consume their scoped backend
+  contracts. Their current implementation and acceptance status is recorded
+  centrally, not as a second completion list here.
+- Public product/store media uses managed same-origin WebP variants; private
+  merchant/review routes remain separate. Arbitrary source hosts are not fetched
+  by the browser image loader. CDN revocation and real-device budgets retain
+  their own acceptance requirements.
+- Payluk test/live share the same workflow with matching keys/endpoints and
+  financial guards. Current one-line/store-credit and partial-scope limitations,
+  exact fee/commission contracts and provider acceptance are in Backend's current
+  fixed five-item checklist. Bank confirmation is not identity/CAC approval or
+  a bank receipt. MartsPlaza delivery uses Shipbubble; merchant delivery is deferred.
 
-The backend repository contains the approved product specification, PricePal
-specification, architecture draft, and dependency maintenance record under `docs/`.
+## Source of truth
 
-## Implementation baseline
+Backend `docs/README.md` links the current product, architecture, commercial and
+bank-only launch policies; `docs/implementation/status.md` is generated from
+`tracking/work-items.json`. Follow its evidence rules for both repositories.
+Historical reported provider journeys do not certify later adapter changes or
+production acceptance. Keep real financial payloads and credentials out of Git.
 
-The backend repository is the canonical location for shared contracts. Start with
-`docs/README.md` there: product and architecture v0.5.0, the implementation plan,
-and the testing/security/launch-readiness contract. Frontend component/browser
-checks, authorization/privacy boundaries, accessible offer forms, performance/SEO
-and telemetry are part of each implementation slice. The existing lint findings
-are tracked backlog items; browser coverage is described below and does not
-constitute launch evidence.
-
-Browser authentication uses HTTP-only access/refresh cookies through same-origin
-`/api/v1/` routes. Configure the upstream with server-only runtime
-`API_INTERNAL_URL`; no API host or credentials are baked into browser bundles.
-Merchant server rendering validates the session before supplying page content.
-CSRF, refresh rotation, cross-tab coordination and revocation are specified in
-`Backend/docs/security/browser-auth-v0.3.0.md`. Legacy token keys are removed,
-never read for authorization.
-
-Day-to-day implementation status is tracked centrally in the backend repository at
-`docs/implementation/status.md`, generated from `tracking/work-items.json` in that
-directory. Update the same task/evidence register for frontend and backend work;
-follow roadmap v0.3.0 rather than maintaining a second conflicting progress list.
-
-Browser verification: install Chromium with `npx playwright install chromium`, run
-`npm run build`, then `npm run test:e2e`. The harness starts a local production
-frontend and mocks unauthorized API responses; it does not use live accounts.
-See `Backend/docs/implementation/testing.md` for isolation rules and limitations.
-
-D-01 real identity browser checks: run the backend isolated migrations first,
-then `MARTSPLAZA_BROWSER_INTEGRATION=1 npm run test:e2e`. This starts the real
-backend against `backend_verify` and Redis DB15, creates synthetic accounts and
-cleans up only those accounts. No real SMTP, payment or Google requests are
-allowed. System Chromium can be selected with
-`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium`. On this restricted cloud
-host use `npm run build -- --webpack` (Turbopack's internal socket is restricted).
-The normal Dockerfile still builds with Next's default builder.
-
-D-02 inventory is at `/inventory` inside the authenticated merchant layout. It
-uses the PostgreSQL catalog API for drafts, prices/minima, variants, merchant
-measures, publication and stock history. `/add-product` and its details route
-redirect there; old localStorage product drafts are not imported. A lost stock
-response can be retried with the same form details and command while this page
-stays open. After reload/navigation, check history before re-entering an uncertain
-change. Buyer discovery/storefront and checkout UI remain their later modules.
-
-D-03 adds product-photo upload to `/inventory` and the canonical discovery `/` page
-with text, exact store UUID and category search. The backend indexer/search profile
-must run. Published product images use server-generated, metadata-stripped WebP
-sizes through the same-origin public media route; private APIs remain no-store.
-There is no hardcoded R2 image host allowlist. See the backend's
-`docs/search/projections-and-media-v0.1.0.md` for cache revocation limits and provider
-configuration. This is the discovery foundation; the planned complete feed,
-exclusive storefront and SEO acceptance remain E-01/E-06.
+Use [the approved UI reference](docs/design/approved-ui.md) before changing screens.
+The handoff defines visual design; sample balances, successful mocks and prototype
+states never grant verification, payment, refund or staff authority.
