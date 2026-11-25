@@ -10,11 +10,13 @@ export const credentialNames = new Set([
   '__Host-refresh',
   '__Host-preauth',
   '__Host-oauth',
+  '__Host-google_link',
   '__Host-guest',
   'mp_dev_access',
   'mp_dev_refresh',
   'mp_dev_preauth',
   'mp_dev_oauth',
+  'mp_dev_google_link',
   'anonymous_session',
 ]);
 export async function serverSession() {

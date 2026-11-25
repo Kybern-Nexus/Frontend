@@ -239,3 +239,55 @@ test('Google connection password errors stay private and cancellation restores n
   await page.getByRole('button', { name: 'Cancel and use password sign-in' }).click();
   await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible();
 });
+
+test('real frontend proxy forwards both Google-link cookie variants and keeps images credential-free', async ({
+  request,
+}) => {
+  const { createServer } = await import('node:http');
+  const server = createServer((incoming, response) => {
+    if (incoming.url?.startsWith('/api/v1/media/public/')) {
+      expect(incoming.headers.cookie).toBeUndefined();
+      response.writeHead(200, {
+        'Content-Type': 'image/webp',
+        'Cache-Control': 'public, max-age=3600',
+      });
+      response.end('synthetic-public-image');
+      return;
+    }
+    response.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Set-Cookie': 'mp_dev_google_link=synthetic-reply; Path=/; HttpOnly; SameSite=Lax',
+    });
+    response.end(JSON.stringify({ cookie: incoming.headers.cookie ?? '' }));
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(8011, '127.0.0.1', resolve);
+  });
+  try {
+    for (const prefix of ['mp_dev_', '__Host-']) {
+      const cookie = `${prefix}google_link=synthetic-link; ${prefix}oauth=synthetic-browser; unrelated_private_cookie=must-not-forward`;
+      const result = await request.get('/api/v1/auth/google/link/pending', {
+        headers: { Cookie: cookie },
+      });
+      expect(result.status()).toBe(200);
+      const received = (await result.json()).cookie as string;
+      expect(received).toContain(`${prefix}google_link=synthetic-link`);
+      expect(received).toContain(`${prefix}oauth=synthetic-browser`);
+      expect(received).not.toContain('unrelated_private_cookie');
+      expect(result.headers()['cache-control']).toBe('no-store, private');
+      expect(result.headers()['set-cookie']).toContain('HttpOnly');
+    }
+    const image = await request.get(
+      '/api/v1/media/public/11111111-1111-4111-8111-111111111111/768.webp',
+      {
+        headers: { Cookie: 'mp_dev_google_link=synthetic-link; mp_dev_access=synthetic-access' },
+      }
+    );
+    expect(image.status()).toBe(200);
+    expect(image.headers()['cache-control']).toBe('public, max-age=3600');
+    expect(image.headers()['set-cookie']).toBeUndefined();
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
