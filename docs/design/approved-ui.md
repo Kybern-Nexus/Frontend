@@ -1,5 +1,17 @@
 # Approved MartsPlaza UI reference
 
+## Payluk owner amendment (2026-11-26)
+
+Backend's meeting-confirmation record governs the adopted seller-requested
+Payluk notification/24-hour response process and retained collected commission.
+Preserve the approved order/proceeds/refund components while consuming the
+revised API states. Delivery alone must not start a local release countdown.
+On seller-fault refunds the buyer still sees the full approved entitlement;
+retained processing/company charges are seller-funded. Actual local waitlist
+waiver and small wallet cash transfers are implementation work; existing accepted
+credit must not be paid twice. These policy notes do not claim the UI/runtime
+changes have already been implemented or that another screen design is approved.
+
 The functional notes below are dated design/implementation history, not a second
 readiness register. Backend `docs/implementation/status.md` and its current
 review evidence control completion. Later owner policy and explicit amendments
