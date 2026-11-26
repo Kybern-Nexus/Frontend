@@ -33,6 +33,7 @@ type Withdrawal = {
 type Wallet = {
   available_minor: number;
   refund_pending_minor: number;
+  reconciliation_hold_minor: number;
   credited_minor: number;
   reserved_or_withdrawn_minor: number;
   bank: Bank | null;
@@ -234,6 +235,12 @@ export default function BuyerWallet() {
                       Available to withdraw: <strong>{money(data.available_minor)}</strong>
                     </p>
                     <p>Refund amount still pending: {money(data.refund_pending_minor)}</p>
+                    {data.reconciliation_hold_minor > 0 && (
+                      <InlineAlert variant="warning">
+                        {money(data.reconciliation_hold_minor)} is held while a changed provider
+                        transfer is reconciled. This amount is excluded from your available balance.
+                      </InlineAlert>
+                    )}
                     <p className={styles.caption}>
                       Pending refunds cannot be withdrawn. Only confirmed provider credits appear in
                       your available balance.

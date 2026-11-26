@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { RefundFunding } from '../../../components/commerce/refund-funding';
 import { Select } from '../../../components/ui/select';
 import { Dropdown } from '../../../components/ui/dropdown';
 import { ConfirmationDialog } from '../../../components/ui/confirmation-dialog';
@@ -65,7 +67,17 @@ function Fixture() {
     </main>
   );
 }
-createRoot(document.getElementById('root')!).render(<Fixture />);
+createRoot(document.getElementById('root')!).render(
+  location.pathname === '/refund-funding' ? (
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <RefundFunding principalKey="synthetic-merchant" />
+    </QueryClientProvider>
+  ) : (
+    <Fixture />
+  )
+);
 
 function FeedbackFixture() {
   const [open, setOpen] = useState(false);

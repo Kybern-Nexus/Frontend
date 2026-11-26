@@ -7,8 +7,9 @@ Payluk notification/24-hour response process and retained collected commission.
 Preserve the approved order/proceeds/refund components while consuming the
 revised API states. Delivery alone must not start a local release countdown.
 On seller-fault refunds the buyer still sees the full approved entitlement;
-retained processing/company charges are seller-funded. Actual local waitlist
-waiver and small wallet cash transfers are implementation work; existing accepted
+retained processing/company charges are seller-funded. Original-fee cash supplements now extend the existing merchant proceeds cards
+with exact fee review and the shared confirmation dialog; buyer wallet balances
+show any reconciliation hold. Local waitlist waiver remains implementation work; existing accepted
 credit must not be paid twice. These policy notes do not claim the UI/runtime
 changes have already been implemented or that another screen design is approved.
 

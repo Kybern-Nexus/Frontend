@@ -1,5 +1,6 @@
 'use client';
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { RefundFunding } from './refund-funding';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -288,6 +289,9 @@ export default function MerchantProceeds() {
               <p className={styles.caption}>{query.data.store_name}</p>
               <SummaryCards data={query.data} />
             </>
+          )}
+          {user?.id && (
+            <RefundFunding principalKey={user.id} onUpdated={() => void query.refetch()} />
           )}
           <div className={styles.columns}>
             <section className={dashboard.card} aria-label="Payout availability">
