@@ -1,5 +1,6 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
@@ -43,9 +44,9 @@ export default function MerchantBenefits() {
     >
       <h2 className="font-bold">Your launch commission benefit</h2>
       {benefit.isError ? (
-        <p role="alert">
+        <InlineAlert as="p" role="alert">
           Your commission benefit could not be confirmed. Please reload and try again.
-        </p>
+        </InlineAlert>
       ) : benefit.isPending ? (
         <p role="status">Checking your launch benefit…</p>
       ) : (

@@ -1,4 +1,5 @@
 'use client';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { notificationLink } from '@/lib/notification-links';
 
 import React, { useState } from 'react';
@@ -168,7 +169,9 @@ export default function NotificationsView() {
       </div>
 
       {(markReadMutation.isError || markAllReadMutation.isError || deleteMutation.isError) && (
-        <p role="alert">Unable to update your notifications. Please try again.</p>
+        <InlineAlert as="p" role="alert">
+          Unable to update your notifications. Please try again.
+        </InlineAlert>
       )}
       {isLoading ? (
         <p className="text-sm text-[var(--muted)] py-8 text-center">Loading notifications…</p>

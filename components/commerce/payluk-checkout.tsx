@@ -1,5 +1,8 @@
 'use client';
 
+import Modal from '@/components/modal/modal';
+import { InlineAlert } from '@/components/ui/inline-alert';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Script from 'next/script';
@@ -330,7 +333,11 @@ export default function PaylukCheckout({
                   : 'Profile setup needs attention. Ensure your account has a first name, last name and valid phone number.'}
             </p>
           )}
-          {enroll.isError && <p role="alert">{message(enroll.error)}</p>}
+          {enroll.isError && (
+            <InlineAlert as="p" role="alert">
+              {message(enroll.error)}
+            </InlineAlert>
+          )}
         </>
       ) : (
         <>
@@ -483,13 +490,17 @@ export default function PaylukCheckout({
                 </p>
               )}
               {payment.isError && (
-                <p role="alert" className="text-xs text-rose-700">
+                <InlineAlert as="p" role="alert" className="text-xs text-rose-700">
                   {/too many|busy|unavailable/i.test(message(payment.error))
                     ? "We couldn't start your payment right now. Please wait a moment and try again."
                     : message(payment.error)}
-                </p>
+                </InlineAlert>
               )}
-              {widgetError && <p role="alert">{widgetError}</p>}
+              {widgetError && (
+                <InlineAlert as="p" role="alert">
+                  {widgetError}
+                </InlineAlert>
+              )}
               <button
                 type="button"
                 className={`${styles.link} text-left`}
@@ -524,11 +535,12 @@ export default function PaylukCheckout({
         </>
       )}
       {showPhoneModal && (
-        <div
+        <Modal
+          labelledBy="payluk-phone-modal-title"
+          onDismiss={() => {
+            if (!savingPhone) setShowPhoneModal(false);
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="payluk-phone-modal-title"
         >
           <div className="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--paper,#fff)] p-6 shadow-xl space-y-4">
             <h4 id="payluk-phone-modal-title" className="text-base font-bold text-[var(--ink)]">
@@ -551,9 +563,9 @@ export default function PaylukCheckout({
                 />
               </label>
               {modalError && (
-                <p role="alert" className="text-xs text-red-600">
+                <InlineAlert as="p" role="alert" className="text-xs text-red-600">
                   {modalError}
-                </p>
+                </InlineAlert>
               )}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <div className="flex items-center gap-2">
@@ -579,7 +591,7 @@ export default function PaylukCheckout({
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
     </section>
   );

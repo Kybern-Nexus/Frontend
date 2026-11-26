@@ -1,4 +1,5 @@
 'use client';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Package, ShieldCheck, ShoppingBag, Store } from 'lucide-react';
@@ -215,9 +216,9 @@ function QuantityEditor({
         </button>
       </div>
       {error && (
-        <p role="alert" className={styles.quantityError}>
+        <InlineAlert as="p" role="alert" className={styles.quantityError}>
           {error}
-        </p>
+        </InlineAlert>
       )}
     </form>
   );
@@ -379,7 +380,9 @@ export default function CartWorkspace() {
                 {cart.isPending && <p role="status">Loading your cart…</p>}
                 {cart.isError && (
                   <div className={styles.alert}>
-                    <p role="alert">{failure(cart.error, 'loaded')}</p>
+                    <InlineAlert as="p" role="alert">
+                      {failure(cart.error, 'loaded')}
+                    </InlineAlert>
                     {!user && guestUnavailable(cart.error) && (
                       <>
                         <p>This starts an empty guest cart.</p>
@@ -396,28 +399,28 @@ export default function CartWorkspace() {
                   </div>
                 )}
                 {resetGuest.isError && (
-                  <p className={styles.alert} role="alert">
+                  <InlineAlert as="p" className={styles.alert} role="alert">
                     Could not start a new guest cart. Refresh and try again.
-                  </p>
+                  </InlineAlert>
                 )}
                 {quantity.isError && (
-                  <p className={styles.alert} role="alert">
+                  <InlineAlert as="p" className={styles.alert} role="alert">
                     {failure(quantity.error)} Quantities must match the store’s selling units and
                     available stock.
-                  </p>
+                  </InlineAlert>
                 )}
                 {remove.isError && (
-                  <p className={styles.alert} role="alert">
+                  <InlineAlert as="p" className={styles.alert} role="alert">
                     {failure(remove.error)}
-                  </p>
+                  </InlineAlert>
                 )}
                 {review.isError && (
-                  <p className={styles.alert} role="alert">
+                  <InlineAlert as="p" className={styles.alert} role="alert">
                     {axios.isAxiosError(review.error) &&
                     typeof review.error.response?.data?.detail === 'string'
                       ? review.error.response.data.detail
                       : 'Checkout could not be prepared. Refresh and review your cart before trying again.'}
-                  </p>
+                  </InlineAlert>
                 )}
                 {!cart.isError && cart.data?.stores.length === 0 && (
                   <section className={`${styles.card} ${styles.empty}`}>

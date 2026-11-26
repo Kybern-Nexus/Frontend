@@ -1,5 +1,6 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -161,7 +162,9 @@ function SupportSession({
         ) : access.isError ? (
           <section className={styles.card}>
             <h2>Support access unavailable</h2>
-            <p role="alert">{problem(access.error)}</p>
+            <InlineAlert as="p" role="alert">
+              {problem(access.error)}
+            </InlineAlert>
             <button className={styles.button} onClick={() => void access.refetch()}>
               Check access again
             </button>
@@ -219,7 +222,11 @@ function SupportSession({
                 {busy ? 'Verifying…' : 'Verify support access'}
               </button>
             </form>
-            {message && <p role="alert">{message}</p>}
+            {message && (
+              <InlineAlert as="p" role="alert">
+                {message}
+              </InlineAlert>
+            )}
           </section>
         ) : verified && access.data ? (
           <div className={styles.stack}>
@@ -248,7 +255,9 @@ function SupportSession({
                 {queue.isPending ? (
                   <p role="status">Loading assigned cases…</p>
                 ) : queue.isError ? (
-                  <p role="alert">{problem(queue.error)}</p>
+                  <InlineAlert as="p" role="alert">
+                    {problem(queue.error)}
+                  </InlineAlert>
                 ) : (
                   queue.data && (
                     <>
@@ -312,7 +321,9 @@ function SupportSession({
                 {detail.isPending ? (
                   <p role="status">Loading case…</p>
                 ) : detail.isError ? (
-                  <p role="alert">{problem(detail.error)}</p>
+                  <InlineAlert as="p" role="alert">
+                    {problem(detail.error)}
+                  </InlineAlert>
                 ) : (
                   detail.data && (
                     <>

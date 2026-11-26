@@ -1,5 +1,8 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
+
 import { PublicReviews } from '@/components/reviews/reviews';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -434,7 +437,11 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
                 {engagement.user ? 'Private to your account' : 'Private to this device'}
               </span>
             </button>
-            {engagement.error && <p role="alert">{engagement.error}</p>}
+            {engagement.error && (
+              <InlineAlert as="p" role="alert">
+                {engagement.error}
+              </InlineAlert>
+            )}
             {item.store.accepting_orders === false && (
               <p role="status" className={styles.info}>
                 This store has paused online orders. You can still browse and ask questions.
@@ -443,7 +450,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
             <section className={styles.buyPanel}>
               <label className={styles.field}>
                 Choose your option
-                <select
+                <Select
                   value={selected.variantId}
                   onChange={(event) => chooseVariant(event.target.value)}
                   disabled={!item.variants.length}
@@ -454,12 +461,12 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
                       {variant.available ? '' : ' · Unavailable'}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <div className={styles.formGrid}>
                 <label className={styles.field}>
                   Selling measure
-                  <select
+                  <Select
                     value={selected.unitId}
                     disabled={!variant?.units.length}
                     onChange={(event) => {
@@ -478,7 +485,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
                         {unit.available === false ? ' · Unavailable' : ''}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className={styles.field}>
                   Quantity
@@ -525,9 +532,9 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
                 )}
               </div>
               {!validQuantity && (
-                <p role="alert" className={styles.error}>
+                <InlineAlert as="p" role="alert" className={styles.error}>
                   Enter a positive quantity with at most six decimal places.
-                </p>
+                </InlineAlert>
               )}
               {canQuote && quote.isFetching && (
                 <p role="status" className={styles.caption}>
@@ -535,7 +542,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
                 </p>
               )}
               {quoteError && canQuote && (
-                <p role="alert" className={styles.error}>
+                <InlineAlert as="p" role="alert" className={styles.error}>
                   {quoteError}{' '}
                   <button
                     type="button"
@@ -544,7 +551,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
                   >
                     Try again
                   </button>
-                </p>
+                </InlineAlert>
               )}
               {(!variant?.available || unit?.available === false || !unit) && (
                 <p role="status" className={styles.info}>
@@ -600,7 +607,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
           </div>
           {related.isPending && <p role="status">Loading more from this store…</p>}
           {related.isError && (
-            <p role="alert">
+            <InlineAlert as="p" role="alert">
               More products could not be loaded.{' '}
               <button
                 type="button"
@@ -609,7 +616,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
               >
                 Try again
               </button>
-            </p>
+            </InlineAlert>
           )}
           {!related.isError &&
             related.data &&

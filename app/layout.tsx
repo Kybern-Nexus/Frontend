@@ -5,7 +5,7 @@ import { PrimeReactProvider } from 'primereact/api';
 import { AuthProviderWithQueryClient } from '../context/authContext';
 import { RegistrationProvider } from '../context/registrationContext';
 import MobileNavBar from '@/components/navigation/MobileNavBar';
-import { ToastContainer } from 'react-toastify';
+import { ToastViewport } from '@/components/ui/toast-viewport';
 import { StoreProviderWithQueryClient } from '@/context/storeContext';
 import { AddProductProviderWithQueryClient } from '@/context/addProductContext';
 import 'react-toastify/dist/ReactToastify.css';
@@ -58,17 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <AuthProviderWithQueryClient>
                     {children}
                     <MobileNavBar />
-                    <ToastContainer
-                      limit={1}
-                      position="top-right"
-                      autoClose={3000}
-                      hideProgressBar={false}
-                      newestOnTop={true}
-                      closeOnClick
-                      pauseOnFocusLoss
-                      draggable
-                      pauseOnHover
-                    />
+                    <ToastViewport />
                   </AuthProviderWithQueryClient>
                 </RegistrationProvider>
               </StoreProviderWithQueryClient>

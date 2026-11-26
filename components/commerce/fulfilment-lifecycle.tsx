@@ -1,4 +1,5 @@
 'use client';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import api from '@/config/axiosConfig';
@@ -531,9 +532,9 @@ export function BuyerLifecycle({
         <p className={styles.caption}>You’ll see the next action here when this order is ready.</p>
       )}
       {action.error && (
-        <p role="alert" className={orderStyles.actionError}>
+        <InlineAlert as="p" role="alert" className={orderStyles.actionError}>
           {action.error}
-        </p>
+        </InlineAlert>
       )}
       {action.status && <p role="status">{action.status}</p>}
     </section>
@@ -686,9 +687,9 @@ export function MerchantLifecycle({
         </form>
       )}
       {action.error && (
-        <p role="alert" className={orderStyles.actionError}>
+        <InlineAlert as="p" role="alert" className={orderStyles.actionError}>
           {action.error}
-        </p>
+        </InlineAlert>
       )}
       {action.status && <p role="status">{action.status}</p>}
     </section>

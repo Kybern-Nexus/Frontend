@@ -1,4 +1,5 @@
 'use client';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 export default function SellerLogo({ onSelect }: { onSelect: (file: File | null) => void }) {
@@ -35,7 +36,11 @@ export default function SellerLogo({ onSelect }: { onSelect: (file: File | null)
       {preview && (
         <Image src={preview} alt="Selected store logo" width={200} height={200} unoptimized />
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <InlineAlert as="p" role="alert">
+          {error}
+        </InlineAlert>
+      )}
     </div>
   );
 }

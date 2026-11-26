@@ -6,7 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Store, MapPin, Share2, ArrowLeft } from 'lucide-react';
 import { ChatIcon } from '@/components/icon/FeedIcons';
-import { toast } from 'react-toastify';
+import { notify } from '@/lib/feedback';
 import PlatformHeader from '@/components/navigation/PlatformHeader';
 import PlatformFooter from '@/components/navigation/PlatformFooter';
 import SocialFeed from '@/components/feed/SocialFeed';
@@ -47,8 +47,8 @@ export default function Storefront({
   const handleShare = () =>
     navigator.clipboard
       .writeText(window.location.href)
-      .then(() => toast.success('Storefront link copied.'))
-      .catch(() => toast.error('Could not copy the link.'));
+      .then(() => notify.success('Storefront link copied.'))
+      .catch(() => notify.error('Could not copy the link.'));
   return (
     <div className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
       <PlatformHeader

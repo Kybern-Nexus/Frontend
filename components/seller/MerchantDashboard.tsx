@@ -1,5 +1,8 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
+
 import { useState } from 'react';
 import Modal from '@/components/modal/modal';
 import Link from 'next/link';
@@ -413,12 +416,12 @@ export default function MerchantDashboard() {
       {store.isPending && <p role="status">Loading your store…</p>}
 
       {store.isError && (
-        <p role="alert" className="text-red-500 my-4">
+        <InlineAlert as="p" role="alert" className="text-red-500 my-4">
           Your store could not be loaded.{' '}
           <button onClick={() => void store.refetch()} className="underline text-[var(--orange)]">
             Try again
           </button>
-        </p>
+        </InlineAlert>
       )}
 
       {store.data === null && (
@@ -523,10 +526,10 @@ export default function MerchantDashboard() {
 
           <MerchantBenefits />
           {proceeds.isError && (
-            <p role="alert">
+            <InlineAlert as="p" role="alert">
               Proceeds could not be loaded. Displayed balances are unavailable.{' '}
               <button onClick={() => void proceeds.refetch()}>Try again</button>
-            </p>
+            </InlineAlert>
           )}
           {financial?.reconciliation_required && (
             <p role="status">Some proceeds require financial review.</p>
@@ -564,11 +567,15 @@ export default function MerchantDashboard() {
             refunds, excluding delivery and charges.
           </p>
           {fulfilments.isError && (
-            <p role="alert">
+            <InlineAlert as="p" role="alert">
               Order reporting could not be loaded. No complete sales report is available.
-            </p>
+            </InlineAlert>
           )}
-          {products.isError && <p role="alert">Catalog reporting could not be loaded.</p>}
+          {products.isError && (
+            <InlineAlert as="p" role="alert">
+              Catalog reporting could not be loaded.
+            </InlineAlert>
+          )}
           {/* Real Sales Chart & Order Queues Grid */}
           <div className={styles.dashboardReportGrid}>
             <section className={styles.card}>
@@ -580,7 +587,7 @@ export default function MerchantDashboard() {
                     {operations?.timezone ?? 'Store timezone'}
                   </p>
                 </div>
-                <select
+                <Select
                   className={styles.reportPeriodSelect}
                   value={reportPeriod}
                   onChange={(e) => setReportPeriod(Number(e.target.value))}
@@ -589,7 +596,7 @@ export default function MerchantDashboard() {
                   <option value={1}>Today</option>
                   <option value={7}>Last 7 days</option>
                   <option value={30}>Last 30 days</option>
-                </select>
+                </Select>
               </div>
               {fulfilments.isError || fulfilments.isPending ? (
                 <p role="status">
@@ -971,7 +978,9 @@ export default function MerchantDashboard() {
             {products.isPending ? (
               <p role="status">Loading stock health…</p>
             ) : products.isError ? (
-              <p role="alert">Stock health could not be loaded.</p>
+              <InlineAlert as="p" role="alert">
+                Stock health could not be loaded.
+              </InlineAlert>
             ) : lowStockVariants.length > 0 ? (
               <div className={styles.dashboardStockList}>
                 {lowStockVariants.map((v) => (
@@ -1031,14 +1040,14 @@ export default function MerchantDashboard() {
             <form onSubmit={saveAvailability}>
               <div className={styles.modalField}>
                 <label htmlFor="merchant_presence_select">Merchant availability</label>
-                <select
+                <Select
                   id="merchant_presence_select"
                   value={presence}
                   onChange={(e) => setPresence(e.target.value as 'available' | 'away')}
                 >
                   <option value="available">Available</option>
                   <option value="away">Away</option>
-                </select>
+                </Select>
               </div>
 
               <div className="flex items-center gap-3 mb-4">

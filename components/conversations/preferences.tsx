@@ -1,5 +1,8 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
+
 import React, { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -72,9 +75,9 @@ export default function Preferences({
       {policy.isPending && <p className="text-sm text-[var(--muted)]">Loading Marts settings…</p>}
 
       {policy.isError && (
-        <p className="text-sm text-red-500" role="alert">
+        <InlineAlert as="p" className="text-sm text-red-500" role="alert">
           Unable to load settings. Please refresh the page to retry.
-        </p>
+        </InlineAlert>
       )}
 
       {policy.data && (
@@ -201,7 +204,7 @@ function PolicyForm({
 
           <label className={styles.fieldLabel}>
             Selling style
-            <select
+            <Select
               className={styles.selectInput}
               value={sellingStyle}
               onChange={(e) => setSellingStyle(e.target.value as StyleKey)}
@@ -209,12 +212,12 @@ function PolicyForm({
               <option value="balanced">Balanced</option>
               <option value="firm">Protect margins (Firm)</option>
               <option value="flexible">Close sales sooner (Flexible)</option>
-            </select>
+            </Select>
           </label>
 
           <label className={styles.fieldLabel}>
             First priority
-            <select
+            <Select
               className={styles.selectInput}
               value={firstPriority}
               onChange={(e) => {
@@ -230,7 +233,7 @@ function PolicyForm({
               <option value="new_customers">Welcome new customers</option>
               <option value="loyalty">Reward loyalty</option>
               <option value="larger_orders">Larger orders</option>
-            </select>
+            </Select>
           </label>
         </div>
 

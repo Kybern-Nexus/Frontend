@@ -1,4 +1,5 @@
 'use client';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -278,10 +279,10 @@ export default function MerchantProceeds() {
           {query.isPending ? (
             <p role="status">Loading proceeds…</p>
           ) : query.isError ? (
-            <p role="alert">
+            <InlineAlert as="p" role="alert">
               Proceeds could not be loaded.{' '}
               <button onClick={() => void query.refetch()}>Try again</button>
-            </p>
+            </InlineAlert>
           ) : (
             <>
               <p className={styles.caption}>{query.data.store_name}</p>
@@ -299,10 +300,10 @@ export default function MerchantProceeds() {
               {eligibility.isPending ? (
                 <p role="status">Checking verification availability…</p>
               ) : eligibility.isError ? (
-                <div role="alert" className={own.notice}>
+                <InlineAlert as="div" role="alert" className={own.notice}>
                   <p>Verification availability could not be confirmed.</p>
                   <button onClick={() => void eligibility.refetch()}>Check again</button>
-                </div>
+                </InlineAlert>
               ) : eligibility.data?.withdrawals_enabled ? (
                 <div className="mt-4 space-y-4">
                   {eligibility.data.bank && (
@@ -327,20 +328,23 @@ export default function MerchantProceeds() {
                   )}
 
                   {payoutSuccess && (
-                    <div
+                    <InlineAlert
+                      as="div"
+                      variant="success"
                       role="status"
                       className="p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs"
                     >
                       {payoutSuccess}
-                    </div>
+                    </InlineAlert>
                   )}
                   {payoutError && (
-                    <div
+                    <InlineAlert
+                      as="div"
                       role="alert"
                       className="p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-xs"
                     >
                       {payoutError}
-                    </div>
+                    </InlineAlert>
                   )}
 
                   <form onSubmit={handleRequestPayout} className="space-y-3">
@@ -550,10 +554,10 @@ export default function MerchantProceeds() {
             {history.isPending ? (
               <p role="status">Loading payout history…</p>
             ) : history.isError ? (
-              <p role="alert">
+              <InlineAlert as="p" role="alert">
                 Payout history could not be loaded.{' '}
                 <button onClick={() => void history.refetch()}>Try again</button>
-              </p>
+              </InlineAlert>
             ) : (
               <>
                 {history.data.items.length === 0 ? (

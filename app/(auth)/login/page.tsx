@@ -1,5 +1,6 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
 import React, { useState, Suspense, FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -19,9 +20,9 @@ function RedirectErrorNotice() {
   const params = useSearchParams();
   const message = authRedirectError(params.get('error'));
   return message ? (
-    <div role="alert" className={alertClass}>
+    <InlineAlert as="div" role="alert" className={alertClass}>
       {message}
-    </div>
+    </InlineAlert>
   ) : null;
 }
 
@@ -91,9 +92,9 @@ export default function LoginPage() {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error ? (
-          <div role="alert" className={alertClass}>
+          <InlineAlert as="div" role="alert" className={alertClass}>
             {error}
-          </div>
+          </InlineAlert>
         ) : (
           !hasSubmitted && (
             <Suspense fallback={null}>

@@ -1,4 +1,5 @@
 'use client';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -40,7 +41,7 @@ export default function ConversationEntry({ viewerId }: { viewerId?: string }) {
       <main className={styles.container}>
         <h1 className={styles.pageTitle}>Store conversations</h1>
         {failed ? (
-          <div role="alert" className={styles.emptyState}>
+          <InlineAlert as="div" role="alert" className={styles.emptyState}>
             <p>
               Your guest conversation session is unavailable. Sign in, or explicitly start a new
               guest session.
@@ -62,7 +63,7 @@ export default function ConversationEntry({ viewerId }: { viewerId?: string }) {
             >
               Start a new guest session
             </button>
-          </div>
+          </InlineAlert>
         ) : (
           <p role="status">Opening your conversations…</p>
         )}

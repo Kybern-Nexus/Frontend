@@ -1,5 +1,6 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -63,9 +64,9 @@ export default function GoogleLinkConfirmation({ email }: { email: string }) {
           and sign in to the same MartsPlaza account. Next time, just continue with Google.
         </p>
         {error && (
-          <p role="alert" className="text-sm text-[var(--red)]">
+          <InlineAlert as="p" role="alert" className="text-sm text-[var(--red)]">
             {error}
-          </p>
+          </InlineAlert>
         )}
         <PasswordField
           id="google-link-password"

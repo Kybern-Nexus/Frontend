@@ -1,5 +1,6 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import {
@@ -372,7 +373,9 @@ export default function SocialFeed({
                 </button>
               )}
               {discovery.save.isError && (
-                <p role="alert">Discovery location could not be changed. Try again.</p>
+                <InlineAlert as="p" role="alert">
+                  Discovery location could not be changed. Try again.
+                </InlineAlert>
               )}
             </div>
           )}
@@ -433,7 +436,7 @@ export default function SocialFeed({
               <p role="status">Loading your discovery preferences…</p>
             )}
             {!savedOnly && !storeId && !discovery.loading && !discovery.ready && (
-              <p role="alert">
+              <InlineAlert as="p" role="alert">
                 Your discovery preferences could not be loaded.{' '}
                 <button
                   type="button"
@@ -442,18 +445,18 @@ export default function SocialFeed({
                 >
                   Try again
                 </button>
-              </p>
+              </InlineAlert>
             )}
             {catalog.isPending && (savedOnly || storeId || discovery.ready) && (
               <p role="status">Loading products…</p>
             )}
             {catalog.isError && (
-              <p role="alert">
+              <InlineAlert as="p" role="alert">
                 Products could not be loaded.{' '}
                 <button className="underline" onClick={() => void catalog.refetch()}>
                   Try again
                 </button>
-              </p>
+              </InlineAlert>
             )}
             {filteredProducts.map((p, index) => {
               const s = stores.find((store) => store.id === p.store.id)!;

@@ -5,12 +5,16 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 export default function Modal({
   children,
   labelledBy,
+  label,
+  describedBy,
   onDismiss,
   className,
   padding = 0,
 }: {
   children: ReactNode;
-  labelledBy: string;
+  labelledBy?: string;
+  label?: string;
+  describedBy?: string;
   onDismiss: () => void;
   className: string;
   padding?: number;
@@ -30,6 +34,8 @@ export default function Modal({
     <dialog
       ref={dialog}
       aria-labelledby={labelledBy}
+      aria-label={label}
+      aria-describedby={describedBy}
       tabIndex={-1}
       className={`backdrop:bg-transparent ${className}`}
       style={{

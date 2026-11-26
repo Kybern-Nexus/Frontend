@@ -1,4 +1,7 @@
 'use client';
+
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
 import Modal from '@/components/modal/modal';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -624,7 +627,11 @@ function ThreadWorkspace({
         </div>
 
         {/* Demo / Status Banner */}
-        {dealError && !reviewingOffer && <p role="alert">{dealError}</p>}
+        {dealError && !reviewingOffer && (
+          <InlineAlert as="p" role="alert">
+            {dealError}
+          </InlineAlert>
+        )}
         <div className={styles.demoBanner}>
           Messages stay within this store conversation. Review and explicitly accept a deal summary
           before checkout.
@@ -662,7 +669,7 @@ function ThreadWorkspace({
               </div>
 
               {data.negotiations.length > 0 && (
-                <select
+                <Select
                   aria-label="Negotiation session"
                   className={styles.selectionSelect}
                   style={{ width: 'auto', minWidth: '150px' }}
@@ -674,7 +681,7 @@ function ThreadWorkspace({
                       {n.product_name} ({n.quantity} {n.unit_name})
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </div>
 
@@ -682,7 +689,7 @@ function ThreadWorkspace({
             <div className={styles.selectionRow}>
               <label className={styles.selectionField}>
                 Option
-                <select
+                <Select
                   id="conversation-variant"
                   className={styles.selectionSelect}
                   value={negotiation.variant_id}
@@ -691,7 +698,7 @@ function ThreadWorkspace({
                   <option value={negotiation.variant_id}>
                     {negotiation.variant_name || 'Standard'}
                   </option>
-                </select>
+                </Select>
               </label>
 
               <label className={styles.selectionField}>
@@ -1444,9 +1451,9 @@ function ThreadWorkspace({
             </label>
 
             {dealError && (
-              <p role="alert" className="text-xs text-red-400 font-semibold mb-3">
+              <InlineAlert as="p" role="alert" className="text-xs text-red-400 font-semibold mb-3">
                 {dealError}
-              </p>
+              </InlineAlert>
             )}
 
             {/* Action Buttons */}
@@ -1529,7 +1536,7 @@ function StartNegotiation({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <label className="block text-[var(--muted)]">
               Product:
-              <select
+              <Select
                 className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] p-1.5 mt-1"
                 value={product?.id || ''}
                 onChange={(e) => {
@@ -1543,12 +1550,12 @@ function StartNegotiation({
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label className="block text-[var(--muted)]">
               Variant:
-              <select
+              <Select
                 className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] p-1.5 mt-1"
                 value={variant?.id || ''}
                 onChange={(e) => {
@@ -1561,12 +1568,12 @@ function StartNegotiation({
                     {Object.values(v.attributes).join(' ') || 'Standard'}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label className="block text-[var(--muted)]">
               Unit:
-              <select
+              <Select
                 className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] p-1.5 mt-1"
                 value={unit?.id || ''}
                 onChange={(e) => setUnitId(e.target.value)}
@@ -1576,7 +1583,7 @@ function StartNegotiation({
                     {u.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
 

@@ -1,5 +1,7 @@
 'use client';
 
+import { Select } from '@/components/ui/select';
+
 import { useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
 import api from '@/config/axiosConfig';
@@ -291,7 +293,7 @@ export default function ReturnWorkflow({
           }}
         >
           <label htmlFor={`return-check-${caseId}`}>Return check</label>
-          <select
+          <Select
             id={`return-check-${caseId}`}
             disabled={blocked}
             value={response}
@@ -305,7 +307,7 @@ export default function ReturnWorkflow({
             {data.can_report_problem && (
               <option value="report-problem">There is a problem with this return</option>
             )}
-          </select>
+          </Select>
           {response === 'report-problem' && (
             <>
               <label htmlFor={`return-problem-${caseId}`}>Problem with the returned goods</label>

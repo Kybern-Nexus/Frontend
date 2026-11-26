@@ -1,5 +1,7 @@
 'use client';
 
+import { Dropdown } from '@/components/ui/dropdown';
+
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -86,7 +88,6 @@ export default function PlatformHeader({
   const isMerchant = user?.role === 'MERCHANT';
 
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const isAuthPage = [
     '/login',
@@ -107,17 +108,6 @@ export default function PlatformHeader({
     pathname === '/create-store';
 
   const showContextBar = !hideContextBar;
-
-  // Close dropdown on click outside
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setUserDropdownOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   // Global "/" keyboard shortcut to focus search
   useEffect(() => {
@@ -230,17 +220,21 @@ export default function PlatformHeader({
           </Link>
 
           {/* Hamburger Menu */}
-          <div className="relative" ref={dropdownRef}>
-            <button
-              type="button"
-              onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-              className="p-2 rounded-xl text-white/90 hover:text-[var(--lime)] hover:bg-white/10 flex items-center justify-center transition cursor-pointer"
-              aria-label="Menu"
-              aria-expanded={userDropdownOpen}
-            >
-              {userDropdownOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-
+          <Dropdown
+            open={userDropdownOpen}
+            onOpenChange={setUserDropdownOpen}
+            trigger={(triggerProps) => (
+              <button
+                type="button"
+                {...triggerProps}
+                className="p-2 rounded-xl text-white/90 hover:text-[var(--lime)] hover:bg-white/10 flex items-center justify-center transition cursor-pointer"
+                aria-label="Menu"
+                aria-expanded={userDropdownOpen}
+              >
+                {userDropdownOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+            )}
+          >
             {/* Hamburger Dropdown Menu */}
             {userDropdownOpen && (
               <div className="absolute right-0 mt-2 w-64 bg-[var(--surface)] border border-[var(--line)] rounded-2xl shadow-xl py-2 z-50 text-xs text-[var(--ink)] animate-in fade-in zoom-in-95 duration-150">
@@ -394,7 +388,7 @@ export default function PlatformHeader({
                 )}
               </div>
             )}
-          </div>
+          </Dropdown>
         </div>
       </div>
 

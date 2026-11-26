@@ -1,0 +1,6 @@
+.viewport {
+  --toastify-color-light: var(--surface);
+  --toastify-text-color-light: var(--ink);
+  --toastify-font-family: var(--font-jakarta), sans-serif;
+  --toastify-toast-bd-radius: 12px;
+}

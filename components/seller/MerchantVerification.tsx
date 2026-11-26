@@ -1,5 +1,6 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
 import React from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -96,7 +97,7 @@ export default function MerchantVerification() {
             {eligibilityQuery.isPending ? (
               <p role="status">Checking payout verification…</p>
             ) : eligibilityQuery.isError ? (
-              <div role="alert">
+              <InlineAlert as="div" role="alert">
                 <p>Unable to check payout verification.</p>
                 <button
                   type="button"
@@ -105,7 +106,7 @@ export default function MerchantVerification() {
                 >
                   Try again
                 </button>
-              </div>
+              </InlineAlert>
             ) : (
               <p role="status">{eligibilityQuery.data?.message}</p>
             )}

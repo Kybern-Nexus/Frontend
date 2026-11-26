@@ -1,5 +1,6 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
@@ -76,7 +77,7 @@ export default function NotificationPreferences({ userId }: { userId: string }) 
           {query.isLoading ? (
             <p>Loading preferences…</p>
           ) : query.isError ? (
-            <div role="alert">
+            <InlineAlert as="div" role="alert">
               <p>Unable to load your preferences.</p>
               <button
                 type="button"
@@ -85,7 +86,7 @@ export default function NotificationPreferences({ userId }: { userId: string }) 
               >
                 Try again
               </button>
-            </div>
+            </InlineAlert>
           ) : (
             value && (
               <form
@@ -124,7 +125,7 @@ export default function NotificationPreferences({ userId }: { userId: string }) 
                 </fieldset>
                 {save.isSuccess && <p role="status">Preferences saved.</p>}
                 {save.isError && (
-                  <div role="alert">
+                  <InlineAlert as="div" role="alert">
                     <p>
                       Could not save. Your preferences may have changed elsewhere. Reload them
                       before trying again.
@@ -142,7 +143,7 @@ export default function NotificationPreferences({ userId }: { userId: string }) 
                     >
                       Reload preferences
                     </button>
-                  </div>
+                  </InlineAlert>
                 )}
               </form>
             )

@@ -25,3 +25,20 @@ Use [the approved UI reference](docs/design/approved-ui.md) for future screens.
 Inspect the applicable screen before changing its layout. Preserve the approved
 branding/theme/responsive structure while consuming actual API contracts; sample
 prototype state must never become success, verification or financial authority.
+
+## Shared selection and dropdown controls
+
+Use `components/ui/select.tsx` for form selection and
+`components/ui/dropdown.tsx` for navigation/action disclosures. Follow
+[the component guide](docs/components/shared-controls.md). Preserve native form
+semantics, meaningful labels and approved screen styles. Do not add feature-local
+outside-click/Escape handlers or another select implementation when these controls
+fit. Searchable comboboxes require their own accessible contract.
+
+## Shared user feedback
+
+Use `InlineAlert`, `ConfirmationDialog`, and the root `ToastViewport` with the
+`notify` helper as documented in [shared feedback](docs/components/feedback.md).
+Features must not import Toastify directly or introduce another confirmation
+backdrop. Keep financial/form errors visible inline. Rich dialogs should use the
+existing `Modal` foundation and retain their domain-specific acknowledgements.

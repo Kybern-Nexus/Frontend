@@ -1,5 +1,6 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import api from '@/config/axiosConfig';
@@ -304,9 +305,9 @@ export default function RetentionDealControls({
         </p>
       )}
       {error && (
-        <p role="alert" className={styles.error}>
+        <InlineAlert as="p" role="alert" className={styles.error}>
           {error}
-        </p>
+        </InlineAlert>
       )}
       {status && <p role="status">{status}</p>}
     </section>

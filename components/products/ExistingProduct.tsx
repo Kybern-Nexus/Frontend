@@ -1,4 +1,5 @@
 'use client';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -55,7 +56,9 @@ export default function ExistingProduct({ id }: { id: string }) {
       </div>
       {query.isPending && <p role="status">Loading product…</p>}
       {query.isError && (
-        <p role="alert">Could not load this product. Return to inventory or try again.</p>
+        <InlineAlert as="p" role="alert">
+          Could not load this product. Return to inventory or try again.
+        </InlineAlert>
       )}
       {message && (
         <p role="status" className={styles.infoBox}>

@@ -1,4 +1,5 @@
 'use client';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -144,7 +145,11 @@ export default function LiveFeedPost({
           )
         }
       />
-      {engagement.error && <p role="alert">{engagement.error}</p>}
+      {engagement.error && (
+        <InlineAlert as="p" role="alert">
+          {engagement.error}
+        </InlineAlert>
+      )}
       {negotiating && selection && (
         <MakeOfferModal
           closeModal={() => setNegotiating(false)}

@@ -1,5 +1,6 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
@@ -129,12 +130,12 @@ export default function BrowserPushPreferences({ userId }: { userId: string }) {
       {query.isLoading ? (
         <p>Checking browser registration…</p>
       ) : query.isError ? (
-        <div role="alert">
+        <InlineAlert as="div" role="alert">
           <p>Unable to load browser notification settings.</p>
           <button type="button" className={styles.actionBtn} onClick={() => void query.refetch()}>
             Try again
           </button>
-        </div>
+        </InlineAlert>
       ) : (
         <>
           {!supported ? (

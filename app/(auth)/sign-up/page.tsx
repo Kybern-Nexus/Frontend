@@ -1,5 +1,6 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
 import React, { useState, FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -80,12 +81,13 @@ export default function SignUpPage() {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div
+          <InlineAlert
+            as="div"
             role="alert"
             className="p-3 rounded-[8px] bg-[var(--red-soft)] border border-[var(--red)]/30 text-[var(--red)] text-xs font-semibold"
           >
             {error}
-          </div>
+          </InlineAlert>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

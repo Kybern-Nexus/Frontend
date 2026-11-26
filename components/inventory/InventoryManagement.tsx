@@ -1,4 +1,7 @@
 'use client';
+
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
 import Modal from '@/components/modal/modal';
 
 import { useRef, useState, type FormEvent } from 'react';
@@ -275,7 +278,7 @@ export default function InventoryManagement() {
         )}
 
         {query.isError && (
-          <div role="alert" className={styles.emptyState}>
+          <InlineAlert as="div" role="alert" className={styles.emptyState}>
             <p>Inventory could not be loaded.</p>
             <button
               type="button"
@@ -284,7 +287,7 @@ export default function InventoryManagement() {
             >
               Try again
             </button>
-          </div>
+          </InlineAlert>
         )}
 
         {!query.isPending && !query.isError && filtered.length === 0 && (
@@ -466,7 +469,7 @@ export default function InventoryManagement() {
               {selectedProduct.variants.length > 1 && (
                 <div className={styles.modalField}>
                   <label htmlFor="variant_select">Option / variant</label>
-                  <select
+                  <Select
                     id="variant_select"
                     disabled={movementBusy || Boolean(pendingMovement)}
                     value={selectedVariantId}
@@ -477,13 +480,13 @@ export default function InventoryManagement() {
                         {Object.values(v.attributes).join(' · ') || v.sku} (SKU: {v.sku})
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               )}
 
               <div className={styles.modalField}>
                 <label htmlFor="movement_kind">Movement type</label>
-                <select
+                <Select
                   id="movement_kind"
                   disabled={movementBusy || Boolean(pendingMovement)}
                   value={movementKind}
@@ -497,7 +500,7 @@ export default function InventoryManagement() {
                   <option value="external_sale">External sale (sold off-platform)</option>
                   <option value="damage">Damage / loss</option>
                   <option value="correction">Signed correction</option>
-                </select>
+                </Select>
               </div>
 
               <div className={styles.modalField}>
@@ -529,9 +532,9 @@ export default function InventoryManagement() {
               </div>
 
               {movementError && (
-                <p className="text-xs text-red-500 font-semibold" role="alert">
+                <InlineAlert as="p" className="text-xs text-red-500 font-semibold" role="alert">
                   {movementError}
-                </p>
+                </InlineAlert>
               )}
 
               <div className={styles.modalActions}>

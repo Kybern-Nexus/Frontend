@@ -1,4 +1,5 @@
 'use client';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -221,7 +222,11 @@ function Action({ item, onSaved }: { item: Record; onSaved: (item: Record) => vo
           </label>
         </>
       )}
-      {action.isError && <p role="alert">{message(action.error)}</p>}
+      {action.isError && (
+        <InlineAlert as="p" role="alert">
+          {message(action.error)}
+        </InlineAlert>
+      )}
       <button className={styles.button} disabled={action.isPending}>
         {action.isPending ? 'Confirming…' : packing ? 'Mark items packed' : 'Record dispatch'}
       </button>
@@ -257,9 +262,9 @@ function AutoShipButton({ item, onSaved }: { item: Record; onSaved: (item: Recor
         {ship.isPending ? 'Booking MartsPlaza courier…' : 'Book MartsPlaza courier & Dispatch'}
       </button>
       {ship.isError && (
-        <p role="alert" className={styles.error}>
+        <InlineAlert as="p" role="alert" className={styles.error}>
           {message(ship.error)}
-        </p>
+        </InlineAlert>
       )}
     </div>
   );
@@ -337,12 +342,12 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
         <>
           {(orderId ? detail : listing).isPending && <p role="status">Loading your orders…</p>}
           {(orderId ? detail : listing).isError && (
-            <p role="alert">
+            <InlineAlert as="p" role="alert">
               {message((orderId ? detail : listing).error)}{' '}
               <button onClick={() => void (orderId ? detail.refetch() : listing.refetch())}>
                 Try again
               </button>
-            </p>
+            </InlineAlert>
           )}
           {!orderId && (
             <>

@@ -1,5 +1,7 @@
 'use client';
 
+import { Select } from '@/components/ui/select';
+
 import { FormEvent, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
@@ -264,18 +266,18 @@ export default function MerchantBankSetup({
                 </legend>
                 <label className="block text-xs">
                   Account type
-                  <select
+                  <Select
                     className={inputClass}
                     value={ownerType}
                     onChange={(e) => setOwnerType(e.target.value)}
                   >
                     <option value="individual">Individual</option>
                     <option value="business">Registered business</option>
-                  </select>
+                  </Select>
                 </label>
                 <label className="block text-xs">
                   Bank
-                  <select
+                  <Select
                     className={inputClass}
                     value={code}
                     required
@@ -287,7 +289,7 @@ export default function MerchantBankSetup({
                         {b.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="block text-xs">
                   Account number

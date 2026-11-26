@@ -1,5 +1,6 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
 import React, { useState, useEffect, useSyncExternalStore, useRef, useId } from 'react';
 import Image from 'next/image';
 import { X, Copy, Check, Share2, Mail } from 'lucide-react';
@@ -259,9 +260,9 @@ function ShareDialog({ onClose, product, storeName }: ShareModalProps) {
         )}
 
         {error && (
-          <p role="alert" className="mb-3 text-xs text-[var(--muted)]">
+          <InlineAlert as="p" role="alert" className="mb-3 text-xs text-[var(--muted)]">
             {error}
-          </p>
+          </InlineAlert>
         )}
         {/* Copy Link Section */}
         <div className="space-y-1.5">

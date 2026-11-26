@@ -1,4 +1,5 @@
 'use client';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import Link from 'next/link';
 import { isAxiosError } from 'axios';
 import { useState, FormEvent } from 'react';
@@ -325,9 +326,14 @@ export default function FulfilmentSettings() {
         <div className="space-y-6">
           <section className={dash.card}>
             {savedMessage && (
-              <p role="status" className="mb-4 text-sm font-semibold text-emerald-700">
+              <InlineAlert
+                as="p"
+                variant="success"
+                role="status"
+                className="mb-4 text-sm font-semibold text-emerald-700"
+              >
                 {savedMessage}
-              </p>
+              </InlineAlert>
             )}
             {data.isPending && (
               <p role="status" className="text-sm text-[var(--muted)]">
@@ -335,9 +341,9 @@ export default function FulfilmentSettings() {
               </p>
             )}
             {data.isError && (
-              <p role="alert" className="text-sm font-medium text-red-700">
+              <InlineAlert as="p" role="alert" className="text-sm font-medium text-red-700">
                 Could not load your store’s fulfilment settings.
-              </p>
+              </InlineAlert>
             )}
             {data.data && (
               <SettingsForm

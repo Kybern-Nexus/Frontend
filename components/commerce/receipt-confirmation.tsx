@@ -1,5 +1,6 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
 import Link from 'next/link';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
@@ -286,9 +287,9 @@ export default function ReceiptConfirmation({
         Open your store conversations
       </Link>
       {error && (
-        <p role="alert" className={orderStyles.actionError}>
+        <InlineAlert as="p" role="alert" className={orderStyles.actionError}>
           {error}
-        </p>
+        </InlineAlert>
       )}
       {status && <p role="status">{status}</p>}
     </section>

@@ -1,5 +1,8 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
+
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -138,7 +141,11 @@ function BookingControl({
             {recovery.isPending ? 'Checking shipment…' : 'Refresh shipment'}
           </button>
         )}
-        {recovery.isError && <p role="alert">{failure(recovery.error)}</p>}
+        {recovery.isError && (
+          <InlineAlert as="p" role="alert">
+            {failure(recovery.error)}
+          </InlineAlert>
+        )}
       </div>
     );
   if (!enabled) return <p className={styles.caption}>Courier booking is unavailable.</p>;
@@ -169,10 +176,10 @@ function BookingControl({
             : 'Book shipment'}
       </button>
       {action.isError && (
-        <p role="alert">
+        <InlineAlert as="p" role="alert">
           {failure(action.error)} Check or resume this same booking. Do not request a new quote
           until the result is confirmed.
-        </p>
+        </InlineAlert>
       )}
       <p className={styles.caption}>
         Booking confirms a courier request. It does not confirm pickup or buyer receipt.
@@ -216,7 +223,11 @@ function BookingHistory({ value, refresh }: { value: Booking; refresh: () => voi
           {check.isPending ? 'Checking shipment…' : 'Refresh shipment'}
         </button>
       )}
-      {check.isError && <p role="alert">{failure(check.error)}</p>}
+      {check.isError && (
+        <InlineAlert as="p" role="alert">
+          {failure(check.error)}
+        </InlineAlert>
+      )}
     </article>
   );
 }
@@ -296,11 +307,11 @@ function AddressForm({
       <label className="block">
         City
         {cities.length && !cities.includes('*') ? (
-          <select name="city" className={field} required>
+          <Select name="city" className={field} required>
             {cities.map((city) => (
               <option key={city}>{city}</option>
             ))}
-          </select>
+          </Select>
         ) : (
           <input
             name="city"
@@ -316,11 +327,11 @@ function AddressForm({
       <label className="block">
         State
         {states.length && !states.includes('*') ? (
-          <select name="state" className={field} required>
+          <Select name="state" className={field} required>
             {states.map((state) => (
               <option key={state}>{state}</option>
             ))}
-          </select>
+          </Select>
         ) : (
           <input
             name="state"
@@ -352,7 +363,11 @@ function AddressForm({
         {command.isPending ? 'Validating…' : 'Validate address'}
       </button>
       <Result value={command.data} />
-      {command.isError && <p role="alert">{failure(command.error)}</p>}
+      {command.isError && (
+        <InlineAlert as="p" role="alert">
+          {failure(command.error)}
+        </InlineAlert>
+      )}
       {command.data && (
         <button
           type="button"
@@ -442,7 +457,7 @@ function QuoteForm({
       {(['origin', 'destination'] as const).map((purpose) => (
         <label className="block" key={purpose}>
           {purpose === 'origin' ? 'Validated pickup address' : 'Validated destination'}
-          <select
+          <Select
             aria-label={purpose === 'origin' ? 'Validated pickup address' : 'Validated destination'}
             name={purpose}
             className={field}
@@ -459,12 +474,12 @@ function QuoteForm({
                   {a.result?.label} — {a.result?.formatted_address}
                 </option>
               ))}
-          </select>
+          </Select>
         </label>
       ))}
       <label className="block">
         Package category
-        <select
+        <Select
           aria-label="Package category"
           name="category"
           className={field}
@@ -479,15 +494,15 @@ function QuoteForm({
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {categories.isError && (
-        <p role="alert">
+        <InlineAlert as="p" role="alert">
           {failure(categories.error)}{' '}
           <button type="button" className={styles.link} onClick={() => void categories.refetch()}>
             Reload categories
           </button>
-        </p>
+        </InlineAlert>
       )}
       <label className="block">
         Pickup date
@@ -498,10 +513,10 @@ function QuoteForm({
       </p>
       <label className="block">
         Courier service
-        <select name="service_type" className={field}>
+        <Select name="service_type" className={field}>
           <option value="pickup">Courier collects at the pickup address</option>
           <option value="dropoff">Merchant takes the parcel to a courier station</option>
-        </select>
+        </Select>
       </label>
       <label className="block">
         Item name
@@ -568,7 +583,11 @@ function QuoteForm({
         {command.isPending ? 'Checking couriers…' : 'Get delivery quotes'}
       </button>
       <Result value={command.data} />
-      {command.isError && <p role="alert">{failure(command.error)}</p>}
+      {command.isError && (
+        <InlineAlert as="p" role="alert">
+          {failure(command.error)}
+        </InlineAlert>
+      )}
       {command.data && (
         <button
           type="button"
@@ -673,7 +692,11 @@ export default function ShippingTest() {
         </div>
       )}
       {overview.isPending && <p role="status">Loading shipping setup…</p>}
-      {overview.isError && <p role="alert">{failure(overview.error)}</p>}
+      {overview.isError && (
+        <InlineAlert as="p" role="alert">
+          {failure(overview.error)}
+        </InlineAlert>
+      )}
       {overview.data && !overview.data.enabled && (
         <p role="status">
           Courier delivery is disabled. Configure it on the backend before continuing.

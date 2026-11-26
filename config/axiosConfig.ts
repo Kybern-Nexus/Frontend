@@ -1,5 +1,5 @@
 import axios, { InternalAxiosRequestConfig } from 'axios';
-import { toast } from 'react-toastify';
+import { notify } from '@/lib/feedback';
 
 // Relative URL is deliberate: credentials only travel through our same-origin API.
 const transport = axios.create({ baseURL: '', withCredentials: true, timeout: 15000 });
@@ -78,7 +78,7 @@ apiClient.interceptors.response.use(
     if (unsafe(response.config.method) && response.config.url?.startsWith('/api/v1/auth/'))
       invalidateCSRF();
     if (response.config.headers['x-show-toast'] === 'true' && response.data?.message)
-      toast.success(response.data.message);
+      notify.success(response.data.message);
     return response;
   },
   async (error) => {
@@ -108,7 +108,7 @@ apiClient.interceptors.response.use(
       }
     }
     if (config.headers['x-show-toast'] === 'true')
-      toast.error(error.response?.data?.detail || 'Request failed');
+      notify.error(error.response?.data?.detail || 'Request failed');
     return Promise.reject(error);
   }
 );

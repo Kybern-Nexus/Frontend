@@ -1,4 +1,5 @@
 'use client';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { FormEvent, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
@@ -656,13 +657,18 @@ export default function Offers({
           </h4>
           <TermsCard offer={offers.data.agreement} />
           {offers.data.agreement.reservation_expires_at && (
-            <p role="status" className="text-xs text-emerald-300">
+            <InlineAlert
+              as="p"
+              variant="success"
+              role="status"
+              className="text-xs text-emerald-300"
+            >
               {offers.data.agreement.stock_secured
                 ? 'Stock reserved until '
                 : 'Reservation no longer active. Original deadline: '}
               {formatOfferDate(offers.data.agreement.reservation_expires_at)}. The agreed price
               remains valid until its own expiry, subject to availability.
-            </p>
+            </InlineAlert>
           )}
           <p className="text-xs text-[var(--muted)]">
             Delivery terms and payment are still required to complete a purchase.

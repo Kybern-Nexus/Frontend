@@ -1,5 +1,8 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
+
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import axios from 'axios';
@@ -217,10 +220,10 @@ export default function BuyerWallet() {
           <>
             {wallet.isPending && <p role="status">Loading your wallet…</p>}
             {wallet.isError && (
-              <p role="alert">
+              <InlineAlert as="p" role="alert">
                 Your wallet is currently unavailable. No withdrawal has been submitted from this
                 page.
-              </p>
+              </InlineAlert>
             )}
             {data && (
               <div className={styles.columns}>
@@ -295,7 +298,7 @@ export default function BuyerWallet() {
                       <fieldset disabled={busy || !!command}>
                         <label>
                           Bank
-                          <select
+                          <Select
                             required
                             value={bankCode}
                             onChange={(e) => setBankCode(e.target.value)}
@@ -306,7 +309,7 @@ export default function BuyerWallet() {
                                 {b.name}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </label>
                         <label>
                           Account number

@@ -1,4 +1,7 @@
 'use client';
+
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
@@ -231,7 +234,7 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
         <legend>Choose where to discover</legend>
         <label className={styles.field}>
           Discovery location
-          <select
+          <Select
             aria-label="Discovery location"
             value={scope}
             onChange={(event) => {
@@ -243,12 +246,12 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
             <option value="state">State</option>
             <option value="location">Store location</option>
             <option value="nearby">Near me</option>
-          </select>
+          </Select>
         </label>
         {scope === 'state' && (
           <label className={styles.field}>
             Preferred state
-            <select
+            <Select
               aria-label="Preferred state"
               value={state}
               onChange={(event) => setState(event.target.value)}
@@ -257,7 +260,7 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
               {discovery.options.data?.states.map((state) => (
                 <option key={state}>{state}</option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         {scope === 'location' && (
@@ -309,7 +312,7 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
 
             <label className={styles.field}>
               Approximate city / commercial hub
-              <select
+              <Select
                 aria-label="Nearby city or hub"
                 value={selectedCity}
                 onChange={(event) => handleCitySelect(event.target.value)}
@@ -320,7 +323,7 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
                     {city.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <div>
@@ -400,7 +403,7 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
           </p>
         )}
         {discovery.options.isError && (
-          <p role="alert" className={styles.error}>
+          <InlineAlert as="p" role="alert" className={styles.error}>
             Discovery options could not be loaded.{' '}
             <button
               type="button"
@@ -409,7 +412,7 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
             >
               Try again
             </button>
-          </p>
+          </InlineAlert>
         )}
         <div className={styles.chips}>
           {categories.map((category) => (
@@ -464,9 +467,9 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
         </p>
       )}
       {error && (
-        <p role="alert" className={styles.error}>
+        <InlineAlert as="p" role="alert" className={styles.error}>
           {error}
-        </p>
+        </InlineAlert>
       )}
       <div className={styles.actions}>
         <button type="submit" className={styles.button} disabled={busy || geolocating}>
@@ -489,7 +492,7 @@ export default function DiscoveryPreferencesForm({ onDone }: { onDone?: () => vo
     );
   if (!discovery.ready)
     return (
-      <p role="alert" className={styles.error}>
+      <InlineAlert as="p" role="alert" className={styles.error}>
         Your discovery preferences could not be loaded.{' '}
         <button
           type="button"
@@ -498,7 +501,7 @@ export default function DiscoveryPreferencesForm({ onDone }: { onDone?: () => vo
         >
           Try again
         </button>
-      </p>
+      </InlineAlert>
     );
   const identity = JSON.stringify(discovery.prefs);
   return (

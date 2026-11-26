@@ -1,4 +1,7 @@
 'use client';
+
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
 import { FormEvent, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -547,16 +550,16 @@ function VariantControls({
         <div className="grid md:grid-cols-3 gap-3">
           <label>
             Change type
-            <select aria-label="Change type" name="kind" className={field}>
+            <Select aria-label="Change type" name="kind" className={field}>
               <option value="restock">Restock</option>
               <option value="external_sale">Sale outside MartsPlaza</option>
               <option value="damage">Damage or loss</option>
               <option value="correction">Correction (+ or −)</option>
-            </select>
+            </Select>
           </label>
           <label>
             Unit
-            <select aria-label="Unit" name="unit" className={field}>
+            <Select aria-label="Unit" name="unit" className={field}>
               {v.units
                 .filter((unit) => unit.active)
                 .map((unit) => (
@@ -564,7 +567,7 @@ function VariantControls({
                     {unit.name}
                   </option>
                 ))}
-            </select>
+            </Select>
           </label>
           <Input label="Quantity" name="quantity" required />
           <Input label="Reason / reference" name="reason" required />
@@ -581,7 +584,9 @@ function VariantControls({
         {history.isPending ? (
           <p>Loading history…</p>
         ) : history.isError ? (
-          <p role="alert">Could not load stock history.</p>
+          <InlineAlert as="p" role="alert">
+            Could not load stock history.
+          </InlineAlert>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">

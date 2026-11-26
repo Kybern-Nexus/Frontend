@@ -1,4 +1,7 @@
 'use client';
+
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
 import { FormEvent, useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -90,7 +93,9 @@ function Thread({ review }: { review: Review }) {
         </p>
       )}
       {comments.isError && !permission.data?.hidden && (
-        <p role="alert">The review thread could not be loaded.</p>
+        <InlineAlert as="p" role="alert">
+          The review thread could not be loaded.
+        </InlineAlert>
       )}
       {comments.data?.items.map((c) => (
         <div key={c.id} className="border-t border-[var(--line)] pt-3">
@@ -150,7 +155,11 @@ function Thread({ review }: { review: Review }) {
           <button className={button} disabled={followup.isPending}>
             Publish comment
           </button>
-          {followup.isError && <p role="alert">{failure(followup.error)}</p>}
+          {followup.isError && (
+            <InlineAlert as="p" role="alert">
+              {failure(followup.error)}
+            </InlineAlert>
+          )}
         </form>
       )}
       {permission.data?.can_add_photo && <PhotoFollowup reviewId={review.id} />}
@@ -159,12 +168,12 @@ function Thread({ review }: { review: Review }) {
           <summary>Report this review</summary>
           <label>
             Reason
-            <select value={reason} onChange={(e) => setReason(e.target.value)}>
+            <Select value={reason} onChange={(e) => setReason(e.target.value)}>
               <option value="abuse">Abuse</option>
               <option value="personal_information">Personal information</option>
               <option value="spam">Spam</option>
               <option value="other">Other</option>
-            </select>
+            </Select>
           </label>
           <button className={button} disabled={report.isPending} onClick={() => report.mutate()}>
             Record report
@@ -172,7 +181,11 @@ function Thread({ review }: { review: Review }) {
           {report.isSuccess && (
             <p role="status">Report recorded. Reporting does not change the original review.</p>
           )}
-          {report.isError && <p role="alert">{failure(report.error)}</p>}
+          {report.isError && (
+            <InlineAlert as="p" role="alert">
+              {failure(report.error)}
+            </InlineAlert>
+          )}
         </details>
       )}
     </article>
@@ -261,7 +274,11 @@ function PhotoFollowup({ reviewId }: { reviewId: string }) {
         <button className={button} disabled={photo.isPending || !file || !ack}>
           Publish photo follow-up
         </button>
-        {photo.isError && <p role="alert">{failure(photo.error)}</p>}
+        {photo.isError && (
+          <InlineAlert as="p" role="alert">
+            {failure(photo.error)}
+          </InlineAlert>
+        )}
         {photo.isSuccess && <p role="status">Photo follow-up published.</p>}
       </form>
     </details>
@@ -290,10 +307,10 @@ export function PublicReviews({ kind, targetId }: { kind: 'product' | 'store'; t
       </h2>
       {query.isPending && <p role="status">Loading buyer feedback…</p>}
       {query.isError && (
-        <p role="alert">
+        <InlineAlert as="p" role="alert">
           Feedback could not be loaded.{' '}
           <button onClick={() => void query.refetch()}>Try again</button>
-        </p>
+        </InlineAlert>
       )}
       {query.data && (
         <>
@@ -426,7 +443,11 @@ function FeedbackForm({
       <button className={button} disabled={save.isPending || !ack || rating === 0}>
         {save.isPending ? 'Publishing…' : 'Publish review'}
       </button>
-      {save.isError && <p role="alert">{failure(save.error)}</p>}
+      {save.isError && (
+        <InlineAlert as="p" role="alert">
+          {failure(save.error)}
+        </InlineAlert>
+      )}
     </form>
   );
 }
@@ -462,7 +483,11 @@ export function PurchaseReviews({ orderId }: { orderId: string }) {
           </p>
         </div>
         {query.isPending && <p role="status">Checking verified receipt…</p>}
-        {query.isError && <p role="alert">{failure(query.error)}</p>}
+        {query.isError && (
+          <InlineAlert as="p" role="alert">
+            {failure(query.error)}
+          </InlineAlert>
+        )}
         {query.data && (
           <>
             {[

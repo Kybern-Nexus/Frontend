@@ -1,5 +1,8 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
+
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -171,7 +174,7 @@ function ShippingForm({
             </label>
             <label className="text-sm">
               Shipping category
-              <select
+              <Select
                 aria-label="Shipping category"
                 className={input}
                 required
@@ -191,11 +194,11 @@ function ShippingForm({
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="text-sm">
               Product base unit
-              <select
+              <Select
                 aria-label="Product base unit"
                 className={input}
                 value={`${p.quantity_kind}:${p.base_unit}`}
@@ -215,7 +218,7 @@ function ShippingForm({
                     {b.quantity_kind === 'count' ? 'counted items' : 'measured quantity'})
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="text-sm">
               Content weight (kg) per {p.base_unit}
@@ -351,7 +354,7 @@ function ShippingForm({
           {data.variants.map((v) => (
             <label key={v.variant_id} className="block text-sm">
               {v.name}
-              <select
+              <Select
                 aria-label={v.name}
                 className={input}
                 value={assignments.find((a) => a.variant_id === v.variant_id)?.profile_id ?? ''}
@@ -372,7 +375,7 @@ function ShippingForm({
                       {p.name || 'Unnamed profile'}
                     </option>
                   ))}
-              </select>
+              </Select>
             </label>
           ))}
         </fieldset>
@@ -410,22 +413,22 @@ export default function ShippingSettings({ principal }: { principal: string }) {
   if (data.isPending) return <p role="status">Loading shipping profiles…</p>;
   if (!data.data)
     return (
-      <p role="alert">
+      <InlineAlert as="p" role="alert">
         Could not load shipping profiles.{' '}
         <button type="button" onClick={() => void data.refetch()}>
           Retry
         </button>
-      </p>
+      </InlineAlert>
     );
   return (
     <>
       {categories.isError && (
-        <p role="alert" className="mb-3 text-sm">
+        <InlineAlert as="p" role="alert" className="mb-3 text-sm">
           Shipping categories are temporarily unavailable.{' '}
           <button type="button" className="underline" onClick={() => void categories.refetch()}>
             Retry categories
           </button>
-        </p>
+        </InlineAlert>
       )}
       <ShippingForm
         key={data.data.revision}

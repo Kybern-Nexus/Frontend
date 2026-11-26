@@ -1,9 +1,12 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
+
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { toast } from 'react-toastify';
+import { notify } from '@/lib/feedback';
 import api from '@/config/axiosConfig';
 import styles from './ProductEditor.module.css';
 import Image from 'next/image';
@@ -137,9 +140,9 @@ export default function ProductEditor() {
             ← Back to products
           </Link>
         </div>
-        <p role="alert" className={styles.inlineError}>
+        <InlineAlert as="p" role="alert" className={styles.inlineError}>
           Could not load this product. It may have been archived or deleted.
-        </p>
+        </InlineAlert>
       </div>
     );
   }
@@ -317,23 +320,23 @@ function ProductEditorForm({
 
     const availableSlots = MAX_PRODUCT_PHOTOS - images.length;
     if (availableSlots <= 0) {
-      toast.error('A product can have up to 10 photos maximum. Remove one before adding more.');
+      notify.error('A product can have up to 10 photos maximum. Remove one before adding more.');
       return;
     }
 
     const fileList = Array.from(files).slice(0, availableSlots);
     if (files.length > availableSlots) {
-      toast.info(`Added ${availableSlots} photos (maximum of 10 reached).`);
+      notify.info(`Added ${availableSlots} photos (maximum of 10 reached).`);
     }
 
     const newItems: ImageItem[] = [];
     for (const file of fileList) {
       if (file.size > 8 * 1024 * 1024) {
-        toast.error(`${file.name} exceeds 8 MB.`);
+        notify.error(`${file.name} exceeds 8 MB.`);
         continue;
       }
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-        toast.error(`${file.name} must be JPG, PNG or WebP.`);
+        notify.error(`${file.name} must be JPG, PNG or WebP.`);
         continue;
       }
       const url = URL.createObjectURL(file);
@@ -538,7 +541,7 @@ function ProductEditorForm({
             state: 'published',
           });
         await cache.invalidateQueries({ queryKey: ['catalog'] });
-        toast.success(
+        notify.success(
           intent === 'publish' ? 'Product published to storefront.' : 'Product draft updated.'
         );
         router.push('/inventory');
@@ -688,7 +691,7 @@ function ProductEditorForm({
           state: 'published',
         });
       await cache.invalidateQueries({ queryKey: ['catalog'] });
-      toast.success(
+      notify.success(
         intent === 'publish' ? 'Product published to store.' : 'Product saved as draft.'
       );
       router.push('/inventory');
@@ -754,7 +757,7 @@ function ProductEditorForm({
 
               <div className={styles.field}>
                 <label htmlFor="product-main-category">Category *</label>
-                <select
+                <Select
                   id="product-main-category"
                   value={mainCategory}
                   onChange={(e) => handleMainCategoryChange(e.target.value)}
@@ -764,12 +767,12 @@ function ProductEditorForm({
                       {c}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div className={styles.field}>
                 <label htmlFor="product-sub-category">Sub-category *</label>
-                <select
+                <Select
                   id="product-sub-category"
                   value={subCategory}
                   onChange={(e) => setSubCategory(e.target.value)}
@@ -779,7 +782,7 @@ function ProductEditorForm({
                       {sub}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div className={styles.field}>
@@ -954,7 +957,7 @@ function ProductEditorForm({
                 <div className={styles.formGrid}>
                   <div className={styles.field}>
                     <label htmlFor="base-unit">Base stock unit</label>
-                    <select
+                    <Select
                       id="base-unit"
                       disabled={isEditing}
                       value={baseUnit}
@@ -963,7 +966,7 @@ function ProductEditorForm({
                       <option value="kg">kg (Kilogram)</option>
                       <option value="L">L (Liter)</option>
                       <option value="m">m (Meter)</option>
-                    </select>
+                    </Select>
                   </div>
 
                   <div className={styles.field}>
@@ -1208,20 +1211,20 @@ function ProductEditorForm({
             </a>
           )}
           {uncertain && (
-            <p role="alert">
+            <InlineAlert as="p" role="alert">
               Some changes may have been saved. Reload the product or check inventory before trying
               again.
-            </p>
+            </InlineAlert>
           )}
           {store.isError && (
-            <p role="alert">
+            <InlineAlert as="p" role="alert">
               Could not load your store. <Link href="/create-store">Check store setup</Link>
-            </p>
+            </InlineAlert>
           )}
           {errorMsg && (
-            <div className={styles.inlineError} role="alert">
+            <InlineAlert as="div" className={styles.inlineError} role="alert">
               {errorMsg}
-            </div>
+            </InlineAlert>
           )}
 
           {/* Save Bar */}

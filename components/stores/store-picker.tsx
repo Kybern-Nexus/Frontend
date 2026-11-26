@@ -1,4 +1,6 @@
 'use client';
+
+import { Select } from '@/components/ui/select';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
@@ -32,7 +34,7 @@ export default function StorePicker({ onChange }: { onChange: (store: Store | nu
       </label>
       <label className="block">
         Store
-        <select
+        <Select
           className="block w-full rounded border p-2"
           value={selected}
           disabled={search.length < 2 || stores.isFetching || stores.isError}
@@ -48,7 +50,7 @@ export default function StorePicker({ onChange }: { onChange: (store: Store | nu
               {store.location ? ` · ${store.location}` : ''}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <p role="status">
         {search.length < 2

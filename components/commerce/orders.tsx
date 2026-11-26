@@ -1,4 +1,7 @@
 'use client';
+
+import Modal from '@/components/modal/modal';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -417,9 +420,9 @@ export default function Orders({ orderId }: { orderId?: string }) {
             )}
             {active.isPending && <p role="status">Loading your orders…</p>}
             {active.isError && (
-              <p role="alert" className={styles.notice}>
+              <InlineAlert as="p" role="alert" className={styles.notice}>
                 Your {orderId ? 'order' : 'orders'} could not be loaded. Reload to try again.
-              </p>
+              </InlineAlert>
             )}
             {!orderId && listing.data && !listing.isError && (
               <>
@@ -666,9 +669,9 @@ export default function Orders({ orderId }: { orderId?: string }) {
                         </p>
                       )}
                       {order.fulfilment_tracking.payment_blocked && (
-                        <p role="alert">
+                        <InlineAlert as="p" role="alert">
                           A payment issue needs review before fulfilment can continue.
-                        </p>
+                        </InlineAlert>
                       )}
                       <ol className={orderStyles.timeline}>
                         {order.fulfilment_tracking.timeline.map((event, index) => (
@@ -877,12 +880,10 @@ export default function Orders({ orderId }: { orderId?: string }) {
                     </div>
                   )}
                   {activeModal && (
-                    <div
+                    <Modal
+                      label={activeModal === 'cancel' ? 'Cancel order' : 'Report an issue'}
+                      onDismiss={() => setActiveModal(null)}
                       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-                      role="dialog"
-                      aria-modal="true"
-                      aria-label={activeModal === 'cancel' ? 'Cancel order' : 'Report an issue'}
-                      onClick={() => setActiveModal(null)}
                     >
                       <div
                         className="relative max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-[var(--ink)] shadow-2xl"
@@ -938,7 +939,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
                           />
                         )}
                       </div>
-                    </div>
+                    </Modal>
                   )}
                 </div>
                 <aside
@@ -1025,12 +1026,12 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       </button>
                     )}
                   {reorder.isError && (
-                    <p role="alert" className={styles.caption}>
+                    <InlineAlert as="p" role="alert" className={styles.caption}>
                       {errorMessage(
                         reorder.error,
                         'Could not add items back to cart. Open the product page to add them manually.'
                       )}
-                    </p>
+                    </InlineAlert>
                   )}
                   {['unpaid', 'payment_pending', 'expired'].includes(order.status) && (
                     <div className="border-t border-[var(--line)] pt-3">
@@ -1057,12 +1058,12 @@ export default function Orders({ orderId }: { orderId?: string }) {
                         {validation.isPending ? 'Checking…' : 'Check order availability'}
                       </button>
                       {validation.isError && (
-                        <p role="alert">
+                        <InlineAlert as="p" role="alert">
                           {errorMessage(
                             validation.error,
                             'Availability could not be checked. Please try again.'
                           )}
-                        </p>
+                        </InlineAlert>
                       )}
                       {validation.data && !validation.isError && !validation.isPending && (
                         <p role="status">{validation.data.message}</p>
@@ -1097,12 +1098,12 @@ export default function Orders({ orderId }: { orderId?: string }) {
                         {cancel.isPending ? 'Cancelling…' : 'Confirm cancellation'}
                       </button>
                       {cancel.isError && (
-                        <p role="alert">
+                        <InlineAlert as="p" role="alert">
                           {errorMessage(
                             cancel.error,
                             'Cancellation could not be confirmed. Reload before trying again.'
                           )}
-                        </p>
+                        </InlineAlert>
                       )}
                     </section>
                   )}

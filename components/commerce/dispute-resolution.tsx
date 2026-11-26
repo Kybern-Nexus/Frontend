@@ -1,5 +1,7 @@
 'use client';
 
+import { Select } from '@/components/ui/select';
+
 import { useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import api from '@/config/axiosConfig';
@@ -231,7 +233,7 @@ export default function DisputeResolution({
           <label className="block" htmlFor={`resolution-outcome-${caseId}`}>
             Proposed outcome
           </label>
-          <select
+          <Select
             id={`resolution-outcome-${caseId}`}
             value={outcome}
             disabled={blocked}
@@ -242,7 +244,7 @@ export default function DisputeResolution({
                 {label}
               </option>
             ))}
-          </select>
+          </Select>
           <button className={styles.link} type="submit" disabled={blocked}>
             {displayed ? 'Propose a new case resolution' : 'Propose case resolution'}
           </button>

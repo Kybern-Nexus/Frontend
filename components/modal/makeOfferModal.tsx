@@ -7,7 +7,7 @@ import NumberFormat from '../numberFormat';
 import { X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import api from '@/config/axiosConfig';
-import { toast } from 'react-toastify';
+import { notify } from '@/lib/feedback';
 import { useAuth } from '@/hooks/useAuth';
 import { cartSession } from '@/lib/cart-session';
 
@@ -113,7 +113,7 @@ export default function MakeOfferModal({
       });
       const conversationId = conversation.current;
       const negotiationId = negotiation.current;
-      toast.success('Offer submitted! Redirecting to Marts conversation…');
+      notify.success('Offer submitted! Redirecting to Marts conversation…');
       closeModal?.();
       const targetUrl = negotiationId
         ? `/messages?conversation_id=${conversationId}&negotiation_id=${negotiationId}`
@@ -121,12 +121,12 @@ export default function MakeOfferModal({
       router.push(targetUrl);
     } catch (err: unknown) {
       if (isAxiosError(err) && err.response?.status === 401) {
-        toast.info('Please sign in again to continue this conversation.');
+        notify.info('Please sign in again to continue this conversation.');
         router.push('/login');
       } else {
         const errorDetail =
           'Could not confirm your offer. Retry to check the same submission, or open your messages before starting again.';
-        toast.error(errorDetail);
+        notify.error(errorDetail);
         setStatusMessage(errorDetail);
       }
     } finally {

@@ -1,4 +1,5 @@
 'use client';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -127,10 +128,10 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
           <>
             {review.isPending && <p role="status">Loading checkout…</p>}
             {review.isError && (
-              <p role="alert" className={styles.alert}>
+              <InlineAlert as="p" role="alert" className={styles.alert}>
                 This checkout review could not be loaded. Return to your cart to review current
                 availability.
-              </p>
+              </InlineAlert>
             )}
             {data && !review.isError && (
               <div className={styles.columns}>
@@ -362,9 +363,9 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
                       {validation.isPending ? 'Checking…' : 'Check prices and availability'}
                     </button>
                     {validation.isError && (
-                      <p role="alert">
+                      <InlineAlert as="p" role="alert">
                         Could not check this review. Try again or return to your cart.
-                      </p>
+                      </InlineAlert>
                     )}
                     {validation.data && !validation.isPending && !validation.isError && (
                       <div role="status">
@@ -414,12 +415,12 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
                       {submission.isPending ? 'Saving…' : 'Create unpaid order'}
                     </button>
                     {submission.isError && (
-                      <p role="alert">
+                      <InlineAlert as="p" role="alert">
                         {axios.isAxiosError(submission.error) &&
                         typeof submission.error.response?.data?.detail === 'string'
                           ? submission.error.response.data.detail
                           : 'Could not confirm your order was saved. Try again safely or check Your orders.'}
-                      </p>
+                      </InlineAlert>
                     )}
                   </section>
                   <p className={styles.caption}>

@@ -1,4 +1,7 @@
 'use client';
+
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -120,7 +123,7 @@ function SettingsForm({ data, refresh }: { data: Settings; refresh: () => Promis
         </label>
         <label className="block">
           Eligible products
-          <select
+          <Select
             aria-label="Eligible products"
             className={field}
             value={terms.scope}
@@ -130,7 +133,7 @@ function SettingsForm({ data, refresh }: { data: Settings; refresh: () => Promis
           >
             <option value="all">All store products</option>
             <option value="selected">Selected store products</option>
-          </select>
+          </Select>
         </label>
         {terms.scope === 'selected' && (
           <fieldset className="rounded-lg border border-[var(--line)] p-4 space-y-3">
@@ -138,7 +141,9 @@ function SettingsForm({ data, refresh }: { data: Settings; refresh: () => Promis
             {products.isPending ? (
               <p role="status">Loading products…</p>
             ) : products.isError ? (
-              <p role="alert">Products could not be loaded. Change page or reload to try again.</p>
+              <InlineAlert as="p" role="alert">
+                Products could not be loaded. Change page or reload to try again.
+              </InlineAlert>
             ) : (
               products.data?.items
                 .filter((p) => p.state !== 'archived')
@@ -225,7 +230,11 @@ function SettingsForm({ data, refresh }: { data: Settings; refresh: () => Promis
         </p>
         <button className={styles.primaryBtn}>{busy ? 'Saving…' : 'Save promotion'}</button>
       </fieldset>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <InlineAlert as="p" role="alert">
+          {error}
+        </InlineAlert>
+      )}
     </form>
   );
 }
@@ -261,9 +270,9 @@ export default function PromotionSettings() {
       {query.isPending ? (
         <p role="status">Loading your promotion…</p>
       ) : query.isError ? (
-        <p role="alert">
+        <InlineAlert as="p" role="alert">
           Your store promotion could not be loaded. Create a store first or reload to try again.
-        </p>
+        </InlineAlert>
       ) : (
         <SettingsForm
           key={`${user?.id}:${query.data.revision}`}

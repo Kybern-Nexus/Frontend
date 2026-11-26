@@ -1,5 +1,8 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
+
 import { FormEvent, useId, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
@@ -133,7 +136,7 @@ function PolicyForm({ policy }: { policy: Policy }) {
                 description="Determines who pays for shipping the item back on voluntary change-of-mind returns."
               />
             </label>
-            <select
+            <Select
               id={shippingId}
               className="mt-1 block rounded-xl border border-[var(--line)] bg-[var(--paper,#fff)] px-3 py-2 text-sm text-[var(--ink)]"
               value={terms.buyer_pays_return ? 'buyer' : 'seller'}
@@ -143,7 +146,7 @@ function PolicyForm({ policy }: { policy: Policy }) {
             >
               <option value="buyer">Buyer pays</option>
               <option value="seller">Store pays</option>
-            </select>
+            </Select>
             <p className="text-xs text-[var(--muted)]">
               Opened food and perishable food are excluded from change-of-mind returns.
             </p>
@@ -192,7 +195,11 @@ export default function ReturnPolicySettings({ principal }: { principal: string 
   return (
     <section id="return-policy" className="space-y-4 border-t pt-6">
       {query.isPending && <p role="status">Loading return policy…</p>}
-      {query.isError && <p role="alert">Could not load your return policy.</p>}
+      {query.isError && (
+        <InlineAlert as="p" role="alert">
+          Could not load your return policy.
+        </InlineAlert>
+      )}
       <button className="underline" onClick={() => void query.refetch()}>
         Refresh return policy
       </button>

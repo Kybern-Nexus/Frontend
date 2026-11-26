@@ -1,5 +1,6 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -70,12 +71,14 @@ function VerifyEmailContent() {
           />
         </label>
         {resendStatus && (
-          <div
+          <InlineAlert
+            as="div"
+            variant="success"
             role="status"
             className="p-3 rounded-[8px] bg-[var(--green-soft)] border border-[var(--green)]/30 text-[var(--green)] text-xs font-semibold"
           >
             {resendStatus}
-          </div>
+          </InlineAlert>
         )}
 
         <div className="text-xs text-[var(--muted)] pt-2">

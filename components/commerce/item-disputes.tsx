@@ -1,5 +1,8 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
+
 import { useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -235,7 +238,9 @@ export default function ItemDisputes({
         <section className={styles.card} aria-label="Item disputes">
           <h2 className="font-bold text-xl">Item problems and support</h2>
           {caseList.isError && casePage > 1 ? (
-            <p role="alert">Cases could not be loaded. Try again.</p>
+            <InlineAlert as="p" role="alert">
+              Cases could not be loaded. Try again.
+            </InlineAlert>
           ) : (
             cards.map((item) => (
               <article id={`dispute-${item.id}`} key={item.id} className={styles.notice}>
@@ -306,7 +311,9 @@ export default function ItemDisputes({
         <section className={styles.card} aria-label="Focused dispute discussion">
           {current.isPending && <p role="status">Loading case…</p>}
           {current.isError && (
-            <p role="alert">This case could not be loaded. Refresh before taking action.</p>
+            <InlineAlert as="p" role="alert">
+              This case could not be loaded. Refresh before taking action.
+            </InlineAlert>
           )}
           {current.data && !current.isError && (
             <>
@@ -592,7 +599,7 @@ export default function ItemDisputes({
                 ))}
               <label className="block text-sm font-medium">
                 What happened?
-                <select
+                <Select
                   required
                   value={reason}
                   onChange={(event) => {
@@ -611,7 +618,7 @@ export default function ItemDisputes({
                         {label}
                       </option>
                     ))}
-                </select>
+                </Select>
               </label>
               {reason === 'change_of_mind' && (
                 <fieldset className={styles.notice}>

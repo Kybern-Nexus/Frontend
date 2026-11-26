@@ -1,4 +1,7 @@
 'use client';
+
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
 import HoursSummary from '@/components/store/hours-summary';
 import { useState, FormEvent } from 'react';
 import { MapPin, Truck } from 'lucide-react';
@@ -157,7 +160,7 @@ function PickerForm({
     >
       <label>
         Fulfilment for {storeName}
-        <select
+        <Select
           aria-label={`Fulfilment for ${storeName}`}
           value={method}
           onChange={(e) => {
@@ -167,7 +170,7 @@ function PickerForm({
         >
           <option value="delivery">MartsPlaza delivery</option>
           {data?.terms.pickup.enabled && <option value="pickup">Store pickup</option>}
-        </select>
+        </Select>
       </label>
 
       {selected && (
@@ -315,7 +318,7 @@ function PickerForm({
               </label>
               <label>
                 State
-                <select
+                <Select
                   name="state"
                   required
                   value={stateValue}
@@ -329,15 +332,15 @@ function PickerForm({
                       {state}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </>
           )}
 
           {ratesError && (
-            <p role="alert" className="text-xs text-red-600 pt-1">
+            <InlineAlert as="p" role="alert" className="text-xs text-red-600 pt-1">
               {ratesError}
-            </p>
+            </InlineAlert>
           )}
         </fieldset>
       )}
@@ -390,12 +393,12 @@ export default function FulfilmentPicker(props: Props) {
     <div>
       {(options.isPending || waitingForSaved) && <p role="status">Loading fulfilment options…</p>}
       {options.isError && (
-        <p role="alert">
+        <InlineAlert as="p" role="alert">
           Could not load fulfilment options.{' '}
           <button type="button" className={styles.link} onClick={() => void options.refetch()}>
             Try again
           </button>
-        </p>
+        </InlineAlert>
       )}
       {options.data && !waitingForSaved && (
         <PickerForm

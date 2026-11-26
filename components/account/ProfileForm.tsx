@@ -1,5 +1,6 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -164,9 +165,9 @@ export default function ProfileForm() {
 
   if (profileQuery.isError || !profileQuery.data) {
     return (
-      <p role="alert" className="text-sm text-red-600">
+      <InlineAlert as="p" role="alert" className="text-sm text-red-600">
         Could not load your profile details.
-      </p>
+      </InlineAlert>
     );
   }
 
@@ -250,12 +251,14 @@ export default function ProfileForm() {
             {updateProfile.isPending ? 'Saving…' : 'Save profile'}
           </button>
           {profileMsg && (
-            <p
+            <InlineAlert
+              as="p"
+              variant="success"
               role="status"
               className={`text-xs font-medium ${updateProfile.isError ? 'text-red-600' : 'text-emerald-700'}`}
             >
               {profileMsg}
-            </p>
+            </InlineAlert>
           )}
         </div>
       </form>
@@ -350,12 +353,14 @@ export default function ProfileForm() {
                 : 'Set password'}
           </button>
           {passwordMsg && (
-            <p
+            <InlineAlert
+              as="p"
+              variant="success"
               role="status"
               className={`text-xs font-medium ${savePassword.isError || sendPasswordVerification.isError ? 'text-red-600' : 'text-emerald-700'}`}
             >
               {passwordMsg}
-            </p>
+            </InlineAlert>
           )}
         </div>
       </form>
@@ -381,12 +386,14 @@ export default function ProfileForm() {
                 {upgradeRole.isPending ? 'Upgrading…' : 'Upgrade to seller account'}
               </button>
               {upgradeMsg && (
-                <p
+                <InlineAlert
+                  as="p"
+                  variant="success"
                   role="status"
                   className={`text-xs font-medium ${upgradeRole.isError ? 'text-red-600' : 'text-emerald-700'}`}
                 >
                   {upgradeMsg}
-                </p>
+                </InlineAlert>
               )}
             </div>
           </div>

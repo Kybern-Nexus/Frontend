@@ -1,11 +1,11 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, ShoppingBag, Store, ArrowRight } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import AuthShell from '@/components/auth/AuthShell';
-import { toast } from 'react-toastify';
 
 export default function UserTypePage() {
   const router = useRouter();
@@ -56,12 +56,13 @@ export default function UserTypePage() {
         </div>
 
         {error && (
-          <div
+          <InlineAlert
+            as="div"
             role="alert"
             className="p-3 rounded-[8px] bg-[var(--red-soft)] border border-[var(--red)]/30 text-[var(--red)] text-xs font-semibold"
           >
             {error}
-          </div>
+          </InlineAlert>
         )}
 
         <fieldset className="space-y-3">

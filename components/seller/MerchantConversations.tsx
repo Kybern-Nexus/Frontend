@@ -1,4 +1,7 @@
 'use client';
+
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
 import DisputeLinks, { type DisputeLink } from '@/components/commerce/dispute-links';
 
 import React, { useState, useId, FormEvent } from 'react';
@@ -279,30 +282,34 @@ function MerchantConversationWorkspace() {
         </div>
       </div>
 
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <InlineAlert as="p" role="alert">
+          {error}
+        </InlineAlert>
+      )}
       {storeQuery.isError && (
-        <p role="alert">
+        <InlineAlert as="p" role="alert">
           Unable to load your store.{' '}
           <button type="button" onClick={() => void storeQuery.refetch()}>
             Retry store
           </button>
-        </p>
+        </InlineAlert>
       )}
       {threadsQuery.isError && (
-        <p role="alert">
+        <InlineAlert as="p" role="alert">
           Unable to load conversations.{' '}
           <button type="button" onClick={() => void threadsQuery.refetch()}>
             Retry conversations
           </button>
-        </p>
+        </InlineAlert>
       )}
       {detailQuery.isError && (
-        <p role="alert">
+        <InlineAlert as="p" role="alert">
           Unable to load this conversation.{' '}
           <button type="button" onClick={() => void detailQuery.refetch()}>
             Retry conversation
           </button>
-        </p>
+        </InlineAlert>
       )}
       <div className={styles.conversationLayout}>
         {/* Left Column: Customers */}
@@ -389,7 +396,7 @@ function MerchantConversationWorkspace() {
 
               <label className={styles.selectionField}>
                 Product negotiation
-                <select
+                <Select
                   aria-label="Product negotiation"
                   className={styles.selectionSelect}
                   value={activeNegotiation?.id || ''}
@@ -403,7 +410,7 @@ function MerchantConversationWorkspace() {
                       {item.state}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               {activeNegotiation && !activeProduct && (
                 <p role="status">

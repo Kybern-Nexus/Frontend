@@ -17,7 +17,8 @@
     "build:vinext": "vite build",
     "start:vinext": "vite preview",
     "deploy:vinext": "vinext-cloudflare deploy",
-    "deploy:response-store": "cf deploy --prebuilt --mode production --worker martplaza-response-store"
+    "deploy:response-store": "cf deploy --prebuilt --mode production --worker martplaza-response-store",
+    "test:controls": "playwright test --config playwright.controls.config.ts"
   },
   "dependencies": {
     "@cloudflare/workers-response-store": "^1.2.0",

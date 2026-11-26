@@ -1,4 +1,7 @@
 'use client';
+
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -67,7 +70,9 @@ export default function WorkPanel({ account }: { account: string }) {
       {queue.isPending ? (
         <p role="status">Loading assigned work…</p>
       ) : queue.isError ? (
-        <p role="alert">Assigned work is unavailable.</p>
+        <InlineAlert as="p" role="alert">
+          Assigned work is unavailable.
+        </InlineAlert>
       ) : (
         queue.data && (
           <>
@@ -137,7 +142,11 @@ export default function WorkPanel({ account }: { account: string }) {
               </button>
             </div>
           )}
-          {detail.isError && <p role="alert">This assigned review could not be loaded.</p>}
+          {detail.isError && (
+            <InlineAlert as="p" role="alert">
+              This assigned review could not be loaded.
+            </InlineAlert>
+          )}
           {detail.data &&
             !(
               isAxiosError(detail.error) &&
@@ -314,7 +323,7 @@ function WorkControls({
       >
         <fieldset disabled={disabled}>
           <label htmlFor={`${id}-action`}>Review action</label>
-          <select
+          <Select
             id={`${id}-action`}
             required
             value={action}
@@ -342,11 +351,11 @@ function WorkControls({
                 {label}
               </option>
             ))}
-          </select>
+          </Select>
           {moderation ? (
             <>
               <label htmlFor={`${id}-target`}>Content to review</label>
-              <select
+              <Select
                 id={`${id}-target`}
                 value={target}
                 onChange={(e) => {
@@ -360,9 +369,9 @@ function WorkControls({
                     Comment {(data.comments_page ?? 1) * 20 - 20 + index + 1} · {c.role}
                   </option>
                 ))}
-              </select>
+              </Select>
               <label htmlFor={`${id}-reason`}>Moderation ground</label>
-              <select
+              <Select
                 id={`${id}-reason`}
                 required
                 value={reason}
@@ -383,13 +392,13 @@ function WorkControls({
                     {label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </>
           ) : (
             action === 'record_evidence' && (
               <>
                 <label htmlFor={`${id}-evidence`}>Existing case evidence</label>
-                <select
+                <Select
                   id={`${id}-evidence`}
                   required
                   value={evidence}
@@ -404,7 +413,7 @@ function WorkControls({
                       {e.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </>
             )
           )}

@@ -1,5 +1,7 @@
 'use client';
 
+import { Select } from '@/components/ui/select';
+
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import api from '@/config/axiosConfig';
@@ -155,7 +157,7 @@ export default function CaseActions({
                 <label htmlFor={`${formId}-outcome-${itemIndex}`}>
                   {item.product_name} · {item.variant_name} · {item.quantity} {item.unit_name}
                 </label>
-                <select
+                <Select
                   id={`${formId}-outcome-${itemIndex}`}
                   required
                   value={choices[item.item_id] ?? ''}
@@ -169,13 +171,13 @@ export default function CaseActions({
                       {option.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             ))}
             {current && (
               <div className={own.itemField}>
                 <label htmlFor={`${formId}-return`}>Return handling</label>
-                <select
+                <Select
                   required={data.requires_return_resolution}
                   id={`${formId}-return`}
                   value={returnHandling}
@@ -189,7 +191,7 @@ export default function CaseActions({
                   <option value="replace_arrangements">
                     Require replacement return arrangements
                   </option>
-                </select>
+                </Select>
               </div>
             )}
             <label htmlFor={`${formId}-rationale`}>Decision rationale</label>
@@ -234,7 +236,7 @@ export default function CaseActions({
             <p style={{ whiteSpace: 'pre-wrap' }}>{review.reason}</p>
             <fieldset disabled={locked}>
               <label htmlFor={`${formId}-assessment-action-${index}`}>Review assessment</label>
-              <select
+              <Select
                 id={`${formId}-assessment-action-${index}`}
                 required
                 value={assessments[review.id]?.action ?? ''}
@@ -251,7 +253,7 @@ export default function CaseActions({
                 <option value="">Choose an assessment</option>
                 <option value="review_accepted">Accept for reconsideration</option>
                 <option value="review_rejected">Reject review request</option>
-              </select>
+              </Select>
               <label htmlFor={`${formId}-assessment-${index}`}>Assessment rationale</label>
               <textarea
                 id={`${formId}-assessment-${index}`}

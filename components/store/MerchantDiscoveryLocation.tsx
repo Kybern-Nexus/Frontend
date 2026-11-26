@@ -1,5 +1,8 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
+
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -112,7 +115,7 @@ function LocationForm({
         <legend className={styles.legend}>Where customers can discover your store</legend>
         <label>
           Discovery state
-          <select
+          <Select
             aria-label="Discovery state"
             value={state}
             onChange={(event) => {
@@ -126,7 +129,7 @@ function LocationForm({
                 {name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <p className={styles.caption}>
           Choose the state where your store is located. We do not guess it from your address.
@@ -194,15 +197,15 @@ function LocationForm({
       {locating && <p role="status">Reading your current location…</p>}
       {update.isPending && <p role="status">Saving your discovery location…</p>}
       {inputError && (
-        <p role="alert" className={styles.error}>
+        <InlineAlert as="p" role="alert" className={styles.error}>
           {inputError}
-        </p>
+        </InlineAlert>
       )}
       {update.isError && (
-        <p role="alert" className={styles.error}>
+        <InlineAlert as="p" role="alert" className={styles.error}>
           Could not save discovery location. Check the state and paired coordinates, or refresh and
           try again.
-        </p>
+        </InlineAlert>
       )}
     </form>
   );
@@ -246,7 +249,7 @@ export default function MerchantDiscoveryLocation() {
               <p role="status">Loading discovery location…</p>
             )}
             {location.isError && (
-              <div className={styles.card} role="alert">
+              <InlineAlert as="div" className={styles.card} role="alert">
                 {isAxiosError(location.error) && location.error.response?.status === 404 ? (
                   <>
                     Create a store before setting its discovery location.{' '}
@@ -266,10 +269,10 @@ export default function MerchantDiscoveryLocation() {
                     </button>
                   </>
                 )}
-              </div>
+              </InlineAlert>
             )}
             {options.isError && (
-              <div className={styles.card} role="alert">
+              <InlineAlert as="div" className={styles.card} role="alert">
                 State options could not be loaded.{' '}
                 <button
                   type="button"
@@ -278,7 +281,7 @@ export default function MerchantDiscoveryLocation() {
                 >
                   Try again
                 </button>
-              </div>
+              </InlineAlert>
             )}
             {location.data && options.data && !location.isError && !options.isError && (
               <LocationForm

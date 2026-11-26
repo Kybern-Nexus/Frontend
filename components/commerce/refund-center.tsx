@@ -1,5 +1,8 @@
 'use client';
 
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { Select } from '@/components/ui/select';
+
 import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -166,7 +169,7 @@ function BankForm({
         <fieldset disabled={busy || !!command} className="space-y-3">
           <label className="block">
             Bank
-            <select
+            <Select
               required
               className="block border p-2"
               value={code}
@@ -178,7 +181,7 @@ function BankForm({
                   {b.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="block">
             Account number
@@ -204,12 +207,12 @@ function BankForm({
         </fieldset>
       </form>
       {banks.isError && (
-        <p role="alert">
+        <InlineAlert as="p" role="alert">
           Bank verification is unavailable.{' '}
           <button className={styles.link} onClick={() => void banks.refetch()}>
             Try again
           </button>
-        </p>
+        </InlineAlert>
       )}
       {command && (
         <button className={styles.link} disabled={busy} onClick={() => void execute(command)}>
@@ -464,7 +467,11 @@ function RefundFeeReview({
       <button className={styles.link} disabled={!ack || busy} onClick={() => void confirm()}>
         {busy ? 'Confirming…' : 'Confirm refund breakdown'}
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <InlineAlert as="p" role="alert">
+          {error}
+        </InlineAlert>
+      )}
     </section>
   );
 }
@@ -527,7 +534,11 @@ function AcceptStoreCredit({
       >
         {busy ? 'Confirming…' : 'Accept same-store credit'}
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <InlineAlert as="p" role="alert">
+          {error}
+        </InlineAlert>
+      )}
     </section>
   );
 }
@@ -571,7 +582,11 @@ export default function RefundCenter({
     <section className={styles.card} aria-label="Refund progress">
       <h3 className="font-bold">Refund progress</h3>
       {query.isPending && <p role="status">Loading refund progress…</p>}
-      {query.isError && <p role="alert">Could not load refund progress.</p>}
+      {query.isError && (
+        <InlineAlert as="p" role="alert">
+          Could not load refund progress.
+        </InlineAlert>
+      )}
       <button className={styles.link} onClick={() => void query.refetch()}>
         Refresh refund progress
       </button>
