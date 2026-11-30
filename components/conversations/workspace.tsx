@@ -670,7 +670,6 @@ function ThreadWorkspace({
               <div>
                 {data.negotiations.length > 0 && (
                   <CustomSelect
-                    label="Negotiation session"
                     value={selected}
                     options={data.negotiations.map((n) => ({
                       value: n.id,

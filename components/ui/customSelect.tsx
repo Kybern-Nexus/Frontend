@@ -1,17 +1,15 @@
 'use client';
 
-import React from 'react';
-import Box from '@mui/material/Box';
-import InputLabel from '@mui/material/InputLabel';
-import MenuItem from '@mui/material/MenuItem';
+import React, { forwardRef } from 'react';
 import FormControl from '@mui/material/FormControl';
-import type { SelectChangeEvent } from '@mui/material/Select';
-import Select from '@mui/material/Select';
+import InputLabel from '@mui/material/InputLabel';
+import NativeSelect from '@mui/material/NativeSelect';
 
 interface SelectOption {
   value: string | number;
   label?: string;
 }
+
 interface CustomSelectProps {
   label?: string;
   value: string | number;
@@ -22,79 +20,109 @@ interface CustomSelectProps {
   disabled?: boolean;
 }
 
-const CustomSelect: React.FC<CustomSelectProps> = ({
-  label,
-  value,
-  options,
-  onChange,
-  required = false,
-  name,
-  disabled = false,
-}) => {
-  const handleChange = (event: SelectChangeEvent) => {
-    onChange(event.target.value as string);
-  };
+const CustomSelect = forwardRef<HTMLSelectElement, CustomSelectProps>(
+  ({ label, value, options, onChange, required = false, name, disabled = false }, ref) => {
+    const id = React.useId();
+    const selectId = `select-${id}`;
+    const jakartaFont = "'Plus Jakarta Sans', sans-serif";
 
-  const jakartaFont = "'Plus Jakarta Sans', sans-serif";
+    return (
+      <FormControl
+        fullWidth
+        required={required}
+        disabled={disabled}
+        sx={{ fontFamily: jakartaFont }}
+      >
+        {label && (
+          <InputLabel
+            shrink
+            htmlFor={selectId}
+            sx={{
+              fontFamily: jakartaFont,
+              fontSize: '13px',
+              color: '#1a1a1a',
+              '&.Mui-focused': {
+                color: '#000',
+              },
+              '&.Mui-disabled': {
+                color: '#1a1a1a',
+              },
+            }}
+          >
+            {label}
+          </InputLabel>
+        )}
 
-  return (
-    <Box sx={{ width: '100%' }}>
-      <FormControl fullWidth required={required}>
-        <InputLabel
-          id={`select-label-${label}`}
-          sx={{
-            fontFamily: jakartaFont,
-            fontSize: '0.85rem',
-            color: '#1a1a1a',
-
-            '&.Mui-focused': {
-              color: '#000',
-              fontSize: '0.89rem',
-            },
-          }}
-        >
-          {label}
-        </InputLabel>
-        <Select
-          labelId={`select-label-${label}`}
-          id={`select-${label}`}
-          value={value as string}
-          label={label}
+        <NativeSelect
+          id={selectId}
           name={name}
-          onChange={handleChange}
+          value={String(value)}
+          inputRef={ref}
+          required={required}
           disabled={disabled}
+          onChange={(event) => onChange(event.target.value)}
+          inputProps={{
+            'aria-label': label || name || 'Select option',
+          }}
           sx={{
             fontFamily: jakartaFont,
-            height: '46px',
+            height: '37px',
+            border: '1px solid #9a958c',
             borderRadius: '8px',
-            fontSize: '0.875rem',
+            padding: '8px 12px',
+            fontSize: '12px',
             color: '#1A1A1A',
-            // backgroundColor: "#ffff",
-            '& .MuiOutlinedInput-notchedOutline': {
-              borderColor: '#e8e4df',
+            backgroundColor: '#FFFFFF',
+            boxSizing: 'border-box',
+
+            '&:before, &:after': {
+              display: 'none',
             },
-            '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-              borderColor: '#e8e4df',
-              borderWidth: '1px',
+
+            '& .MuiNativeSelect-select': {
+              height: '46px',
+              padding: '0 28px 0 0',
+              display: 'flex',
+              alignItems: 'center',
+              boxSizing: 'border-box',
+              fontSize: '12px',
+            },
+
+            '&:focus': {
+              borderRadius: '8px',
+              backgroundColor: 'transparent',
+            },
+
+            // Disabled styling
+            '&.Mui-disabled': {
+              opacity: 1,
+              color: '#1a1a1a',
+              borderColor: '#9a958c',
+              cursor: 'not-allowed',
+              WebkitTextFillColor: '#777777',
+            },
+
+            '&.Mui-disabled .MuiNativeSelect-select': {
+              color: '#777777',
+              WebkitTextFillColor: '#777777',
             },
           }}
         >
+          <option value="" disabled={required}>
+            Select {label?.toLowerCase() || 'an option'}
+          </option>
+
           {options.map((option) => (
-            <MenuItem
-              key={option.value}
-              value={option.value}
-              sx={{
-                fontFamily: jakartaFont,
-                fontSize: '0.875rem',
-              }}
-            >
-              {option.label}
-            </MenuItem>
+            <option key={option.value} value={String(option.value)}>
+              {option.label ?? String(option.value)}
+            </option>
           ))}
-        </Select>
+        </NativeSelect>
       </FormControl>
-    </Box>
-  );
-};
+    );
+  }
+);
+
+CustomSelect.displayName = 'CustomSelect';
 
 export default CustomSelect;
