@@ -2,15 +2,16 @@ import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RefundFunding } from '../../../components/commerce/refund-funding';
-import { Select } from '../../../components/ui/customSelect';
 import { Dropdown } from '../../../components/ui/dropdown';
 import { ConfirmationDialog } from '../../../components/ui/confirmation-dialog';
 import { InlineAlert } from '../../../components/ui/inline-alert';
 import { ToastViewport } from '../../../components/ui/toast-viewport';
 import { notify } from '../../../lib/feedback';
 import 'react-toastify/dist/ReactToastify.css';
+import CustomSelect from '@/components/ui/customSelect';
 
 function Fixture() {
+  const [delivery, setDelivery] = useState('');
   const [open, setOpen] = useState(false);
   const [submitted, setSubmitted] = useState('');
   const select = useRef<HTMLSelectElement>(null);
@@ -24,25 +25,33 @@ function Fixture() {
       >
         <label>
           Delivery method
-          <Select
-            ref={select}
+          <CustomSelect
+            label="Choose delivery"
+            value={delivery}
             name="delivery"
-            defaultValue=""
             required
-            className="existing-screen-style"
-          >
-            <option value="" disabled>
-              Choose delivery
-            </option>
-            <option value="pickup">Store pickup</option>
-            <option value="shipping">MartsPlaza delivery</option>
-          </Select>
+            options={[
+              { value: 'pickup', label: 'Store pickup' },
+              { value: 'shipping', label: 'MartsPlaza delivery' },
+            ]}
+            onChange={(value) => setDelivery(value)}
+          />
         </label>
         <label>
           Unavailable
-          <Select disabled name="disabled">
-            <option>Unavailable</option>
-          </Select>
+          <CustomSelect
+            label="Status"
+            value="unavailable"
+            options={[
+              {
+                value: 'unavailable',
+                label: 'Unavailable',
+              },
+            ]}
+            onChange={() => {}}
+            name="disabled"
+            disabled
+          />
         </label>
         <button type="submit">Save</button>
         <button type="reset">Reset</button>
