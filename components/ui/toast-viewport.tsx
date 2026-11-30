@@ -1,22 +1,36 @@
 'use client';
 
-import { ToastContainer } from 'react-toastify';
-import styles from './toast-viewport.module.css';
+import toast, { Toaster } from 'react-hot-toast';
 
 /** Mount once in the root layout; features call notify from lib/feedback. */
 export function ToastViewport() {
   return (
-    <ToastContainer
-      className={styles.viewport}
-      position="top-right"
-      limit={3}
-      autoClose={4000}
-      newestOnTop
-      closeOnClick={false}
-      pauseOnFocusLoss
-      pauseOnHover
-      draggable={false}
-      aria-label="Notifications"
+    <Toaster
+      position="top-center"
+      reverseOrder={false}
+      gutter={8}
+      containerClassName=""
+      containerStyle={{}}
+      toasterId="default"
+      toastOptions={{
+        // Define default options
+        className: '',
+        duration: 5000,
+        removeDelay: 1000,
+        style: {
+          background: '#363636',
+          color: '#fff',
+        },
+
+        // Default options for specific types
+        success: {
+          duration: 3000,
+          iconTheme: {
+            primary: 'green',
+            secondary: 'black',
+          },
+        },
+      }}
     />
   );
 }

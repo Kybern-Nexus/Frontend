@@ -1,7 +1,6 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
 import Modal from '@/components/modal/modal';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -18,6 +17,7 @@ import { cartSession } from '@/lib/cart-session';
 import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 import styles from './messages.module.css';
 import DisputeLinks, { type DisputeLink } from '@/components/commerce/dispute-links';
+import CustomSelect from '../ui/customSelect';
 
 type Thread = {
   id: string;
@@ -667,38 +667,36 @@ function ThreadWorkspace({
                   {negotiation.unit_name}
                 </div>
               </div>
-
-              {data.negotiations.length > 0 && (
-                <Select
-                  aria-label="Negotiation session"
-                  className={styles.selectionSelect}
-                  style={{ width: 'auto', minWidth: '150px' }}
-                  value={selected}
-                  onChange={(e) => setSelected(e.target.value)}
-                >
-                  {data.negotiations.map((n) => (
-                    <option key={n.id} value={n.id}>
-                      {n.product_name} ({n.quantity} {n.unit_name})
-                    </option>
-                  ))}
-                </Select>
-              )}
+              <div>
+                {data.negotiations.length > 0 && (
+                  <CustomSelect
+                    label="Negotiation session"
+                    value={selected}
+                    options={data.negotiations.map((n) => ({
+                      value: n.id,
+                      label: `${n.product_name} (${n.quantity} ${n.unit_name})`,
+                    }))}
+                    onChange={(value) => setSelected(value)}
+                  />
+                )}
+              </div>
             </div>
 
             {/* Selection Row: Option & Quantity */}
             <div className={styles.selectionRow}>
               <label className={styles.selectionField}>
                 Option
-                <Select
-                  id="conversation-variant"
-                  className={styles.selectionSelect}
+                <CustomSelect
                   value={negotiation.variant_id}
+                  options={[
+                    {
+                      value: negotiation.variant_id,
+                      label: negotiation.variant_name || 'Standard',
+                    },
+                  ]}
+                  onChange={() => {}}
                   disabled
-                >
-                  <option value={negotiation.variant_id}>
-                    {negotiation.variant_name || 'Standard'}
-                  </option>
-                </Select>
+                />
               </label>
 
               <label className={styles.selectionField}>
@@ -1534,56 +1532,49 @@ function StartNegotiation({
         >
           <h4 className="font-bold text-[var(--ink)] text-xs">Start New Product Negotiation</h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <label className="block text-[var(--muted)]">
-              Product:
-              <Select
-                className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] p-1.5 mt-1"
-                value={product?.id || ''}
-                onChange={(e) => {
-                  setProductId(e.target.value);
-                  setVariantId('');
-                  setUnitId('');
-                }}
-              >
-                {products.data?.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </Select>
-            </label>
-
+            <CustomSelect
+              label="Select Product"
+              value={product?.id || ''}
+              options={
+                products.data?.map((p) => ({
+                  value: p.id,
+                  label: p.name,
+                })) || []
+              }
+              onChange={(value) => {
+                setProductId(value);
+                setVariantId('');
+                setUnitId('');
+              }}
+            />
             <label className="block text-[var(--muted)]">
               Variant:
-              <Select
-                className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] p-1.5 mt-1"
+              <CustomSelect
                 value={variant?.id || ''}
-                onChange={(e) => {
-                  setVariantId(e.target.value);
+                options={
+                  product?.variants.map((v) => ({
+                    value: v.id,
+                    label: Object.values(v.attributes).join(' ') || 'Standard',
+                  })) || []
+                }
+                onChange={(value) => {
+                  setVariantId(value);
                   setUnitId('');
                 }}
-              >
-                {product?.variants.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {Object.values(v.attributes).join(' ') || 'Standard'}
-                  </option>
-                ))}
-              </Select>
+              />
             </label>
-
             <label className="block text-[var(--muted)]">
               Unit:
-              <Select
-                className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] p-1.5 mt-1"
+              <CustomSelect
                 value={unit?.id || ''}
-                onChange={(e) => setUnitId(e.target.value)}
-              >
-                {variant?.units.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-              </Select>
+                options={
+                  variant?.units.map((u) => ({
+                    value: u.id,
+                    label: u.name,
+                  })) || []
+                }
+                onChange={(value) => setUnitId(value)}
+              />
             </label>
           </div>
 

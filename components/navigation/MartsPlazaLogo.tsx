@@ -1,7 +1,5 @@
 'use client';
 
-import React from 'react';
-
 interface MartsPlazaLogoProps {
   className?: string;
   variant?: 'horizontal' | 'mark';

@@ -1,7 +1,6 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
 import { FormEvent, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -10,6 +9,7 @@ import axios from 'axios';
 import api from '@/config/axiosConfig';
 import ProductImage from '@/components/media/product-image';
 import { MAX_PRODUCT_PHOTOS } from '@/lib/product-media';
+import CustomSelect from '../ui/customSelect';
 
 type Unit = {
   id: string;
@@ -61,6 +61,8 @@ type Movement = {
   external_total_minor: number | null;
   created_at: string;
 };
+const [selectedUnit, setSelectedUnit] = useState('');
+const [kind, setKind] = useState('restock');
 export type Run = (operation: () => Promise<void>) => Promise<void>;
 const field =
   'block w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 mt-1';
@@ -550,24 +552,33 @@ function VariantControls({
         <div className="grid md:grid-cols-3 gap-3">
           <label>
             Change type
-            <Select aria-label="Change type" name="kind" className={field}>
-              <option value="restock">Restock</option>
-              <option value="external_sale">Sale outside MartsPlaza</option>
-              <option value="damage">Damage or loss</option>
-              <option value="correction">Correction (+ or −)</option>
-            </Select>
+            <CustomSelect
+              label="Change type"
+              name="kind"
+              value={kind}
+              options={[
+                { value: 'restock', label: 'Restock' },
+                { value: 'external_sale', label: 'Sale outside MartsPlaza' },
+                { value: 'damage', label: 'Damage or loss' },
+                { value: 'correction', label: 'Correction (+ or −)' },
+              ]}
+              onChange={(value) => setKind(value)}
+            />
           </label>
           <label>
             Unit
-            <Select aria-label="Unit" name="unit" className={field}>
-              {v.units
+            <CustomSelect
+              label="Unit"
+              name="unit"
+              value={selectedUnit}
+              options={v.units
                 .filter((unit) => unit.active)
-                .map((unit) => (
-                  <option key={unit.id} value={unit.id}>
-                    {unit.name}
-                  </option>
-                ))}
-            </Select>
+                .map((unit) => ({
+                  value: unit.id,
+                  label: unit.name,
+                }))}
+              onChange={(value) => setSelectedUnit(value)}
+            />
           </label>
           <Input label="Quantity" name="quantity" required />
           <Input label="Reason / reference" name="reason" required />

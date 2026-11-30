@@ -1,8 +1,6 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
-
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,6 +9,7 @@ import { MapPin } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import styles from './MerchantDiscoveryLocation.module.css';
+import CustomSelect from '../ui/customSelect';
 
 type Location = {
   store_name: string;
@@ -115,21 +114,21 @@ function LocationForm({
         <legend className={styles.legend}>Where customers can discover your store</legend>
         <label>
           Discovery state
-          <Select
-            aria-label="Discovery state"
+          <CustomSelect
+            label="Discovery state"
             value={state}
-            onChange={(event) => {
+            options={[
+              { value: '', label: 'Not specified' },
+              ...states.map((name) => ({
+                value: name,
+                label: name,
+              })),
+            ]}
+            onChange={(value) => {
               editing();
-              setState(event.target.value);
+              setState(value);
             }}
-          >
-            <option value="">Not specified</option>
-            {states.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </Select>
+          />
         </label>
         <p className={styles.caption}>
           Choose the state where your store is located. We do not guess it from your address.

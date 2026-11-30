@@ -1,12 +1,12 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import api from '@/config/axiosConfig';
 import styles from '@/components/commerce/checkout.module.css';
+import CustomSelect from '../ui/customSelect';
 
 type Work = { id: string; reference: string; kind: string; store_name: string };
 type Detail = {
@@ -323,97 +323,95 @@ function WorkControls({
       >
         <fieldset disabled={disabled}>
           <label htmlFor={`${id}-action`}>Review action</label>
-          <Select
-            id={`${id}-action`}
-            required
+          <CustomSelect
+            label="Choose an action"
             value={action}
-            onChange={(e) => {
-              setAction(e.target.value);
+            onChange={(value) => {
+              setAction(value);
               setReason('');
               setAck('');
             }}
-          >
-            <option value="">Choose an action</option>
-            {(moderation
-              ? [
-                  ['hide', 'Hide prohibited content'],
-                  ['restore', 'Restore content'],
-                  ['no_action', 'Record no violation; keep visibility unchanged'],
-                ]
-              : [
-                  ['acknowledge', 'Acknowledge review'],
-                  ['request_evidence', 'Record provider-evidence request'],
-                  ['record_evidence', 'Link existing recorded evidence'],
-                  ['keep_held', 'Keep case held'],
-                ]
-            ).map(([v, label]) => (
-              <option key={v} value={v}>
-                {label}
-              </option>
-            ))}
-          </Select>
+            required
+            options={
+              moderation
+                ? [
+                    { value: 'hide', label: 'Hide prohibited content' },
+                    { value: 'restore', label: 'Restore content' },
+                    {
+                      value: 'no_action',
+                      label: 'Record no violation; keep visibility unchanged',
+                    },
+                  ]
+                : [
+                    { value: 'acknowledge', label: 'Acknowledge review' },
+                    {
+                      value: 'request_evidence',
+                      label: 'Record provider-evidence request',
+                    },
+                    {
+                      value: 'record_evidence',
+                      label: 'Link existing recorded evidence',
+                    },
+                    { value: 'keep_held', label: 'Keep case held' },
+                  ]
+            }
+          />
           {moderation ? (
             <>
               <label htmlFor={`${id}-target`}>Content to review</label>
-              <Select
-                id={`${id}-target`}
+              <CustomSelect
+                label="Select Review"
                 value={target}
-                onChange={(e) => {
-                  setTarget(e.target.value);
+                onChange={(value) => {
+                  setTarget(value);
                   setAck('');
                 }}
-              >
-                <option value="">Original review</option>
-                {data.comments?.map((c, index) => (
-                  <option key={c.id} value={c.id}>
-                    Comment {(data.comments_page ?? 1) * 20 - 20 + index + 1} · {c.role}
-                  </option>
-                ))}
-              </Select>
+                options={[
+                  { value: '', label: 'Original review' },
+                  ...(data.comments?.map((c, index) => ({
+                    value: String(c.id),
+                    label: `Comment ${(data.comments_page ?? 1) * 20 - 20 + index + 1} · ${c.role}`,
+                  })) ?? []),
+                ]}
+              />
               <label htmlFor={`${id}-reason`}>Moderation ground</label>
-              <Select
-                id={`${id}-reason`}
-                required
+              <CustomSelect
+                label="Choose a permitted ground"
                 value={reason}
-                onChange={(e) => {
-                  setReason(e.target.value);
+                required
+                options={[
+                  { value: 'no_violation', label: 'No prohibited content identified' },
+                  { value: 'personal_information', label: 'Exposed personal information' },
+                  { value: 'spam', label: 'Spam' },
+                  { value: 'threats', label: 'Threats' },
+                  { value: 'abuse', label: 'Abusive content' },
+                ]}
+                onChange={(value) => {
+                  setReason(value);
                   setAck('');
                 }}
-              >
-                <option value="">Choose a permitted ground</option>
-                {[
-                  ['no_violation', 'No prohibited content identified'],
-                  ['personal_information', 'Exposed personal information'],
-                  ['spam', 'Spam'],
-                  ['threats', 'Threats'],
-                  ['abuse', 'Abusive content'],
-                ].map(([v, label]) => (
-                  <option key={v} value={v}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
+              />
             </>
           ) : (
             action === 'record_evidence' && (
               <>
                 <label htmlFor={`${id}-evidence`}>Existing case evidence</label>
-                <Select
-                  id={`${id}-evidence`}
-                  required
+                <CustomSelect
+                  label="Choose existing evidence"
                   value={evidence}
-                  onChange={(e) => {
-                    setEvidence(e.target.value);
+                  required
+                  options={[
+                    { value: '', label: 'Choose existing evidence' },
+                    ...(data.evidence?.map((e) => ({
+                      value: e.id,
+                      label: e.label,
+                    })) || []),
+                  ]}
+                  onChange={(value) => {
+                    setEvidence(value);
                     setAck('');
                   }}
-                >
-                  <option value="">Choose existing evidence</option>
-                  {data.evidence?.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.label}
-                    </option>
-                  ))}
-                </Select>
+                />
               </>
             )
           )}

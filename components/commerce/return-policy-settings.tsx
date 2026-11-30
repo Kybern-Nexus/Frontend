@@ -1,12 +1,11 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
-
 import { FormEvent, useId, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
 import { FieldInfo } from './field-info';
+import CustomSelect from '../ui/customSelect';
 
 type Terms = {
   change_of_mind_enabled: boolean;
@@ -136,17 +135,20 @@ function PolicyForm({ policy }: { policy: Policy }) {
                 description="Determines who pays for shipping the item back on voluntary change-of-mind returns."
               />
             </label>
-            <Select
-              id={shippingId}
-              className="mt-1 block rounded-xl border border-[var(--line)] bg-[var(--paper,#fff)] px-3 py-2 text-sm text-[var(--ink)]"
+            <CustomSelect
+              label="Return Shipping Cost"
               value={terms.buyer_pays_return ? 'buyer' : 'seller'}
-              onChange={(e) =>
-                setTerms({ ...terms, buyer_pays_return: e.target.value === 'buyer' })
+              options={[
+                { value: 'buyer', label: 'Buyer pays' },
+                { value: 'seller', label: 'Store pays' },
+              ]}
+              onChange={(value) =>
+                setTerms({
+                  ...terms,
+                  buyer_pays_return: value === 'buyer',
+                })
               }
-            >
-              <option value="buyer">Buyer pays</option>
-              <option value="seller">Store pays</option>
-            </Select>
+            />
             <p className="text-xs text-[var(--muted)]">
               Opened food and perishable food are excluded from change-of-mind returns.
             </p>

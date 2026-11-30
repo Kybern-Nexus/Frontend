@@ -1,11 +1,10 @@
 'use client';
 
-import { Select } from '@/components/ui/select';
-
 import { useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
 import api from '@/config/axiosConfig';
 import styles from './checkout.module.css';
+import CustomSelect from '../ui/customSelect';
 
 type Item = {
   item_id: string;
@@ -293,21 +292,28 @@ export default function ReturnWorkflow({
           }}
         >
           <label htmlFor={`return-check-${caseId}`}>Return check</label>
-          <Select
-            id={`return-check-${caseId}`}
-            disabled={blocked}
+          <CustomSelect
             value={response}
-            onChange={(e) => {
-              setResponse(e.target.value as typeof response);
+            disabled={blocked}
+            options={[
+              {
+                value: 'confirm-receipt',
+                label: 'Received the expected items and quantities',
+              },
+              ...(data.can_report_problem
+                ? [
+                    {
+                      value: 'report-problem',
+                      label: 'There is a problem with this return',
+                    },
+                  ]
+                : []),
+            ]}
+            onChange={(value) => {
+              setResponse(value as typeof response);
               setAck(null);
             }}
-            className="block w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3"
-          >
-            <option value="confirm-receipt">Received the expected items and quantities</option>
-            {data.can_report_problem && (
-              <option value="report-problem">There is a problem with this return</option>
-            )}
-          </Select>
+          />
           {response === 'report-problem' && (
             <>
               <label htmlFor={`return-problem-${caseId}`}>Problem with the returned goods</label>

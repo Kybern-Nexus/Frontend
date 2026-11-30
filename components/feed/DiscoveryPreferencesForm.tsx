@@ -1,13 +1,13 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { MapPin } from 'lucide-react';
 import { useDiscoveryPreferences } from '@/lib/discovery-preferences';
 import styles from './discovery-preferences.module.css';
+import CustomSelect from '../ui/customSelect';
 
 const NIGERIAN_CITIES = [
   { name: 'Akure (Ondo State)', latitude: 7.2571, longitude: 5.2058 },
@@ -234,33 +234,35 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
         <legend>Choose where to discover</legend>
         <label className={styles.field}>
           Discovery location
-          <Select
-            aria-label="Discovery location"
+          <CustomSelect
             value={scope}
-            onChange={(event) => {
-              setScope(event.target.value);
+            onChange={(value) => {
+              setScope(value);
               setError('');
             }}
-          >
-            <option value="nationwide">Nationwide</option>
-            <option value="state">State</option>
-            <option value="location">Store location</option>
-            <option value="nearby">Near me</option>
-          </Select>
+            options={[
+              { value: 'nationwide', label: 'Nationwide' },
+              { value: 'state', label: 'State' },
+              { value: 'location', label: 'Store location' },
+              { value: 'nearby', label: 'Near me' },
+            ]}
+          />
         </label>
+
         {scope === 'state' && (
           <label className={styles.field}>
             Preferred state
-            <Select
-              aria-label="Preferred state"
+            <CustomSelect
               value={state}
-              onChange={(event) => setState(event.target.value)}
-            >
-              <option value="">Choose state</option>
-              {discovery.options.data?.states.map((state) => (
-                <option key={state}>{state}</option>
-              ))}
-            </Select>
+              onChange={(value) => setState(value)}
+              options={[
+                { value: '', label: 'Choose state' },
+                ...(discovery.options.data?.states.map((state) => ({
+                  value: state,
+                  label: state,
+                })) ?? []),
+              ]}
+            />
           </label>
         )}
         {scope === 'location' && (
@@ -310,21 +312,18 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
 
             <div className={styles.orDivider}>or choose a city</div>
 
-            <label className={styles.field}>
-              Approximate city / commercial hub
-              <Select
-                aria-label="Nearby city or hub"
-                value={selectedCity}
-                onChange={(event) => handleCitySelect(event.target.value)}
-              >
-                <option value="">Select a city or hub…</option>
-                {NIGERIAN_CITIES.map((city) => (
-                  <option key={city.name} value={city.name}>
-                    {city.name}
-                  </option>
-                ))}
-              </Select>
-            </label>
+            <CustomSelect
+              label="Approximate city or commercial hub"
+              value={selectedCity}
+              onChange={(value) => handleCitySelect(value)}
+              options={[
+                { value: '', label: 'Select a city or hub…' },
+                ...NIGERIAN_CITIES.map((city) => ({
+                  value: city.name,
+                  label: city.name,
+                })),
+              ]}
+            />
 
             <div>
               <button

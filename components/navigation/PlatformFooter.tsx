@@ -1,8 +1,6 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
-
 import MartsPlazaLogo from './MartsPlazaLogo';
 import { useAuth } from '@/hooks/useAuth';
 import { useUpgradeToSeller } from '@/hooks/useUpgradeToSeller';

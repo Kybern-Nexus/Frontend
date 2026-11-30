@@ -1,12 +1,11 @@
 'use client';
 
-import { Select } from '@/components/ui/select';
-
 import { FormEvent, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
 import styles from './MerchantDashboard.module.css';
+import CustomSelect from '../ui/customSelect';
 
 export type BankSetupStatus = {
   profile_ready?: boolean;
@@ -266,30 +265,30 @@ export default function MerchantBankSetup({
                 </legend>
                 <label className="block text-xs">
                   Account type
-                  <Select
-                    className={inputClass}
+                  <CustomSelect
+                    label="Owner Type"
                     value={ownerType}
-                    onChange={(e) => setOwnerType(e.target.value)}
-                  >
-                    <option value="individual">Individual</option>
-                    <option value="business">Registered business</option>
-                  </Select>
+                    onChange={(value) => setOwnerType(value)}
+                    options={[
+                      { value: 'individual', label: 'Individual' },
+                      { value: 'business', label: 'Registered business' },
+                    ]}
+                  />
                 </label>
                 <label className="block text-xs">
                   Bank
-                  <Select
-                    className={inputClass}
+                  <CustomSelect
+                    label="Choose your bank"
                     value={code}
                     required
-                    onChange={(e) => setCode(e.target.value)}
-                  >
-                    <option value="">Choose your bank</option>
-                    {banks.data?.map((b) => (
-                      <option key={b.code} value={b.code}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </Select>
+                    options={[
+                      ...(banks.data?.map((b) => ({
+                        value: b.code,
+                        label: b.name,
+                      })) || []),
+                    ]}
+                    onChange={(value) => setCode(value)}
+                  />
                 </label>
                 <label className="block text-xs">
                   Account number

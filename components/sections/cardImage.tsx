@@ -1,6 +1,5 @@
 import Image from 'next/image';
 import card from '@/assets/Frame 1261155389.png';
-import React from 'react';
 
 export default function CardImage() {
   return (

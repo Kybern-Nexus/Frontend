@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RefundFunding } from '../../../components/commerce/refund-funding';
-import { Select } from '../../../components/ui/select';
+import { Select } from '../../../components/ui/customSelect';
 import { Dropdown } from '../../../components/ui/dropdown';
 import { ConfirmationDialog } from '../../../components/ui/confirmation-dialog';
 import { InlineAlert } from '../../../components/ui/inline-alert';

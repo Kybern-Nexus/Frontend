@@ -1,7 +1,6 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
 import HoursSummary from '@/components/store/hours-summary';
 import { useState, FormEvent } from 'react';
 import { MapPin, Truck } from 'lucide-react';
@@ -11,6 +10,7 @@ import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import styles from './checkout.module.css';
 import { FulfilmentData, FulfilmentChoice, money } from '@/lib/fulfilment';
+import CustomSelect from '../ui/customSelect';
 
 type LiveRateOption = {
   option_id: string;
@@ -158,20 +158,18 @@ function PickerForm({
       onSubmit={(e) => void submit(e)}
       aria-label={`Checkout options from ${storeName}`}
     >
-      <label>
-        Fulfilment for {storeName}
-        <Select
-          aria-label={`Fulfilment for ${storeName}`}
-          value={method}
-          onChange={(e) => {
-            setMethod(e.target.value as typeof method);
-            setRatesError('');
-          }}
-        >
-          <option value="delivery">MartsPlaza delivery</option>
-          {data?.terms.pickup.enabled && <option value="pickup">Store pickup</option>}
-        </Select>
-      </label>
+      <CustomSelect
+        label={`Fulfilment for ${storeName}`}
+        value={method}
+        options={[
+          { value: 'delivery', label: 'MartsPlaza delivery' },
+          ...(data?.terms.pickup.enabled ? [{ value: 'pickup', label: 'Store pickup' }] : []),
+        ]}
+        onChange={(value) => {
+          setMethod(value as typeof method);
+          setRatesError('');
+        }}
+      />
 
       {selected && (
         <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2.5 text-sm">
@@ -316,24 +314,21 @@ function PickerForm({
                   autoComplete="shipping address-level2"
                 />
               </label>
-              <label>
-                State
-                <Select
-                  name="state"
-                  required
-                  value={stateValue}
-                  onChange={(e) => setStateValue(e.target.value)}
-                >
-                  <option value="" disabled>
-                    Choose state
-                  </option>
-                  {data.states.map((state) => (
-                    <option key={state} value={state}>
-                      {state}
-                    </option>
-                  ))}
-                </Select>
-              </label>
+
+              <CustomSelect
+                name="state"
+                label="Choose state"
+                required
+                value={stateValue}
+                onChange={(value) => setStateValue(value)}
+                options={[
+                  { value: '', label: 'Choose state' },
+                  ...data.states.map((state) => ({
+                    value: state,
+                    label: state,
+                  })),
+                ]}
+              />
             </>
           )}
 
