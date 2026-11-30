@@ -61,8 +61,7 @@ type Movement = {
   external_total_minor: number | null;
   created_at: string;
 };
-const [selectedUnit, setSelectedUnit] = useState('');
-const [kind, setKind] = useState('restock');
+
 export type Run = (operation: () => Promise<void>) => Promise<void>;
 const field =
   'block w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 mt-1';
@@ -408,6 +407,8 @@ function VariantControls({
   variant: Variant;
   run: Run;
 }) {
+  const [selectedUnit, setSelectedUnit] = useState('');
+  const [kind, setKind] = useState('restock');
   const [historyPage, setHistoryPage] = useState(1);
   const history = useQuery({
     queryKey: ['catalog', 'history', v.id, historyPage],
