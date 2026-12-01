@@ -232,22 +232,20 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
       </p>
       <fieldset disabled={busy}>
         <legend>Choose where to discover</legend>
-        <label className={styles.field}>
-          Discovery location
-          <CustomSelect
-            value={scope}
-            onChange={(value) => {
-              setScope(value);
-              setError('');
-            }}
-            options={[
-              { value: 'nationwide', label: 'Nationwide' },
-              { value: 'state', label: 'State' },
-              { value: 'location', label: 'Store location' },
-              { value: 'nearby', label: 'Near me' },
-            ]}
-          />
-        </label>
+        <label className={styles.field}>Discovery location</label>
+        <CustomSelect
+          value={scope}
+          onChange={(value) => {
+            setScope(value);
+            setError('');
+          }}
+          options={[
+            { value: 'nationwide', label: 'Nationwide' },
+            { value: 'state', label: 'State' },
+            { value: 'location', label: 'Store location' },
+            { value: 'nearby', label: 'Near me' },
+          ]}
+        />
 
         {scope === 'state' && (
           <label className={styles.field}>
@@ -313,7 +311,6 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
             <div className={styles.orDivider}>or choose a city</div>
 
             <CustomSelect
-              label="Approximate city or commercial hub"
               value={selectedCity}
               onChange={(value) => handleCitySelect(value)}
               options={[

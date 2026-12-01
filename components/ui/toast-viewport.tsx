@@ -8,40 +8,31 @@ export function ToastViewport() {
       position="top-center"
       reverseOrder={false}
       gutter={8}
-      toasterId="default"
+      containerStyle={{
+        top: 20,
+      }}
       toastOptions={{
         duration: 5000,
-        removeDelay: 1000,
-
         style: {
           background: '#363636',
           color: '#fff',
           fontFamily: "'Plus Jakarta Sans', sans-serif",
+          fontSize: '13px',
+          borderRadius: '8px',
+          padding: '12px 16px',
         },
-
-        // Default accessibility behavior for notifications
-        ariaProps: {
-          role: 'status',
-          'aria-live': 'polite',
-        },
-
         success: {
           duration: 3000,
-          iconTheme: {
-            primary: 'green',
-            secondary: 'black',
-          },
-          ariaProps: {
-            role: 'status',
-            'aria-live': 'polite',
+          style: {
+            background: '#166534',
+            color: '#fff',
           },
         },
-
         error: {
           duration: 5000,
-          ariaProps: {
-            role: 'alert',
-            'aria-live': 'assertive',
+          style: {
+            background: '#991b1b',
+            color: '#fff',
           },
         },
       }}
