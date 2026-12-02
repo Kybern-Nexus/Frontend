@@ -32,6 +32,7 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
   disabled = false,
 }) => {
   const id = React.useId();
+  const wrapperRef = React.useRef<HTMLDivElement>(null);
   const selectId = `select-${id}`;
   const labelId = `select-label-${id}`;
   const jakartaFont = "'Plus Jakarta Sans', sans-serif";
@@ -41,7 +42,7 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
   };
 
   return (
-    <Box sx={{ width: '100%' }}>
+    <Box ref={wrapperRef} sx={{ width: '100%' }}>
       <FormControl fullWidth required={required} disabled={disabled}>
         {label && (
           <InputLabel
@@ -71,6 +72,9 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
           onChange={handleChange}
           disabled={disabled}
           displayEmpty
+          MenuProps={{
+            container: () => wrapperRef.current?.closest('dialog') ?? document.body,
+          }}
           sx={{
             width: '100%',
             height: '37px',
