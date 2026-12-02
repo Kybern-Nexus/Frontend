@@ -97,3 +97,137 @@ test('accepted store credit cannot be converted into another cash payment', asyn
     page.getByRole('button', { name: 'Review refund payment', exact: true })
   ).toHaveCount(0);
 });
+
+test('verification is refreshed before a merchant can prepare a refund payment', async ({
+  page,
+}) => {
+  let reads = 0;
+  await page.route('**' + root, (r) => {
+    reads++;
+    return r.fulfill({
+      json: {
+        items: [
+          {
+            ...item,
+            ready_for_funding: reads > 1,
+            verification_state: reads > 1 ? 'partial' : 'reading',
+          },
+        ],
+      },
+    });
+  });
+  await page.goto('/refund-funding');
+  await expect(
+    page.getByText('Verifying the refund’s payment history before preparing a transfer.')
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Review refund payment', exact: true })
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Review refund payment', exact: true })
+  ).toBeVisible({ timeout: 12000 });
+});
+
+test('a refund needing review never offers a fresh payment', async ({ page }) => {
+  await page.route('**' + root, (r) =>
+    r.fulfill({
+      json: { items: [{ ...item, ready_for_funding: false, verification_state: 'review' }] },
+    })
+  );
+  await page.goto('/refund-funding');
+  await expect(
+    page.getByText('This refund needs review before a payment can be prepared.')
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Review refund payment', exact: true })
+  ).toHaveCount(0);
+});
+
+test('buyer can review voluntary deductions for an approved refund needing seller funding', async ({
+  page,
+}) => {
+  const version = 'a'.repeat(8) + '-aaaa-4aaa-8aaa-' + 'a'.repeat(12);
+  let confirmed = false;
+  let posts = 0;
+  await page.route('**/api/v1/auth/csrf', (r) =>
+    r.fulfill({ json: { csrf_token: 'synthetic-csrf' } })
+  );
+  await page.route('**/api/v1/commerce/orders/synthetic-order/refunds**', (route) => {
+    if (route.request().method() === 'POST') {
+      expect(route.request().postDataJSON()).toEqual({
+        source_kind: 'dispute',
+        source_id: 'synthetic-case',
+        version,
+        acknowledged: true,
+      });
+      posts++;
+      confirmed = true;
+      return route.fulfill({ json: { confirmed: true, version } });
+    }
+    return route.fulfill({
+      json: {
+        sources: [
+          {
+            source_kind: 'dispute',
+            source_id: 'synthetic-case',
+            version,
+            eligible: false,
+            seller_funding_eligible: true,
+            fee_confirmation_required: !confirmed,
+            effective_deduction_percent: '7.00',
+            gross_minor: 1000000,
+            amount_minor: 930000,
+            retained_provider_fee_minor: 20000,
+            retained_commission_minor: 50000,
+          },
+        ],
+        operations: [],
+        stock_outcomes: [],
+        store_credit_restored_minor: 0,
+        wallet_refunds_available: true,
+        wallet_refunds: [
+          {
+            reference: 'MR-public-refund',
+            expected_minor: 930000,
+            credited_minor: 0,
+            pending_minor: 930000,
+            store_credit_issued_minor: 0,
+            store_credit_offer_minor: 0,
+          },
+        ],
+      },
+    });
+  });
+  await page.goto('/buyer-refund');
+  const review = page.getByRole('region', { name: 'Review refund deductions' });
+  await expect(review).toBeVisible();
+  await expect(review).toContainText('9,300.00');
+  await expect(review.getByRole('button', { name: 'Confirm refund breakdown' })).toBeDisabled();
+  await review.getByRole('checkbox').check();
+  await review.getByRole('button', { name: 'Confirm refund breakdown' }).click();
+  await expect(review).toHaveCount(0);
+  await expect(
+    page.getByText(/Confirmed wallet credit:.*0\.00.*Still pending:.*9,300\.00/)
+  ).toBeVisible();
+  expect(posts).toBe(1);
+});
+
+test('unapproved refund sources cannot request fee consent', async ({ page }) => {
+  await page.route('**/api/v1/commerce/orders/synthetic-order/refunds', (r) =>
+    r.fulfill({
+      json: {
+        sources: [
+          { eligible: false, seller_funding_eligible: false, fee_confirmation_required: true },
+        ],
+        operations: [],
+        stock_outcomes: [],
+        store_credit_restored_minor: 0,
+        wallet_refunds_available: true,
+        wallet_refunds: [],
+      },
+    })
+  );
+  await page.goto('/buyer-refund');
+  await expect(page.getByRole('region', { name: 'Refund progress' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Confirm refund breakdown' })).toHaveCount(0);
+});

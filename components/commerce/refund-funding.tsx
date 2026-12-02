@@ -28,6 +28,8 @@ type Item = {
   store_name: string;
   pending_minor: number;
   store_credit_accepted: boolean;
+  ready_for_funding?: boolean;
+  verification_state?: string;
   funding: Funding | null;
 };
 const money = (value: number | null) => formatProceedsMoney(value === null ? null : String(value));
@@ -53,7 +55,10 @@ export function RefundFunding({
     queryFn: async () => (await api.get<{ items: Item[] }>(path)).data,
     refetchInterval: (q) =>
       q.state.data?.items.some(
-        (i) => i.funding && !['credited', 'failed', 'expired', 'review'].includes(i.funding.state)
+        (i) =>
+          (i.verification_state &&
+            ['queued', 'reading', 'submitting', 'unknown'].includes(i.verification_state)) ||
+          (i.funding && !['credited', 'failed', 'expired', 'review'].includes(i.funding.state))
       )
         ? 5000
         : false,
@@ -74,9 +79,9 @@ export function RefundFunding({
     <section className={dashboard.card} aria-label="Outstanding cash refunds">
       <h2>Outstanding cash refunds</h2>
       <p>
-        Pay an approved refund balance from eligible available proceeds. The payment goes to the
-        original buyer’s Payluk wallet. You will review the provider’s transfer fee before
-        confirming.
+        Pay an approved refund using funds held for that refund and eligible available proceeds. The
+        payment goes to the original buyer’s Payluk wallet. You will review the provider’s transfer
+        fee before confirming.
       </p>
       {query.isPending && <p role="status">Loading refund balances…</p>}
       {query.isError && (
@@ -107,6 +112,16 @@ export function RefundFunding({
               </p>
             )}
             {funding?.message && <p role="status">{funding.message}</p>}
+            {fresh &&
+              item.pending_minor > 0 &&
+              item.ready_for_funding === false &&
+              !item.store_credit_accepted && (
+                <p role="status">
+                  {item.verification_state === 'review' || item.verification_state === 'partial'
+                    ? 'This refund needs review before a payment can be prepared.'
+                    : 'Verifying the refund’s payment history before preparing a transfer.'}
+                </p>
+              )}
             {funding &&
               !['quoted', 'credited', 'failed', 'expired', 'review'].includes(funding.state) && (
                 <p role="status">
@@ -115,21 +130,24 @@ export function RefundFunding({
                     : 'Transfer is processing. Buyer credit is not yet confirmed.'}
                 </p>
               )}
-            {fresh && item.pending_minor > 0 && !item.store_credit_accepted && (
-              <button
-                type="button"
-                className={styles.payoutSubmitBtn}
-                disabled={action.isPending}
-                onClick={() =>
-                  action.mutate({
-                    url: `${path}/${item.refund_reference}/quotes`,
-                    body: { client_id: crypto.randomUUID(), expected_minor: item.pending_minor },
-                  })
-                }
-              >
-                Review refund payment
-              </button>
-            )}
+            {fresh &&
+              item.pending_minor > 0 &&
+              item.ready_for_funding !== false &&
+              !item.store_credit_accepted && (
+                <button
+                  type="button"
+                  className={styles.payoutSubmitBtn}
+                  disabled={action.isPending}
+                  onClick={() =>
+                    action.mutate({
+                      url: `${path}/${item.refund_reference}/quotes`,
+                      body: { client_id: crypto.randomUUID(), expected_minor: item.pending_minor },
+                    })
+                  }
+                >
+                  Review refund payment
+                </button>
+              )}
             {funding?.confirmation_required && (
               <>
                 <p>

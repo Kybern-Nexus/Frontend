@@ -7,9 +7,12 @@ Payluk notification/24-hour response process and retained collected commission.
 Preserve the approved order/proceeds/refund components while consuming the
 revised API states. Delivery alone must not start a local release countdown.
 On seller-fault refunds the buyer still sees the full approved entitlement;
-retained processing/company charges are seller-funded. Original-fee cash supplements now extend the existing merchant proceeds cards
+retained processing/company charges are seller-funded. Original-fee and approved after-release cash refunds now extend the existing merchant proceeds cards
 with exact fee review and the shared confirmation dialog; buyer wallet balances
-show any reconciliation hold. Local waitlist waiver remains implementation work; existing accepted
+show any reconciliation hold. A refund still being verified shows its status and
+refreshes until fee review is available; it does not present a premature payment
+button. The existing merchant proceeds card and shared confirmation dialog remain
+the functional/visual foundation. Local waitlist waiver remains implementation work; existing accepted
 credit must not be paid twice. These policy notes do not claim the UI/runtime
 changes have already been implemented or that another screen design is approved.
 
@@ -675,3 +678,14 @@ fixed password error and cancellation paths pass Chromium UI checks; server
 ownership, CSRF and cookie-session checks are recorded in backend verification.
 This is an owner-requested functional extension, not a claim of a separately
 approved static design screen or real Google-provider acceptance.
+
+## Pending refund financing (2026-11-28)
+
+The existing buyer refund card also exposes fee acknowledgment for an approved
+no-return refund awaiting merchant funding after original proceeds were withdrawn.
+It uses the same deduction labels, checkbox, inline feedback and private API
+transport. Acknowledgment never claims money was credited; unapproved cases show
+no consent action. Merchant funding cards suppress payment confirmation when the
+server reports changed financial conditions. This extends the existing inspected
+refund layout; no separately approved screen is claimed. Desktop/mobile real
+component fixtures pass; actual provider acceptance is tracked in backend E-C02-042.
