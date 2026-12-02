@@ -1,3 +1,13 @@
+import {
+  CourierBookingButton,
+  MerchantCollectionAction,
+  type MerchantOrderRecord,
+} from '../../../components/commerce/merchant-orders';
+import {
+  BuyerLifecycle,
+  MerchantLifecycle,
+} from '../../../components/commerce/fulfilment-lifecycle';
+import { courierOrder, bookedOrder } from '../courier-order';
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -69,11 +79,13 @@ function Fixture() {
   );
 }
 createRoot(document.getElementById('root')!).render(
-  ['/refund-funding', '/buyer-refund'].includes(location.pathname) ? (
+  ['/refund-funding', '/buyer-refund', '/courier-collection'].includes(location.pathname) ? (
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      {location.pathname === '/buyer-refund' ? (
+      {location.pathname === '/courier-collection' ? (
+        <CourierFixture />
+      ) : location.pathname === '/buyer-refund' ? (
         <RefundCenter orderId="synthetic-order" principal="synthetic-buyer" merchant={false} />
       ) : (
         <RefundFunding principalKey="synthetic-merchant" />
@@ -135,5 +147,43 @@ function FeedbackFixture() {
       <button onClick={() => notify.dismiss('shared-error')}>Clear named error</button>
       <ToastViewport />
     </section>
+  );
+}
+
+function CourierFixture() {
+  const [value, setValue] = useState<MerchantOrderRecord>(() =>
+    new URLSearchParams(location.search).has('carrier')
+      ? {
+          ...bookedOrder,
+          tracking: {
+            ...bookedOrder.tracking,
+            state: 'dispatched',
+            collection_source: 'carrier_reported',
+            actions: [],
+          },
+        }
+      : courierOrder
+  );
+  return (
+    <main>
+      <section aria-label="Merchant view">
+        {value.tracking.courier_booking?.can_book && (
+          <CourierBookingButton item={value} onSaved={setValue} />
+        )}
+        <MerchantCollectionAction key={value.tracking.revision} item={value} onSaved={setValue} />
+        <MerchantLifecycle
+          orderId={value.id}
+          tracking={{ ...value.tracking, actions: ['handover'] }}
+          onRefresh={async () => {}}
+        />
+      </section>
+      <section aria-label="Buyer view">
+        <BuyerLifecycle
+          orderId={value.id}
+          tracking={{ ...value.tracking, buyer_actions: ['code'] }}
+          onRefresh={async () => {}}
+        />
+      </section>
+    </main>
   );
 }

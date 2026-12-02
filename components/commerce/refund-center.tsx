@@ -31,6 +31,7 @@ type RefundSource = {
   version: string;
   eligible: boolean;
   seller_funding_eligible?: boolean;
+  blockers?: string[];
   fee_confirmation_required: boolean;
   effective_deduction_percent: string;
   gross_minor: number;
@@ -593,6 +594,14 @@ export default function RefundCenter({
       </button>
       {data && (
         <>
+          {data.sources?.some((source) =>
+            source.blockers?.includes('courier_cancellation_pending')
+          ) && (
+            <InlineAlert as="p" role="status">
+              Your cancellation is recorded. This refund is waiting for courier cancellation checks
+              before it can be processed.
+            </InlineAlert>
+          )}
           {!merchant &&
             data.sources
               ?.filter(

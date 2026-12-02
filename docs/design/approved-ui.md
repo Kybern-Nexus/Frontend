@@ -689,3 +689,28 @@ no consent action. Merchant funding cards suppress payment confirmation when the
 server reports changed financial conditions. This extends the existing inspected
 refund layout; no separately approved screen is claimed. Desktop/mobile real
 component fixtures pass; actual provider acceptance is tracked in backend E-C02-042.
+
+## Courier booking and collection boundary (2026-12-02)
+
+The inspected handoff `prototype/merchant-fulfilment.js` card, labeled form,
+acknowledgment and timeline patterns are reused. Merchant orders now distinguish
+Book MartsPlaza courier from Confirm courier collection. Collection requires the
+physical-handover checkbox and complete current server parcel bindings. Courier
+names and tracking codes are shown from actual API data; free-text carrier inputs
+are removed. Booking never fabricates dispatch, buyer receipt or payment release.
+
+Shared lifecycle cards expose per-parcel courier progress separately from seller
+collection. Buyer delivery-code and merchant delivery-code forms are hidden for
+courier delivery; store-pickup controls remain. There is no invented rider page or
+provider OTP integration. This is an owner-approved functional correction using
+existing screen patterns, not a claim of a newly approved static design screen.
+
+## Canonical collection and parcel documents (2026-12-02)
+
+The same inspected merchant fulfilment cards and timeline patterns now distinguish
+courier-reported collection from a seller's physical-handover acknowledgment.
+Per-parcel contents show saved package names/counts/weights. Merchants can open an
+available waybill through a private owned API route; raw provider URLs and internal
+IDs are not displayed. Buyer views do not offer merchant documents. The existing
+refund panel explains courier-cancellation checks and withholds premature consent
+controls. No new rider page or purported recipient OTP/POD authority is introduced.

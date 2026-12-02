@@ -676,7 +676,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       <ol className={orderStyles.timeline}>
                         {order.fulfilment_tracking.timeline.map((event, index) => (
                           <li key={`${event.kind}:${index}`}>
-                            <strong>{fulfilmentEventLabel(event.kind)}</strong>
+                            <strong>{fulfilmentEventLabel(event.kind, event.source)}</strong>
                             <time dateTime={event.occurred_at}>
                               {new Date(event.occurred_at).toLocaleString()}
                             </time>

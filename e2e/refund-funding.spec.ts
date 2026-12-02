@@ -231,3 +231,31 @@ test('unapproved refund sources cannot request fee consent', async ({ page }) =>
   await expect(page.getByRole('region', { name: 'Refund progress' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Confirm refund breakdown' })).toHaveCount(0);
 });
+
+test('courier cancellation checks are explained without offering premature refund confirmation', async ({
+  page,
+}) => {
+  await page.route('**/api/v1/commerce/orders/synthetic-order/refunds', (route) =>
+    route.fulfill({
+      json: {
+        sources: [
+          {
+            eligible: false,
+            fee_confirmation_required: true,
+            blockers: ['courier_cancellation_pending'],
+          },
+        ],
+        operations: [],
+        stock_outcomes: [],
+        store_credit_restored_minor: 0,
+        wallet_refunds_available: true,
+        wallet_refunds: [],
+      },
+    })
+  );
+  await page.goto('/buyer-refund');
+  await expect(page.getByRole('status')).toContainText(
+    'This refund is waiting for courier cancellation checks'
+  );
+  await expect(page.getByRole('button', { name: 'Confirm refund breakdown' })).toHaveCount(0);
+});

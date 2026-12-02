@@ -17,6 +17,23 @@ export type FulfilmentTracking = {
   };
   state: 'preparing' | 'packed' | 'dispatched';
   method: 'pickup' | 'delivery';
+  collection_source?: 'carrier_reported' | 'merchant_reported' | null;
+  courier_booking?: {
+    state: 'not_booked' | 'partly_booked' | 'booked' | 'review';
+    required_parcels: number | null;
+    booked_parcels: number | null;
+    can_book: boolean;
+    can_record_collection: boolean;
+    parcels: {
+      number: number;
+      courier_name: string;
+      courier_status: string;
+      tracking_reference: string | null;
+      state: string;
+      waybill_path?: string | null;
+      contents?: { name: string; quantity: number; weight_kg: string }[];
+    }[];
+  };
   revision: number;
   scope_version?: string;
   packing_revision?: number;
@@ -57,6 +74,7 @@ export type FulfilmentTracking = {
   buyer_actions: string[];
   timeline: {
     kind: string;
+    source?: string;
     occurred_at: string;
     carrier?: string;
     tracking_reference?: string;
@@ -72,13 +90,14 @@ function failure(error: unknown) {
 function DateLabel({ value }: { value: string }) {
   return <time dateTime={value}>{new Date(value).toLocaleString()}</time>;
 }
-export function fulfilmentEventLabel(kind: string) {
+export function fulfilmentEventLabel(kind: string, source?: string) {
+  if (kind === 'dispatched' && source === 'carrier_reported') return 'Courier reports collection';
   return (
     (
       {
         payment_confirmed: 'Payment confirmed · preparing',
         packed: 'Seller packed your items',
-        dispatched: 'Seller recorded dispatch',
+        dispatched: 'Seller recorded courier collection',
         ready: 'Ready for collection',
         notice: 'Buyer acknowledged collection notice',
         extension_proposed: 'New deadline proposed',
@@ -115,6 +134,61 @@ export function LifecycleStatus({
             </p>
           )}
         </>
+      )}
+      {tracking.method === 'delivery' && tracking.courier_booking && (
+        <section className={styles.notice} aria-label="Courier booking and collection">
+          <strong>
+            {tracking.courier_booking.state === 'booked'
+              ? 'Courier booked'
+              : tracking.courier_booking.state === 'partly_booked'
+                ? 'Courier booking in progress'
+                : tracking.courier_booking.state === 'review'
+                  ? 'Courier booking needs review'
+                  : 'Courier not yet booked'}
+          </strong>
+          <p>
+            {tracking.state === 'dispatched'
+              ? tracking.collection_source === 'carrier_reported'
+                ? 'Courier tracking reports collection has started. Check each parcel’s progress below.'
+                : 'The seller recorded handing the parcels to the courier.'
+              : 'A courier booking does not confirm that the parcels have been collected.'}
+          </p>
+          <ul>
+            {tracking.courier_booking.parcels.map((parcel) => (
+              <li key={parcel.number}>
+                Parcel {parcel.number} · {parcel.courier_name}: {parcel.courier_status}
+                {parcel.tracking_reference ? ` · Tracking: ${parcel.tracking_reference}` : ''}
+                {parcel.contents && parcel.contents.length > 0 && (
+                  <ul aria-label={`Parcel ${parcel.number} contents`}>
+                    {parcel.contents.map((content, index) => (
+                      <li key={index}>
+                        {content.name} · {content.quantity} package(s) · {content.weight_kg} kg each
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {merchant &&
+                  parcel.waybill_path?.startsWith('/api/v1/commerce/shipping/bookings/') && (
+                    <a
+                      className={styles.link}
+                      href={parcel.waybill_path}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      referrerPolicy="no-referrer"
+                    >
+                      Open waybill for parcel {parcel.number}
+                    </a>
+                  )}
+              </li>
+            ))}
+          </ul>
+          {!merchant && !tracking.handover_verified && (
+            <p>
+              Doorstep handover verification is not available yet. Contact support if your delivered
+              order needs confirmation.
+            </p>
+          )}
+        </section>
       )}
       {tracking.dispatch_waiting_for_refund && (
         <p role="status" className={styles.notice}>
@@ -466,7 +540,7 @@ export function BuyerLifecycle({
           </p>
         </div>
       )}
-      {actions.includes('code') && (
+      {tracking.method === 'pickup' && actions.includes('code') && (
         <section className={styles.check} aria-label="Private handover code">
           <h3 className="font-semibold">Your handover code</h3>
           <p>
@@ -654,7 +728,7 @@ export function MerchantLifecycle({
           </p>
         </div>
       )}
-      {actions.includes('handover') && (
+      {tracking.method === 'pickup' && actions.includes('handover') && (
         <form className={formStyles.form} onSubmit={handover} aria-label="Verify physical handover">
           <h3 className="font-semibold">Confirm physical handover</h3>
           <p>
