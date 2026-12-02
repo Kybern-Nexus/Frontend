@@ -81,3 +81,24 @@ export const bookedOrder: MerchantOrderRecord = {
     },
   },
 };
+
+export const cancelledOrder: MerchantOrderRecord = {
+  ...bookedOrder,
+  tracking: {
+    ...bookedOrder.tracking,
+    actions: [],
+    cancellation_requested: true,
+    refund_execution_pending: true,
+    courier_booking: {
+      ...bookedOrder.tracking.courier_booking!,
+      state: 'cancelled',
+      can_book: false,
+      can_record_collection: false,
+      parcels: bookedOrder.tracking.courier_booking!.parcels.map((p) => ({
+        ...p,
+        courier_status: 'Cancelled',
+        waybill_path: null,
+      })),
+    },
+  },
+};

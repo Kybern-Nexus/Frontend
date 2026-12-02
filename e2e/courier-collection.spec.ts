@@ -111,3 +111,23 @@ test('carrier collection and parcel documents stay distinct from buyer handover'
   await expect(page.getByRole('button', { name: 'Get handover code' })).toHaveCount(0);
   await expect(page.getByText(/internal-parcel/)).toHaveCount(0);
 });
+
+test('confirmed courier cancellation preserves parcel history without collection or handover actions', async ({
+  page,
+}) => {
+  await page.goto('/courier-collection?cancelled=1');
+  for (const name of ['Merchant view', 'Buyer view']) {
+    const view = page.getByRole('region', { name });
+    await expect(view.getByText('Courier booking canceled', { exact: true })).toBeVisible();
+    await expect(view.getByText(/Parcel 1.*Cancelled/)).toBeVisible();
+    await expect(view.getByText(/Parcel 2.*Cancelled/)).toBeVisible();
+    await expect(view.getByText('Courier booking needs review', { exact: true })).toHaveCount(0);
+    await expect(view.getByRole('link', { name: /waybill/ })).toHaveCount(0);
+  }
+  await expect(
+    page.getByRole('button', {
+      name: /Book MartsPlaza courier|Confirm courier collection|Get handover code|Verify handover/,
+    })
+  ).toHaveCount(0);
+  await expect(page.getByText(/internal-order|internal-scope/)).toHaveCount(0);
+});

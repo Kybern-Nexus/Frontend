@@ -714,3 +714,14 @@ available waybill through a private owned API route; raw provider URLs and inter
 IDs are not displayed. Buyer views do not offer merchant documents. The existing
 refund panel explains courier-cancellation checks and withholds premature consent
 controls. No new rider page or purported recipient OTP/POD authority is introduced.
+
+## Confirmed courier cancellation (2026-12-02)
+
+The existing merchant-fulfilment card and buyer lifecycle layout now distinguish
+canonical canceled bookings from unresolved review. A confirmed full cancellation
+retains the original parcel history and says “Courier booking canceled”; collection,
+booking, waybill and delivery-code actions remain unavailable. Refund progress is
+separate. This corrects a state discovered with actual Shipbubble sandbox responses;
+it adds no design pattern, recipient proof or financial authority. Desktop/mobile
+checks use explicit fixtures matching that contract; physical carrier acceptance
+remains separate.

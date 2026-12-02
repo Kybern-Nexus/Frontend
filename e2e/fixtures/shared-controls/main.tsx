@@ -7,7 +7,7 @@ import {
   BuyerLifecycle,
   MerchantLifecycle,
 } from '../../../components/commerce/fulfilment-lifecycle';
-import { courierOrder, bookedOrder } from '../courier-order';
+import { courierOrder, bookedOrder, cancelledOrder } from '../courier-order';
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -152,17 +152,19 @@ function FeedbackFixture() {
 
 function CourierFixture() {
   const [value, setValue] = useState<MerchantOrderRecord>(() =>
-    new URLSearchParams(location.search).has('carrier')
-      ? {
-          ...bookedOrder,
-          tracking: {
-            ...bookedOrder.tracking,
-            state: 'dispatched',
-            collection_source: 'carrier_reported',
-            actions: [],
-          },
-        }
-      : courierOrder
+    new URLSearchParams(location.search).has('cancelled')
+      ? cancelledOrder
+      : new URLSearchParams(location.search).has('carrier')
+        ? {
+            ...bookedOrder,
+            tracking: {
+              ...bookedOrder.tracking,
+              state: 'dispatched',
+              collection_source: 'carrier_reported',
+              actions: [],
+            },
+          }
+        : courierOrder
   );
   return (
     <main>

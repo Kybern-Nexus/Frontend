@@ -19,7 +19,7 @@ export type FulfilmentTracking = {
   method: 'pickup' | 'delivery';
   collection_source?: 'carrier_reported' | 'merchant_reported' | null;
   courier_booking?: {
-    state: 'not_booked' | 'partly_booked' | 'booked' | 'review';
+    state: 'not_booked' | 'partly_booked' | 'booked' | 'cancelled' | 'review';
     required_parcels: number | null;
     booked_parcels: number | null;
     can_book: boolean;
@@ -138,20 +138,24 @@ export function LifecycleStatus({
       {tracking.method === 'delivery' && tracking.courier_booking && (
         <section className={styles.notice} aria-label="Courier booking and collection">
           <strong>
-            {tracking.courier_booking.state === 'booked'
-              ? 'Courier booked'
-              : tracking.courier_booking.state === 'partly_booked'
-                ? 'Courier booking in progress'
-                : tracking.courier_booking.state === 'review'
-                  ? 'Courier booking needs review'
-                  : 'Courier not yet booked'}
+            {tracking.courier_booking.state === 'cancelled'
+              ? 'Courier booking canceled'
+              : tracking.courier_booking.state === 'booked'
+                ? 'Courier booked'
+                : tracking.courier_booking.state === 'partly_booked'
+                  ? 'Courier booking in progress'
+                  : tracking.courier_booking.state === 'review'
+                    ? 'Courier booking needs review'
+                    : 'Courier not yet booked'}
           </strong>
           <p>
-            {tracking.state === 'dispatched'
-              ? tracking.collection_source === 'carrier_reported'
-                ? 'Courier tracking reports collection has started. Check each parcel’s progress below.'
-                : 'The seller recorded handing the parcels to the courier.'
-              : 'A courier booking does not confirm that the parcels have been collected.'}
+            {tracking.courier_booking.state === 'cancelled'
+              ? 'The courier bookings are canceled. Refund processing is tracked separately.'
+              : tracking.state === 'dispatched'
+                ? tracking.collection_source === 'carrier_reported'
+                  ? 'Courier tracking reports collection has started. Check each parcel’s progress below.'
+                  : 'The seller recorded handing the parcels to the courier.'
+                : 'A courier booking does not confirm that the parcels have been collected.'}
           </p>
           <ul>
             {tracking.courier_booking.parcels.map((parcel) => (
