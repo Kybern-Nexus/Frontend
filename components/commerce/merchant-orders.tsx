@@ -103,9 +103,11 @@ const stage = (item: Record) =>
             : item.tracking.state === 'preparing'
               ? 'Preparing'
               : item.tracking.state === 'dispatched'
-                ? 'Dispatch recorded'
+                ? 'Courier collection recorded'
                 : item.fulfilment.method === 'delivery'
-                  ? 'Ready for dispatch'
+                  ? item.tracking.courier_booking?.state === 'booked'
+                    ? 'Awaiting courier collection'
+                    : 'Ready to book courier'
                   : 'Packed';
 function message(error: unknown) {
   return isAxiosError(error) && typeof error.response?.data?.detail === 'string'
@@ -116,7 +118,9 @@ function message(error: unknown) {
 function Action({ item, onSaved }: { item: Record; onSaved: (item: Record) => void }) {
   const [clientId] = useState(() => crypto.randomUUID());
   const packing = item.tracking.actions.includes('pack');
-  const dispatch = item.tracking.actions.includes('dispatch');
+  const dispatch =
+    item.tracking.actions.includes('dispatch') &&
+    item.tracking.courier_booking?.can_record_collection === true;
   const action = useMutation({
     mutationFn: async (body: object) =>
       (await api.post<Record>(`${path}/${item.id}/${packing ? 'pack' : 'dispatch'}`, body)).data,
@@ -133,8 +137,6 @@ function Action({ item, onSaved }: { item: Record; onSaved: (item: Record) => vo
         ? { selection_checked: fields.has('selection'), packed: fields.has('packing') }
         : {
             handed_to_carrier: fields.has('handed'),
-            carrier: String(fields.get('carrier') || ''),
-            tracking_reference: String(fields.get('tracking') || ''),
           }),
     });
   }
@@ -156,7 +158,11 @@ function Action({ item, onSaved }: { item: Record; onSaved: (item: Record) => vo
                     ? 'A payment issue needs review before fulfilment can continue.'
                     : item.fulfilment.method === 'pickup'
                       ? 'Packing is recorded. The collection clock has not started.'
-                      : 'Dispatch is recorded. Buyer handover and receipt confirmation are separate events.'}
+                      : item.tracking.state === 'dispatched'
+                        ? 'Courier collection is recorded. Buyer handover and receipt confirmation are separate.'
+                        : item.tracking.courier_booking?.state === 'review'
+                          ? 'Courier booking needs review before collection can be recorded.'
+                          : 'Book the courier first, then confirm collection after handing over the parcels.'}
       </p>
     );
   return (
@@ -166,11 +172,13 @@ function Action({ item, onSaved }: { item: Record; onSaved: (item: Record) => vo
       className={formStyles.form}
       aria-label={packing ? 'Check and pack this order' : 'Record carrier handover'}
     >
-      <h2 className="font-bold text-xl">{packing ? 'Prepare the right items' : 'Ready to send'}</h2>
+      <h2 className="font-bold text-xl">
+        {packing ? 'Prepare the right items' : 'Confirm courier collection'}
+      </h2>
       <p>
         {packing
           ? 'Check the selection and quantity against the order before packing.'
-          : 'Record dispatch only after the parcel has been handed to the delivery provider.'}
+          : 'Confirm only after all listed parcels have been physically handed to the booked courier. This does not confirm delivery to the buyer.'}
       </p>
       {item.tracking.eligible_items && (
         <ul aria-label="Eligible packing quantities">
@@ -198,27 +206,9 @@ function Action({ item, onSaved }: { item: Record; onSaved: (item: Record) => vo
         </>
       ) : (
         <>
-          <label>
-            Carrier (optional)
-            <input
-              name="carrier"
-              maxLength={100}
-              defaultValue={item.shipping_booking?.courier_name ?? ''}
-              disabled={action.isPending}
-            />
-          </label>
-          <label>
-            Tracking reference (optional)
-            <input
-              name="tracking"
-              maxLength={100}
-              defaultValue={item.shipping_booking?.tracking_reference ?? ''}
-              disabled={action.isPending}
-            />
-          </label>
           <label className={formStyles.ack}>
             <input type="checkbox" name="handed" required disabled={action.isPending} />I handed the
-            parcel to the delivery provider.
+            listed parcels to the booked courier.
           </label>
         </>
       )}
@@ -228,7 +218,11 @@ function Action({ item, onSaved }: { item: Record; onSaved: (item: Record) => vo
         </InlineAlert>
       )}
       <button className={styles.button} disabled={action.isPending}>
-        {action.isPending ? 'Confirming…' : packing ? 'Mark items packed' : 'Record dispatch'}
+        {action.isPending
+          ? 'Confirming…'
+          : packing
+            ? 'Mark items packed'
+            : 'Confirm courier collection'}
       </button>
     </form>
   );
@@ -259,7 +253,7 @@ function AutoShipButton({ item, onSaved }: { item: Record; onSaved: (item: Recor
         disabled={ship.isPending}
         onClick={() => ship.mutate()}
       >
-        {ship.isPending ? 'Booking MartsPlaza courier…' : 'Book MartsPlaza courier & Dispatch'}
+        {ship.isPending ? 'Booking MartsPlaza courier…' : 'Book MartsPlaza courier'}
       </button>
       {ship.isError && (
         <InlineAlert as="p" role="alert" className={styles.error}>
@@ -604,21 +598,22 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                 <section className={styles.card}>
                   {saved && <p role="status">{saved}</p>}
                   {item.fulfilment.method === 'delivery' &&
-                    item.tracking.actions.includes('dispatch') && (
+                    item.tracking.actions.includes('dispatch') &&
+                    item.tracking.courier_booking?.can_book && (
                       <div className="mb-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 space-y-2">
                         <p className="text-xs font-semibold text-[var(--ink)]">
-                          MartsPlaza courier dispatch
+                          MartsPlaza courier booking
                         </p>
                         <p className="text-xs text-[var(--muted)]">
-                          Automatically books the buyer&apos;s selected Shipbubble courier and
-                          records dispatch.
+                          Books the courier selected by MartsPlaza. Confirm collection separately
+                          after the parcels are physically handed over.
                         </p>
                         <AutoShipButton
                           item={item}
                           onSaved={(next) => {
                             cache.setQueryData(['merchant-order', user?.id, orderId], next);
                             void cache.invalidateQueries({ queryKey: ['merchant-orders'] });
-                            setSaved('MartsPlaza courier booked and dispatch recorded.');
+                            setSaved('Courier booked. Physical collection has not been confirmed.');
                           }}
                         />
                       </div>
@@ -686,7 +681,7 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                   <ol className={orders.timeline}>
                     {item.tracking.timeline.map((event, index) => (
                       <li key={`${event.kind}:${index}`}>
-                        <strong>{fulfilmentEventLabel(event.kind)}</strong>
+                        <strong>{fulfilmentEventLabel(event.kind, event.source)}</strong>
                         <time dateTime={event.occurred_at}>
                           {new Date(event.occurred_at).toLocaleString()}
                         </time>
@@ -763,8 +758,7 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                       </>
                     ) : !item.completion?.complete ? (
                       <p className="text-xs text-[var(--muted)]">
-                        MartsPlaza courier will be booked automatically when you dispatch this
-                        order.
+                        Book the MartsPlaza courier before confirming collection for this order.
                       </p>
                     ) : null}
                   </div>
@@ -783,3 +777,6 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
     </div>
   );
 }
+
+export { Action as MerchantCollectionAction, AutoShipButton as CourierBookingButton };
+export type { Record as MerchantOrderRecord };

@@ -30,6 +30,8 @@ type RefundSource = {
   source_id: string;
   version: string;
   eligible: boolean;
+  seller_funding_eligible?: boolean;
+  blockers?: string[];
   fee_confirmation_required: boolean;
   effective_deduction_percent: string;
   gross_minor: number;
@@ -507,10 +509,10 @@ function AcceptStoreCredit({
   return (
     <section className={styles.notice} aria-label="Accept same-store refund credit">
       <p>
-        The seller still owes {money(refund.store_credit_offer_minor)}. Payluk’s transfer minimum
-        prevents this small top-up through the current route. You can leave it pending, or accept
-        same-store credit toward a future purchase. MartsPlaza is working to resolve the provider
-        limitation.
+        The seller still owes {money(refund.store_credit_offer_minor)}. This amount has not been
+        credited to your buyer wallet. You can keep it pending for payment, or choose same-store
+        credit toward a future eligible purchase. Accepting store credit replaces the cash owed for
+        this amount.
       </p>
       <label className="flex gap-2">
         <input
@@ -592,9 +594,21 @@ export default function RefundCenter({
       </button>
       {data && (
         <>
+          {data.sources?.some((source) =>
+            source.blockers?.includes('courier_cancellation_pending')
+          ) && (
+            <InlineAlert as="p" role="status">
+              Your cancellation is recorded. This refund is waiting for courier cancellation checks
+              before it can be processed.
+            </InlineAlert>
+          )}
           {!merchant &&
             data.sources
-              ?.filter((source) => source.eligible && source.fee_confirmation_required)
+              ?.filter(
+                (source) =>
+                  (source.eligible || source.seller_funding_eligible) &&
+                  source.fee_confirmation_required
+              )
               .map((source) => (
                 <RefundFeeReview
                   key={source.version}
