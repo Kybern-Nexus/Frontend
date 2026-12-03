@@ -2,7 +2,10 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import { marketingOrigin } from './origin.mjs';
+import { createExtractor } from './components.mjs';
 import { allowConversationRequest } from './conversations.mjs';
+import { allowRequest } from './capture.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const devices = [
@@ -17,14 +20,7 @@ export function readSellerConfig(env = process.env) {
       env.MARKETING_DEMO_ACCOUNTS_CONFIRMED !== '1') {
     throw new Error('Confirm curated demo data and dedicated demo accounts before capturing.');
   }
-  const origin = new URL(env.MARKETING_BASE_URL || '');
-  const local = origin.protocol === 'http:' &&
-    (['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname) ||
-      /^192\.168\.\d{1,3}\.\d{1,3}$/.test(origin.hostname));
-  if ((!local && origin.origin !== 'https://dev.martsplaza.com') ||
-      origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) {
-    throw new Error('Use the dev origin or HTTP loopback origin only.');
-  }
+  const origin = marketingOrigin(env);
   const required = (key, preserve = false) => {
     const value = env[key];
     if (!value?.trim()) throw new Error('Missing ' + key);
@@ -39,7 +35,7 @@ export function readSellerConfig(env = process.env) {
     throw new Error('Invalid or duplicate MARKETING_SELLER_SCENES; use ' + scenes.join(', '));
   }
   return {
-    origin: origin.origin,
+    origin,
     email: required('MARKETING_SELLER_EMAIL'),
     password: required('MARKETING_SELLER_PASSWORD', true),
     storeName: required('MARKETING_STORE_NAME'),
@@ -47,6 +43,7 @@ export function readSellerConfig(env = process.env) {
     productName: required('MARKETING_SELLER_PRODUCT_NAME'),
     scenes: selected,
     video: env.MARKETING_VIDEO !== '0',
+    components: env.MARKETING_COMPONENTS === '1',
   };
 }
 
@@ -66,10 +63,12 @@ export function sellerSceneRoute(kind, productId) {
 async function installPolicy(context, origin, login = false) {
   await context.route('**/*', (route) => {
     const request = route.request();
-    return allowConversationRequest(origin, {
+    const data = {
       url: request.url(), method: request.method(),
       resourceType: request.resourceType(), navigation: request.isNavigationRequest(),
-    }, login) ? route.continue() : route.abort('blockedbyclient');
+    };
+    return (login ? allowConversationRequest(origin, data, true) : allowRequest(origin, data))
+      ? route.continue() : route.abort('blockedbyclient');
   });
   await context.routeWebSocket('**/*', (socket) => socket.close());
 }
@@ -175,6 +174,7 @@ async function captureScene(browser, expect, config, device, kind, state, output
   try {
     await installPolicy(context, config.origin);
     const page = await context.newPage();
+    const extractor = config.components ? createExtractor(page, dir, name, files, warnings) : null;
     page.on('response', (response) => {
       if (response.status() < 400) return;
       const request = response.request();
@@ -220,16 +220,24 @@ async function captureScene(browser, expect, config, device, kind, state, output
       await expect(published).toBeVisible({ timeout: 15000 });
       await expect(page.getByRole('region', { name: 'Marts activity' })).toBeVisible();
       await take('workspace.png');
+      extractor?.mark('workspace-ready');
+      if (extractor) await extractor.capture('published-products-card', published);
       stage = '30-day reporting';
       await page.getByLabel('Select reporting period').selectOption('30');
       const report = page.getByText('By paid goods value · selected 30-day period', { exact: true });
       await expect(report).toBeVisible({ timeout: 15000 });
       await take('reporting-30-days.png', report);
+      extractor?.mark('reporting-ready');
       const chart = page.getByRole('img', { name: /^Paid merchandise chart for/ }).first();
       if (await chart.isVisible()) await take('paid-merchandise-chart.png', chart);
       else warnings.push('Paid merchandise chart unavailable; no chart capture.');
+      if (extractor && await chart.count()) await extractor.capture('paid-merchandise-chart', chart);
       await take('fulfilment-deadlines.png', page.getByRole('heading', { name: 'Fulfilment deadlines', exact: true }));
       await take('marts-activity.png', page.getByRole('region', { name: 'Marts activity' }));
+      if (extractor) {
+        await extractor.capture('marts-activity', page.getByRole('region', { name: 'Marts activity' }));
+        await extractor.capture('fulfilment-deadlines', page.getByRole('region', { name: 'Fulfilment deadlines' }));
+      }
     } else if (kind === 'inventory') {
       stage = 'inventory readiness';
       const item = page.getByRole('link', { name: 'Selling preferences for ' + config.productName, exact: true }).first();
@@ -237,6 +245,12 @@ async function captureScene(browser, expect, config, device, kind, state, output
       await expect(page.getByRole('alert').filter({ hasText: 'Inventory could not be loaded' })).toHaveCount(0);
       await take('inventory.png');
       await take('selected-product.png', item);
+      if (extractor) {
+        await extractor.capture('selling-preferences-control', item);
+        const card = item.locator('xpath=ancestor::article[1]');
+        if (await card.count()) await extractor.capture('inventory-product-card', card, { media: true });
+        else warnings.push('No semantic inventory article for selected product.');
+      }
       // Inspect only; never open or submit a stock-movement or pricing mutation.
     } else {
       stage = 'existing product editor readiness';
@@ -244,9 +258,14 @@ async function captureScene(browser, expect, config, device, kind, state, output
       await expect(nameInput).toHaveValue(config.productName, { timeout: 20000 });
       await take('product-editor.png');
       await take('product-category.png', page.getByLabel('Category *', { exact: true }));
+      if (extractor) {
+        await extractor.capture('product-name-field', nameInput);
+        await extractor.capture('product-category-field', page.getByLabel('Category *', { exact: true }));
+      }
       // Do not modify inputs, upload photos, save drafts or publish products.
       // The editor may expose internal demo pricing and stock: review before sharing.
     }
+    if (extractor) await extractor.finish();
     stage = 'final route verification';
     await expect(page).toHaveURL(url);
     await page.waitForTimeout(1000);
