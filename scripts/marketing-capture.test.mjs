@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readConfig, allowRequest } from './marketing/capture.mjs';
+import { readConfig, allowRequest, selectScenes, mediaDecision, imageErrorDetails } from './marketing/capture.mjs';
 
 const env = {
   MARKETING_DEMO_DATA_CONFIRMED: '1',
@@ -52,4 +52,28 @@ test('browser policy allows public HTTPS media but denies external API and navig
   assert.equal(allowRequest(origin, { ...request, resourceType: 'fetch' }), false);
   assert.equal(allowRequest(origin, { ...request, navigation: true }), false);
   assert.equal(allowRequest(origin, { ...request, url: 'http://media.example.test/product.webp' }), false);
+});
+
+test('scene selection supports targeted retries and rejects invalid or duplicate names', () => {
+  assert.equal(selectScenes(undefined).length, 6);
+  assert.deepEqual(selectScenes('mobile-store, desktop-product'), ['mobile-store', 'desktop-product']);
+  for (const selection of ['', 'mobile-store,', 'mobile-store,mobile-store', 'invalid']) {
+    assert.throws(() => selectScenes(selection), /MARKETING_SCENES/);
+  }
+});
+
+test('media checks distinguish incidental placeholders from selected product failures', () => {
+  assert.equal(mediaDecision('feed', 1), 'warn');
+  assert.equal(mediaDecision('store', 0, { broken: 1 }), 'warn');
+  assert.equal(mediaDecision('product', 0, { pending: 1 }), 'fail');
+  assert.equal(mediaDecision('selected-card', 1), 'fail');
+  assert.equal(mediaDecision('selected-card', 0, { broken: 1 }), 'fail');
+  assert.equal(mediaDecision('product', 0, { broken: 0, pending: 0 }), 'ok');
+});
+
+test('image HTTP diagnostics omit credentials, query strings and fragments', () => {
+  assert.deepEqual(
+    imageErrorDetails('https://user:pass@media.example.test/product.webp?token=private#secret', 404),
+    { status: 404, resource: 'https://media.example.test/product.webp' }
+  );
 });
