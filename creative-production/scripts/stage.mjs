@@ -97,8 +97,10 @@ export async function stageLibrary(indexPath, { reviewed = false, logo = null } 
       sha256: createHash('sha256').update(bytes).digest('hex'), ...dimensions });
   }
   if (logo) {
-    const bytes = await readFile(resolve(logo));
-    if (bytes.length > 8 * 1024 * 1024) throw new Error('Logo PNG exceeds size cap');
+    const logoPath = resolve(logo);
+    const info = await stat(logoPath);
+    if (!info.isFile() || info.size > 8 * 1024 * 1024) throw new Error('Logo PNG exceeds size cap or is not a file');
+    const bytes = await readFile(logoPath);
     sourceBytes.push({ key: 'logo', bytes, dimensions: pngDimensions(bytes) });
   }
   const publicRoot = join(workspace, 'public');
@@ -138,7 +140,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const [index, ...flags] = process.argv.slice(2);
   const logoIndex = flags.indexOf('--logo');
   const logo = logoIndex >= 0 ? flags[logoIndex + 1] : null;
-  const recognized = flags.filter((value, i) => value !== '--reviewed' && value !== '--logo' && i !== logoIndex + 1);
+  const recognized = flags.filter((value, i) => value !== '--reviewed' && value !== '--logo' && (logoIndex < 0 || i !== logoIndex + 1));
   if (!index || !flags.includes('--reviewed') || (logoIndex >= 0 && (!logo || logo.startsWith('--'))) || recognized.length) {
     console.error('Usage: npm run stage -- ../test-results/marketing-library/RUN/index.json --reviewed [--logo /path/to/official.png]');
     process.exitCode = 1;
