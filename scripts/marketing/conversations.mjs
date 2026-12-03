@@ -19,7 +19,8 @@ export function readConversationConfig(env = process.env) {
   }
   const origin = new URL(env.MARKETING_BASE_URL || '');
   const local = origin.protocol === 'http:' &&
-    ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname);
+    (['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname) ||
+      /^192\.168\.\d{1,3}\.\d{1,3}$/.test(origin.hostname));
   if ((!local && origin.origin !== 'https://dev.martsplaza.com') ||
       origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) {
     throw new Error('Use the dev origin or HTTP loopback origin only.');
@@ -65,11 +66,15 @@ export function readConversationConfig(env = process.env) {
 }
 
 // Login is permitted only in a non-recorded authentication context.
+// Deal summary preview is a non-committing POST used to render the review panel.
+const OFFER_SUMMARY = /^\/api\/v1\/conversations\/offers\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/summary$/i;
 export function allowConversationRequest(origin, request, login = false) {
   if (allowRequest(origin, request)) return true;
   const url = new URL(request.url);
-  return login && url.origin === origin && url.pathname === '/api/v1/auth/login' &&
-    !url.search && request.method.toUpperCase() === 'POST' && !request.navigation;
+  if (url.origin !== origin || url.search || request.method.toUpperCase() !== 'POST' || request.navigation) {
+    return false;
+  }
+  return (login && url.pathname === '/api/v1/auth/login') || (!login && OFFER_SUMMARY.test(url.pathname));
 }
 
 async function installPolicy(context, origin, login = false) {
@@ -164,23 +169,28 @@ async function captureScene(browser, expect, config, device, role, state, output
     ...(config.video ? { recordVideo: { dir: raw, size: device.viewport } } : {}),
   });
   let recording;
+  let step = 'init';
   const still = { animations: 'disabled', caret: 'hide', scale: 'device' };
   try {
     await installPolicy(context, config.origin);
     const page = await context.newPage();
     recording = page.video();
     const url = config.origin + '/messages?conversation_id=' + config.conversationId;
+    step = 'goto';
     const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
     if (!response?.ok()) throw new Error('Conversation page did not load');
+    step = 'initial-url';
     await expect(page).toHaveURL(url, { timeout: 20000 });
     // The message region and exact seeded message are grounded in the E2E tests.
     const messages = page.locator('[aria-label="Conversation messages"]');
     const composer = page.getByLabel('Message', { exact: true });
+    step = 'composer';
     if (!(await composer.isVisible())) {
-      const back = page.getByRole('button', { name: '💬 Back to Chat', exact: true });
+      const back = page.getByRole('button', { name: /^(?:💬\s*)?Back to Chat$/ });
       if (await back.isVisible()) await back.click();
     }
     await expect(composer).toBeVisible({ timeout: 20000 });
+    step = 'marker';
     const marker = messages.getByText(config.marker, { exact: true }).first();
     await expect(marker).toBeVisible({ timeout: 20000 });
     await marker.scrollIntoViewIfNeeded();
@@ -191,25 +201,30 @@ async function captureScene(browser, expect, config, device, role, state, output
       await locator.screenshot({ ...still, path: join(dir, file) });
       files.push(name + '/' + file);
     };
+    step = 'chat-screenshots';
     await take('chat.png');
     await take('message-text.png', marker);
     await page.waitForTimeout(1000);
+    step = 'open-offers';
     const offers = page.getByRole('region', { name: 'Offers and deal summaries' });
     if (!(await offers.isVisible())) {
-      await page.getByRole('button', { name: '🤝 View Deal & Offers', exact: true }).click();
+      await page.getByRole('button', { name: /^(?:🤝\s*)?View Deal & Offers$/ }).click();
     }
     await expect(offers).toBeVisible({ timeout: 15000 });
+    step = 'negotiation-select';
     const selection = page.getByRole('combobox', { name: 'Negotiation session', exact: true });
     await expect(selection).toBeVisible();
     if (await selection.inputValue() !== config.negotiationId) {
       await selection.selectOption(config.negotiationId);
     }
     await expect(selection).toHaveValue(config.negotiationId);
+    step = 'offers-screenshots';
     await take('offers.png');
     await take('offers-panel.png', offers);
     // Opening a review is a UI-only interaction. All HTTP writes remain blocked.
     if (role === 'buyer') {
-      const review = offers.getByRole('button', { name: 'Review deal summary', exact: true });
+      step = 'deal-review';
+      const review = offers.getByRole('button', { name: 'Review deal summary', exact: true }).first();
       if (await review.isVisible()) {
         await review.click();
         const summary = offers.getByRole('form', { name: 'Deal summary' })
@@ -222,6 +237,7 @@ async function captureScene(browser, expect, config, device, role, state, output
       }
     }
     await page.waitForTimeout(1000);
+    step = 'final-url';
     // Refuse to keep footage if the browser has navigated to an unintended page.
     await expect(page).toHaveURL((current) =>
       current.origin === config.origin && current.pathname === '/messages' &&
@@ -229,6 +245,9 @@ async function captureScene(browser, expect, config, device, role, state, output
       (!current.searchParams.has('negotiation_id') ||
         current.searchParams.get('negotiation_id') === config.negotiationId)
     );
+  } catch (err) {
+    console.error(name + ': failed at step ' + step);
+    throw err;
   } finally {
     await context.close();
   }
