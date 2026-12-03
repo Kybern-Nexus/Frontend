@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { marketingOrigin, isPrivateIPv4 } from './marketing/origin.mjs';
-import { validRect, suitableComponent, mediaExtension } from './marketing/components.mjs';
+import { validRect, suitableComponent, mediaExtension, mediaSizeHint, safePixelDimensions } from './marketing/components.mjs';
 
 test('LAN recognition is restricted to private RFC1918 IPv4 ranges', () => {
   for (const host of ['10.0.0.5', '172.16.0.1', '172.31.255.254', '192.168.1.20']) {
@@ -58,5 +58,21 @@ test('media exports accept only bounded known raster response types', () => {
   }
   for (const length of [0, -1, NaN, Infinity, 8 * 1024 * 1024 + 1]) {
     assert.equal(mediaExtension('image/png', length), null);
+  }
+});
+
+test('missing Content-Length uses a positive resource timing size only', () => {
+  assert.equal(mediaSizeHint('512', 1024), 512);
+  assert.equal(mediaSizeHint(undefined, 1024), 1024);
+  for (const size of [0, -1, Infinity, NaN, 1.5]) assert.ok(Number.isNaN(mediaSizeHint(undefined, size)));
+  assert.ok(Number.isNaN(mediaSizeHint('invalid', 1024)));
+  assert.equal(mediaExtension('image/png', mediaSizeHint(undefined, 8 * 1024 * 1024 + 1)), null);
+});
+
+test('decoded image fallback requires bounded positive pixel dimensions', () => {
+  assert.equal(safePixelDimensions(712, 620), true);
+  assert.equal(safePixelDimensions(2000, 2000), true);
+  for (const [w, h] of [[0, 100], [4097, 1], [4096, 4096], [NaN, 100], [100, 1.5]]) {
+    assert.equal(safePixelDimensions(w, h), false);
   }
 });
