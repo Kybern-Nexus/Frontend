@@ -26,6 +26,8 @@ npm run capture:marketing
 
 Use `MARKETING_VIDEO=0 npm run capture:marketing` for stills only. The runner respects `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` if already configured. It does not launch or seed a local server automatically.
 
+To retry a subset, set `MARKETING_SCENES=mobile-store,desktop-store` before running the command. Accepted scene names are `mobile-feed`, `mobile-product`, `mobile-store`, `desktop-feed`, `desktop-product`, and `desktop-store`.
+
 ## Outputs
 
 Each run gets its own `test-results/marketing/<run-id>/` folder (already ignored by Git).
@@ -33,7 +35,7 @@ Each run gets its own `test-results/marketing/<run-id>/` folder (already ignored
 - Six scene folders: mobile/desktop × discovery feed, product detail and store profile.
 - High-DPI PNG viewport screenshots, a separate selected discovery card, and a secondary product-detail capture.
 - Optional raw WebM footage with short holds and scrolling. This is capture source footage, not a polished MP4 or a live checkout demonstration.
-- `manifest.json` describes source, capture time, routes, viewport sizes, assets and run status. Failed scenes stop the run rather than silently switching to other products. Failed scene assets are removed; previously captured scenes remain local.
+- `manifest.json` describes source, capture time, routes, viewport sizes, assets and run status. A failed scene does not prevent subsequent requested scenes from running. Failed scene assets are removed; successful captures remain local. The manifest records `requestedScenes`, `failedScenes`, and per-scene warnings and image diagnostics. Status is `complete`, `complete-with-warnings`, `partial`, or `failed`; any failed requested scene produces a nonzero exit status. Incidental feed/store image issues generate warnings; missing or incomplete selected-card/product images fail that scene. Image HTTP diagnostics include status and resource path, omitting URL query strings. Keep these diagnostics internal.
 
 The mobile viewport is 390 × 844 CSS pixels; desktop is 1440 × 900. Screenshots use device scale factor 2. Video uses the viewport-sized recording target. Browser chrome and address bar are not part of the captured page; in-page URLs, identifiers and other sensitive details still require review.
 
@@ -41,6 +43,6 @@ Only share a reviewed, complete bundle with the creative team (e.g. zip the revi
 
 ## Validation and next increments
 
-Run `node --test scripts/marketing-capture.test.mjs` to check configuration and network-policy helpers, then execute a capture on the actual demo dataset and inspect all images/videos. The browser selectors are based on existing E2E coverage; they still require a real capture smoke test. If a product is absent, select or seed an approved product visible in the feed instead of weakening the checks. External fetch restrictions may need narrowly reviewed allowances if the deployment uses different asset infrastructure.
+Run `node --test scripts/marketing-capture.test.mjs` to check configuration, network policy, scene selection, media decisions and image-diagnostic helpers, then execute a capture on the actual demo dataset and inspect all images/videos. The browser selectors are based on existing E2E coverage; they still require a real capture smoke test. If a product is absent, select or seed an approved product visible in the feed instead of weakening the checks. External fetch restrictions may need narrowly reviewed allowances if the deployment uses different asset infrastructure.
 
 Later: dedicated synthetic buyer and seller sessions, seeded conversation and negotiation captures, checkout review without order/payment submission, seller dashboard, brand-asset export, repeatable camera/scroll actions, and an opt-in CI workflow with private artifacts. Keep those separate from this anonymous read-only baseline.
