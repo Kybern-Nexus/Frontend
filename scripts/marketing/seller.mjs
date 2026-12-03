@@ -19,7 +19,8 @@ export function readSellerConfig(env = process.env) {
   }
   const origin = new URL(env.MARKETING_BASE_URL || '');
   const local = origin.protocol === 'http:' &&
-    ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname);
+    (['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname) ||
+      /^192\.168\.\d{1,3}\.\d{1,3}$/.test(origin.hostname));
   if ((!local && origin.origin !== 'https://dev.martsplaza.com') ||
       origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) {
     throw new Error('Use the dev origin or HTTP loopback origin only.');
@@ -79,10 +80,11 @@ async function getSession(browser, expect, config) {
   try {
     await installPolicy(context, config.origin, true);
     const page = await context.newPage();
-    await page.goto(config.origin + '/login', { waitUntil: 'domcontentloaded' });
-    stage = 'merchant login';
+    await page.goto(config.origin + '/login', { waitUntil: 'load' });
+    stage = 'merchant login fill';
     await page.getByLabel('Email address', { exact: true }).fill(config.email);
     await page.getByLabel('Password', { exact: true }).fill(config.password);
+    stage = 'merchant login submit (waiting for /api/v1/auth/login)';
     const [result] = await Promise.all([
       page.waitForResponse((response) => {
         const url = new URL(response.url());
@@ -91,8 +93,17 @@ async function getSession(browser, expect, config) {
       }),
       page.getByRole('button', { name: 'Log in', exact: true }).click(),
     ]);
-    if (!result.ok()) throw new Error('Login rejected');
-    await expect(page).toHaveURL(config.origin + '/seller', { timeout: 20000 });
+    if (!result.ok()) {
+      stage = 'merchant login (HTTP ' + result.status() + ')';
+      throw new Error('Login rejected');
+    }
+    stage = 'merchant redirect to /seller';
+    try {
+      await expect(page).toHaveURL(config.origin + '/seller', { timeout: 20000 });
+    } catch {
+      stage = 'merchant redirect to /seller (was ' + new URL(page.url()).pathname + ')';
+      throw new Error('Unexpected post-login route');
+    }
     stage = 'merchant store and selected product verification';
     const [store, product] = await Promise.all([
       page.request.get(config.origin + '/api/v1/store/store', { maxRedirects: 0 }),
