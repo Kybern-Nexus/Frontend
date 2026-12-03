@@ -9,7 +9,9 @@
     "render": "remotion render src/index.tsx DiscoveryToDeal out/discovery-to-deal.mp4 --codec=h264",
     "render:preview": "remotion render src/index.tsx DiscoveryToDeal out/discovery-to-deal-preview.mp4 --codec=h264 --scale=0.5",
     "typecheck": "tsc --noEmit",
-    "test": "node --test scripts/*.test.mjs"
+    "test": "node --test scripts/*.test.mjs",
+    "render:journey": "remotion render src/index.tsx ConnectedJourney out/connected-journey.mp4 --codec=h264",
+    "render:journey:preview": "remotion render src/index.tsx ConnectedJourney out/connected-journey-preview.mp4 --codec=h264 --scale=0.5"
   },
   "dependencies": {
     "remotion": "4.0.548",
