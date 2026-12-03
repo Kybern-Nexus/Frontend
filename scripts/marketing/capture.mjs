@@ -70,7 +70,25 @@ async function waitForArtwork(page) {
 }
 
 const stillOptions = { animations: 'disabled', caret: 'hide', scale: 'device' };
-const unavailable = (page) => page.getByText('Product photo unavailable', { exact: true });
+const unavailable = (scope) => scope.getByText('Product photo unavailable', { exact: true });
+
+// A feed/store can legitimately contain unrelated products with missing media.
+// Keep their screenshots for review, but never silently approve a missing hero photo.
+export function mediaDecision(kind, placeholderCount) {
+  if (placeholderCount === 0) return 'ok';
+  return kind === 'selected-card' || kind === 'product' ? 'fail' : 'warn';
+}
+
+async function viewportPlaceholderCount(page) {
+  return unavailable(page).evaluateAll((nodes) => nodes.filter((node) => {
+    const rect = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    return rect.width > 0 && rect.height > 0 &&
+      rect.top < innerHeight && rect.bottom > 0 &&
+      rect.left < innerWidth && rect.right > 0 &&
+      style.visibility !== 'hidden' && style.display !== 'none';
+  }).length);
+}
 const productCard = (page, config) => page
   .getByRole('article', { name: 'Product post from ' + config.storeName, exact: true })
   .filter({ has: page.getByText(config.productName, { exact: true }) })
@@ -96,19 +114,43 @@ async function scene(browser, expect, config, device, kind, runDir) {
     ...(config.video ? { recordVideo: { dir: raw, size: device.viewport } } : {}),
   });
   const files = [];
+  const warnings = [];
+  const mediaDiagnostics = { failedImages: 0, httpImageErrors: 0, blockedImages: 0 };
   let recording;
+  const checkViewport = async (page, label) => {
+    const count = await viewportPlaceholderCount(page);
+    const decision = mediaDecision(kind, count);
+    if (decision === 'fail') {
+      throw new Error(name + ': product detail contains ' + count + ' visible photo placeholder(s). Check approved demo media.');
+    }
+    if (decision === 'warn') {
+      const warning = label + ': ' + count + ' visible photo placeholder(s); review before creative use.';
+      warnings.push(warning);
+      console.warn(name + ': ' + warning);
+    }
+  };
   try {
     await context.route('**/*', (route) => {
       const request = route.request();
-      return allowRequest(config.origin, {
+      const allowed = allowRequest(config.origin, {
         url: request.url(),
         method: request.method(),
         resourceType: request.resourceType(),
         navigation: request.isNavigationRequest(),
-      }) ? route.continue() : route.abort('blockedbyclient');
+      });
+      if (!allowed && request.resourceType() === 'image') mediaDiagnostics.blockedImages++;
+      return allowed ? route.continue() : route.abort('blockedbyclient');
     });
     await context.routeWebSocket('**/*', (socket) => socket.close());
     const page = await context.newPage();
+    page.on('requestfailed', (request) => {
+      if (request.resourceType() === 'image') mediaDiagnostics.failedImages++;
+    });
+    page.on('response', (response) => {
+      if (response.request().resourceType() === 'image' && response.status() >= 400) {
+        mediaDiagnostics.httpImageErrors++;
+      }
+    });
     recording = page.video();
     const response = await page.goto(target, { waitUntil: 'domcontentloaded', timeout: 30000 });
     if (!response?.ok()) throw new Error('Navigation failed for ' + kind);
@@ -125,7 +167,7 @@ async function scene(browser, expect, config, device, kind, runDir) {
     }
 
     await waitForArtwork(page);
-    if (await unavailable(page).first().isVisible()) throw new Error('Product photo unavailable; use complete demo media.');
+    await checkViewport(page, 'Initial viewport');
     await page.waitForTimeout(800); // deliberate hold for raw motion footage
     await page.screenshot({ ...stillOptions, path: join(dir, 'viewport.png') });
     files.push(name + '/viewport.png');
@@ -136,7 +178,12 @@ async function scene(browser, expect, config, device, kind, runDir) {
       await page.waitForTimeout(900);
       await card.scrollIntoViewIfNeeded();
       await waitForArtwork(page);
-      await expect(card.getByText('Product photo unavailable', { exact: true })).toHaveCount(0);
+      const count = await unavailable(card).count();
+      if (mediaDecision('selected-card', count) === 'fail') {
+        throw new Error(name + ': the selected product card has no usable photo. Check its media in the dev app.');
+      }
+      // Capture a complete selected card separately from the wider feed.
+      await checkViewport(page, 'Selected-card viewport');
       await card.screenshot({ ...stillOptions, path: join(dir, 'product-card.png') });
       files.push(name + '/product-card.png');
     } else if (kind === 'product') {
@@ -144,10 +191,14 @@ async function scene(browser, expect, config, device, kind, runDir) {
       await page.evaluate(() => window.scrollBy({ top: Math.round(innerHeight * 0.55), behavior: 'smooth' }));
       await page.waitForTimeout(900);
       await waitForArtwork(page);
+      await checkViewport(page, 'Secondary product viewport');
       await page.screenshot({ ...stillOptions, path: join(dir, 'detail.png') });
       files.push(name + '/detail.png');
     }
     await page.waitForTimeout(1000);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(message + ' | Image diagnostics: ' + JSON.stringify(mediaDiagnostics), { cause: error });
   } finally {
     // Closing the context finalizes Playwright's WebM recording.
     await context.close();
@@ -157,7 +208,7 @@ async function scene(browser, expect, config, device, kind, runDir) {
     files.push(name + '/journey.webm');
   }
   await rm(raw, { recursive: true, force: true });
-  return { scene: name, route, viewport: device.viewport, deviceScaleFactor: 2, files };
+  return { scene: name, route, viewport: device.viewport, deviceScaleFactor: 2, files, warnings, mediaDiagnostics };
 }
 
 export async function run(env = process.env) {
@@ -193,7 +244,7 @@ export async function run(env = process.env) {
         activeScene = undefined;
       }
     }
-    manifest.status = 'complete';
+    manifest.status = manifest.assets.some((asset) => asset.warnings.length > 0) ? 'complete-with-warnings' : 'complete';
   } catch (error) {
     manifest.status = 'failed';
     if (activeScene) {
