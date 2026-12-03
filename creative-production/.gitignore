@@ -1,0 +1,5 @@
+/public/
+/out/
+/src/generated.json
+/node_modules/
+/.cache/
