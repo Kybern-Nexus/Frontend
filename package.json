@@ -20,7 +20,8 @@
     "deploy:response-store": "cf deploy --prebuilt --mode production --worker martplaza-response-store",
     "test:controls": "playwright test --config playwright.controls.config.ts",
     "capture:marketing": "node scripts/marketing/capture.mjs",
-    "capture:conversations": "node scripts/marketing/conversations.mjs"
+    "capture:conversations": "node scripts/marketing/conversations.mjs",
+    "capture:seller": "node scripts/marketing/seller.mjs"
   },
   "dependencies": {
     "@cloudflare/workers-response-store": "^1.2.0",
