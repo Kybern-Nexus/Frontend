@@ -1,8 +1,6 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
-
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -17,6 +15,7 @@ import { units, merchantProduct } from '@/lib/merchant-catalog';
 import { publicImagePath } from '@/components/media/product-image';
 import { MAX_PRODUCT_PHOTOS } from '@/lib/product-media';
 import type { Product } from '@/components/products/ProductControls';
+import CustomSelect from '../ui/customSelect';
 
 export const CATEGORY_TAXONOMY: Record<string, string[]> = {
   'Fashion & Apparel': [
@@ -757,32 +756,28 @@ function ProductEditorForm({
 
               <div className={styles.field}>
                 <label htmlFor="product-main-category">Category *</label>
-                <Select
-                  id="product-main-category"
+                <CustomSelect
+                  label="Main Category"
                   value={mainCategory}
-                  onChange={(e) => handleMainCategoryChange(e.target.value)}
-                >
-                  {MAIN_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </Select>
+                  options={MAIN_CATEGORIES.map((category) => ({
+                    value: category,
+                    label: category,
+                  }))}
+                  onChange={handleMainCategoryChange}
+                />
               </div>
 
               <div className={styles.field}>
                 <label htmlFor="product-sub-category">Sub-category *</label>
-                <Select
-                  id="product-sub-category"
+                <CustomSelect
+                  label="Product Sub-Category"
                   value={subCategory}
-                  onChange={(e) => setSubCategory(e.target.value)}
-                >
-                  {(CATEGORY_TAXONOMY[mainCategory] || []).map((sub) => (
-                    <option key={sub} value={sub}>
-                      {sub}
-                    </option>
-                  ))}
-                </Select>
+                  options={(CATEGORY_TAXONOMY[mainCategory] || []).map((sub) => ({
+                    value: sub,
+                    label: sub,
+                  }))}
+                  onChange={(value) => setSubCategory(value)}
+                />
               </div>
 
               <div className={styles.field}>
@@ -957,16 +952,17 @@ function ProductEditorForm({
                 <div className={styles.formGrid}>
                   <div className={styles.field}>
                     <label htmlFor="base-unit">Base stock unit</label>
-                    <Select
-                      id="base-unit"
-                      disabled={isEditing}
+                    <CustomSelect
+                      label="Base Unit"
                       value={baseUnit}
-                      onChange={(e) => setBaseUnit(e.target.value)}
-                    >
-                      <option value="kg">kg (Kilogram)</option>
-                      <option value="L">L (Liter)</option>
-                      <option value="m">m (Meter)</option>
-                    </Select>
+                      disabled={isEditing}
+                      onChange={(value) => setBaseUnit(value)}
+                      options={[
+                        { value: 'kg', label: 'kg (Kilogram)' },
+                        { value: 'L', label: 'L (Liter)' },
+                        { value: 'm', label: 'm (Meter)' },
+                      ]}
+                    />
                   </div>
 
                   <div className={styles.field}>

@@ -295,6 +295,7 @@
 .selectionInput,
 .selectionSelect {
   padding: 8px 12px;
+  height: 37px;
   border: 1px solid var(--line-strong);
   border-radius: 8px;
   background: var(--surface);

@@ -1,8 +1,8 @@
 'use client';
-import React, { createContext, ReactNode, useContext } from 'react';
+import { createContext, ReactNode, useContext } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { notify } from '@/lib/feedback';
+import toast from 'react-hot-toast';
 import apiClient from '../config/axiosConfig';
 
 export interface AddProductData {
@@ -42,11 +42,11 @@ export function AddProductProvider({ children }: AddProductProviderProps) {
       return response.data;
     },
     onSuccess: (data) => {
-      notify.success(data.message);
+      toast.success(data.message);
       // router.push('/add-product/details');
     },
     onError: (error: any) => {
-      notify.error(error.response?.data?.detail);
+      toast.error(error.response?.data?.detail);
     },
   });
 

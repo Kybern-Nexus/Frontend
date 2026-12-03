@@ -1,9 +1,7 @@
 'use client';
 
-import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
-
 import React, { useState, useRef, useSyncExternalStore } from 'react';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -29,6 +27,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { publicImagePath } from '@/components/media/product-image';
 import { useAuth } from '@/hooks/useAuth';
+import CustomSelect from '../ui/customSelect';
 
 const weekdays: [string, string][] = [
   ['mon', 'Monday'],
@@ -559,16 +558,15 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
 
                 <label className={styles.field}>
                   Primary store category *
-                  <Select
+                  <CustomSelect
+                    label="Category"
                     value={formData.category || STORE_CATEGORIES[0]}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  >
-                    {STORE_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </Select>
+                    options={STORE_CATEGORIES.map((cat) => ({
+                      value: cat,
+                      label: cat,
+                    }))}
+                    onChange={(value) => setFormData({ ...formData, category: value })}
+                  />
                   <span className={styles.fieldCaption}>
                     Sets your shop&apos;s primary industry and default product category.
                   </span>
@@ -602,19 +600,23 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
 
                 <label className={styles.field}>
                   Store state (for local discovery)
-                  <Select
+                  <CustomSelect
+                    label="Discovery State"
                     value={formData.discovery_state || ''}
-                    onChange={(e) =>
-                      setFormData({ ...formData, discovery_state: e.target.value || null })
+                    options={[
+                      { value: '', label: 'Select state...' },
+                      ...NIGERIAN_STATES.map((st) => ({
+                        value: st,
+                        label: st,
+                      })),
+                    ]}
+                    onChange={(value) =>
+                      setFormData({
+                        ...formData,
+                        discovery_state: value || null,
+                      })
                     }
-                  >
-                    <option value="">Select state...</option>
-                    {NIGERIAN_STATES.map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </Select>
+                  />
                   <span className={styles.fieldCaption}>
                     Helps buyers browsing by state or location discover your shop.
                   </span>
@@ -721,34 +723,38 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
               <div className={styles.twoCol}>
                 <label className={styles.field}>
                   Merchant availability
-                  <Select
+                  <CustomSelect
+                    label="Merchant availability"
                     value={formData.merchant_presence}
-                    onChange={(e) =>
+                    options={[
+                      { value: 'available', label: 'Available' },
+                      { value: 'away', label: 'Away' },
+                    ]}
+                    onChange={(value) =>
                       setFormData({
                         ...formData,
-                        merchant_presence: e.target.value as 'available' | 'away',
+                        merchant_presence: value as 'available' | 'away',
                       })
                     }
-                  >
-                    <option value="available">Available</option>
-                    <option value="away">Away</option>
-                  </Select>
+                  />
                 </label>
 
                 <label className={styles.field}>
                   Store status
-                  <Select
+                  <CustomSelect
+                    label="Store Status"
                     value={formData.store_status}
-                    onChange={(e) =>
+                    options={[
+                      { value: 'ACTIVE', label: 'Active' },
+                      { value: 'INACTIVE', label: 'Inactive' },
+                    ]}
+                    onChange={(value) =>
                       setFormData({
                         ...formData,
-                        store_status: e.target.value as 'ACTIVE' | 'INACTIVE',
+                        store_status: value as 'ACTIVE' | 'INACTIVE',
                       })
                     }
-                  >
-                    <option value="ACTIVE">Active</option>
-                    <option value="INACTIVE">Inactive</option>
-                  </Select>
+                  />
                 </label>
               </div>
 

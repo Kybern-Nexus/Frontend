@@ -1,14 +1,13 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
-
-import React, { FormEvent, useState } from 'react';
+import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Check } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import styles from './MartsSettings.module.css';
+import CustomSelect from '../ui/customSelect';
 
 type PriorityKey = 'protect_margin' | 'close_sales' | 'new_customers' | 'loyalty' | 'larger_orders';
 
@@ -204,36 +203,38 @@ function PolicyForm({
 
           <label className={styles.fieldLabel}>
             Selling style
-            <Select
-              className={styles.selectInput}
+            <CustomSelect
               value={sellingStyle}
-              onChange={(e) => setSellingStyle(e.target.value as StyleKey)}
-            >
-              <option value="balanced">Balanced</option>
-              <option value="firm">Protect margins (Firm)</option>
-              <option value="flexible">Close sales sooner (Flexible)</option>
-            </Select>
+              onChange={(value) => setSellingStyle(value as StyleKey)}
+              options={[
+                { value: 'balanced', label: 'Balanced' },
+                { value: 'firm', label: 'Protect margins (Firm)' },
+                { value: 'flexible', label: 'Close sales sooner (Flexible)' },
+              ]}
+            />
           </label>
 
           <label className={styles.fieldLabel}>
             First priority
-            <Select
-              className={styles.selectInput}
+            <CustomSelect
+              label="First Priority"
               value={firstPriority}
-              onChange={(e) => {
-                const value = e.target.value as PriorityKey;
-                setFirstPriority(value);
+              options={[
+                { value: 'protect_margin', label: 'Protect margins' },
+                { value: 'close_sales', label: 'Close sales' },
+                { value: 'new_customers', label: 'Welcome new customers' },
+                { value: 'loyalty', label: 'Reward loyalty' },
+                { value: 'larger_orders', label: 'Larger orders' },
+              ]}
+              onChange={(value) => {
+                const priority = value as PriorityKey;
+
+                setFirstPriority(priority);
                 setSelectedPriorities((current) =>
-                  current.includes(value) ? current : [...current, value]
+                  current.includes(priority) ? current : [...current, priority]
                 );
               }}
-            >
-              <option value="protect_margin">Protect margins</option>
-              <option value="close_sales">Close sales</option>
-              <option value="new_customers">Welcome new customers</option>
-              <option value="loyalty">Reward loyalty</option>
-              <option value="larger_orders">Larger orders</option>
-            </Select>
+            />
           </label>
         </div>
 

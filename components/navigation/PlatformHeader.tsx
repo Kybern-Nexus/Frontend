@@ -18,7 +18,6 @@ import {
   ArrowRight,
   LogOut,
   Store,
-  Compass,
   CheckCircle2,
   Bell,
   Menu,

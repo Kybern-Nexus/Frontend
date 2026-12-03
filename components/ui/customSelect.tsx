@@ -1,0 +1,133 @@
+'use client';
+
+import React from 'react';
+import Box from '@mui/material/Box';
+import MenuItem from '@mui/material/MenuItem';
+import FormControl from '@mui/material/FormControl';
+import InputLabel from '@mui/material/InputLabel';
+import Select, { type SelectChangeEvent } from '@mui/material/Select';
+
+interface SelectOption {
+  value: string | number;
+  label?: string;
+}
+
+interface CustomSelectProps {
+  label?: string;
+  value: string | number;
+  options: SelectOption[];
+  onChange: (value: string) => void;
+  required?: boolean;
+  name?: string;
+  disabled?: boolean;
+}
+
+const CustomSelect: React.FC<CustomSelectProps> = ({
+  label,
+  value,
+  options,
+  onChange,
+  required = false,
+  name,
+  disabled = false,
+}) => {
+  const id = React.useId();
+  const wrapperRef = React.useRef<HTMLDivElement>(null);
+  const selectId = `select-${id}`;
+  const labelId = `select-label-${id}`;
+  const jakartaFont = "'Plus Jakarta Sans', sans-serif";
+
+  const handleChange = (event: SelectChangeEvent<string>) => {
+    onChange(event.target.value);
+  };
+
+  return (
+    <Box ref={wrapperRef} sx={{ width: '100%' }}>
+      <FormControl fullWidth required={required} disabled={disabled}>
+        {label && (
+          <InputLabel
+            id={labelId}
+            sx={{
+              fontFamily: jakartaFont,
+              fontSize: '12px',
+              color: '#1a1a1a',
+              '&.Mui-focused': {
+                color: '#000',
+              },
+              '&.Mui-disabled': {
+                color: '#999999',
+              },
+            }}
+          >
+            {label}
+          </InputLabel>
+        )}
+
+        <Select
+          id={selectId}
+          labelId={label ? labelId : undefined}
+          value={String(value)}
+          label={label}
+          name={name}
+          onChange={handleChange}
+          disabled={disabled}
+          displayEmpty
+          MenuProps={{
+            container: () => wrapperRef.current?.closest('dialog') ?? document.body,
+          }}
+          sx={{
+            width: '100%',
+            height: '37px',
+            borderRadius: '8px',
+            fontFamily: jakartaFont,
+            fontSize: '12px',
+            color: '#1A1A1A',
+            backgroundColor: '#fff',
+            '& .MuiOutlinedInput-notchedOutline': {
+              border: '1px solid #9a958c',
+            },
+
+            '&:hover .MuiOutlinedInput-notchedOutline': {
+              borderColor: '#77716a',
+            },
+
+            '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+              borderColor: '#9a958c',
+              borderWidth: '1px',
+            },
+
+            '&.Mui-disabled': {
+              color: '#777777',
+            },
+
+            '&.Mui-disabled .MuiOutlinedInput-notchedOutline': {
+              borderColor: '#D1D5DB',
+            },
+
+            '& .MuiSelect-select': {
+              fontSize: '12px',
+              padding: '8px 12px',
+              display: 'flex',
+              alignItems: 'center',
+            },
+          }}
+        >
+          {options.map((option) => (
+            <MenuItem
+              key={option.value}
+              value={String(option.value)}
+              sx={{
+                fontFamily: jakartaFont,
+                fontSize: '12px',
+              }}
+            >
+              {option.label ?? String(option.value)}
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+    </Box>
+  );
+};
+
+export default CustomSelect;

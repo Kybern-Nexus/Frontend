@@ -1,7 +1,6 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { feeInput, parseFee } from '@/lib/fulfilment';
 import { catalogPage } from '@/lib/merchant-catalog';
 import styles from '@/components/seller/MerchantDashboard.module.css';
+import CustomSelect from '../ui/customSelect';
 
 type Terms = {
   enabled: boolean;
@@ -123,17 +123,21 @@ function SettingsForm({ data, refresh }: { data: Settings; refresh: () => Promis
         </label>
         <label className="block">
           Eligible products
-          <Select
-            aria-label="Eligible products"
-            className={field}
+          <CustomSelect
+            label="Eligible products"
             value={terms.scope}
-            onChange={(e) =>
-              setTerms({ ...terms, scope: e.target.value as Terms['scope'], product_ids: [] })
+            options={[
+              { value: 'all', label: 'All store products' },
+              { value: 'selected', label: 'Selected store products' },
+            ]}
+            onChange={(value) =>
+              setTerms({
+                ...terms,
+                scope: value as Terms['scope'],
+                product_ids: [],
+              })
             }
-          >
-            <option value="all">All store products</option>
-            <option value="selected">Selected store products</option>
-          </Select>
+          />
         </label>
         {terms.scope === 'selected' && (
           <fieldset className="rounded-lg border border-[var(--line)] p-4 space-y-3">

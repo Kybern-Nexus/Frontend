@@ -1,7 +1,6 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
 import Modal from '@/components/modal/modal';
 
 import { useRef, useState, type FormEvent } from 'react';
@@ -15,6 +14,7 @@ import { money } from '@/lib/fulfilment';
 import ProductImage from '@/components/media/product-image';
 import type { Product } from '@/components/products/ProductControls';
 import styles from './InventoryManagement.module.css';
+import CustomSelect from '../ui/customSelect';
 
 export default function InventoryManagement() {
   const cache = useQueryClient();
@@ -469,38 +469,48 @@ export default function InventoryManagement() {
               {selectedProduct.variants.length > 1 && (
                 <div className={styles.modalField}>
                   <label htmlFor="variant_select">Option / variant</label>
-                  <Select
-                    id="variant_select"
-                    disabled={movementBusy || Boolean(pendingMovement)}
+                  <CustomSelect
+                    label="Select Variant"
+                    name="variant_select"
                     value={selectedVariantId}
-                    onChange={(e) => setSelectedVariantId(e.target.value)}
-                  >
-                    {selectedProduct.variants.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {Object.values(v.attributes).join(' · ') || v.sku} (SKU: {v.sku})
-                      </option>
-                    ))}
-                  </Select>
+                    disabled={movementBusy || Boolean(pendingMovement)}
+                    onChange={(value) => setSelectedVariantId(value)}
+                    options={selectedProduct.variants.map((v) => ({
+                      value: v.id,
+                      label: `${Object.values(v.attributes).join(' · ') || v.sku} (SKU: ${v.sku})`,
+                    }))}
+                  />
                 </div>
               )}
 
               <div className={styles.modalField}>
                 <label htmlFor="movement_kind">Movement type</label>
-                <Select
-                  id="movement_kind"
-                  disabled={movementBusy || Boolean(pendingMovement)}
+                <CustomSelect
+                  label="Movement Kind"
                   value={movementKind}
-                  onChange={(e) =>
-                    setMovementKind(
-                      e.target.value as 'restock' | 'external_sale' | 'damage' | 'correction'
-                    )
+                  disabled={movementBusy || Boolean(pendingMovement)}
+                  onChange={(value) =>
+                    setMovementKind(value as 'restock' | 'external_sale' | 'damage' | 'correction')
                   }
-                >
-                  <option value="restock">Restock (goods received)</option>
-                  <option value="external_sale">External sale (sold off-platform)</option>
-                  <option value="damage">Damage / loss</option>
-                  <option value="correction">Signed correction</option>
-                </Select>
+                  options={[
+                    {
+                      value: 'restock',
+                      label: 'Restock (goods received)',
+                    },
+                    {
+                      value: 'external_sale',
+                      label: 'External sale (sold off-platform)',
+                    },
+                    {
+                      value: 'damage',
+                      label: 'Damage / loss',
+                    },
+                    {
+                      value: 'correction',
+                      label: 'Signed correction',
+                    },
+                  ]}
+                />
               </div>
 
               <div className={styles.modalField}>

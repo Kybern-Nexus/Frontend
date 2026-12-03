@@ -1,8 +1,6 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
-
 import { PublicReviews } from '@/components/reviews/reviews';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -32,6 +30,7 @@ import { useProductEngagement } from '@/hooks/useProductEngagement';
 import { useDiscoveryPreferences } from '@/lib/discovery-preferences';
 import styles from './ProductDetail.module.css';
 import type { PublicProduct } from '@/hooks/usePublicCatalog';
+import CustomSelect from '../ui/customSelect';
 
 type Variant = PublicProduct['variants'][number];
 type SellingUnit = Variant['units'][number];
@@ -450,42 +449,40 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
             <section className={styles.buyPanel}>
               <label className={styles.field}>
                 Choose your option
-                <Select
+                <CustomSelect
                   value={selected.variantId}
-                  onChange={(event) => chooseVariant(event.target.value)}
+                  options={item.variants.map((variant) => ({
+                    value: variant.id,
+                    label: `${optionName(variant)}${variant.available ? '' : ' · Unavailable'}`,
+                  }))}
+                  onChange={(value) => chooseVariant(value)}
                   disabled={!item.variants.length}
-                >
-                  {item.variants.map((variant) => (
-                    <option key={variant.id} value={variant.id} disabled={!variant.available}>
-                      {optionName(variant)}
-                      {variant.available ? '' : ' · Unavailable'}
-                    </option>
-                  ))}
-                </Select>
+                />
               </label>
               <div className={styles.formGrid}>
                 <label className={styles.field}>
                   Selling measure
-                  <Select
+                  <CustomSelect
                     value={selected.unitId}
                     disabled={!variant?.units.length}
-                    onChange={(event) => {
-                      const next = variant?.units.find((unit) => unit.id === event.target.value);
+                    options={
+                      variant?.units.map((unit) => ({
+                        value: unit.id,
+                        label: `${unit.name}${unit.available === false ? ' · Unavailable' : ''}`,
+                      })) || []
+                    }
+                    onChange={(value) => {
+                      const next = variant?.units.find((unit) => unit.id === value);
+
                       setSelected((current) => ({
                         ...current,
-                        unitId: event.target.value,
+                        unitId: value,
                         quantity: firstQuantity(next),
                       }));
+
                       setNegotiating(false);
                     }}
-                  >
-                    {variant?.units.map((unit) => (
-                      <option key={unit.id} value={unit.id} disabled={unit.available === false}>
-                        {unit.name}
-                        {unit.available === false ? ' · Unavailable' : ''}
-                      </option>
-                    ))}
-                  </Select>
+                  />
                 </label>
                 <label className={styles.field}>
                   Quantity

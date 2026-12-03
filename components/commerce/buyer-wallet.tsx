@@ -1,8 +1,6 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
-
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import axios from 'axios';
@@ -11,6 +9,7 @@ import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import CheckoutShell from './checkout-shell';
 import styles from './checkout.module.css';
+import CustomSelect from '../ui/customSelect';
 
 type Bank = {
   id: string;
@@ -305,18 +304,19 @@ export default function BuyerWallet() {
                       <fieldset disabled={busy || !!command}>
                         <label>
                           Bank
-                          <Select
-                            required
+                          <CustomSelect
+                            label="Select your bank"
                             value={bankCode}
-                            onChange={(e) => setBankCode(e.target.value)}
-                          >
-                            <option value="">Select your bank</option>
-                            {bankList.data?.map((b) => (
-                              <option key={b.code} value={b.code}>
-                                {b.name}
-                              </option>
-                            ))}
-                          </Select>
+                            required
+                            options={[
+                              { value: '', label: 'Select your bank' },
+                              ...(bankList.data?.map((b) => ({
+                                value: b.code,
+                                label: b.name,
+                              })) || []),
+                            ]}
+                            onChange={(value) => setBankCode(value)}
+                          />
                         </label>
                         <label>
                           Account number

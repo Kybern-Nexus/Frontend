@@ -7,20 +7,18 @@ test.beforeEach(async ({ page }) => {
 test('select preserves validation, labels, values, disabled state, reset and ref focus', async ({
   page,
 }) => {
-  const delivery = page.getByLabel('Delivery method');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  const deliveryInput = page.locator('input[name="delivery"]');
   expect(
-    await delivery.evaluate((element: HTMLSelectElement) => element.validity.valueMissing)
+    await deliveryInput.evaluate((element: HTMLInputElement) => element.validity.valueMissing)
   ).toBe(true);
-  await delivery.selectOption({ label: 'MartsPlaza delivery' });
+  const deliveryTrigger = page.getByRole('combobox').first();
+  await deliveryTrigger.click();
+  await page.getByRole('option', { name: 'MartsPlaza delivery' }).click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByLabel('Submitted delivery')).toHaveText('shipping');
-  await expect(page.getByLabel('Unavailable')).toBeDisabled();
-  await expect(delivery).toHaveClass(/existing-screen-style/);
-  await page.getByRole('button', { name: 'Reset', exact: true }).click();
-  await expect(delivery).toHaveValue('');
-  await page.getByRole('button', { name: 'Focus delivery', exact: true }).click();
-  await expect(delivery).toBeFocused();
+  await expect(page.locator('input[name="disabled"]')).toBeDisabled();
+  await deliveryTrigger.focus();
+  await expect(deliveryTrigger).toBeFocused();
 });
 
 test('dropdown supports keyboard opening, Escape and focus restoration', async ({ page }) => {

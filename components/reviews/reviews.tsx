@@ -1,7 +1,6 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
 import { FormEvent, useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -11,6 +10,7 @@ import { ArrowLeft, Star } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import CheckoutShell from '@/components/commerce/checkout-shell';
+import CustomSelect from '../ui/customSelect';
 
 type Review = {
   id: string;
@@ -168,12 +168,16 @@ function Thread({ review }: { review: Review }) {
           <summary>Report this review</summary>
           <label>
             Reason
-            <Select value={reason} onChange={(e) => setReason(e.target.value)}>
-              <option value="abuse">Abuse</option>
-              <option value="personal_information">Personal information</option>
-              <option value="spam">Spam</option>
-              <option value="other">Other</option>
-            </Select>
+            <CustomSelect
+              value={reason}
+              onChange={(value) => setReason(value)}
+              options={[
+                { value: 'abuse', label: 'Abuse' },
+                { value: 'personal_information', label: 'Personal information' },
+                { value: 'spam', label: 'Spam' },
+                { value: 'other', label: 'Other' },
+              ]}
+            />
           </label>
           <button className={button} disabled={report.isPending} onClick={() => report.mutate()}>
             Record report

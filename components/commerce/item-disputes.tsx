@@ -1,7 +1,6 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
 
 import { useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,6 +12,7 @@ import DisputeResolution, { type Resolution } from './dispute-resolution';
 import DecisionReview, { type HumanDecision } from './decision-review';
 import ReturnReadiness, { type ReturnReadinessData } from './return-readiness';
 import ReturnWorkflow, { type ReturnFlow } from './return-workflow';
+import CustomSelect from '../ui/customSelect';
 
 type Item = {
   item_id: string;
@@ -599,26 +599,25 @@ export default function ItemDisputes({
                 ))}
               <label className="block text-sm font-medium">
                 What happened?
-                <Select
-                  required
+                <CustomSelect
                   value={reason}
-                  onChange={(event) => {
+                  required
+                  options={[
+                    { value: '', label: 'Choose a reason' },
+                    ...Object.entries(reasons)
+                      .filter(
+                        ([value]) => value !== 'change_of_mind' || data.change_of_mind?.available
+                      )
+                      .map(([value, label]) => ({
+                        value,
+                        label,
+                      })),
+                  ]}
+                  onChange={(value) => {
                     setAck(false);
-                    setReason(event.target.value);
+                    setReason(value);
                   }}
-                  className="mt-1.5 block w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2.5 text-sm"
-                >
-                  <option value="">Choose a reason</option>
-                  {Object.entries(reasons)
-                    .filter(
-                      ([value]) => value !== 'change_of_mind' || data.change_of_mind?.available
-                    )
-                    .map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                </Select>
+                />
               </label>
               {reason === 'change_of_mind' && (
                 <fieldset className={styles.notice}>

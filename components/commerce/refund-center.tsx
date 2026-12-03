@@ -1,13 +1,13 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
 
 import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
 import styles from './checkout.module.css';
+import CustomSelect from '../ui/customSelect';
 
 type Bank = {
   id: string;
@@ -171,19 +171,19 @@ function BankForm({
         <fieldset disabled={busy || !!command} className="space-y-3">
           <label className="block">
             Bank
-            <Select
-              required
-              className="block border p-2"
+            <CustomSelect
+              label="Choose your bank"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
-            >
-              <option value="">Choose your bank</option>
-              {banks.data?.map((b) => (
-                <option key={b.code} value={b.code}>
-                  {b.name}
-                </option>
-              ))}
-            </Select>
+              options={[
+                { value: '', label: 'Choose your bank' },
+                ...(banks.data?.map((b) => ({
+                  value: b.code,
+                  label: b.name,
+                })) || []),
+              ]}
+              onChange={(value) => setCode(value)}
+              required
+            />
           </label>
           <label className="block">
             Account number

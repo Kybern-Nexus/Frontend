@@ -1,13 +1,12 @@
 'use client';
 
-import { Select } from '@/components/ui/select';
-
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import api from '@/config/axiosConfig';
 import type { DisputeCard } from '@/components/commerce/item-disputes';
 import styles from '@/components/commerce/checkout.module.css';
 import own from './CaseActions.module.css';
+import CustomSelect from '../ui/customSelect';
 
 type Outcome = 'refund_without_return' | 'return_for_refund' | 'keep_without_refund';
 type Snapshot = DisputeCard & { case_version: string; requires_return_resolution?: boolean };
@@ -157,41 +156,50 @@ export default function CaseActions({
                 <label htmlFor={`${formId}-outcome-${itemIndex}`}>
                   {item.product_name} · {item.variant_name} · {item.quantity} {item.unit_name}
                 </label>
-                <Select
-                  id={`${formId}-outcome-${itemIndex}`}
-                  required
+                <CustomSelect
+                  label="Choose an outcome"
                   value={choices[item.item_id] ?? ''}
-                  onChange={(event) =>
-                    setChoices((old) => ({ ...old, [item.item_id]: event.target.value }))
+                  required
+                  options={outcomes.map((option) => ({
+                    value: option.value,
+                    label: option.label,
+                  }))}
+                  onChange={(value) =>
+                    setChoices((old) => ({
+                      ...old,
+                      [item.item_id]: value,
+                    }))
                   }
-                >
-                  <option value="">Choose an outcome</option>
-                  {outcomes.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </Select>
+                />
               </div>
             ))}
             {current && (
               <div className={own.itemField}>
                 <label htmlFor={`${formId}-return`}>Return handling</label>
-                <Select
-                  required={data.requires_return_resolution}
-                  id={`${formId}-return`}
+                <CustomSelect
+                  label="Return Handling"
                   value={returnHandling}
-                  onChange={(event) => setReturnHandling(event.target.value)}
-                >
-                  <option value="">Keep existing return handling</option>
-                  <option value="accept_received_return">
-                    Accept the verified received return
-                  </option>
-                  <option value="waive_return">Waive return and refund without return</option>
-                  <option value="replace_arrangements">
-                    Require replacement return arrangements
-                  </option>
-                </Select>
+                  required={data.requires_return_resolution}
+                  options={[
+                    {
+                      value: '',
+                      label: 'Keep existing return handling',
+                    },
+                    {
+                      value: 'accept_received_return',
+                      label: 'Accept the verified received return',
+                    },
+                    {
+                      value: 'waive_return',
+                      label: 'Waive return and refund without return',
+                    },
+                    {
+                      value: 'replace_arrangements',
+                      label: 'Require replacement return arrangements',
+                    },
+                  ]}
+                  onChange={(value) => setReturnHandling(value)}
+                />
               </div>
             )}
             <label htmlFor={`${formId}-rationale`}>Decision rationale</label>
@@ -236,24 +244,31 @@ export default function CaseActions({
             <p style={{ whiteSpace: 'pre-wrap' }}>{review.reason}</p>
             <fieldset disabled={locked}>
               <label htmlFor={`${formId}-assessment-action-${index}`}>Review assessment</label>
-              <Select
-                id={`${formId}-assessment-action-${index}`}
-                required
+              <CustomSelect
+                label="Choose an assessment"
                 value={assessments[review.id]?.action ?? ''}
-                onChange={(event) =>
+                required
+                options={[
+                  { value: '', label: 'Choose an assessment' },
+                  {
+                    value: 'review_accepted',
+                    label: 'Accept for reconsideration',
+                  },
+                  {
+                    value: 'review_rejected',
+                    label: 'Reject review request',
+                  },
+                ]}
+                onChange={(value) =>
                   setAssessments((old) => ({
                     ...old,
                     [review.id]: {
                       reason: old[review.id]?.reason ?? '',
-                      action: event.target.value,
+                      action: value,
                     },
                   }))
                 }
-              >
-                <option value="">Choose an assessment</option>
-                <option value="review_accepted">Accept for reconsideration</option>
-                <option value="review_rejected">Reject review request</option>
-              </Select>
+              />
               <label htmlFor={`${formId}-assessment-${index}`}>Assessment rationale</label>
               <textarea
                 id={`${formId}-assessment-${index}`}

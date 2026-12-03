@@ -1,7 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import React, { useState, useEffect, useSyncExternalStore, useRef, useId } from 'react';
+import { useState, useEffect, useSyncExternalStore, useRef, useId } from 'react';
 import Image from 'next/image';
 import { X, Copy, Check, Share2, Mail } from 'lucide-react';
 import Modal from '@/components/modal/modal';

@@ -1,7 +1,6 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
 import DisputeLinks, { type DisputeLink } from '@/components/commerce/dispute-links';
 
 import React, { useState, useId, FormEvent } from 'react';
@@ -15,6 +14,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { isAxiosError } from 'axios';
 import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 import styles from './MerchantConversations.module.css';
+import CustomSelect from '../ui/customSelect';
 
 interface StoreData {
   id: string;
@@ -396,21 +396,22 @@ function MerchantConversationWorkspace() {
 
               <label className={styles.selectionField}>
                 Product negotiation
-                <Select
-                  aria-label="Product negotiation"
-                  className={styles.selectionSelect}
+                <CustomSelect
+                  label="Product negotiation"
                   value={activeNegotiation?.id || ''}
                   disabled={sending || Boolean(pendingMessage) || controlling}
-                  onChange={(e) => setSelectedNegotiationId(e.target.value)}
-                >
-                  <option value="">Choose a recent negotiation</option>
-                  {conversation.negotiations.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.product_name} · {item.variant_name} · {item.quantity} {item.unit_name} ·{' '}
-                      {item.state}
-                    </option>
-                  ))}
-                </Select>
+                  onChange={(value) => setSelectedNegotiationId(value)}
+                  options={[
+                    {
+                      value: '',
+                      label: 'Choose a recent negotiation',
+                    },
+                    ...conversation.negotiations.map((item) => ({
+                      value: item.id,
+                      label: `${item.product_name} · ${item.variant_name} · ${item.quantity} ${item.unit_name} · ${item.state}`,
+                    })),
+                  ]}
+                />
               </label>
               {activeNegotiation && !activeProduct && (
                 <p role="status">

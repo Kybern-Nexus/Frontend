@@ -1,11 +1,9 @@
 'use client';
-
-import { Select } from '@/components/ui/select';
-
 import { useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import api from '@/config/axiosConfig';
 import styles from './checkout.module.css';
+import CustomSelect from '../ui/customSelect';
 
 const outcomes = {
   refund_without_return: 'Refund affected quantities without a return',
@@ -233,18 +231,15 @@ export default function DisputeResolution({
           <label className="block" htmlFor={`resolution-outcome-${caseId}`}>
             Proposed outcome
           </label>
-          <Select
-            id={`resolution-outcome-${caseId}`}
+          <CustomSelect
             value={outcome}
             disabled={blocked}
-            onChange={(event) => setOutcome(event.target.value as Outcome)}
-          >
-            {Object.entries(outcomes).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
+            options={Object.entries(outcomes).map(([value, label]) => ({
+              value,
+              label,
+            }))}
+            onChange={(value) => setOutcome(value as Outcome)}
+          />
           <button className={styles.link} type="submit" disabled={blocked}>
             {displayed ? 'Propose a new case resolution' : 'Propose case resolution'}
           </button>

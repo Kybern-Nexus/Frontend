@@ -1,9 +1,8 @@
 'use client';
-
-import { Select } from '@/components/ui/select';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
+import CustomSelect from '../ui/customSelect';
 
 type Store = { id: string; name: string; location: string };
 export default function StorePicker({ onChange }: { onChange: (store: Store | null) => void }) {
@@ -34,23 +33,21 @@ export default function StorePicker({ onChange }: { onChange: (store: Store | nu
       </label>
       <label className="block">
         Store
-        <Select
-          className="block w-full rounded border p-2"
+        <CustomSelect
           value={selected}
+          options={[
+            { value: '', label: 'Choose a store' },
+            ...(stores.data?.map((store) => ({
+              value: store.id,
+              label: `${store.name}${store.location ? ` · ${store.location}` : ''}`,
+            })) ?? []),
+          ]}
           disabled={search.length < 2 || stores.isFetching || stores.isError}
-          onChange={(event) => {
-            setSelected(event.target.value);
-            onChange(stores.data?.find((store) => store.id === event.target.value) ?? null);
+          onChange={(value) => {
+            setSelected(value);
+            onChange(stores.data?.find((store) => store.id === value) ?? null);
           }}
-        >
-          <option value="">Choose a store</option>
-          {stores.data?.map((store) => (
-            <option key={store.id} value={store.id}>
-              {store.name}
-              {store.location ? ` · ${store.location}` : ''}
-            </option>
-          ))}
-        </Select>
+        />
       </label>
       <p role="status">
         {search.length < 2

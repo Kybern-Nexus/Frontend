@@ -1,8 +1,6 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
-
 import { useState } from 'react';
 import Modal from '@/components/modal/modal';
 import Link from 'next/link';
@@ -38,6 +36,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 
 import styles from './MerchantDashboard.module.css';
+import CustomSelect from '../ui/customSelect';
 
 type Store = {
   id: string;
@@ -587,16 +586,16 @@ export default function MerchantDashboard() {
                     {operations?.timezone ?? 'Store timezone'}
                   </p>
                 </div>
-                <Select
-                  className={styles.reportPeriodSelect}
+                <CustomSelect
+                  label="Reporting Period"
                   value={reportPeriod}
-                  onChange={(e) => setReportPeriod(Number(e.target.value))}
-                  aria-label="Select reporting period"
-                >
-                  <option value={1}>Today</option>
-                  <option value={7}>Last 7 days</option>
-                  <option value={30}>Last 30 days</option>
-                </Select>
+                  onChange={(value) => setReportPeriod(Number(value))}
+                  options={[
+                    { value: 1, label: 'Today' },
+                    { value: 7, label: 'Last 7 days' },
+                    { value: 30, label: 'Last 30 days' },
+                  ]}
+                />
               </div>
               {fulfilments.isError || fulfilments.isPending ? (
                 <p role="status">
@@ -1040,14 +1039,15 @@ export default function MerchantDashboard() {
             <form onSubmit={saveAvailability}>
               <div className={styles.modalField}>
                 <label htmlFor="merchant_presence_select">Merchant availability</label>
-                <Select
-                  id="merchant_presence_select"
+                <CustomSelect
+                  label="Merchant Presence"
                   value={presence}
-                  onChange={(e) => setPresence(e.target.value as 'available' | 'away')}
-                >
-                  <option value="available">Available</option>
-                  <option value="away">Away</option>
-                </Select>
+                  options={[
+                    { value: 'available', label: 'Available' },
+                    { value: 'away', label: 'Away' },
+                  ]}
+                  onChange={(value) => setPresence(value as 'available' | 'away')}
+                />
               </div>
 
               <div className="flex items-center gap-3 mb-4">

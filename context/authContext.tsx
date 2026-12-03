@@ -15,11 +15,11 @@ if (
   };
 }
 
-import React, { createContext, ReactNode, useState, useEffect, useCallback, useRef } from 'react';
+import { createContext, ReactNode, useState, useEffect, useCallback, useRef } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { notify } from '@/lib/feedback';
 import { isAxiosError } from 'axios';
+import toast from 'react-hot-toast';
 import { passwordSignInError } from '@/lib/auth-redirect-errors';
 import apiClient from '../config/axiosConfig';
 import { setSessionUser, clearAuthTokens } from '@/utils/auth';
@@ -136,14 +136,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Google OAuth login
   const googleLogin = async (provider: 'google' | 'facebook') => {
     if (provider !== 'google') {
-      notify.error('This sign-in provider is not available yet');
+      toast.error('This sign-in provider is not available yet');
       return;
     }
     try {
       const { data } = await apiClient.post('/api/v1/auth/google/start');
       window.location.assign(data.authorization_url);
     } catch {
-      notify.error('Google sign-in is unavailable right now. Try again or use your email.');
+      toast.error('Google sign-in is unavailable right now. Try again or use your email.');
     }
   };
 
@@ -160,11 +160,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       invalidateCSRF();
       announce();
       clearConversationReturn();
-      notify.success('Logged out successfully');
+      toast.success('Logged out successfully');
       router.push('/');
     },
     onError: (error: any) => {
-      notify.error(error.response?.data?.detail || 'Could not confirm sign-out. Please retry.');
+      toast.error(error.response?.data?.detail || 'Could not confirm sign-out. Please retry.');
     },
   });
 
@@ -177,12 +177,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return res.data;
     },
     onSuccess: (data, variables) => {
-      notify.success(data.message || 'Registration successful! Verify your email.');
+      toast.success(data.message || 'Registration successful! Verify your email.');
       if (variables?.email) setUserEmail(variables.email);
       router.push('/verify-email');
     },
     onError: (error: any) => {
-      notify.error(error.response?.data?.detail || error.message || 'Registration failed');
+      toast.error(error.response?.data?.detail || error.message || 'Registration failed');
     },
   });
 
@@ -210,8 +210,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       announce();
       setUser(user_data);
 
-      notify.dismiss('martsplaza-password-sign-in-error');
-      notify.success(data.message || 'Login successful!');
+      toast.dismiss('martsplaza-password-sign-in-error');
+      toast.success(data.message || 'Login successful!');
 
       if (user_data.role === 'MERCHANT') router.push('/seller');
       else if (user_data.role === 'BUYER')
@@ -237,7 +237,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         ? 'Please verify your email before signing in.'
         : passwordSignInError(isAxiosError(error) ? error.response?.status : undefined);
       const toastId = 'martsplaza-password-sign-in-error';
-      notify.error(message, { id: toastId });
+      toast.error(message, { id: toastId });
     },
   });
 
@@ -261,11 +261,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return res.data;
     },
     onSuccess: (data) => {
-      notify.success(data.message || 'Password reset successfully!');
+      toast.success(data.message || 'Password reset successfully!');
       router.push(data.email_verification_required ? '/verify-email' : '/login');
     },
     onError: (error: any) => {
-      notify.error(error.response?.data?.detail || 'Password reset failed');
+      toast.error(error.response?.data?.detail || 'Password reset failed');
     },
   });
 
@@ -285,12 +285,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return res.data;
     },
     onSuccess: (data) => {
-      notify.success(data.message || 'Password reset email sent!');
+      toast.success(data.message || 'Password reset email sent!');
       setUserEmail('');
       router.push('/check-email');
     },
     onError: (error: any) => {
-      notify.error(error.response?.data?.detail || 'Failed to send reset email');
+      toast.error(error.response?.data?.detail || 'Failed to send reset email');
     },
   });
 
@@ -310,17 +310,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return res.data;
     },
     onSuccess: (data) => {
-      notify.success(data.message || 'Verification email sent!');
+      toast.success(data.message || 'Verification email sent!');
     },
     onError: (error: any) => {
-      notify.error(error.response?.data?.detail || 'Failed to resend verification email');
+      toast.error(error.response?.data?.detail || 'Failed to resend verification email');
     },
   });
 
   const resendEmail = async (email?: string) => {
     const targetEmail = email || userEmail;
     if (!targetEmail) {
-      notify.error('Email address not specified.');
+      toast.error('Email address not specified.');
       return;
     }
     setIsLoading(true);
@@ -360,7 +360,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     },
     onSuccess: (data) => {
       if (!data.user_data) throw new Error('Could not confirm the updated role');
-      notify.success(data.message || 'Role updated successfully!');
+      toast.success(data.message || 'Role updated successfully!');
       queryClient.clear();
       invalidateCSRF();
       setUser(data.user_data);
@@ -375,7 +375,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       clearConversationReturn();
     },
     onError: (error: any) => {
-      notify.error(error.response?.data?.detail || 'Failed to select user type');
+      toast.error(error.response?.data?.detail || 'Failed to select user type');
     },
   });
 

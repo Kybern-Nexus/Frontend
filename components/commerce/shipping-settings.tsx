@@ -1,13 +1,12 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
-
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import api from '@/config/axiosConfig';
 import dash from '@/components/seller/MerchantDashboard.module.css';
+import CustomSelect from '../ui/customSelect';
 
 type Origin = {
   recipient: string;
@@ -174,51 +173,46 @@ function ShippingForm({
             </label>
             <label className="text-sm">
               Shipping category
-              <Select
-                aria-label="Shipping category"
-                className={input}
-                required
+              <CustomSelect
+                label="Shipping category"
                 value={p.category_id || ''}
-                onChange={(e) => change(i, { ...p, category_id: Number(e.target.value) })}
-              >
-                <option value="" disabled>
-                  Choose category
-                </option>
-                {!categories.some((c) => c.id === p.category_id) && p.category_id > 0 && (
-                  <option value={p.category_id} disabled>
-                    Category needs updating
-                  </option>
-                )}
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
+                required
+                options={[
+                  ...(!categories.some((c) => c.id === p.category_id) && p.category_id > 0
+                    ? [
+                        {
+                          value: p.category_id,
+                          label: 'Category needs updating',
+                        },
+                      ]
+                    : []),
+                  ...categories.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                  })),
+                ]}
+                onChange={(value) => change(i, { ...p, category_id: Number(value) })}
+              />
             </label>
             <label className="text-sm">
               Product base unit
-              <Select
-                aria-label="Product base unit"
-                className={input}
+              <CustomSelect
+                label="Product base unit"
                 value={`${p.quantity_kind}:${p.base_unit}`}
-                onChange={(e) => {
-                  const basis = bases.find(
-                    (b) => `${b.quantity_kind}:${b.base_unit}` === e.target.value
-                  );
-                  if (basis) change(i, { ...p, ...basis });
+                options={bases.map((b) => ({
+                  value: `${b.quantity_kind}:${b.base_unit}`,
+                  label: `${b.base_unit} (${
+                    b.quantity_kind === 'count' ? 'counted items' : 'measured quantity'
+                  })`,
+                }))}
+                onChange={(value) => {
+                  const basis = bases.find((b) => `${b.quantity_kind}:${b.base_unit}` === value);
+
+                  if (basis) {
+                    change(i, { ...p, ...basis });
+                  }
                 }}
-              >
-                {bases.map((b) => (
-                  <option
-                    key={`${b.quantity_kind}:${b.base_unit}`}
-                    value={`${b.quantity_kind}:${b.base_unit}`}
-                  >
-                    {b.base_unit} (
-                    {b.quantity_kind === 'count' ? 'counted items' : 'measured quantity'})
-                  </option>
-                ))}
-              </Select>
+              />
             </label>
             <label className="text-sm">
               Content weight (kg) per {p.base_unit}
@@ -354,28 +348,30 @@ function ShippingForm({
           {data.variants.map((v) => (
             <label key={v.variant_id} className="block text-sm">
               {v.name}
-              <Select
-                aria-label={v.name}
-                className={input}
+              <CustomSelect
+                label={v.name}
                 value={assignments.find((a) => a.variant_id === v.variant_id)?.profile_id ?? ''}
-                onChange={(e) =>
+                options={[
+                  {
+                    value: '',
+                    label: 'Delivery not configured',
+                  },
+                  ...profiles
+                    .filter(
+                      (p) => p.quantity_kind === v.quantity_kind && p.base_unit === v.base_unit
+                    )
+                    .map((p) => ({
+                      value: String(p.id),
+                      label: p.name || 'Unnamed profile',
+                    })),
+                ]}
+                onChange={(value) =>
                   setAssignments([
                     ...assignments.filter((a) => a.variant_id !== v.variant_id),
-                    ...(e.target.value
-                      ? [{ variant_id: v.variant_id, profile_id: e.target.value }]
-                      : []),
+                    ...(value ? [{ variant_id: v.variant_id, profile_id: String(value) }] : []),
                   ])
                 }
-              >
-                <option value="">Delivery not configured</option>
-                {profiles
-                  .filter((p) => p.quantity_kind === v.quantity_kind && p.base_unit === v.base_unit)
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name || 'Unnamed profile'}
-                    </option>
-                  ))}
-              </Select>
+              />
             </label>
           ))}
         </fieldset>

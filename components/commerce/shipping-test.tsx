@@ -1,8 +1,6 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { Select } from '@/components/ui/select';
-
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -12,6 +10,7 @@ import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { money, parseFee } from '@/lib/fulfilment';
 import styles from './checkout.module.css';
+import CustomSelect from '../ui/customSelect';
 
 const root = '/api/v1/commerce/shipping';
 const field =
@@ -255,6 +254,8 @@ function AddressForm({
   cities: string[];
   states: string[];
 }) {
+  const [selectedCity, setSelectedCity] = useState('');
+  const [selectedState, setSelectedState] = useState('');
   const [nonce, setNonce] = useState(() => crypto.randomUUID());
   const command = useMutation({
     mutationFn: async (data: FormData) =>
@@ -282,6 +283,7 @@ function AddressForm({
     command.mutate(new FormData(event.currentTarget));
   }
   const title = purpose === 'origin' ? 'Pickup address' : 'Destination address';
+
   return (
     <form
       onSubmit={submit}
@@ -306,12 +308,18 @@ function AddressForm({
       </label>
       <label className="block">
         City
-        {cities.length && !cities.includes('*') ? (
-          <Select name="city" className={field} required>
-            {cities.map((city) => (
-              <option key={city}>{city}</option>
-            ))}
-          </Select>
+        {cities.length > 0 && !cities.includes('*') ? (
+          <CustomSelect
+            label="City"
+            name="city"
+            value={selectedCity}
+            options={cities.map((city) => ({
+              value: city,
+              label: city,
+            }))}
+            onChange={setSelectedCity}
+            required
+          />
         ) : (
           <input
             name="city"
@@ -326,12 +334,18 @@ function AddressForm({
       </label>
       <label className="block">
         State
-        {states.length && !states.includes('*') ? (
-          <Select name="state" className={field} required>
-            {states.map((state) => (
-              <option key={state}>{state}</option>
-            ))}
-          </Select>
+        {states.length > 0 && !states.includes('*') ? (
+          <CustomSelect
+            label="State"
+            name="state"
+            value={selectedState}
+            options={states.map((state) => ({
+              value: state,
+              label: state,
+            }))}
+            onChange={(value) => setSelectedState(value)}
+            required
+          />
         ) : (
           <input
             name="state"
@@ -392,6 +406,9 @@ function QuoteForm({
   consent: boolean;
   refresh: () => void;
 }) {
+  const [serviceType, setServiceType] = useState('pickup');
+  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedAddress, setSelectedAddress] = useState('');
   const { user } = useAuth();
   const [nonce, setNonce] = useState(() => crypto.randomUUID());
   const categories = useQuery({
@@ -457,44 +474,43 @@ function QuoteForm({
       {(['origin', 'destination'] as const).map((purpose) => (
         <label className="block" key={purpose}>
           {purpose === 'origin' ? 'Validated pickup address' : 'Validated destination'}
-          <Select
-            aria-label={purpose === 'origin' ? 'Validated pickup address' : 'Validated destination'}
+          <CustomSelect
+            label={purpose === 'origin' ? 'Validated pickup address' : 'Validated destination'}
             name={purpose}
-            className={field}
+            value={selectedAddress}
             required
-            defaultValue=""
-          >
-            <option value="" disabled>
-              Choose an address
-            </option>
-            {addresses
-              .filter((a) => a.result?.purpose === purpose)
-              .map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.result?.label} — {a.result?.formatted_address}
-                </option>
-              ))}
-          </Select>
+            options={[
+              {
+                value: '',
+                label: 'Choose an address',
+              },
+              ...addresses
+                .filter((a) => a.result?.purpose === purpose)
+                .map((a) => ({
+                  value: a.id,
+                  label: `${a.result?.label} — ${a.result?.formatted_address}`,
+                })),
+            ]}
+            onChange={(value) => setSelectedAddress(value)}
+          />
         </label>
       ))}
       <label className="block">
         Package category
-        <Select
-          aria-label="Package category"
+        <CustomSelect
+          label="Package category"
           name="category"
-          className={field}
+          value={selectedCategory}
           required
-          defaultValue=""
-        >
-          <option value="" disabled>
-            Choose a category
-          </option>
-          {categories.data?.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
+          options={[
+            { value: '', label: 'Choose a category' },
+            ...(categories.data?.map((c) => ({
+              value: c.id,
+              label: c.name,
+            })) || []),
+          ]}
+          onChange={(value) => setSelectedCategory(value)}
+        />
       </label>
       {categories.isError && (
         <InlineAlert as="p" role="alert">
@@ -513,10 +529,23 @@ function QuoteForm({
       </p>
       <label className="block">
         Courier service
-        <Select name="service_type" className={field}>
-          <option value="pickup">Courier collects at the pickup address</option>
-          <option value="dropoff">Merchant takes the parcel to a courier station</option>
-        </Select>
+        <CustomSelect
+          label="Service Type"
+          name="service_type"
+          value={serviceType}
+          options={[
+            {
+              value: 'pickup',
+              label: 'Courier collects at the pickup address',
+            },
+            {
+              value: 'dropoff',
+              label: 'Merchant takes the parcel to a courier station',
+            },
+          ]}
+          onChange={setServiceType}
+          required
+        />
       </label>
       <label className="block">
         Item name
@@ -604,6 +633,7 @@ function QuoteForm({
   );
 }
 export default function ShippingTest() {
+  const [selectedCity, setSelectedCity] = useState('');
   const { user, isInitializing } = useAuth();
   const searchParams = useSearchParams();
   const orderId = searchParams?.get('order_id') || null;

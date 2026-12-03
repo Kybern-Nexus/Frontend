@@ -1,8 +1,7 @@
 'use client';
 import { InlineAlert } from '@/components/ui/inline-alert';
 import { notificationLink } from '@/lib/notification-links';
-
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Bell, Check, Trash2, ArrowRight } from 'lucide-react';
