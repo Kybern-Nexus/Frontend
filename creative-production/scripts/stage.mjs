@@ -3,6 +3,7 @@ import { resolve, join, relative, sep, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { makeSoundtrack } from './soundtrack.mjs';
+import { makeJourneyScore } from './journey-score.mjs';
 
 const workspace = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const captureRoot = resolve(workspace, '..', 'test-results');
@@ -10,6 +11,11 @@ const selection = [
   { key: 'product', suite: 'marketing', scene: 'mobile-feed', id: 'product-card' },
   { key: 'message', suite: 'marketing-conversations', scene: 'mobile-buyer', id: 'message-container' },
   { key: 'deal', suite: 'marketing-conversations', scene: 'mobile-buyer', id: 'deal-review-panel' },
+];
+
+const connectedSelection = [
+  { key: 'selector', suite: 'marketing-conversations', scene: 'mobile-buyer', id: 'negotiation-selector' },
+  { key: 'offer', suite: 'marketing-conversations', scene: 'mobile-buyer', id: 'review-offer-control' },
 ];
 
 export function inside(root, candidate) {
@@ -52,8 +58,8 @@ async function json(root, candidate) {
   return JSON.parse(await readFile(await containedFile(root, candidate), 'utf8'));
 }
 
-export async function stageLibrary(indexPath, { reviewed = false, logo = null } = {}) {
-  if (!reviewed) throw new Error('Review the three selected demo PNGs and rerun with --reviewed.');
+export async function stageLibrary(indexPath, { reviewed = false, logo = null, connected = false } = {}) {
+  if (!reviewed) throw new Error('Review all selected demo PNGs and rerun with --reviewed.');
   const libraryRoot = join(captureRoot, 'marketing-library');
   const libraryFile = await containedFile(libraryRoot, resolve(indexPath));
   if (!libraryFile.endsWith(sep + 'index.json')) throw new Error('Select a generated library index.json');
@@ -63,7 +69,7 @@ export async function stageLibrary(indexPath, { reviewed = false, logo = null } 
   const assets = {};
   const provenance = [];
   const sourceBytes = [];
-  for (const target of selection) {
+  for (const target of connected ? [...selection, ...connectedSelection] : selection) {
     const matches = library.suites.filter((item) => item.name === target.suite);
     if (matches.length !== 1) throw new Error('Missing or duplicate library suite');
     const suite = matches[0];
@@ -120,12 +126,20 @@ export async function stageLibrary(indexPath, { reviewed = false, logo = null } 
       product: assets.product, message: assets.message, deal: assets.deal,
       logo: assets.logo || null, audio: prefix + '/score.wav',
     };
+    if (connected) {
+      await writeFile(join(destination, 'journey-score.wav'), makeJourneyScore(), { mode: 0o600 });
+      props.connected = {
+        product: assets.product, selector: assets.selector, offer: assets.offer,
+        deal: assets.deal, logo: assets.logo || null, audio: prefix + '/journey-score.wav',
+      };
+    }
     await writeFile(join(destination, 'provenance.json'), JSON.stringify({
-      version: 1, reviewRequired: true, provenance, audio: 'original procedural pilot score; listening review pending',
+      version: 1, reviewRequired: true, provenance, connected,
+      audio: connected ? 'two independent original procedural scores; listening review pending' : 'original procedural pilot score; listening review pending',
     }, null, 2) + '\n', { mode: 0o600 });
     await writeFile(temporary, JSON.stringify(props, null, 2) + '\n', { mode: 0o600 });
     await rename(temporary, generated);
-    console.log('Staged three reviewed component PNGs and a provisional score.');
+    console.log('Staged ' + (connected ? 'five' : 'three') + ' reviewed component PNGs and provisional score(s).');
     console.log('Internal preview only. No source origin, full screenshot, account data or session state copied as metadata.');
     if (!logo) console.log('No official logo supplied; pilot uses plain text, not a substitute logo.');
     return props;
@@ -140,12 +154,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const [index, ...flags] = process.argv.slice(2);
   const logoIndex = flags.indexOf('--logo');
   const logo = logoIndex >= 0 ? flags[logoIndex + 1] : null;
-  const recognized = flags.filter((value, i) => value !== '--reviewed' && value !== '--logo' && (logoIndex < 0 || i !== logoIndex + 1));
+  const recognized = flags.filter((value, i) => value !== '--reviewed' && value !== '--logo' && value !== '--connected' && (logoIndex < 0 || i !== logoIndex + 1));
   if (!index || !flags.includes('--reviewed') || (logoIndex >= 0 && (!logo || logo.startsWith('--'))) || recognized.length) {
-    console.error('Usage: npm run stage -- ../test-results/marketing-library/RUN/index.json --reviewed [--logo /path/to/official.png]');
+    console.error('Usage: npm run stage -- ../test-results/marketing-library/RUN/index.json --reviewed [--connected] [--logo /path/to/official.png]');
     process.exitCode = 1;
   } else {
-    stageLibrary(index, { reviewed: true, logo }).catch((error) => {
+    stageLibrary(index, { reviewed: true, logo, connected: flags.includes('--connected') }).catch((error) => {
       console.error(error instanceof Error ? error.message : 'Staging failed');
       process.exitCode = 1;
     });
