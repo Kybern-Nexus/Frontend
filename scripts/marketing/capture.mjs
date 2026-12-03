@@ -2,9 +2,10 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import { marketingOrigin } from './origin.mjs';
+import { createExtractor } from './components.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DEV_ORIGIN = 'https://dev.martsplaza.com';
 const VIEWPORTS = [
   { name: 'mobile', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
   { name: 'desktop', viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false },
@@ -28,15 +29,7 @@ export function readConfig(env = process.env) {
   if (env.MARKETING_DEMO_DATA_CONFIRMED !== '1') {
     throw new Error('Confirm a curated, marketing-approved demo dataset with MARKETING_DEMO_DATA_CONFIRMED=1.');
   }
-  const target = new URL(env.MARKETING_BASE_URL || '');
-  const local = target.protocol === 'http:' &&
-    ['localhost', '127.0.0.1', '[::1]'].includes(target.hostname);
-  if (
-    (!local && target.origin !== DEV_ORIGIN) ||
-    target.username || target.password || target.pathname !== '/' || target.search || target.hash
-  ) {
-    throw new Error('MARKETING_BASE_URL must be the dev origin or an HTTP loopback origin, without a path or credentials.');
-  }
+  const origin = marketingOrigin(env);
 
   const required = (key) => {
     const value = env[key]?.trim();
@@ -49,12 +42,13 @@ export function readConfig(env = process.env) {
     throw new Error('Provide the UUIDs of the approved demo store and product.');
   }
   return {
-    origin: target.origin,
+    origin,
     storeId,
     productId,
     storeName: required('MARKETING_STORE_NAME'),
     productName: required('MARKETING_PRODUCT_NAME'),
     video: env.MARKETING_VIDEO !== '0',
+    components: env.MARKETING_COMPONENTS === '1',
     scenes: selectScenes(env.MARKETING_SCENES),
   };
 }
@@ -183,6 +177,7 @@ async function scene(browser, expect, config, device, kind, runDir) {
     });
     await context.routeWebSocket('**/*', (socket) => socket.close());
     const page = await context.newPage();
+    const extractor = config.components ? createExtractor(page, dir, name, files, warnings) : null;
     page.on('requestfailed', (request) => {
       if (request.resourceType() === 'image') mediaDiagnostics.failedImages++;
     });
@@ -210,6 +205,7 @@ async function scene(browser, expect, config, device, kind, runDir) {
     }
 
     await checkViewport(page, 'Initial viewport');
+    extractor?.mark('initial-viewport-ready');
     await page.waitForTimeout(800); // deliberate hold for raw motion footage
     await page.screenshot({ ...stillOptions, path: join(dir, 'viewport.png') });
     files.push(name + '/viewport.png');
@@ -229,6 +225,18 @@ async function scene(browser, expect, config, device, kind, runDir) {
       await checkViewport(page, 'Selected-card viewport');
       await card.screenshot({ ...stillOptions, path: join(dir, 'product-card.png') });
       files.push(name + '/product-card.png');
+      if (extractor) {
+        await extractor.capture('product-card', card, { media: true });
+        // Use a large image belonging to the verified card, not a feed-wide image.
+        const images = card.locator('img');
+        const candidates = await images.evaluateAll((nodes) => nodes.map((node, index) => {
+          const r = node.getBoundingClientRect();
+          return { index, area: r.width * r.height, width: r.width, height: r.height };
+        }).filter((item) => item.width >= 120 && item.height >= 100).sort((a, b) => b.area - a.area));
+        if (candidates.length) {
+          await extractor.capture('selected-product-image', images.nth(candidates[0].index), { media: true });
+        } else warnings.push('No sufficiently large image found inside selected product card.');
+      }
     } else if (kind === 'product') {
       // Capture a second viewpoint, without clicking cart or offer controls.
       await page.evaluate(() => window.scrollBy({ top: Math.round(innerHeight * 0.55), behavior: 'smooth' }));
@@ -236,8 +244,22 @@ async function scene(browser, expect, config, device, kind, runDir) {
       await checkViewport(page, 'Secondary product viewport');
       await page.screenshot({ ...stillOptions, path: join(dir, 'detail.png') });
       files.push(name + '/detail.png');
+      if (extractor) {
+        await extractor.capture('product-title', page.getByRole('heading', { name: config.productName, exact: true }));
+        const photo = page.getByRole('img', { name: config.productName, exact: true }).first();
+        if (await photo.count()) await extractor.capture('product-photo', photo, { media: true });
+        else warnings.push('Product photo selector unavailable; use selected-card media.');
+        const add = page.getByRole('button', { name: 'Add to cart', exact: true }).first();
+        if (await add.count()) await extractor.capture('add-to-cart-control', add);
+      }
+    } else if (kind === 'store' && extractor) {
+      await extractor.capture('store-title', page.getByRole('heading', { name: config.storeName, exact: true }));
+      const card = productCard(page, config);
+      if (await card.count()) await extractor.capture('store-product-card', card, { media: true });
+      else warnings.push('Selected product card not found on store page.');
     }
     await page.waitForTimeout(1000);
+    if (extractor) await extractor.finish();
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(message + ' | Image diagnostics: ' + JSON.stringify(mediaDiagnostics), { cause: error });
