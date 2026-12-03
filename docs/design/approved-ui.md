@@ -7,9 +7,12 @@ Payluk notification/24-hour response process and retained collected commission.
 Preserve the approved order/proceeds/refund components while consuming the
 revised API states. Delivery alone must not start a local release countdown.
 On seller-fault refunds the buyer still sees the full approved entitlement;
-retained processing/company charges are seller-funded. Original-fee cash supplements now extend the existing merchant proceeds cards
+retained processing/company charges are seller-funded. Original-fee and approved after-release cash refunds now extend the existing merchant proceeds cards
 with exact fee review and the shared confirmation dialog; buyer wallet balances
-show any reconciliation hold. Local waitlist waiver remains implementation work; existing accepted
+show any reconciliation hold. A refund still being verified shows its status and
+refreshes until fee review is available; it does not present a premature payment
+button. The existing merchant proceeds card and shared confirmation dialog remain
+the functional/visual foundation. Local waitlist waiver remains implementation work; existing accepted
 credit must not be paid twice. These policy notes do not claim the UI/runtime
 changes have already been implemented or that another screen design is approved.
 
@@ -675,3 +678,50 @@ fixed password error and cancellation paths pass Chromium UI checks; server
 ownership, CSRF and cookie-session checks are recorded in backend verification.
 This is an owner-requested functional extension, not a claim of a separately
 approved static design screen or real Google-provider acceptance.
+
+## Pending refund financing (2026-11-28)
+
+The existing buyer refund card also exposes fee acknowledgment for an approved
+no-return refund awaiting merchant funding after original proceeds were withdrawn.
+It uses the same deduction labels, checkbox, inline feedback and private API
+transport. Acknowledgment never claims money was credited; unapproved cases show
+no consent action. Merchant funding cards suppress payment confirmation when the
+server reports changed financial conditions. This extends the existing inspected
+refund layout; no separately approved screen is claimed. Desktop/mobile real
+component fixtures pass; actual provider acceptance is tracked in backend E-C02-042.
+
+## Courier booking and collection boundary (2026-12-02)
+
+The inspected handoff `prototype/merchant-fulfilment.js` card, labeled form,
+acknowledgment and timeline patterns are reused. Merchant orders now distinguish
+Book MartsPlaza courier from Confirm courier collection. Collection requires the
+physical-handover checkbox and complete current server parcel bindings. Courier
+names and tracking codes are shown from actual API data; free-text carrier inputs
+are removed. Booking never fabricates dispatch, buyer receipt or payment release.
+
+Shared lifecycle cards expose per-parcel courier progress separately from seller
+collection. Buyer delivery-code and merchant delivery-code forms are hidden for
+courier delivery; store-pickup controls remain. There is no invented rider page or
+provider OTP integration. This is an owner-approved functional correction using
+existing screen patterns, not a claim of a newly approved static design screen.
+
+## Canonical collection and parcel documents (2026-12-02)
+
+The same inspected merchant fulfilment cards and timeline patterns now distinguish
+courier-reported collection from a seller's physical-handover acknowledgment.
+Per-parcel contents show saved package names/counts/weights. Merchants can open an
+available waybill through a private owned API route; raw provider URLs and internal
+IDs are not displayed. Buyer views do not offer merchant documents. The existing
+refund panel explains courier-cancellation checks and withholds premature consent
+controls. No new rider page or purported recipient OTP/POD authority is introduced.
+
+## Confirmed courier cancellation (2026-12-02)
+
+The existing merchant-fulfilment card and buyer lifecycle layout now distinguish
+canonical canceled bookings from unresolved review. A confirmed full cancellation
+retains the original parcel history and says “Courier booking canceled”; collection,
+booking, waybill and delivery-code actions remain unavailable. Refund progress is
+separate. This corrects a state discovered with actual Shipbubble sandbox responses;
+it adds no design pattern, recipient proof or financial authority. Desktop/mobile
+checks use explicit fixtures matching that contract; physical carrier acceptance
+remains separate.
