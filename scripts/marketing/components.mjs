@@ -22,6 +22,49 @@ export function mediaExtension(type, length) {
     length > 0 && length <= LIMIT ? TYPES[mime] : null;
 }
 
+// If an image response lacks a Content-Length, use a positive resource timing
+// decodedBodySize hint, where available. Never interpret a zero timing as a size.
+export function mediaSizeHint(header, timingSize) {
+  if (header !== undefined && header !== null && header !== '') {
+    return /^\d+$/.test(header) ? Number(header) : NaN;
+  }
+  return Number.isSafeInteger(timingSize) && timingSize > 0 ? timingSize : NaN;
+}
+
+export function safePixelDimensions(width, height) {
+  return Number.isSafeInteger(width) && Number.isSafeInteger(height) &&
+    width > 0 && height > 0 && width <= 4096 && height <= 4096 &&
+    width * height <= 4_000_000;
+}
+
+// Recover an already loaded image as a PNG, without a new network request.
+// Browser origin restrictions are preserved; tainted canvas reads are not bypassed.
+async function decodedImage(locator, image) {
+  if (!safePixelDimensions(image.width, image.height)) return null;
+  const base64 = await locator.evaluate((node, expected) => {
+    const imgs = [...(node.matches('img') ? [node] : []), ...node.querySelectorAll('img')];
+    const img = imgs.find((candidate) => candidate.currentSrc === expected.url &&
+      candidate.complete && candidate.naturalWidth === expected.width &&
+      candidate.naturalHeight === expected.height);
+    if (!img) return null;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = expected.width;
+      canvas.height = expected.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      ctx.drawImage(img, 0, 0);
+      const data = canvas.toDataURL('image/png');
+      const prefix = 'data:image/png;base64,';
+      if (!data.startsWith(prefix) || data.length > Math.ceil(8 * 1024 * 1024 / 3) * 4 + prefix.length) return null;
+      return data.slice(prefix.length);
+    } catch { return null; }
+  }, image);
+  if (!base64) return null;
+  const bytes = Buffer.from(base64, 'base64');
+  return mediaExtension('image/png', bytes.length) ? bytes : null;
+}
+
 // Called in the browser. Sample 25 inset points, and check clipping ancestors.
 // This is conservative, not pixel-perfect occlusion detection (e.g. pointer-events:none).
 function inspect(node) {
@@ -55,7 +98,11 @@ function inspect(node) {
     scroll: { x: scrollX, y: scrollY }, styles,
     images: [...(node.matches('img') ? [node] : []), ...node.querySelectorAll('img')]
       .filter((img) => img.complete && img.naturalWidth > 0)
-      .map((img) => ({ url: img.currentSrc, width: img.naturalWidth, height: img.naturalHeight })),
+      .map((img) => {
+        const timings = performance.getEntriesByName(img.currentSrc, 'resource');
+        const size = timings.at(-1)?.decodedBodySize || 0;
+        return { url: img.currentSrc, width: img.naturalWidth, height: img.naturalHeight, size };
+      }),
     broken: [...(node.matches('img') ? [node] : []), ...node.querySelectorAll('img')]
       .filter((img) => !img.complete || !img.naturalWidth).length,
   };
@@ -128,15 +175,41 @@ export function createExtractor(page, dir, scene, files, warnings) {
         captureType: 'rendered-element-raster', transparencyGuaranteed: false,
       };
       if (media) {
+        const diagnostics = { candidates: after.images.length, responseMissing: 0,
+          unsupportedTypeOrSize: 0, responseReadFailed: 0, decodedFallback: 0,
+          decodedUnavailable: 0 };
         for (const image of after.images.slice(0, 8)) {
           const response = responses.get(image.url);
-          if (!response) continue;
+          let bytes = null;
+          let ext = null;
+          let source = 'browser-delivered-image';
+          if (!response) diagnostics.responseMissing++;
+          else {
+            try {
+              const headers = response.headers();
+              ext = mediaExtension(headers['content-type'],
+                mediaSizeHint(headers['content-length'], image.size));
+              if (!ext) diagnostics.unsupportedTypeOrSize++;
+              else {
+                const body = await response.body();
+                if (mediaExtension(headers['content-type'], body.length)) bytes = body;
+                else diagnostics.unsupportedTypeOrSize++;
+              }
+            } catch {
+              diagnostics.responseReadFailed++;
+            }
+          }
+          if (!bytes) {
+            try { bytes = await decodedImage(locator, image); } catch { bytes = null; }
+            if (!bytes) {
+              diagnostics.decodedUnavailable++;
+              continue;
+            }
+            ext = 'png';
+            source = 'decoded-browser-image';
+            diagnostics.decodedFallback++;
+          }
           try {
-            const headers = response.headers();
-            const ext = mediaExtension(headers['content-type'], Number(headers['content-length']));
-            if (!ext) continue;
-            const bytes = await response.body();
-            if (!mediaExtension(headers['content-type'], bytes.length)) continue;
             const hash = createHash('sha256').update(bytes).digest('hex');
             let path = hashes.get(hash);
             if (!path) {
@@ -147,12 +220,14 @@ export function createExtractor(page, dir, scene, files, warnings) {
               files.push(path);
             }
             entry.media.push({ file: path, sha256: hash, bytes: bytes.length,
-              naturalWidth: image.width, naturalHeight: image.height, source: 'browser-delivered-image' });
+              naturalWidth: image.width, naturalHeight: image.height, source });
           } catch {
-            warnings.push('Component ' + label + ': a media response could not be exported');
+            warnings.push('Component ' + label + ': a media file could not be saved');
           }
         }
-        if (!entry.media.length) warnings.push('Component ' + label + ': no eligible browser-delivered image exported');
+        entry.mediaDiagnostics = diagnostics;
+        if (!entry.media.length) warnings.push('Component ' + label +
+          ': no eligible image exported; see mediaDiagnostics in components/index.json');
       }
       components.push(entry);
       mark(label);
