@@ -19,9 +19,12 @@
     "deploy:vinext": "vinext-cloudflare deploy",
     "deploy:response-store": "cf deploy --prebuilt --mode production --worker martplaza-response-store",
     "test:controls": "playwright test --config playwright.controls.config.ts",
-    "capture:marketing": "node scripts/marketing/capture.mjs",
-    "capture:conversations": "node scripts/marketing/conversations.mjs",
-    "capture:seller": "node scripts/marketing/seller.mjs"
+    "capture:marketing": "node --env-file-if-exists=.env.marketing.local scripts/marketing/capture.mjs",
+    "capture:conversations": "node --env-file-if-exists=.env.marketing.local scripts/marketing/conversations.mjs",
+    "capture:seller": "node --env-file-if-exists=.env.marketing.local scripts/marketing/seller.mjs",
+    "capture:library": "node --env-file-if-exists=.env.marketing.local scripts/marketing/library.mjs",
+    "test:marketing": "node --test scripts/marketing*.test.mjs",
+    "test:marketing:browser": "node --test scripts/marketing/components.browser.test.mjs"
   },
   "dependencies": {
     "@cloudflare/workers-response-store": "^1.2.0",
