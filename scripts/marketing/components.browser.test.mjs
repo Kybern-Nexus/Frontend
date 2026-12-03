@@ -38,3 +38,46 @@ test('component extraction records visible targets and rejects fixed-overlay and
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('loaded data image without a network response exports a decoded PNG', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'marketing-media-'));
+  let browser;
+  try {
+    browser = await chromium.launch({
+      headless: true,
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+    });
+    const page = await browser.newPage({ viewport: { width: 320, height: 480 }, deviceScaleFactor: 2 });
+    const files = [];
+    const warnings = [];
+    const extractor = createExtractor(page, dir, 'fixture', files, warnings);
+    await page.setContent('<style>body{margin:0}img{position:fixed;left:20px;top:50px;width:64px;height:48px}</style><img id="asset" alt="Demo image">');
+    await page.evaluate(async () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 48;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#de7505';
+      ctx.fillRect(0, 0, 64, 48);
+      const image = document.querySelector('#asset');
+      image.src = canvas.toDataURL('image/png');
+      await image.decode();
+    });
+    await extractor.capture('image', page.locator('#asset'), { media: true });
+    await extractor.finish();
+    const index = JSON.parse(await readFile(join(dir, 'components', 'index.json'), 'utf8'));
+    assert.equal(index.components.length, 1);
+    const entry = index.components[0];
+    assert.equal(entry.media.length, 1);
+    assert.equal(entry.media[0].source, 'decoded-browser-image');
+    assert.equal(entry.mediaDiagnostics.decodedFallback, 1);
+    assert.equal(entry.mediaDiagnostics.responseMissing, 1);
+    const png = await readFile(join(dir, 'components', entry.media[0].file.split('/').at(-1)));
+    assert.equal(png.readUInt32BE(16), 64);
+    assert.equal(png.readUInt32BE(20), 48);
+    assert.equal(warnings.length, 0);
+  } finally {
+    await browser?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
