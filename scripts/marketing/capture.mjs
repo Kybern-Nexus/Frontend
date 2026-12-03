@@ -10,6 +10,20 @@ const VIEWPORTS = [
   { name: 'desktop', viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false },
 ];
 
+const SCENES = VIEWPORTS.flatMap((device) =>
+  ['feed', 'product', 'store'].map((kind) => device.name + '-' + kind)
+);
+
+export function selectScenes(value) {
+  if (value === undefined) return [...SCENES];
+  const requested = value.split(',').map((name) => name.trim());
+  if (requested.some((name) => !SCENES.includes(name)) ||
+      new Set(requested).size !== requested.length) {
+    throw new Error('MARKETING_SCENES must contain distinct scene names: ' + SCENES.join(', '));
+  }
+  return requested;
+}
+
 export function readConfig(env = process.env) {
   if (env.MARKETING_DEMO_DATA_CONFIRMED !== '1') {
     throw new Error('Confirm a curated, marketing-approved demo dataset with MARKETING_DEMO_DATA_CONFIRMED=1.');
@@ -41,6 +55,7 @@ export function readConfig(env = process.env) {
     storeName: required('MARKETING_STORE_NAME'),
     productName: required('MARKETING_PRODUCT_NAME'),
     video: env.MARKETING_VIDEO !== '0',
+    scenes: selectScenes(env.MARKETING_SCENES),
   };
 }
 
@@ -55,18 +70,40 @@ export function allowRequest(origin, { url, method, resourceType, navigation }) 
     ['image', 'font', 'stylesheet', 'media'].includes(resourceType);
 }
 
-async function waitForArtwork(page) {
-  await page.waitForFunction(() => {
-    const visible = [...document.images].filter((image) => {
-      const rect = image.getBoundingClientRect();
-      return rect.width > 0 && rect.height > 0 && rect.top < innerHeight &&
-        rect.bottom > 0 && rect.left < innerWidth && rect.right > 0 &&
-        getComputedStyle(image).visibility !== 'hidden';
-    });
-    return document.fonts.status === 'loaded' &&
-      visible.every((image) => image.complete && image.naturalWidth > 0);
-  }, undefined, { timeout: 20000 });
+// Runs in the browser. A failed image is settled, not perpetually loading.
+// For a selected card, inspect its rendered descendants, not unrelated cards.
+async function inspectArtwork(root) {
+  const images = () => [...(root || document).querySelectorAll('img')].filter((image) => {
+    const rect = image.getBoundingClientRect();
+    const style = getComputedStyle(image);
+    return rect.width > 0 && rect.height > 0 &&
+      style.visibility !== 'hidden' && style.display !== 'none' &&
+      (root || (rect.top < innerHeight && rect.bottom > 0 &&
+        rect.left < innerWidth && rect.right > 0));
+  });
+  const deadline = performance.now() + 8000;
+  while (images().some((image) => !image.complete) && performance.now() < deadline) {
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  const current = images();
+  return {
+    total: current.length,
+    broken: current.filter((image) => image.complete && image.naturalWidth === 0).length,
+    pending: current.filter((image) => !image.complete).length,
+  };
+}
+
+async function waitForArtwork(page, card) {
+  await page.waitForFunction(() => document.fonts.status === 'loaded', undefined, { timeout: 20000 });
+  const state = card ? await card.evaluate(inspectArtwork) : await page.evaluate(inspectArtwork);
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  return state;
+}
+
+// Keep diagnostics local; never include query strings or credentials from image URLs.
+export function imageErrorDetails(url, status) {
+  const parsed = new URL(url);
+  return { status, resource: parsed.origin + parsed.pathname };
 }
 
 const stillOptions = { animations: 'disabled', caret: 'hide', scale: 'device' };
@@ -74,8 +111,8 @@ const unavailable = (scope) => scope.getByText('Product photo unavailable', { ex
 
 // A feed/store can legitimately contain unrelated products with missing media.
 // Keep their screenshots for review, but never silently approve a missing hero photo.
-export function mediaDecision(kind, placeholderCount) {
-  if (placeholderCount === 0) return 'ok';
+export function mediaDecision(kind, placeholderCount, state = {}) {
+  if (placeholderCount === 0 && !state.broken && !state.pending) return 'ok';
   return kind === 'selected-card' || kind === 'product' ? 'fail' : 'warn';
 }
 
@@ -115,16 +152,19 @@ async function scene(browser, expect, config, device, kind, runDir) {
   });
   const files = [];
   const warnings = [];
-  const mediaDiagnostics = { failedImages: 0, httpImageErrors: 0, blockedImages: 0 };
+  const mediaDiagnostics = { failedImages: 0, httpImageErrors: 0, blockedImages: 0, imageErrors: [] };
   let recording;
   const checkViewport = async (page, label) => {
+    const state = await waitForArtwork(page);
     const count = await viewportPlaceholderCount(page);
-    const decision = mediaDecision(kind, count);
+    const decision = mediaDecision(kind, count, state);
+    const detail = count + ' visible photo placeholder(s), ' + state.broken +
+      ' broken image(s), ' + state.pending + ' still loading';
     if (decision === 'fail') {
-      throw new Error(name + ': product detail contains ' + count + ' visible photo placeholder(s). Check approved demo media.');
+      throw new Error(name + ': product detail: ' + detail + '. Check approved demo media.');
     }
     if (decision === 'warn') {
-      const warning = label + ': ' + count + ' visible photo placeholder(s); review before creative use.';
+      const warning = label + ': ' + detail + '; review before creative use.';
       warnings.push(warning);
       console.warn(name + ': ' + warning);
     }
@@ -149,6 +189,9 @@ async function scene(browser, expect, config, device, kind, runDir) {
     page.on('response', (response) => {
       if (response.request().resourceType() === 'image' && response.status() >= 400) {
         mediaDiagnostics.httpImageErrors++;
+        const detail = imageErrorDetails(response.url(), response.status());
+        if (mediaDiagnostics.imageErrors.length < 10) mediaDiagnostics.imageErrors.push(detail);
+        console.warn(name + ': image HTTP ' + detail.status + ' ' + detail.resource);
       }
     });
     recording = page.video();
@@ -166,7 +209,6 @@ async function scene(browser, expect, config, device, kind, runDir) {
       await expect(productCard(page, config)).toBeVisible({ timeout: 20000 });
     }
 
-    await waitForArtwork(page);
     await checkViewport(page, 'Initial viewport');
     await page.waitForTimeout(800); // deliberate hold for raw motion footage
     await page.screenshot({ ...stillOptions, path: join(dir, 'viewport.png') });
@@ -177,10 +219,11 @@ async function scene(browser, expect, config, device, kind, runDir) {
       await card.evaluate((node) => node.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       await page.waitForTimeout(900);
       await card.scrollIntoViewIfNeeded();
-      await waitForArtwork(page);
+      const state = await waitForArtwork(page, card);
       const count = await unavailable(card).count();
-      if (mediaDecision('selected-card', count) === 'fail') {
-        throw new Error(name + ': the selected product card has no usable photo. Check its media in the dev app.');
+      if (mediaDecision('selected-card', count, state) === 'fail') {
+        throw new Error(name + ': selected card has ' + count + ' photo placeholder(s), ' +
+          state.broken + ' broken image(s), ' + state.pending + ' pending image(s). Check its media in the dev app.');
       }
       // Capture a complete selected card separately from the wider feed.
       await checkViewport(page, 'Selected-card viewport');
@@ -190,7 +233,6 @@ async function scene(browser, expect, config, device, kind, runDir) {
       // Capture a second viewpoint, without clicking cart or offer controls.
       await page.evaluate(() => window.scrollBy({ top: Math.round(innerHeight * 0.55), behavior: 'smooth' }));
       await page.waitForTimeout(900);
-      await waitForArtwork(page);
       await checkViewport(page, 'Secondary product viewport');
       await page.screenshot({ ...stillOptions, path: join(dir, 'detail.png') });
       files.push(name + '/detail.png');
@@ -224,12 +266,13 @@ export async function run(env = process.env) {
     source: config.origin,
     capturedAt: new Date().toISOString(),
     data: 'operator-confirmed demo dataset; human review required',
+    requestedScenes: config.scenes,
     assets: [],
+    failedScenes: [],
   };
   const saveManifest = () => writeFile(join(output, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   await saveManifest();
   let browser;
-  let activeScene;
   try {
     browser = await chromium.launch({
       headless: true,
@@ -237,25 +280,36 @@ export async function run(env = process.env) {
     });
     for (const device of VIEWPORTS) {
       for (const kind of ['feed', 'product', 'store']) {
-        activeScene = device.name + '-' + kind;
-        console.log('Capturing ' + activeScene);
-        manifest.assets.push(await scene(browser, expect, config, device, kind, output));
+        const name = device.name + '-' + kind;
+        if (!config.scenes.includes(name)) continue;
+        console.log('Capturing ' + name);
+        try {
+          manifest.assets.push(await scene(browser, expect, config, device, kind, output));
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          manifest.failedScenes.push({ scene: name, error: message });
+          await rm(join(output, name), { recursive: true, force: true });
+          console.error(name + ': ' + message);
+        }
         await saveManifest();
-        activeScene = undefined;
       }
     }
-    manifest.status = manifest.assets.some((asset) => asset.warnings.length > 0) ? 'complete-with-warnings' : 'complete';
+    manifest.status = manifest.failedScenes.length > 0
+      ? (manifest.assets.length > 0 ? 'partial' : 'failed')
+      : manifest.assets.some((asset) => asset.warnings.length > 0 || asset.mediaDiagnostics.httpImageErrors > 0 ||
+          asset.mediaDiagnostics.failedImages > 0 || asset.mediaDiagnostics.blockedImages > 0)
+        ? 'complete-with-warnings' : 'complete';
   } catch (error) {
     manifest.status = 'failed';
-    if (activeScene) {
-      manifest.failedScene = activeScene;
-      await rm(join(output, activeScene), { recursive: true, force: true });
-    }
     throw error;
   } finally {
     await browser?.close();
     await saveManifest();
     console.log('Review local capture bundle: ' + output);
+  }
+  if (manifest.failedScenes.length > 0) {
+    throw new Error(manifest.assets.length + '/' + config.scenes.length + ' scenes captured; failed: ' +
+      manifest.failedScenes.map((entry) => entry.scene).join(', ') + '. See manifest.json for details.');
   }
   return output;
 }
