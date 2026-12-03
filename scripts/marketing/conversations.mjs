@@ -88,12 +88,15 @@ async function installPolicy(context, origin, login = false) {
 
 async function getSession(browser, expect, config, role) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
+  let stage = 'login page';
   try {
     await installPolicy(context, config.origin, true);
     const page = await context.newPage();
-    await page.goto(config.origin + '/login', { waitUntil: 'domcontentloaded' });
+    await page.goto(config.origin + '/login', { waitUntil: 'load' });
+    stage = 'login fill';
     await page.getByLabel('Email address', { exact: true }).fill(config.accounts[role].email);
     await page.getByLabel('Password', { exact: true }).fill(config.accounts[role].password);
+    stage = 'login submit';
     const login = page.waitForResponse((r) => {
       const url = new URL(r.url());
       return url.origin === config.origin && url.pathname === '/api/v1/auth/login' &&
@@ -103,16 +106,25 @@ async function getSession(browser, expect, config, role) {
       login,
       page.getByRole('button', { name: 'Log in', exact: true }).click(),
     ]);
-    if (!result.ok()) throw new Error('Login rejected');
+    if (!result.ok()) {
+      stage = 'login HTTP ' + result.status();
+      throw new Error('Login rejected');
+    }
+    stage = 'landing page';
     await expect(page).toHaveURL(config.origin + (role === 'seller' ? '/seller' : '/'), {
       timeout: 20000,
     });
     // Check the exact pre-seeded thread with the actual authenticated session.
     // Do not serialize conversation content, credentials or cookies into output files.
+    stage = 'thread request';
     const response = await page.request.get(config.origin + '/api/v1/conversations/' + config.conversationId, {
       maxRedirects: 0,
     });
-    if (!response.ok()) throw new Error('Thread unavailable');
+    if (!response.ok()) {
+      stage = 'thread HTTP ' + response.status();
+      throw new Error('Thread unavailable');
+    }
+    stage = 'thread verify';
     const detail = await response.json();
     if (detail.store_name !== config.storeName ||
         !Array.isArray(detail.messages) ||
@@ -124,7 +136,7 @@ async function getSession(browser, expect, config, role) {
     return await context.storageState();
   } catch {
     // Playwright assertion details may include account identifiers. Keep errors generic.
-    throw new Error(role + ': login, role landing page or demo-thread verification failed. Check demo account access, thread ID, store name, exact message and negotiation ID.');
+    throw new Error(role + ': failed at ' + stage + '. Check demo account access, thread ID, store name, exact message and negotiation ID.');
   } finally {
     await context.close();
   }
@@ -295,8 +307,8 @@ export async function run(env = process.env) {
       if (!config.accounts[role]) continue;
       try {
         sessions[role] = await getSession(browser, expect, config, role);
-      } catch {
-        console.error(role + ': demo login/thread verification failed; skipping its scenes.');
+      } catch (err) {
+        console.error(err instanceof Error ? err.message : role + ': demo login/thread verification failed; skipping its scenes.');
       }
     }
     for (const device of devices) {
