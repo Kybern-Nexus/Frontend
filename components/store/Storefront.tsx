@@ -10,7 +10,7 @@ import { notify } from '@/lib/feedback';
 import PlatformHeader from '@/components/navigation/PlatformHeader';
 import PlatformFooter from '@/components/navigation/PlatformFooter';
 import SocialFeed from '@/components/feed/SocialFeed';
-import { publicImagePath } from '@/components/media/product-image';
+import { publicImageLoader, publicImagePath } from '@/components/media/product-image';
 export type StoreData = {
   id: string;
   store_name: string;
@@ -81,6 +81,7 @@ export default function Storefront({
                     height={96}
                     src={store.logo}
                     alt={store.name}
+                    loader={publicImageLoader}
                     className="w-full h-full object-cover"
                   />
                 ) : (
