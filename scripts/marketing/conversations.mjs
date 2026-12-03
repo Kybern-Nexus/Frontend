@@ -2,6 +2,8 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import { marketingOrigin } from './origin.mjs';
+import { createExtractor } from './components.mjs';
 import { allowRequest } from './capture.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -17,14 +19,7 @@ export function readConversationConfig(env = process.env) {
       env.MARKETING_DEMO_ACCOUNTS_CONFIRMED !== '1') {
     throw new Error('Confirm curated demo data and dedicated demo accounts before capturing.');
   }
-  const origin = new URL(env.MARKETING_BASE_URL || '');
-  const local = origin.protocol === 'http:' &&
-    (['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname) ||
-      /^192\.168\.\d{1,3}\.\d{1,3}$/.test(origin.hostname));
-  if ((!local && origin.origin !== 'https://dev.martsplaza.com') ||
-      origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) {
-    throw new Error('Use the dev origin or HTTP loopback origin only.');
-  }
+  const origin = marketingOrigin(env);
   function required(key, preserve = false) {
     const value = env[key];
     if (!value?.trim()) throw new Error('Missing ' + key);
@@ -54,7 +49,7 @@ export function readConversationConfig(env = process.env) {
     throw new Error('Buyer and seller must use separate dedicated demo accounts.');
   }
   return {
-    origin: origin.origin,
+    origin,
     conversationId,
     negotiationId,
     storeName: required('MARKETING_STORE_NAME'),
@@ -62,6 +57,7 @@ export function readConversationConfig(env = process.env) {
     accounts,
     scenes: selected,
     video: env.MARKETING_VIDEO !== '0',
+    components: env.MARKETING_COMPONENTS === '1',
   };
 }
 
@@ -174,6 +170,7 @@ async function captureScene(browser, expect, config, device, role, state, output
   try {
     await installPolicy(context, config.origin);
     const page = await context.newPage();
+    const extractor = config.components ? createExtractor(page, dir, name, files, warnings) : null;
     recording = page.video();
     const url = config.origin + '/messages?conversation_id=' + config.conversationId;
     step = 'goto';
@@ -203,7 +200,13 @@ async function captureScene(browser, expect, config, device, role, state, output
     };
     step = 'chat-screenshots';
     await take('chat.png');
-    await take('message-text.png', marker);
+    extractor?.mark('chat-ready');
+    if (extractor) {
+      await extractor.capture('message-text', marker);
+      // Parent is a candidate message container; the geometry check rejects
+      // oversized or obscured targets. Do not claim a semantic bubble selector.
+      await extractor.capture('message-container', marker.locator('xpath=..'));
+    } else await take('message-text.png', marker);
     await page.waitForTimeout(1000);
     step = 'open-offers';
     const offers = page.getByRole('region', { name: 'Offers and deal summaries' });
@@ -220,7 +223,13 @@ async function captureScene(browser, expect, config, device, role, state, output
     await expect(selection).toHaveValue(config.negotiationId);
     step = 'offers-screenshots';
     await take('offers.png');
-    await take('offers-panel.png', offers);
+    extractor?.mark('offers-ready');
+    if (extractor) {
+      await extractor.capture('negotiation-selector', selection);
+      const reviewControl = offers.getByRole('button', { name: 'Review deal summary', exact: true }).first();
+      if (await reviewControl.count()) await extractor.capture('review-offer-control', reviewControl);
+      await extractor.capture('offers-panel', offers);
+    } else await take('offers-panel.png', offers);
     // Opening a review is a UI-only interaction. All HTTP writes remain blocked.
     if (role === 'buyer') {
       step = 'deal-review';
@@ -231,12 +240,15 @@ async function captureScene(browser, expect, config, device, role, state, output
           .or(page.getByRole('dialog', { name: 'Review your deal', exact: true })).first();
         await expect(summary).toBeVisible({ timeout: 15000 });
         await take('deal-review.png');
-        await take('deal-review-panel.png', summary);
+        extractor?.mark('deal-review-ready');
+        if (extractor) await extractor.capture('deal-review-panel', summary);
+        else await take('deal-review-panel.png', summary);
       } else {
         warnings.push('No reviewable offer in this pre-seeded negotiation; deal review omitted.');
       }
     }
     await page.waitForTimeout(1000);
+    if (extractor) await extractor.finish();
     step = 'final-url';
     // Refuse to keep footage if the browser has navigated to an unintended page.
     await expect(page).toHaveURL((current) =>
