@@ -22,6 +22,7 @@ export default defineConfig([
     'dist/**',
     'playwright-report/**',
     'test-results/**',
+    'creative-production/**',
     'out/**',
     'build/**',
     'next-env.d.ts',
