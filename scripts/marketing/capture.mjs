@@ -1,0 +1,221 @@
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { resolve, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { randomUUID } from 'node:crypto';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DEV_ORIGIN = 'https://dev.martsplaza.com';
+const VIEWPORTS = [
+  { name: 'mobile', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  { name: 'desktop', viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false },
+];
+
+export function readConfig(env = process.env) {
+  if (env.MARKETING_DEMO_DATA_CONFIRMED !== '1') {
+    throw new Error('Confirm a curated, marketing-approved demo dataset with MARKETING_DEMO_DATA_CONFIRMED=1.');
+  }
+  const target = new URL(env.MARKETING_BASE_URL || '');
+  const local = target.protocol === 'http:' &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(target.hostname);
+  if (
+    (!local && target.origin !== DEV_ORIGIN) ||
+    target.username || target.password || target.pathname !== '/' || target.search || target.hash
+  ) {
+    throw new Error('MARKETING_BASE_URL must be the dev origin or an HTTP loopback origin, without a path or credentials.');
+  }
+
+  const required = (key) => {
+    const value = env[key]?.trim();
+    if (!value) throw new Error('Missing ' + key);
+    return value;
+  };
+  const storeId = required('MARKETING_STORE_ID');
+  const productId = required('MARKETING_PRODUCT_ID');
+  if (!UUID.test(storeId) || !UUID.test(productId)) {
+    throw new Error('Provide the UUIDs of the approved demo store and product.');
+  }
+  return {
+    origin: target.origin,
+    storeId,
+    productId,
+    storeName: required('MARKETING_STORE_NAME'),
+    productName: required('MARKETING_PRODUCT_NAME'),
+    video: env.MARKETING_VIDEO !== '0',
+  };
+}
+
+// The capture context is guest-only. Block browser writes, external navigations and
+// external API calls; allow public visual assets needed by the actual frontend.
+export function allowRequest(origin, { url, method, resourceType, navigation }) {
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase())) return false;
+  const destination = new URL(url);
+  if (destination.origin === origin) return true;
+  return !navigation &&
+    destination.protocol === 'https:' &&
+    ['image', 'font', 'stylesheet', 'media'].includes(resourceType);
+}
+
+async function waitForArtwork(page) {
+  await page.waitForFunction(() => {
+    const visible = [...document.images].filter((image) => {
+      const rect = image.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 && rect.top < innerHeight &&
+        rect.bottom > 0 && rect.left < innerWidth && rect.right > 0 &&
+        getComputedStyle(image).visibility !== 'hidden';
+    });
+    return document.fonts.status === 'loaded' &&
+      visible.every((image) => image.complete && image.naturalWidth > 0);
+  }, undefined, { timeout: 20000 });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+}
+
+const stillOptions = { animations: 'disabled', caret: 'hide', scale: 'device' };
+const unavailable = (page) => page.getByText('Product photo unavailable', { exact: true });
+const productCard = (page, config) => page
+  .getByRole('article', { name: 'Product post from ' + config.storeName, exact: true })
+  .filter({ has: page.getByText(config.productName, { exact: true }) })
+  .first();
+
+async function scene(browser, expect, config, device, kind, runDir) {
+  const route = kind === 'feed' ? '/' : kind === 'product'
+    ? '/product/' + config.productId : '/store/' + config.storeId;
+  const target = new URL(route, config.origin).href;
+  const name = device.name + '-' + kind;
+  const dir = join(runDir, name);
+  const raw = join(dir, '.raw');
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+
+  const context = await browser.newContext({
+    viewport: device.viewport,
+    isMobile: device.isMobile,
+    hasTouch: device.hasTouch,
+    deviceScaleFactor: 2,
+    locale: 'en-NG',
+    timezoneId: 'Africa/Lagos',
+    serviceWorkers: 'block',
+    ...(config.video ? { recordVideo: { dir: raw, size: device.viewport } } : {}),
+  });
+  const files = [];
+  let recording;
+  try {
+    await context.route('**/*', (route) => {
+      const request = route.request();
+      return allowRequest(config.origin, {
+        url: request.url(),
+        method: request.method(),
+        resourceType: request.resourceType(),
+        navigation: request.isNavigationRequest(),
+      }) ? route.continue() : route.abort('blockedbyclient');
+    });
+    await context.routeWebSocket('**/*', (socket) => socket.close());
+    const page = await context.newPage();
+    recording = page.video();
+    const response = await page.goto(target, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    if (!response?.ok()) throw new Error('Navigation failed for ' + kind);
+    await expect(page).toHaveURL(target, { timeout: 20000 });
+
+    if (kind === 'product') {
+      await expect(page.getByRole('heading', { name: config.productName, exact: true })).toBeVisible();
+    } else if (kind === 'store') {
+      await expect(page.getByRole('heading', { name: config.storeName, exact: true })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Products from stores' }).getByRole('article').first()).toBeVisible();
+    } else {
+      // Do not silently select an unrelated product if the approved card is missing.
+      await expect(productCard(page, config)).toBeVisible({ timeout: 20000 });
+    }
+
+    await waitForArtwork(page);
+    if (await unavailable(page).first().isVisible()) throw new Error('Product photo unavailable; use complete demo media.');
+    await page.waitForTimeout(800); // deliberate hold for raw motion footage
+    await page.screenshot({ ...stillOptions, path: join(dir, 'viewport.png') });
+    files.push(name + '/viewport.png');
+
+    if (kind === 'feed') {
+      const card = productCard(page, config);
+      await card.evaluate((node) => node.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      await page.waitForTimeout(900);
+      await card.scrollIntoViewIfNeeded();
+      await waitForArtwork(page);
+      await expect(card.getByText('Product photo unavailable', { exact: true })).toHaveCount(0);
+      await card.screenshot({ ...stillOptions, path: join(dir, 'product-card.png') });
+      files.push(name + '/product-card.png');
+    } else if (kind === 'product') {
+      // Capture a second viewpoint, without clicking cart or offer controls.
+      await page.evaluate(() => window.scrollBy({ top: Math.round(innerHeight * 0.55), behavior: 'smooth' }));
+      await page.waitForTimeout(900);
+      await waitForArtwork(page);
+      await page.screenshot({ ...stillOptions, path: join(dir, 'detail.png') });
+      files.push(name + '/detail.png');
+    }
+    await page.waitForTimeout(1000);
+  } finally {
+    // Closing the context finalizes Playwright's WebM recording.
+    await context.close();
+  }
+  if (recording) {
+    await recording.saveAs(join(dir, 'journey.webm'));
+    files.push(name + '/journey.webm');
+  }
+  await rm(raw, { recursive: true, force: true });
+  return { scene: name, route, viewport: device.viewport, deviceScaleFactor: 2, files };
+}
+
+export async function run(env = process.env) {
+  const config = readConfig(env);
+  const { chromium, expect } = await import('@playwright/test');
+  const runId = new Date().toISOString().replace(/[:.]/g, '-') + '-' + randomUUID().slice(0, 8);
+  // The existing repository .gitignore already excludes /test-results/.
+  const output = resolve('test-results', 'marketing', runId);
+  await mkdir(output, { recursive: true, mode: 0o700 });
+  const manifest = {
+    version: 1,
+    status: 'in-progress',
+    source: config.origin,
+    capturedAt: new Date().toISOString(),
+    data: 'operator-confirmed demo dataset; human review required',
+    assets: [],
+  };
+  const saveManifest = () => writeFile(join(output, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+  await saveManifest();
+  let browser;
+  let activeScene;
+  try {
+    browser = await chromium.launch({
+      headless: true,
+      executablePath: env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+    });
+    for (const device of VIEWPORTS) {
+      for (const kind of ['feed', 'product', 'store']) {
+        activeScene = device.name + '-' + kind;
+        console.log('Capturing ' + activeScene);
+        manifest.assets.push(await scene(browser, expect, config, device, kind, output));
+        await saveManifest();
+        activeScene = undefined;
+      }
+    }
+    manifest.status = 'complete';
+  } catch (error) {
+    manifest.status = 'failed';
+    if (activeScene) {
+      manifest.failedScene = activeScene;
+      await rm(join(output, activeScene), { recursive: true, force: true });
+    }
+    throw error;
+  } finally {
+    await browser?.close();
+    await saveManifest();
+    console.log('Review local capture bundle: ' + output);
+  }
+  return output;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  if (process.argv.includes('--help')) {
+    console.log('See docs/marketing-capture.md for demo-data requirements and usage.');
+  } else {
+    run().catch((error) => {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exitCode = 1;
+    });
+  }
+}
