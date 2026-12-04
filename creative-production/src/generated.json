@@ -1,0 +1,43 @@
+{
+  "product": {
+    "file": "pilot-iJ5JRx/product.png",
+    "width": 716,
+    "height": 1298
+  },
+  "message": {
+    "file": "pilot-iJ5JRx/message.png",
+    "width": 466,
+    "height": 98
+  },
+  "deal": {
+    "file": "pilot-iJ5JRx/deal.png",
+    "width": 552,
+    "height": 1024
+  },
+  "logo": null,
+  "audio": "pilot-iJ5JRx/score.wav",
+  "connected": {
+    "product": {
+      "file": "pilot-iJ5JRx/product.png",
+      "width": 716,
+      "height": 1298
+    },
+    "selector": {
+      "file": "pilot-iJ5JRx/selector.png",
+      "width": 480,
+      "height": 74
+    },
+    "offer": {
+      "file": "pilot-iJ5JRx/offer.png",
+      "width": 318,
+      "height": 66
+    },
+    "deal": {
+      "file": "pilot-iJ5JRx/deal.png",
+      "width": 552,
+      "height": 1024
+    },
+    "logo": null,
+    "audio": "pilot-iJ5JRx/journey-score.wav"
+  }
+}

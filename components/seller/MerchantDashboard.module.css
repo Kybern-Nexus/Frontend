@@ -15,8 +15,8 @@
   flex-direction: column;
   gap: 6px;
   position: sticky;
-  top: 140px;
-  height: calc(100vh - 140px);
+  top: 0;
+  height: 100vh;
   overflow-y: auto;
   align-self: start;
 }
@@ -128,16 +128,7 @@
     display: block;
   }
   .workspaceSidebar {
-    position: static;
-    height: auto;
-    overflow-y: visible;
-    padding: 12px 16px;
-    flex-direction: row;
-    overflow-x: auto;
-    border-bottom: 1px solid var(--line, #e2e8e4);
-    border-right: 0;
-    gap: 6px;
-    white-space: nowrap;
+    display: none;
   }
   .sidebarStoreCard {
     display: none;
@@ -1277,4 +1268,748 @@
 
 .chartDot:hover {
   r: 6;
+}
+
+/* ============================================================================
+   V4 Merchant Dashboard (Compact KPIs, Charts, KYC Stepper, Tabbed Tables)
+   ============================================================================ */
+
+.dashWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1200px;
+}
+
+.dashHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.dashHeaderLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dashStoreAvatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--featured-surface, #25261f);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  flex-shrink: 0;
+  border: 1px solid var(--line, #e8e4df);
+}
+
+.dashTitle {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink, #1a1a1a);
+}
+
+.dashHeaderPills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dashStatusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line, #e8e4df);
+  background: var(--surface, #ffffff);
+  color: var(--ink, #1a1a1a);
+}
+
+.dashStatusPillGreen {
+  background: var(--green-soft, #ecf7ef);
+  color: var(--green, #236747);
+  border-color: #cce8d6;
+}
+
+.dashStatusPillWarn {
+  background: var(--peach, #fbf0e6);
+  color: var(--orange, #ad5000);
+  border-color: #f0d7bf;
+}
+
+.dashHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dashSegControl {
+  display: inline-flex;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--line, #e8e4df);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.dashSegBtn {
+  border: 0;
+  background: transparent;
+  padding: 6px 11px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted, #68645e);
+  cursor: pointer;
+}
+
+.dashSegBtnActive {
+  background: var(--orange, #ad5000);
+  color: #ffffff;
+}
+
+.dashBtnDark {
+  border: 0;
+  background: var(--featured-surface, #25261f);
+  color: var(--lime, #e1e28e);
+  padding: 9px 15px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dashBtnDark:hover {
+  filter: brightness(1.08);
+}
+
+/* 4 KPI Cards — full width aligned with other sections */
+.dashKpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.dashKpiCard {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--line, #e8e4df);
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+
+.dashKpiCardHero {
+  background: linear-gradient(135deg, var(--brand, #d96c06) 0%, var(--orange, #ad5000) 100%);
+  border-color: var(--orange, #ad5000);
+  color: #ffffff;
+}
+
+.dashKpiLabel {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted, #68645e);
+}
+
+.dashKpiCardHero .dashKpiLabel {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.dashKpiValue {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.dashKpiFoot {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted, #68645e);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dashKpiCardHero .dashKpiFoot {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.dashTagSoft {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--paper, #faf8f5);
+  border: 1px solid var(--line, #e8e4df);
+  color: var(--ink, #1a1a1a);
+  white-space: nowrap;
+}
+
+.dashKpiCardHero .dashTagSoft {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+/* Conditional KYC / Bank & Verification 3-Step Card */
+.dashKycCard {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--line, #e8e4df);
+  border-left: 4px solid var(--orange, #ad5000);
+  border-radius: 16px;
+  padding: 16px 20px;
+  display: grid;
+  grid-template-columns: 1.2fr 1.6fr auto;
+  align-items: center;
+  gap: 20px;
+}
+
+.dashKycHead {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dashKycTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dashKycTitle {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink, #1a1a1a);
+}
+
+.dashKycSub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted, #68645e);
+}
+
+.dashKycSteps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+}
+
+.dashKycLine {
+  position: absolute;
+  top: 12px;
+  left: 16.66%;
+  right: 16.66%;
+  height: 2px;
+  background: var(--line, #e8e4df);
+  z-index: 1;
+}
+
+.dashKycLineFill {
+  height: 100%;
+  background: var(--green, #236747);
+  transition: width 240ms ease;
+}
+
+.dashKycStep {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.dashKycNode {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--surface, #ffffff);
+  border: 2px solid var(--line, #e8e4df);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted, #68645e);
+}
+
+.dashKycStepDone .dashKycNode {
+  background: var(--green, #236747);
+  border-color: var(--green, #236747);
+  color: #ffffff;
+}
+
+.dashKycStepCurrent .dashKycNode {
+  background: var(--peach, #fbf0e6);
+  border-color: var(--orange, #ad5000);
+  color: var(--orange, #ad5000);
+}
+
+.dashKycStepName {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted, #68645e);
+  line-height: 1.25;
+}
+
+.dashKycStepDone .dashKycStepName,
+.dashKycStepCurrent .dashKycStepName {
+  color: var(--ink, #1a1a1a);
+}
+
+.dashKycActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.dashKycCta {
+  background: var(--orange, #ad5000);
+  color: #ffffff;
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dashKycCta:hover {
+  background: var(--orange-hover, #773b03);
+}
+
+.dashKycProgress {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted, #68645e);
+}
+
+/* Charts Row */
+.dashChartsGrid {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 20px;
+}
+
+.dashPanel {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--line, #e8e4df);
+  border-radius: 16px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.dashPanelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dashPanelTitle {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ink, #1a1a1a);
+}
+
+.dashPanelSub {
+  font-size: 11.5px;
+  color: var(--muted, #68645e);
+  font-weight: 600;
+}
+
+.dashMiniTabs {
+  display: inline-flex;
+  background: var(--paper, #faf8f5);
+  border: 1px solid var(--line, #e8e4df);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.dashMiniTab {
+  border: 0;
+  background: transparent;
+  padding: 5px 11px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted, #68645e);
+  cursor: pointer;
+}
+
+.dashMiniTabActive {
+  background: var(--surface, #ffffff);
+  color: var(--ink, #1a1a1a);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+/* Bar Chart */
+.dashChartWrap {
+  position: relative;
+  height: 220px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.dashChartTooltip {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  background: var(--featured-surface, #25261f);
+  color: #ffffff;
+  padding: 6px 11px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  z-index: 3;
+}
+
+.dashChartTooltipMuted {
+  color: var(--featured-muted, #d5d2c3);
+  font-weight: 600;
+}
+
+.dashBarsStage {
+  height: 182px;
+  display: grid;
+  align-items: end;
+  gap: 8px;
+  padding: 14px 6px 0 46px;
+  border-bottom: 1px solid var(--chart-grid, #e8e2d8);
+  position: relative;
+}
+
+.dashGridLines {
+  position: absolute;
+  inset: 14px 0 0 46px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.dashGridLine {
+  border-top: 1px dashed var(--chart-grid, #e8e2d8);
+  position: relative;
+}
+
+.dashGridLine span {
+  position: absolute;
+  left: -46px;
+  top: -7px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted, #68645e);
+}
+
+.dashBarCol {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.dashBarTrack {
+  width: 100%;
+  max-width: 32px;
+  height: 100%;
+  background: var(--peach, #fbf0e6);
+  border-radius: 8px 8px 3px 3px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.dashBarFill {
+  width: 100%;
+  background: linear-gradient(180deg, var(--brand, #d96c06) 0%, var(--orange, #ad5000) 100%);
+  border-radius: 8px 8px 3px 3px;
+  transition: height 220ms ease;
+}
+
+.dashBarsLabels {
+  display: grid;
+  gap: 8px;
+  padding: 7px 6px 0 46px;
+}
+
+.dashBarsLabels span {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted, #68645e);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Donut */
+.dashDonutLayout {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 0;
+}
+
+.dashDonutSvgWrap {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  margin: 0 auto;
+}
+
+.dashDonutCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.dashDonutCenter strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.dashDonutCenter span {
+  font-size: 10.5px;
+  color: var(--muted, #68645e);
+  font-weight: 600;
+}
+
+.dashLegend {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.dashLegendRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  gap: 8px;
+}
+
+.dashLegendLeft {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted, #68645e);
+  font-weight: 600;
+}
+
+.dashSwatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.dashLegendVal {
+  font-weight: 800;
+  color: var(--ink, #1a1a1a);
+}
+
+/* Bottom Tabbed Table + Mobile Dropdown List */
+.dashTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.dashTable th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted, #68645e);
+  padding: 0 10px 10px;
+  border-bottom: 1px solid var(--line, #e8e4df);
+}
+
+.dashTable td {
+  padding: 11px 10px;
+  border-bottom: 1px solid var(--paper, #faf8f5);
+  font-weight: 600;
+}
+
+.dashTable tr:last-child td {
+  border-bottom: 0;
+}
+
+.dashNum {
+  text-align: right !important;
+}
+
+.dashBadge {
+  display: inline-flex;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.dashBadgeOk {
+  background: var(--green-soft, #ecf7ef);
+  color: var(--green, #236747);
+}
+
+.dashBadgeWarn {
+  background: var(--peach, #fbf0e6);
+  color: var(--orange, #ad5000);
+}
+
+.dashBadgeDanger {
+  background: var(--red-soft, #fef3f2);
+  color: var(--red, #b42318);
+}
+
+.dashMobileOnly {
+  display: none;
+}
+
+.dashDesktopOnly {
+  display: block;
+}
+
+.dashMobileSelect {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--paper, #faf8f5)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%231a1a1a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")
+    no-repeat right 10px center;
+  border: 1px solid var(--line, #e8e4df);
+  border-radius: 9px;
+  padding: 6px 28px 6px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink, #1a1a1a);
+  cursor: pointer;
+}
+
+.dashMobileList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dashMobileRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--paper, #faf8f5);
+  border: 1px solid var(--line, #e8e4df);
+}
+
+@media (max-width: 1100px) {
+  .dashKpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashChartsGrid {
+    grid-template-columns: 1fr;
+  }
+  .dashKycCard {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .dashKycActions {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 767px) {
+  .dashWrap {
+    gap: 18px;
+  }
+  .dashKpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .dashKpiCard {
+    padding: 14px;
+    gap: 8px;
+  }
+  .dashKpiValue {
+    font-size: clamp(16px, 4.5vw, 19px);
+    overflow-wrap: anywhere;
+  }
+  .dashKpiFoot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .dashKycSteps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .dashPanel {
+    padding: 16px;
+    gap: 14px;
+  }
+  .dashDonutLayout {
+    grid-template-columns: 116px 1fr;
+    gap: 14px;
+  }
+  .dashDonutSvgWrap {
+    width: 116px;
+    height: 116px;
+  }
+  .dashDesktopOnly {
+    display: none;
+  }
+  .dashMobileOnly {
+    display: block;
+  }
 }

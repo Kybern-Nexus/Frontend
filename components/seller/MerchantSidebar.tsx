@@ -5,23 +5,11 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Home,
-  ShoppingBag,
-  Store,
-  ShieldAlert,
-  Sparkles,
-  FileText,
-  ShieldCheck,
-  Bell,
-  HelpCircle,
-  MapPin,
-  Truck,
-} from 'lucide-react';
-import { ChatIcon, GridIcon, BoxIcon } from '@/components/icon/FeedIcons';
+import { ArrowLeft } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
+import { getMerchantNavItems } from './merchantNav';
 import styles from './MerchantDashboard.module.css';
 
 interface StoreData {
@@ -54,80 +42,7 @@ export default function MerchantSidebar() {
         .toUpperCase()
     : 'MS';
 
-  const orderType = searchParams?.get('type');
-  const orderFilter = searchParams?.get('filter');
-  const isHelp = searchParams?.get('help') === 'true';
-
-  const isOverview = pathname === '/seller';
-  const isStoreSetup = pathname === '/create-store';
-  const isDiscoveryLocation = pathname === '/discovery-location';
-  const isInventory = pathname === '/inventory' || pathname === '/add-product';
-  const isConversations =
-    (pathname === '/seller/conversations' || pathname === '/messages') && !isHelp;
-  const isPickupOrders = pathname.startsWith('/seller/orders') && orderType === 'pickup';
-  const isDisputedOrders = pathname.startsWith('/seller/orders') && orderFilter === 'dispute';
-  const isStandardOrders =
-    pathname.startsWith('/seller/orders') && !orderType && orderFilter !== 'dispute';
-  const isFulfilment = pathname === '/fulfilment' || pathname.startsWith('/fulfilment/');
-  const isSettings = ['/selling-preferences', '/seller/marts-settings', '/promotions'].includes(
-    pathname
-  );
-  const isPayouts = pathname === '/seller/payouts';
-  const isVerification = pathname === '/seller/verification';
-  const isNotifications = pathname === '/notifications';
-  const isHelpActive = pathname === '/seller/help';
-
-  const navItems = [
-    { href: '/seller', label: 'Overview', icon: GridIcon, active: isOverview },
-    { href: '/create-store', label: 'Store setup', icon: Home, active: isStoreSetup },
-    {
-      href: '/discovery-location',
-      label: 'Discovery & location',
-      icon: MapPin,
-      active: isDiscoveryLocation,
-    },
-    { href: '/inventory', label: 'Products & stock', icon: BoxIcon, active: isInventory },
-    {
-      href: '/fulfilment',
-      label: 'Delivery & pickup',
-      icon: Truck,
-      active: isFulfilment,
-    },
-    {
-      href: '/seller/conversations',
-      label: 'Conversations',
-      icon: ChatIcon,
-      active: isConversations,
-    },
-    { href: '/seller/orders', label: 'Orders', icon: ShoppingBag, active: isStandardOrders },
-    {
-      href: '/seller/orders?type=pickup',
-      label: 'Pickup orders',
-      icon: Store,
-      active: isPickupOrders,
-    },
-    {
-      href: '/seller/orders?filter=dispute',
-      label: 'Order issues & returns',
-      icon: ShieldAlert,
-      active: isDisputedOrders,
-    },
-    { href: '/selling-preferences', label: 'Marts settings', icon: Sparkles, active: isSettings },
-    { href: '/seller/payouts', label: 'Proceeds', icon: FileText, active: isPayouts },
-    {
-      href: '/seller/verification',
-      label: 'Bank & verification',
-      icon: ShieldCheck,
-      active: isVerification,
-    },
-    { href: '/notifications', label: 'Notifications', icon: Bell, active: isNotifications },
-    {
-      href: '/seller/help',
-      label: 'Help & support',
-      icon: HelpCircle,
-      active: isHelpActive,
-    },
-  ];
+  const navItems = getMerchantNavItems(pathname || '', searchParams);
 
   return (
     <aside className={styles.workspaceSidebar} aria-label="Merchant Navigation">
@@ -176,6 +91,12 @@ export default function MerchantSidebar() {
           </Link>
         );
       })}
+      <div className="mt-auto pt-3 border-t border-[var(--line)]">
+        <Link href="/" className={styles.sidebarLink}>
+          <ArrowLeft className={styles.sidebarLinkIcon} />
+          <span>Back to Marketplace</span>
+        </Link>
+      </div>
     </aside>
   );
 }

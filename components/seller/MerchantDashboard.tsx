@@ -7,31 +7,10 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import {
-  LayoutGrid,
-  Store as StoreIcon,
-  Package,
-  ShoppingBag,
-  ShieldCheck,
-  Sparkles,
-  Wallet,
-  Bell,
-  HelpCircle,
-  ExternalLink,
-  ArrowRight,
-  Info,
-  ChevronRight,
-  Plus,
-  X,
-  Share2,
-  Check,
-  MapPin,
-} from 'lucide-react';
-import { ChatIcon } from '@/components/icon/FeedIcons';
+import { Plus, X } from 'lucide-react';
 import api from '@/config/axiosConfig';
 
 import { formatProceedsMoney } from '@/lib/proceeds';
-import MerchantBenefits from './MerchantBenefits';
 import { useAuth } from '@/hooks/useAuth';
 import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 
@@ -120,10 +99,21 @@ type Operations = {
   marts: { pending_seller_decisions: number; open_assistant_sessions: number };
 };
 
-type MerchantBenefit = {
+type EligibilityData = {
   status: string;
-  waiver_ends_at: string | null;
+  withdrawals_enabled: boolean;
+  bank_setup_available?: boolean;
+  bank_configured?: boolean;
+  message?: string;
 };
+
+type TableTab = 'products' | 'deadlines' | 'marts' | 'stock';
+
+function formatShortDate(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return parsed.toLocaleDateString('en-NG', { month: 'short', day: 'numeric' });
+}
 
 export default function MerchantDashboard() {
   const { user } = useAuth();
@@ -132,11 +122,13 @@ export default function MerchantDashboard() {
   const [presence, setPresence] = useState<'available' | 'away'>('away');
   const [acceptingOrders, setAcceptingOrders] = useState(true);
   const [reportPeriod, setReportPeriod] = useState<number>(7);
+  const [chartMetric, setChartMetric] = useState<'revenue' | 'orders'>('revenue');
+  const [hoveredBarIdx, setHoveredBarIdx] = useState<number | null>(null);
+  const [donutMode, setDonutMode] = useState<'catalog' | 'proceeds'>('catalog');
+  const [activeTab, setActiveTab] = useState<TableTab>('products');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [copyError, setCopyError] = useState('');
-  // 1. Fetch Store Profile
+
   const store = useQuery({
     queryKey: ['merchant-dashboard-store', user?.id],
     retry: false,
@@ -156,7 +148,6 @@ export default function MerchantDashboard() {
     },
   });
 
-  // Whole-store aggregates are independent of the inventory page size.
   const products = useQuery({
     queryKey: ['catalog', 'dashboard', user?.id],
     enabled: Boolean(store.data),
@@ -164,22 +155,11 @@ export default function MerchantDashboard() {
     queryFn: async () => (await api.get<CatalogHealth>('/api/v1/merchant/workspace/catalog')).data,
   });
 
-  // 3. Fetch Real Accounting Proceeds
   const proceeds = useQuery({
     queryKey: ['merchant-dashboard-proceeds', user?.id],
     enabled: Boolean(store.data),
     retry: false,
-    queryFn: async () => {
-      try {
-        const res = await api.get<ProceedsSummary>('/api/v1/commerce/proceeds');
-        return res.data;
-      } catch (e) {
-        if (isAxiosError(e) && (e.response?.status === 404 || e.response?.status === 403)) {
-          throw e;
-        }
-        throw e;
-      }
-    },
+    queryFn: async () => (await api.get<ProceedsSummary>('/api/v1/commerce/proceeds')).data,
   });
 
   const fulfilments = useQuery({
@@ -194,15 +174,13 @@ export default function MerchantDashboard() {
       ).data,
   });
 
-  // 5. Fetch Launch Commission Benefits
-  const benefits = useQuery({
-    queryKey: ['merchant-dashboard-benefits', user?.id],
+  const eligibility = useQuery({
+    queryKey: ['payout-eligibility', user?.id],
     enabled: Boolean(store.data),
     retry: false,
     queryFn: async () => {
       try {
-        const res = await api.get<MerchantBenefit>('/api/v1/commerce/merchant-benefits');
-        return res.data;
+        return (await api.get<EligibilityData>('/api/v1/commerce/payouts/eligibility')).data;
       } catch (e) {
         if (isAxiosError(e) && (e.response?.status === 404 || e.response?.status === 403)) {
           return null;
@@ -235,19 +213,6 @@ export default function MerchantDashboard() {
     }
   }
 
-  async function handleCopyStoreLink() {
-    if (!store.data?.id) return;
-    setCopyError('');
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}/store/${store.data.id}`);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
-    } catch {
-      setCopiedLink(false);
-      setCopyError('The link could not be copied. Open your storefront to copy its address.');
-    }
-  }
-
   const storeInitials = (
     store.data?.store_name
       ? store.data.store_name
@@ -258,160 +223,125 @@ export default function MerchantDashboard() {
       : 'MS'
   ).toUpperCase();
 
-  // Missing or failed financial reads must not become apparently real zero balances.
   const financial = !proceeds.isError && !proceeds.isPending ? proceeds.data : null;
-  const moneyCards = [
-    {
-      label: 'Available proceeds',
-      amount: formatProceedsMoney(financial?.available_minor),
-      desc: 'Released proceeds; bank payout is separate',
-      href: '/seller/payouts',
-      featured: true,
-    },
-    {
-      label: 'Pending proceeds',
-      amount: formatProceedsMoney(financial?.held_minor),
-      desc: 'Awaiting release conditions',
-      href: '/seller/payouts',
-    },
-    {
-      label: 'Payouts processing',
-      amount: formatProceedsMoney(financial?.processing_minor),
-      desc: 'Already requested for bank payout',
-      href: '/seller/payouts',
-    },
-    {
-      label: 'Disputed / held',
-      amount: formatProceedsMoney(financial?.disputed_minor),
-      desc: 'Affected goods awaiting resolution',
-      href: '/seller/orders?filter=dispute',
-    },
-  ];
-
   const catalogHealth = !products.isError && !products.isPending ? products.data : undefined;
-  const publishedCount = catalogHealth?.published ?? null;
-  const draftCount = catalogHealth?.drafts ?? null;
-  const totalProducts = catalogHealth?.total ?? null;
-  const lowStockCount = catalogHealth?.low_stock_count ?? null;
-  const lowStockVariants = catalogHealth?.low_stock_preview ?? [];
-  const catalogNumber = (value: number | null) =>
-    products.isPending ? 'Loading…' : (value ?? 'Unavailable');
-
   const operations = !fulfilments.isError && !fulfilments.isPending ? fulfilments.data : undefined;
-  const awaitingCount = operations?.queues.awaiting_fulfilment;
-  const inProgressCount = operations?.queues.in_progress;
-  const disputedCount = operations?.queues.disputed;
+
+  const pendingHeldMinor =
+    financial?.held_minor != null || financial?.processing_minor != null
+      ? (
+          BigInt(financial?.held_minor ?? '0') + BigInt(financial?.processing_minor ?? '0')
+        ).toString()
+      : null;
+
   const periodOrderCount = operations?.order_count ?? 0;
-  const totalPeriodSalesMinor = BigInt(operations?.total_minor ?? '0');
-  const avgOrderMinor = BigInt(operations?.average_minor ?? '0');
-  const chartLength = operations?.series.length ?? reportPeriod;
-  const chartPoints = (operations?.series ?? []).map((day, i) => ({
-    dayIndex: chartLength - 1 - i,
-    dayTotalMinor: BigInt(day.total_minor),
-    orderCount: day.order_count,
-    label: i === chartLength - 1 ? 'Today' : day.date,
-  }));
-  const maxDaySalesMinor = Math.max(1, ...chartPoints.map((p) => Number(p.dayTotalMinor)));
-  const chartWidth = 660;
-  const chartHeight = 150;
-  const chartCoords = chartPoints.map((p, i) => {
-    const x = chartLength === 1 ? chartWidth / 2 : 18 + (i * (chartWidth - 36)) / (chartLength - 1);
-    const y = chartHeight - 12 - (Number(p.dayTotalMinor) / maxDaySalesMinor) * (chartHeight - 30);
-    return { ...p, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
-  });
-  const polylinePoints = chartCoords.map((c) => `${c.x},${c.y}`).join(' ');
-  const polygonPoints = `${polylinePoints} ${chartLength === 1 ? chartWidth / 2 : chartWidth - 18},160 ${chartLength === 1 ? chartWidth / 2 : 18},160`;
+  const awaitingCount = operations?.queues.awaiting_fulfilment ?? 0;
+  const pendingMartsCount = operations?.marts.pending_seller_decisions ?? 0;
+  const overdueCount = operations?.attention.overdue_count ?? 0;
+  const pendingActionsTotal = awaitingCount + pendingMartsCount;
 
-  const topProductsList = operations?.top_lines ?? [];
+  // KYC / Bank & Verification progress from live eligibility + proceeds state
+  const isVerified =
+    eligibility.data?.withdrawals_enabled === true || financial?.withdrawals_enabled === true;
+  const showKycCard =
+    Boolean(store.data) && !eligibility.isPending && !proceeds.isPending && !isVerified;
+  const kycReviewNeeded = eligibility.data?.status === 'review_required';
+  const bankConfigured = Boolean(eligibility.data?.bank_configured) || kycReviewNeeded;
+  const kycBadgeLabel = kycReviewNeeded
+    ? 'Review needed'
+    : eligibility.data?.bank_setup_available
+      ? 'Setup pending'
+      : 'Action needed';
 
-  // Dynamic Verification Status
-  const isVerified = financial?.withdrawals_enabled === true;
+  // Sales & Order Activity chart series
+  const series = operations?.series ?? [];
+  const barValues = series.map((d) =>
+    chartMetric === 'revenue' ? Number(d.total_minor) / 100 : d.order_count
+  );
+  const maxBarValue = Math.max(1, ...barValues);
+  const activeBarIdx =
+    hoveredBarIdx !== null && hoveredBarIdx < series.length
+      ? hoveredBarIdx
+      : series.length > 0
+        ? barValues.indexOf(Math.max(...barValues))
+        : null;
+  const activeBar = activeBarIdx !== null ? series[activeBarIdx] : null;
 
-  // Dynamic Next Steps based on live store facts
-  const tasks = [];
-  if (!store.data?.location || store.data.store_status !== 'ACTIVE') {
-    tasks.push({
-      icon: StoreIcon,
-      title: 'Finish setting up your store',
-      text: 'Check your store profile, location and opening hours.',
-      href: '/create-store',
-      cta: 'Continue setup',
-    });
-  }
-  if (!isVerified) {
-    tasks.push({
-      icon: ShieldCheck,
-      title: 'View payout readiness',
-      text:
-        financial?.message ??
-        'Payout readiness could not be confirmed. Check verification for updates.',
-      href: '/seller/verification',
-      cta: 'View payout readiness',
-    });
-  }
-  if (operations && operations.marts.pending_seller_decisions > 0) {
-    tasks.push({
-      icon: ChatIcon,
-      title: `${operations.marts.pending_seller_decisions} Marts decision${operations.marts.pending_seller_decisions === 1 ? '' : 's'} waiting`,
-      text: 'Review buyer requests that need your decision.',
-      href: '/seller/conversations',
-      cta: 'Review conversations',
-    });
-  }
-  if (draftCount !== null && draftCount > 0) {
-    tasks.push({
-      icon: Package,
-      title: `${draftCount} product draft${draftCount === 1 ? ' is' : 's are'} waiting`,
-      text: 'Review the details and publish when you’re ready.',
-      href: '/inventory',
-      cta: 'Review drafts',
-    });
-  }
-  if (lowStockCount !== null && lowStockCount > 0) {
-    tasks.push({
-      icon: Package,
-      title: `${lowStockCount} variant${lowStockCount === 1 ? ' needs' : 's need'} a stock check`,
-      text: 'Review available quantities and record any stock movements.',
-      href: '/inventory',
-      cta: 'Check stock',
-    });
-  }
-  if (products.isSuccess && totalProducts === 0) {
-    tasks.push({
-      icon: Plus,
-      title: 'Add your first product',
-      text: 'Bring your store to life with products customers can discover.',
-      href: '/add-product',
-      cta: 'Add product',
-    });
-  }
-  if (store.data && !store.data.discovery_state) {
-    tasks.push({
-      icon: MapPin,
-      title: 'Set your discovery location',
-      text: 'Help shoppers nearby and in your state find your store and products.',
-      href: '/discovery-location',
-      cta: 'Set location',
-    });
-  }
+  // Donut segments (Catalog Health vs Proceeds Split)
+  const donutSegments =
+    donutMode === 'catalog'
+      ? [
+          {
+            label: 'Published',
+            value: catalogHealth?.published ?? 0,
+            display: String(catalogHealth?.published ?? 0),
+            color: '#236747',
+          },
+          {
+            label: 'Drafts',
+            value: catalogHealth?.drafts ?? 0,
+            display: String(catalogHealth?.drafts ?? 0),
+            color: '#d96c06',
+          },
+          {
+            label: 'Archived',
+            value: catalogHealth?.archived ?? 0,
+            display: String(catalogHealth?.archived ?? 0),
+            color: '#9a958c',
+          },
+        ]
+      : [
+          {
+            label: 'Available',
+            value: Number(financial?.available_minor ?? '0'),
+            display: formatProceedsMoney(financial?.available_minor),
+            color: '#236747',
+          },
+          {
+            label: 'Pending / held',
+            value: Number(pendingHeldMinor ?? '0'),
+            display: formatProceedsMoney(pendingHeldMinor),
+            color: '#d96c06',
+          },
+          {
+            label: 'Disputed',
+            value: Number(financial?.disputed_minor ?? '0'),
+            display: formatProceedsMoney(financial?.disputed_minor),
+            color: '#b42318',
+          },
+        ];
 
-  const isWaiverActive = benefits.data?.status === 'waiver_active';
+  const donutTotal = donutSegments.reduce((sum, seg) => sum + seg.value, 0);
+  const donutRadius = 44;
+  const donutCircumference = 2 * Math.PI * donutRadius;
+  let donutOffset = 0;
+
+  const topProducts = operations?.top_lines ?? [];
+  const deadlines = operations?.attention.deadlines ?? [];
+  const sellerReviews = operations?.attention.seller_reviews ?? [];
+  const lowStockVariants = catalogHealth?.low_stock_preview ?? [];
+
+  const tabMeta: Record<TableTab, { title: string; sub: string }> = {
+    products: {
+      title: 'Top Selling Products',
+      sub: `Ranked by gross sales in last ${reportPeriod} days`,
+    },
+    deadlines: {
+      title: 'Order Deadlines',
+      sub: 'Fulfilment & dispatch deadlines requiring action',
+    },
+    marts: {
+      title: 'Marts Seller Reviews',
+      sub: 'Buyer requests waiting for seller confirmation',
+    },
+    stock: {
+      title: 'Low Stock Alerts',
+      sub: `Variants at or below ${catalogHealth?.low_stock_threshold_base ?? '5'} base units`,
+    },
+  };
 
   return (
-    <>
-      <div className={styles.pageTop}>
-        <div>
-          <span className={styles.eyebrow}>YOUR STORE, IN FOCUS</span>
-          <h1 className={styles.pageTitle}>Let’s make today a good one.</h1>
-          <p className={styles.subheading}>
-            A clear view of your shop, and what to take care of next.
-          </p>
-        </div>
-        <Link href="/add-product" className={styles.primaryBtn}>
-          <Plus className="w-4 h-4" /> Add product
-        </Link>
-      </div>
-
+    <div className={styles.dashWrap}>
       {store.isPending && <p role="status">Loading your store…</p>}
 
       {store.isError && (
@@ -439,571 +369,738 @@ export default function MerchantDashboard() {
 
       {store.data && (
         <>
-          {/* Store Identity Banner */}
-          <section className={styles.dashboardStore}>
-            <div className={styles.storeIdentity}>
-              {publicImagePath(store.data.logo_url || '') ? (
-                <div className={styles.storeAvatar}>
+          {/* Compact Header */}
+          <header className={styles.dashHeader}>
+            <div className={styles.dashHeaderLeft}>
+              <div className={styles.dashStoreAvatar}>
+                {publicImagePath(store.data.logo_url || '') ? (
                   <Image
                     src={publicImagePath(store.data.logo_url || '')!}
                     alt={store.data.store_name}
-                    width={64}
-                    height={64}
+                    width={40}
+                    height={40}
                     loader={publicImageLoader}
                     className="object-cover w-full h-full"
                   />
-                </div>
-              ) : (
-                <div className={styles.storeAvatar}>{storeInitials}</div>
-              )}
-              <div className={styles.storeMeta}>
-                <h2>{store.data.store_name}</h2>
-                <p>{store.data.location || 'Store location'}</p>
-                <Link href={`/store/${store.data.id}`} className={styles.storefrontLink}>
-                  View your storefront →
-                </Link>
+                ) : (
+                  storeInitials
+                )}
               </div>
-            </div>
-
-            <div className={styles.storeCardRight}>
-              <div className={styles.dashboardStatus}>
+              <h1 className={styles.dashTitle}>Dashboard</h1>
+              <div className={styles.dashHeaderPills}>
                 <span
-                  className={`${styles.pill} ${
-                    store.data.store_status?.toUpperCase() === 'ACTIVE' ? styles.pillGreen : ''
+                  className={`${styles.dashStatusPill} ${
+                    store.data.store_status?.toUpperCase() === 'ACTIVE'
+                      ? styles.dashStatusPillGreen
+                      : ''
                   }`}
                 >
                   Store {store.data.store_status?.toLowerCase() || 'unavailable'}
                 </span>
-                <span className={styles.pill}>You’re {store.data.merchant_presence}</span>
                 <span
-                  className={`${styles.pill} ${
-                    store.data.accepting_orders ? styles.pillGreen : styles.pillOrange
+                  className={`${styles.dashStatusPill} ${
+                    store.data.merchant_presence === 'available'
+                      ? styles.dashStatusPillGreen
+                      : styles.dashStatusPillWarn
                   }`}
                 >
-                  {store.data.accepting_orders ? 'Online orders enabled' : 'Online orders paused'}
+                  {store.data.merchant_presence === 'available' ? 'Available' : 'Away'}
+                </span>
+                <span
+                  className={`${styles.dashStatusPill} ${
+                    store.data.accepting_orders
+                      ? styles.dashStatusPillGreen
+                      : styles.dashStatusPillWarn
+                  }`}
+                >
+                  {store.data.accepting_orders ? 'Orders enabled' : 'Orders paused'}
                 </span>
               </div>
+            </div>
 
+            <div className={styles.dashHeaderActions}>
+              <div className={styles.dashSegControl} role="group" aria-label="Reporting window">
+                {[7, 14, 30].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => {
+                      setReportPeriod(d);
+                      setHoveredBarIdx(null);
+                    }}
+                    className={`${styles.dashSegBtn} ${
+                      reportPeriod === d ? styles.dashSegBtnActive : ''
+                    }`}
+                  >
+                    {d} days
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
-                onClick={() => setAvailabilityModalOpen(true)}
                 className={styles.btnSecondarySmall}
+                onClick={() => setAvailabilityModalOpen(true)}
               >
                 Manage availability
               </button>
-            </div>
-          </section>
-
-          {/* Payout & Verification Prompt Card */}
-          <section className={styles.dashboardVerificationPrompt}>
-            <div className={styles.verificationIcon}>
-              <ShieldCheck className="w-5 h-5 text-[var(--orange)]" />
-            </div>
-            <div className={styles.verificationBody}>
-              <h2>{isVerified ? 'Bank payout requests are enabled' : 'Check payout readiness'}</h2>
-              <p>
-                {financial?.message ??
-                  'Payout readiness is unavailable. A store badge does not verify bank payout eligibility.'}
-              </p>
-            </div>
-            <Link href="/seller/verification" className={styles.btnSecondarySmall}>
-              View payout readiness →
-            </Link>
-          </section>
-
-          {/* Accounting Notice or Launch Benefit Banner */}
-          <div className={styles.reportingNotice}>
-            <Info className="w-4 h-4 flex-shrink-0 text-[var(--orange)]" />
-            <span>
-              <strong>Proceeds accounting</strong> ·{' '}
-              {financial?.message ||
-                (isWaiverActive
-                  ? '30-day commission waiver is active. Receipt, release and bank payout are separate.'
-                  : 'Accounting records of proceeds. Receipt, release and bank payout are separate.')}
-            </span>
-          </div>
-
-          <MerchantBenefits />
-          {proceeds.isError && (
-            <InlineAlert as="p" role="alert">
-              Proceeds could not be loaded. Displayed balances are unavailable.{' '}
-              <button onClick={() => void proceeds.refetch()}>Try again</button>
-            </InlineAlert>
-          )}
-          {financial?.reconciliation_required && (
-            <p role="status">Some proceeds require financial review.</p>
-          )}
-          {/* Real Money Cards Grid */}
-          <div className={styles.reportMoneyGrid} aria-label="Store proceeds overview">
-            {moneyCards.map((card) => (
-              <Link
-                key={card.label}
-                href={card.href}
-                className={`${styles.moneyCard} ${card.featured ? styles.moneyFeatured : ''}`}
-              >
-                <div className={styles.moneyHeader}>
-                  <span>{card.label}</span>
-                  <ArrowRight />
-                </div>
-                <strong className={styles.moneyAmount}>{card.amount}</strong>
-                <small className={styles.moneyDesc}>{card.desc}</small>
+              <Link href="/add-product" className={styles.dashBtnDark}>
+                <Plus className="w-3.5 h-3.5" /> Add product
               </Link>
-            ))}
-          </div>
+            </div>
+          </header>
 
-          {/* Proceeds Actions */}
-          <div className={styles.dashboardFinanceActions}>
-            <Link href="/seller/payouts" className={styles.storefrontLink}>
-              View proceeds breakdown →
-            </Link>
-            <Link href="/seller/payouts" className={styles.btnSecondarySmall}>
-              Request payout
-            </Link>
-          </div>
-
-          <p className="text-xs text-[var(--muted)]" style={{ marginBottom: '28px' }}>
-            Catalog and order metrics cover your whole store. Sales show paid merchandise before
-            refunds, excluding delivery and charges.
-          </p>
-          {fulfilments.isError && (
-            <InlineAlert as="p" role="alert">
-              Order reporting could not be loaded. No complete sales report is available.
-            </InlineAlert>
-          )}
-          {products.isError && (
-            <InlineAlert as="p" role="alert">
-              Catalog reporting could not be loaded.
-            </InlineAlert>
-          )}
-          {/* Real Sales Chart & Order Queues Grid */}
-          <div className={styles.dashboardReportGrid}>
-            <section className={styles.card}>
-              <div className={styles.cardHead}>
-                <div>
-                  <h2>Paid merchandise</h2>
-                  <p>
-                    Whole-store gross goods value · before refunds, delivery and charges ·{' '}
-                    {operations?.timezone ?? 'Store timezone'}
-                  </p>
-                </div>
-                <CustomSelect
-                  label="Reporting Period"
-                  value={reportPeriod}
-                  onChange={(value) => setReportPeriod(Number(value))}
-                  options={[
-                    { value: 1, label: 'Today' },
-                    { value: 7, label: 'Last 7 days' },
-                    { value: 30, label: 'Last 30 days' },
-                  ]}
-                />
+          {/* 4 Compact KPI Cards */}
+          <section className={styles.dashKpiGrid} aria-label="Key store metrics">
+            <article className={`${styles.dashKpiCard} ${styles.dashKpiCardHero}`}>
+              <span className={styles.dashKpiLabel}>Total Revenue</span>
+              <div className={styles.dashKpiValue}>
+                {fulfilments.isPending
+                  ? 'Loading…'
+                  : fulfilments.isError
+                    ? 'Unavailable'
+                    : formatProceedsMoney(operations?.total_minor ?? '0')}
               </div>
-              {fulfilments.isError || fulfilments.isPending ? (
-                <p role="status">
-                  {fulfilments.isPending
-                    ? 'Loading store reporting…'
-                    : 'Store reporting is unavailable.'}
-                </p>
-              ) : (
-                <>
-                  <div className={styles.chartSummary}>
-                    <strong className={styles.chartTotal}>
-                      {formatProceedsMoney(totalPeriodSalesMinor.toString())}
-                    </strong>
-                    <span className={styles.chartMeta}>
-                      {periodOrderCount} paid order{periodOrderCount === 1 ? '' : 's'} ·{' '}
-                      {formatProceedsMoney(avgOrderMinor.toString())} average order
-                    </span>
+              <div className={styles.dashKpiFoot}>
+                <span>
+                  {periodOrderCount} {periodOrderCount === 1 ? 'order' : 'orders'}
+                </span>
+                <span className={styles.dashTagSoft}>
+                  Avg {formatProceedsMoney(operations?.average_minor ?? '0')}
+                </span>
+              </div>
+            </article>
+
+            <Link href="/seller/payouts" className={styles.dashKpiCard}>
+              <span className={styles.dashKpiLabel}>Available Proceeds</span>
+              <div className={styles.dashKpiValue}>
+                {proceeds.isPending ? 'Loading…' : formatProceedsMoney(financial?.available_minor)}
+              </div>
+              <div className={styles.dashKpiFoot}>
+                <span>Released</span>
+                <span className={styles.dashTagSoft}>
+                  {financial?.withdrawals_enabled ? 'Payouts enabled' : 'Accounting only'}
+                </span>
+              </div>
+            </Link>
+
+            <Link href="/seller/payouts" className={styles.dashKpiCard}>
+              <span className={styles.dashKpiLabel}>Pending &amp; Held</span>
+              <div className={styles.dashKpiValue}>
+                {proceeds.isPending ? 'Loading…' : formatProceedsMoney(pendingHeldMinor)}
+              </div>
+              <div className={styles.dashKpiFoot}>
+                <span>Processing: {formatProceedsMoney(financial?.processing_minor)}</span>
+                <span className={styles.dashTagSoft}>
+                  Disputed: {formatProceedsMoney(financial?.disputed_minor)}
+                </span>
+              </div>
+            </Link>
+
+            <Link href="/seller/orders" className={styles.dashKpiCard}>
+              <span className={styles.dashKpiLabel}>Pending Actions</span>
+              <div className={styles.dashKpiValue}>
+                {fulfilments.isPending ? '—' : pendingActionsTotal}
+              </div>
+              <div className={styles.dashKpiFoot}>
+                <span>
+                  {awaitingCount} orders · {pendingMartsCount} Marts
+                </span>
+                <span className={styles.dashTagSoft}>{overdueCount} overdue</span>
+              </div>
+            </Link>
+          </section>
+
+          {/* Conditional KYC / Bank & Verification 3-Step Card */}
+          {showKycCard && (
+            <section className={styles.dashKycCard} aria-label="Bank and verification status">
+              <div className={styles.dashKycHead}>
+                <div className={styles.dashKycTitleRow}>
+                  <span className={styles.dashKycTitle}>Bank &amp; verification</span>
+                  <span className={`${styles.dashBadge} ${styles.dashBadgeWarn}`}>
+                    {kycBadgeLabel}
+                  </span>
+                </div>
+                <div className={styles.dashKycSub}>
+                  {eligibility.data?.message || 'Confirm your settlement bank to enable payouts.'}
+                </div>
+              </div>
+
+              <div className={styles.dashKycSteps}>
+                <div className={styles.dashKycLine} aria-hidden="true">
+                  <div
+                    className={styles.dashKycLineFill}
+                    style={{ width: bankConfigured ? '50%' : '0%' }}
+                  />
+                </div>
+                <div className={`${styles.dashKycStep} ${styles.dashKycStepDone}`}>
+                  <div className={styles.dashKycNode} aria-hidden="true">
+                    ✓
                   </div>
-                  <svg
-                    className={styles.salesChartSvg}
-                    viewBox="0 0 660 175"
-                    role="img"
-                    aria-label={`Paid merchandise chart for ${periodOrderCount} orders totaling ${formatProceedsMoney(totalPeriodSalesMinor.toString())}`}
+                  <div className={styles.dashKycStepName}>Store profile</div>
+                </div>
+                <div
+                  className={`${styles.dashKycStep} ${
+                    bankConfigured ? styles.dashKycStepDone : styles.dashKycStepCurrent
+                  }`}
+                >
+                  <div className={styles.dashKycNode} aria-hidden="true">
+                    {bankConfigured ? '✓' : '2'}
+                  </div>
+                  <div className={styles.dashKycStepName}>Settlement bank</div>
+                </div>
+                <div
+                  className={`${styles.dashKycStep} ${
+                    kycReviewNeeded ? styles.dashKycStepCurrent : ''
+                  }`}
+                >
+                  <div className={styles.dashKycNode} aria-hidden="true">
+                    3
+                  </div>
+                  <div className={styles.dashKycStepName}>Payout verification</div>
+                </div>
+              </div>
+
+              <div className={styles.dashKycActions}>
+                <Link href="/seller/verification" className={styles.dashKycCta}>
+                  {kycReviewNeeded ? 'Check status →' : 'Verify bank →'}
+                </Link>
+                <span className={styles.dashKycProgress}>
+                  {bankConfigured ? '2 of 3 complete' : '1 of 3 complete'}
+                </span>
+              </div>
+            </section>
+          )}
+
+          {/* Middle Section: Sales & Order Activity + Catalog Health / Proceeds Split */}
+          <section className={styles.dashChartsGrid} aria-label="Charts">
+            <div className={styles.dashPanel}>
+              <div className={styles.dashPanelHead}>
+                <div>
+                  <h2 className={styles.dashPanelTitle}>Sales &amp; Order Activity</h2>
+                  <div className={styles.dashPanelSub}>
+                    {chartMetric === 'revenue' ? 'Revenue' : 'Orders'} across last {reportPeriod}{' '}
+                    days
+                  </div>
+                </div>
+                <div className={styles.dashMiniTabs} role="group" aria-label="Chart metric">
+                  <button
+                    type="button"
+                    onClick={() => setChartMetric('revenue')}
+                    className={`${styles.dashMiniTab} ${
+                      chartMetric === 'revenue' ? styles.dashMiniTabActive : ''
+                    }`}
                   >
-                    <defs>
-                      <linearGradient id="sales-shade-unique" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#c26516" stopOpacity="0.25" />
-                        <stop offset="100%" stopColor="#c26516" stopOpacity="0" />
-                      </linearGradient>
-                    </defs>
-                    <line
-                      x1="0"
-                      x2="660"
-                      y1="35"
-                      y2="35"
-                      stroke="var(--line)"
-                      strokeDasharray="4 5"
-                    />
-                    <line
-                      x1="0"
-                      x2="660"
-                      y1="85"
-                      y2="85"
-                      stroke="var(--line)"
-                      strokeDasharray="4 5"
-                    />
-                    <line
-                      x1="0"
-                      x2="660"
-                      y1="135"
-                      y2="135"
-                      stroke="var(--line)"
-                      strokeDasharray="4 5"
-                    />
-                    <polygon points={polygonPoints} fill="url(#sales-shade-unique)" />
-                    <polyline
-                      points={polylinePoints}
-                      fill="none"
-                      stroke="#b75a08"
-                      strokeWidth="3"
-                      strokeLinejoin="round"
-                    />
-                    {chartCoords.map((c, i) => (
-                      <circle
-                        key={i}
-                        cx={c.x}
-                        cy={c.y}
-                        r="4"
-                        fill="#b75a08"
-                        className={styles.chartDot}
-                      >
-                        <title>{`${c.label}: ${formatProceedsMoney(c.dayTotalMinor.toString())} (${c.orderCount} orders)`}</title>
-                      </circle>
-                    ))}
-                  </svg>
-                  <div className={styles.chartAxis}>
-                    <span>{reportPeriod === 1 ? 'Today' : `${reportPeriod - 1} days ago`}</span>
-                    <span>Today</span>
-                  </div>
-                </>
-              )}
-            </section>
-
-            <section className={styles.card}>
-              <div className={styles.cardHead}>
-                <h2>Orders to take care of</h2>
-                <Link href="/seller/orders" className={styles.storefrontLink}>
-                  View all →
-                </Link>
-              </div>
-              <div className={styles.orderQueuesList}>
-                <Link href="/seller/orders" className={styles.orderQueueItem}>
-                  <span>Awaiting fulfilment</span>
-                  <strong className={styles.queueCount}>{awaitingCount ?? 'Unavailable'}</strong>
-                </Link>
-                <Link href="/seller/orders" className={styles.orderQueueItem}>
-                  <span>In progress</span>
-                  <strong className={styles.queueCount}>{inProgressCount ?? 'Unavailable'}</strong>
-                </Link>
-                <Link href="/seller/orders?filter=dispute" className={styles.orderQueueItem}>
-                  <span>Disputed</span>
-                  <strong className={styles.queueCount}>{disputedCount ?? 'Unavailable'}</strong>
-                </Link>
-              </div>
-            </section>
-          </div>
-
-          <div className={styles.dashboardReportGrid}>
-            <section className={styles.card} aria-label="Fulfilment deadlines">
-              <div className={styles.cardHead}>
-                <div>
-                  <h2>Fulfilment deadlines</h2>
-                  <p>Next five deadlines · {operations?.timezone ?? 'Store timezone'}</p>
+                    Revenue (₦)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setChartMetric('orders')}
+                    className={`${styles.dashMiniTab} ${
+                      chartMetric === 'orders' ? styles.dashMiniTabActive : ''
+                    }`}
+                  >
+                    Orders
+                  </button>
                 </div>
-                <Link href="/seller/orders" className={styles.storefrontLink}>
-                  All orders →
-                </Link>
               </div>
-              {!operations ? (
-                <p role="status">
-                  {fulfilments.isPending ? 'Loading deadlines…' : 'Deadlines are unavailable.'}
+
+              {fulfilments.isPending ? (
+                <p role="status" className={styles.emptyStateNotice}>
+                  Loading sales activity…
+                </p>
+              ) : fulfilments.isError ? (
+                <InlineAlert as="p" role="alert">
+                  Sales activity could not be loaded.
+                </InlineAlert>
+              ) : series.length === 0 ? (
+                <p className={styles.emptyStateNotice}>
+                  No order activity recorded in the last {reportPeriod} days.
                 </p>
               ) : (
-                <>
-                  <p>
-                    {operations.attention.overdue_count} overdue across your store. Missed deadlines
-                    require the buyer’s decision.
+                <div className={styles.dashChartWrap}>
+                  {activeBar && (
+                    <div className={styles.dashChartTooltip}>
+                      <span className={styles.dashChartTooltipMuted}>
+                        {formatShortDate(activeBar.date)}
+                      </span>
+                      <strong>{formatProceedsMoney(activeBar.total_minor)}</strong>
+                      <span className={styles.dashChartTooltipMuted}>
+                        {activeBar.order_count} {activeBar.order_count === 1 ? 'order' : 'orders'}
+                      </span>
+                    </div>
+                  )}
+                  <div
+                    className={styles.dashBarsStage}
+                    style={{ gridTemplateColumns: `repeat(${series.length}, minmax(0, 1fr))` }}
+                  >
+                    <div className={styles.dashGridLines}>
+                      {[1, 0.5, 0].map((ratio) => {
+                        const val = Math.round(maxBarValue * ratio);
+                        const label =
+                          chartMetric === 'revenue'
+                            ? val >= 1000
+                              ? `₦${Math.round(val / 1000)}k`
+                              : `₦${val}`
+                            : String(val);
+                        return (
+                          <div key={ratio} className={styles.dashGridLine}>
+                            <span>{label}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {series.map((day, idx) => {
+                      const val = barValues[idx];
+                      const pct = val > 0 ? Math.max(8, Math.round((val / maxBarValue) * 100)) : 4;
+                      return (
+                        <div
+                          key={day.date}
+                          className={styles.dashBarCol}
+                          onMouseEnter={() => setHoveredBarIdx(idx)}
+                          onClick={() => setHoveredBarIdx(idx)}
+                        >
+                          <div className={styles.dashBarTrack}>
+                            <div className={styles.dashBarFill} style={{ height: `${pct}%` }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div
+                    className={styles.dashBarsLabels}
+                    style={{ gridTemplateColumns: `repeat(${series.length}, minmax(0, 1fr))` }}
+                  >
+                    {series.map((day, idx) => (
+                      <span key={day.date}>
+                        {idx === series.length - 1 ? 'Today' : formatShortDate(day.date)}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className={styles.dashPanel}>
+              <div className={styles.dashPanelHead}>
+                <div>
+                  <h2 className={styles.dashPanelTitle}>
+                    {donutMode === 'catalog' ? 'Catalog Health' : 'Proceeds Split'}
+                  </h2>
+                  <div className={styles.dashPanelSub}>
+                    {donutMode === 'catalog'
+                      ? `${catalogHealth?.total ?? 0} total · ${catalogHealth?.low_stock_count ?? 0} low stock`
+                      : financial
+                        ? `${financial.currency} accounting breakdown`
+                        : 'Proceeds unavailable'}
+                  </div>
+                </div>
+                <div className={styles.dashMiniTabs} role="group" aria-label="Breakdown view">
+                  <button
+                    type="button"
+                    onClick={() => setDonutMode('catalog')}
+                    className={`${styles.dashMiniTab} ${
+                      donutMode === 'catalog' ? styles.dashMiniTabActive : ''
+                    }`}
+                  >
+                    Catalog
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDonutMode('proceeds')}
+                    className={`${styles.dashMiniTab} ${
+                      donutMode === 'proceeds' ? styles.dashMiniTabActive : ''
+                    }`}
+                  >
+                    Proceeds
+                  </button>
+                </div>
+              </div>
+
+              <div className={styles.dashDonutLayout}>
+                <div className={styles.dashDonutSvgWrap}>
+                  <svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true">
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r={donutRadius}
+                      fill="none"
+                      stroke="#e8e4df"
+                      strokeWidth="14"
+                    />
+                    {donutTotal > 0 &&
+                      donutSegments.map((seg) => {
+                        const len = (seg.value / donutTotal) * donutCircumference;
+                        const currentOffset = donutOffset;
+                        donutOffset += len;
+                        return (
+                          <circle
+                            key={seg.label}
+                            cx="60"
+                            cy="60"
+                            r={donutRadius}
+                            fill="none"
+                            stroke={seg.color}
+                            strokeWidth="14"
+                            strokeDasharray={`${len} ${donutCircumference - len}`}
+                            strokeDashoffset={-currentOffset}
+                            transform="rotate(-90 60 60)"
+                          />
+                        );
+                      })}
+                  </svg>
+                  <div className={styles.dashDonutCenter}>
+                    <strong>
+                      {donutMode === 'catalog'
+                        ? (catalogHealth?.total ?? '—')
+                        : formatProceedsMoney(financial?.available_minor)}
+                    </strong>
+                    <span>{donutMode === 'catalog' ? 'Products' : 'Available'}</span>
+                  </div>
+                </div>
+
+                <div className={styles.dashLegend}>
+                  {donutSegments.map((seg) => (
+                    <div key={seg.label} className={styles.dashLegendRow}>
+                      <span className={styles.dashLegendLeft}>
+                        <span
+                          className={styles.dashSwatch}
+                          style={{ backgroundColor: seg.color }}
+                        />
+                        {seg.label}
+                      </span>
+                      <span className={styles.dashLegendVal}>{seg.display}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Bottom Section: Desktop 4-Tab Table + Mobile Dropdown List */}
+          <section className={styles.dashPanel} aria-label="Store tables">
+            <div className={styles.dashPanelHead}>
+              <div>
+                <h2 className={styles.dashPanelTitle}>{tabMeta[activeTab].title}</h2>
+                <div className={styles.dashPanelSub}>{tabMeta[activeTab].sub}</div>
+              </div>
+
+              <div className={styles.dashDesktopOnly}>
+                <div className={styles.dashMiniTabs} role="group" aria-label="Table view">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('products')}
+                    className={`${styles.dashMiniTab} ${
+                      activeTab === 'products' ? styles.dashMiniTabActive : ''
+                    }`}
+                  >
+                    Top Products ({topProducts.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('deadlines')}
+                    className={`${styles.dashMiniTab} ${
+                      activeTab === 'deadlines' ? styles.dashMiniTabActive : ''
+                    }`}
+                  >
+                    Order Deadlines ({deadlines.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('marts')}
+                    className={`${styles.dashMiniTab} ${
+                      activeTab === 'marts' ? styles.dashMiniTabActive : ''
+                    }`}
+                  >
+                    Marts Reviews ({sellerReviews.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('stock')}
+                    className={`${styles.dashMiniTab} ${
+                      activeTab === 'stock' ? styles.dashMiniTabActive : ''
+                    }`}
+                  >
+                    Low Stock ({lowStockVariants.length})
+                  </button>
+                </div>
+              </div>
+
+              <div className={styles.dashMobileOnly}>
+                <select
+                  className={styles.dashMobileSelect}
+                  aria-label="Select dashboard list"
+                  value={activeTab}
+                  onChange={(e) => setActiveTab(e.target.value as TableTab)}
+                >
+                  <option value="products">Top Products ({topProducts.length})</option>
+                  <option value="deadlines">Deadlines ({deadlines.length})</option>
+                  <option value="marts">Marts Reviews ({sellerReviews.length})</option>
+                  <option value="stock">Low Stock ({lowStockVariants.length})</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Desktop Table */}
+            <div className={styles.dashDesktopOnly}>
+              {activeTab === 'products' &&
+                (topProducts.length > 0 ? (
+                  <table className={styles.dashTable}>
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th>Reference</th>
+                        <th>Units</th>
+                        <th className={styles.dashNum}>Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {topProducts.map((item) => (
+                        <tr key={`${item.reference}-${item.name}`}>
+                          <td>{item.name}</td>
+                          <td className="text-[var(--muted)]">{item.reference}</td>
+                          <td>
+                            {item.quantity} {item.unit}
+                          </td>
+                          <td className={styles.dashNum}>{formatProceedsMoney(item.totalMinor)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <p className={styles.emptyStateNotice}>
+                    No product sales recorded in the last {reportPeriod} days.
                   </p>
-                  {operations.attention.deadlines.length ? (
-                    operations.attention.deadlines.map((item) => (
-                      <div key={item.order_id} className={styles.taskItem}>
-                        <div className={styles.taskBody}>
-                          <h3>
-                            <Link href={`/seller/orders/${item.order_id}`}>{item.reference}</Link>
-                          </h3>
-                          <p>
-                            {item.kind === 'collection'
-                              ? 'Buyer collection'
-                              : item.kind === 'ready'
-                                ? 'Ready for pickup'
-                                : 'Dispatch'}{' '}
-                            ·{' '}
-                            <time dateTime={item.due_at}>
-                              {new Date(item.due_at).toLocaleString('en-NG', {
-                                timeZone: operations.timezone,
-                                dateStyle: 'medium',
-                                timeStyle: 'short',
-                              })}
-                            </time>
-                            {item.overdue ? ' · Overdue' : ''}
-                            {item.waiting_for_buyer ? ' · Awaiting buyer decision' : ''}
-                          </p>
+                ))}
+
+              {activeTab === 'deadlines' &&
+                (deadlines.length > 0 ? (
+                  <table className={styles.dashTable}>
+                    <thead>
+                      <tr>
+                        <th>Order</th>
+                        <th>Action</th>
+                        <th>Due</th>
+                        <th className={styles.dashNum}>Status</th>
+                        <th className={styles.dashNum}>Link</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {deadlines.map((dl) => (
+                        <tr key={`${dl.order_id}-${dl.kind}`}>
+                          <td>{dl.reference}</td>
+                          <td>{dl.kind}</td>
+                          <td>{formatShortDate(dl.due_at)}</td>
+                          <td className={styles.dashNum}>
+                            <span
+                              className={`${styles.dashBadge} ${
+                                dl.overdue ? styles.dashBadgeDanger : styles.dashBadgeWarn
+                              }`}
+                            >
+                              {dl.overdue
+                                ? 'Overdue'
+                                : dl.waiting_for_buyer
+                                  ? 'Waiting on buyer'
+                                  : 'Due soon'}
+                            </span>
+                          </td>
+                          <td className={styles.dashNum}>
+                            <Link
+                              href={`/seller/orders/${dl.order_id}`}
+                              className="text-[var(--orange)] font-bold"
+                            >
+                              Open →
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <p className={styles.emptyStateNotice}>No order deadlines pending.</p>
+                ))}
+
+              {activeTab === 'marts' &&
+                (sellerReviews.length > 0 ? (
+                  <table className={styles.dashTable}>
+                    <thead>
+                      <tr>
+                        <th>Buyer</th>
+                        <th>Product</th>
+                        <th>Requested</th>
+                        <th className={styles.dashNum}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sellerReviews.map((rev) => (
+                        <tr key={rev.conversation_id}>
+                          <td>{rev.buyer_name}</td>
+                          <td>{rev.product_name}</td>
+                          <td>{formatShortDate(rev.requested_at)}</td>
+                          <td className={styles.dashNum}>
+                            <Link
+                              href={`/seller/conversations?conversation_id=${rev.conversation_id}`}
+                              className="text-[var(--orange)] font-bold"
+                            >
+                              Review →
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <p className={styles.emptyStateNotice}>
+                    No Marts conversations waiting for your review.
+                  </p>
+                ))}
+
+              {activeTab === 'stock' &&
+                (lowStockVariants.length > 0 ? (
+                  <table className={styles.dashTable}>
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>Variant</th>
+                        <th className={styles.dashNum}>Available</th>
+                        <th className={styles.dashNum}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lowStockVariants.map((v) => (
+                        <tr key={`${v.productId}-${v.sku}`}>
+                          <td>{v.productName}</td>
+                          <td className="text-[var(--muted)]">{v.sku}</td>
+                          <td>{v.variantName}</td>
+                          <td className={styles.dashNum}>
+                            <span
+                              className={`${styles.dashBadge} ${
+                                Number(v.availableCount) <= 0
+                                  ? styles.dashBadgeDanger
+                                  : styles.dashBadgeWarn
+                              }`}
+                            >
+                              {v.availableCount} {v.baseUnit}
+                            </span>
+                          </td>
+                          <td className={styles.dashNum}>
+                            <Link href="/inventory" className="text-[var(--orange)] font-bold">
+                              Restock →
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <p className={styles.emptyStateNotice}>
+                    No active variants are below the low-stock threshold.
+                  </p>
+                ))}
+            </div>
+
+            {/* Mobile List Rows (Zero Horizontal Overflow) */}
+            <div className={styles.dashMobileOnly}>
+              <div className={styles.dashMobileList}>
+                {activeTab === 'products' &&
+                  (topProducts.length > 0 ? (
+                    topProducts.map((item) => (
+                      <div key={`${item.reference}-${item.name}`} className={styles.dashMobileRow}>
+                        <div>
+                          <div className="text-xs font-bold text-[var(--ink)]">{item.name}</div>
+                          <div className="text-[11px] font-semibold text-[var(--muted)]">
+                            {item.reference} · {item.quantity} {item.unit}
+                          </div>
+                        </div>
+                        <div className="text-xs font-extrabold text-[var(--ink)]">
+                          {formatProceedsMoney(item.totalMinor)}
                         </div>
                       </div>
                     ))
                   ) : (
-                    <p>No outstanding preparation, dispatch or collection deadlines.</p>
-                  )}
-                </>
-              )}
-            </section>
-            <section className={styles.card} aria-label="Marts activity">
-              <div className={styles.cardHead}>
-                <h2>Marts activity</h2>
-                <Link href="/seller/conversations" className={styles.storefrontLink}>
-                  Conversations →
-                </Link>
-              </div>
-              {!operations ? (
-                <p role="status">
-                  {fulfilments.isPending
-                    ? 'Loading Marts activity…'
-                    : 'Marts activity is unavailable.'}
-                </p>
-              ) : (
-                <>
-                  <p>
-                    {operations.marts.open_assistant_sessions} open negotiations assigned to Marts ·{' '}
-                    {operations.attention.accepted_deals_last_7_days} deals agreed in the last 7
-                    days.
-                  </p>
-                  <p>
-                    Agreed deals are not paid orders. Assignment does not mean Marts is currently
-                    responding.
-                  </p>
-                  <h3>{operations.marts.pending_seller_decisions} seller decisions waiting</h3>
-                  {operations.attention.seller_reviews.map((item, index) => (
-                    <div key={`${item.conversation_id}-${index}`} className={styles.taskItem}>
-                      <div className={styles.taskBody}>
-                        <h3>{item.product_name}</h3>
-                        <p>{item.buyer_name} requested your review.</p>
-                        <Link href="/seller/conversations" className={styles.taskAction}>
-                          Review conversation →
+                    <p className={styles.emptyStateNotice}>
+                      No product sales recorded in the last {reportPeriod} days.
+                    </p>
+                  ))}
+
+                {activeTab === 'deadlines' &&
+                  (deadlines.length > 0 ? (
+                    deadlines.map((dl) => (
+                      <div key={`${dl.order_id}-${dl.kind}`} className={styles.dashMobileRow}>
+                        <div>
+                          <div className="text-xs font-bold text-[var(--ink)]">
+                            {dl.reference} · {dl.kind}
+                          </div>
+                          <div className="text-[11px] font-semibold text-[var(--muted)]">
+                            Due {formatShortDate(dl.due_at)}
+                          </div>
+                        </div>
+                        <Link
+                          href={`/seller/orders/${dl.order_id}`}
+                          className="text-xs font-bold text-[var(--orange)]"
+                        >
+                          Open →
                         </Link>
                       </div>
-                    </div>
+                    ))
+                  ) : (
+                    <p className={styles.emptyStateNotice}>No order deadlines pending.</p>
                   ))}
-                  {operations.marts.pending_seller_decisions === 0 && (
-                    <p>No pending seller reviews.</p>
-                  )}
-                </>
-              )}
-            </section>
-          </div>
 
-          {/* Top Products (Computed from real orders) */}
-          <section className={`${styles.card} ${styles.reportTopProducts}`}>
-            <div className={styles.cardHead}>
-              <div>
-                <h2>Products in recent orders</h2>
-                <p>By paid goods value · selected {reportPeriod}-day period</p>
-              </div>
-              <Link href="/seller/orders" className={styles.storefrontLink}>
-                Order details →
-              </Link>
-            </div>
-            {!operations ? (
-              <p role="status">Paid merchandise lines are unavailable.</p>
-            ) : topProductsList.length > 0 ? (
-              <div>
-                {topProductsList.map((item, idx) => (
-                  <div key={`${item.reference}-${idx}`} className={styles.reportProductRow}>
-                    <span className={styles.reportProductRowRank}>{idx + 1}</span>
-                    <div className={styles.reportProductRowMeta}>
-                      <strong>{item.name}</strong>
-                      <small>
-                        {item.quantity} {item.unit} · {item.reference}
-                      </small>
-                    </div>
-                    <strong className={styles.reportProductRowTotal}>
-                      {formatProceedsMoney(item.totalMinor)}
-                    </strong>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className={styles.emptyStateNotice}>
-                No recorded paid merchandise lines in this period.
-              </p>
-            )}
-          </section>
-
-          {/* Real Catalog Health */}
-          <h2 className="text-xl font-bold mb-3 mt-6 text-[var(--ink)]">Catalog health</h2>
-          <div className={styles.catalogHealthGrid}>
-            <Link href="/inventory" className={styles.healthMetricBtn}>
-              <span>Published products</span>
-              <strong>{catalogNumber(publishedCount)}</strong>
-              <small>Visible in your catalog</small>
-            </Link>
-            <Link href="/inventory" className={styles.healthMetricBtn}>
-              <span>Product drafts</span>
-              <strong>{catalogNumber(draftCount)}</strong>
-              <small>Ready when you are</small>
-            </Link>
-            <Link href="/inventory" className={styles.healthMetricBtn}>
-              <span>Low-stock variants</span>
-              <strong>{catalogNumber(lowStockCount)}</strong>
-              <small>Fewer than 5 available</small>
-            </Link>
-            <Link href="/inventory" className={styles.healthMetricBtn}>
-              <span>Total products</span>
-              <strong>{catalogNumber(totalProducts)}</strong>
-              <small>Across unarchived products</small>
-            </Link>
-          </div>
-
-          {/* Quick Tools */}
-          <nav className={styles.dashboardQuickTools} aria-label="Merchant quick tools">
-            {[
-              { href: '/add-product', label: 'Add product', icon: Plus },
-              { href: '/inventory', label: 'Manage inventory', icon: Package },
-              { href: '/seller/orders', label: 'Review orders', icon: ShoppingBag },
-              { href: '/seller/conversations', label: 'Conversations', icon: ChatIcon },
-              { href: '/selling-preferences', label: 'Marts settings', icon: Sparkles },
-              { href: `/store/${store.data.id}`, label: 'View storefront', icon: StoreIcon },
-            ].map((tool) => {
-              const Icon = tool.icon;
-              return (
-                <Link className={styles.toolButton} key={tool.label} href={tool.href}>
-                  <Icon className={styles.toolIcon} />
-                  <span>{tool.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* Main Grid: Your Next Steps + Aside Shortcuts */}
-          <div className={styles.dashboardMainGrid}>
-            <section className={`${styles.card} ${styles.dashboardTasks}`}>
-              <div className={styles.cardHead}>
-                <div>
-                  <h2>Your next steps</h2>
-                  <p>A little attention goes a long way.</p>
-                </div>
-                <span className={`${styles.pill} ${tasks.length === 0 ? styles.pillGreen : ''}`}>
-                  {tasks.length} task{tasks.length === 1 ? '' : 's'}
-                </span>
-              </div>
-              {tasks.length > 0 ? (
-                <div>
-                  {tasks.map((task) => {
-                    const Icon = task.icon;
-                    return (
-                      <div key={task.title} className={styles.taskItem}>
-                        <span className={styles.taskIcon}>
-                          <Icon className="w-4 h-4" />
-                        </span>
-                        <div className={styles.taskBody}>
-                          <h3>{task.title}</h3>
-                          <p>{task.text}</p>
-                          <Link href={task.href} className={styles.taskAction}>
-                            {task.cta} →
-                          </Link>
+                {activeTab === 'marts' &&
+                  (sellerReviews.length > 0 ? (
+                    sellerReviews.map((rev) => (
+                      <div key={rev.conversation_id} className={styles.dashMobileRow}>
+                        <div>
+                          <div className="text-xs font-bold text-[var(--ink)]">
+                            {rev.buyer_name} · {rev.product_name}
+                          </div>
+                          <div className="text-[11px] font-semibold text-[var(--muted)]">
+                            Requested {formatShortDate(rev.requested_at)}
+                          </div>
                         </div>
+                        <Link
+                          href={`/seller/conversations?conversation_id=${rev.conversation_id}`}
+                          className="text-xs font-bold text-[var(--orange)]"
+                        >
+                          Review →
+                        </Link>
                       </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="py-6 flex items-center gap-3">
-                  <Check className="w-5 h-5 text-green-600" />
-                  <div>
-                    <h3 className="font-bold text-sm text-[var(--ink)]">
-                      Your store is in good shape.
-                    </h3>
-                    <p className="text-xs text-[var(--muted)]">
-                      No known next steps. Check orders and conversations for current activity.
+                    ))
+                  ) : (
+                    <p className={styles.emptyStateNotice}>
+                      No Marts conversations waiting for your review.
                     </p>
-                  </div>
-                </div>
-              )}
-            </section>
+                  ))}
 
-            <aside className={styles.asideStack}>
-              <section className={styles.card}>
-                <h2 className="text-base font-bold mb-2">Keep the conversation going.</h2>
-                <p className="text-xs text-[var(--muted)] mb-4 leading-relaxed">
-                  Open your store conversations to respond to customers and review negotiation
-                  activity.
-                </p>
-                <Link href="/seller/conversations" className={styles.primaryBtn}>
-                  <ChatIcon size={16} className="w-4 h-4" /> Open conversations
-                </Link>
-              </section>
-
-              <section className={styles.shareBanner}>
-                <span className="text-[10px] font-bold text-[var(--orange)] tracking-wider uppercase">
-                  BRING YOUR PEOPLE IN
-                </span>
-                <h2>Your store has a link. Make it travel.</h2>
-                <p>
-                  Share your storefront with customers who already know you—and those who are about
-                  to.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleCopyStoreLink}
-                  className={styles.btnSecondarySmall}
-                >
-                  {copiedLink ? 'Link copied! ✓' : 'Copy storefront link →'}
-                </button>
-                {copyError && <p role="status">{copyError}</p>}
-              </section>
-            </aside>
-          </div>
-
-          {/* A Little Attention for Your Shelves (Real Low-Stock Variants) */}
-          <section className={`${styles.card} ${styles.dashboardStock}`}>
-            <div className={styles.cardHead}>
-              <div>
-                <h2>A little attention for your shelves.</h2>
-                <p>Low stock means fewer than 5 available base units.</p>
+                {activeTab === 'stock' &&
+                  (lowStockVariants.length > 0 ? (
+                    lowStockVariants.map((v) => (
+                      <div key={`${v.productId}-${v.sku}`} className={styles.dashMobileRow}>
+                        <div>
+                          <div className="text-xs font-bold text-[var(--ink)]">{v.productName}</div>
+                          <div className="text-[11px] font-semibold text-[var(--muted)]">
+                            {v.sku} · {v.variantName}
+                          </div>
+                        </div>
+                        <span
+                          className={`${styles.dashBadge} ${
+                            Number(v.availableCount) <= 0
+                              ? styles.dashBadgeDanger
+                              : styles.dashBadgeWarn
+                          }`}
+                        >
+                          {v.availableCount} {v.baseUnit}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className={styles.emptyStateNotice}>
+                      No active variants are below the low-stock threshold.
+                    </p>
+                  ))}
               </div>
-              <Link href="/inventory" className={styles.storefrontLink}>
-                All inventory →
-              </Link>
             </div>
-            {products.isPending ? (
-              <p role="status">Loading stock health…</p>
-            ) : products.isError ? (
-              <InlineAlert as="p" role="alert">
-                Stock health could not be loaded.
-              </InlineAlert>
-            ) : lowStockVariants.length > 0 ? (
-              <div className={styles.dashboardStockList}>
-                {lowStockVariants.map((v) => (
-                  <div key={`${v.productId}-${v.sku}`} className={styles.dashboardStockItem}>
-                    <div className={styles.dashboardStockMeta}>
-                      <strong>{v.productName}</strong>
-                      <small>
-                        {v.sku} · {v.variantName}
-                      </small>
-                    </div>
-                    <span className={`${styles.pill} ${styles.pillOrange}`}>
-                      {v.availableCount} {v.baseUnit} available
-                    </span>
-                    <Link href="/inventory" className={styles.storefrontLink}>
-                      Record movement →
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className={styles.emptyStateNotice}>
-                No active variants in your unarchived catalog are below the low-stock threshold.
-              </p>
-            )}
           </section>
         </>
       )}
@@ -1095,6 +1192,6 @@ export default function MerchantDashboard() {
           </div>
         </Modal>
       )}
-    </>
+    </div>
   );
 }

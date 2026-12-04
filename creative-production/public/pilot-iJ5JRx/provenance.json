@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "reviewRequired": true,
+  "provenance": [
+    {
+      "key": "product",
+      "suite": "marketing",
+      "scene": "mobile-feed",
+      "component": "product-card",
+      "sha256": "e6952ead01d4f62d90ec6aaeb6cdfb3559d67c136a8826b6eee50cfd670a49f0",
+      "width": 716,
+      "height": 1298
+    },
+    {
+      "key": "message",
+      "suite": "marketing-conversations",
+      "scene": "mobile-buyer",
+      "component": "message-container",
+      "sha256": "cfd2b5e4aa6c50af65f0e80617154067fa894d90bbce97620debee42d467304a",
+      "width": 466,
+      "height": 98
+    },
+    {
+      "key": "deal",
+      "suite": "marketing-conversations",
+      "scene": "mobile-buyer",
+      "component": "deal-review-panel",
+      "sha256": "bb7b732c3dc4ccff1845bb2f0850f497ad4a6c0f19ae449c6705a0e5b911b0a8",
+      "width": 552,
+      "height": 1024
+    },
+    {
+      "key": "selector",
+      "suite": "marketing-conversations",
+      "scene": "mobile-buyer",
+      "component": "negotiation-selector",
+      "sha256": "43a2bc8589eddf74cc04d645c82473eda1251f0b4784fe6da02dc859d3a4f494",
+      "width": 480,
+      "height": 74
+    },
+    {
+      "key": "offer",
+      "suite": "marketing-conversations",
+      "scene": "mobile-buyer",
+      "component": "review-offer-control",
+      "sha256": "2f25311003fd1a941df0fa9538b763982e376ec9fb0eeb7804118d209419573c",
+      "width": 318,
+      "height": 66
+    }
+  ],
+  "connected": true,
+  "audio": "two independent original procedural scores; listening review pending"
+}

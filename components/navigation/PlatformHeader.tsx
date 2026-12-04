@@ -1,6 +1,7 @@
 'use client';
 
 import { Dropdown } from '@/components/ui/dropdown';
+import { getMerchantNavItems, isMerchantWorkspacePath } from '@/components/seller/merchantNav';
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -99,14 +100,15 @@ export default function PlatformHeader({
     '/check-email',
   ].some((route) => pathname?.startsWith(route));
 
-  const isMerchantDashboard =
-    pathname?.startsWith('/seller') ||
-    pathname === '/inventory' ||
-    pathname === '/add-product' ||
-    pathname === '/selling-preferences' ||
-    pathname === '/create-store';
+  const isMerchantDashboard = isMerchantWorkspacePath(pathname || '');
+  const merchantNavItems = isMerchantDashboard
+    ? getMerchantNavItems(
+        pathname || '',
+        typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
+      )
+    : [];
 
-  const showContextBar = !hideContextBar;
+  const showContextBar = !hideContextBar && !isMerchantDashboard;
 
   // Global "/" keyboard shortcut to focus search
   useEffect(() => {
@@ -136,7 +138,11 @@ export default function PlatformHeader({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#1a1a1a] border-b border-[var(--line)] transition-colors">
+    <header
+      className={`sticky top-0 z-40 bg-[#1a1a1a] border-b border-[var(--line)] transition-colors ${
+        isMerchantDashboard ? 'min-[901px]:hidden' : ''
+      }`}
+    >
       {/* Top Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[90px] flex items-center justify-between gap-2 sm:gap-4">
         {/* Logo */}
@@ -236,8 +242,75 @@ export default function PlatformHeader({
           >
             {/* Hamburger Dropdown Menu */}
             {userDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-64 bg-[var(--surface)] border border-[var(--line)] rounded-2xl shadow-xl py-2 z-50 text-xs text-[var(--ink)] animate-in fade-in zoom-in-95 duration-150">
-                {user ? (
+              <div className="absolute right-0 mt-2 w-64 max-h-[80vh] overflow-y-auto bg-[var(--surface)] border border-[var(--line)] rounded-2xl shadow-xl py-2 z-50 text-xs text-[var(--ink)] animate-in fade-in zoom-in-95 duration-150">
+                {user && isMerchantDashboard ? (
+                  <>
+                    <div className="px-4 py-2.5 border-b border-[var(--line)]">
+                      <p className="font-bold truncate">
+                        {user.first_name
+                          ? `${user.first_name} ${user.last_name || ''}`.trim()
+                          : user.email}
+                      </p>
+                      <p className="text-[11px] text-[var(--muted)] truncate">Merchant workspace</p>
+                    </div>
+                    {merchantNavItems.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.label}
+                          href={item.href}
+                          onClick={() => setUserDropdownOpen(false)}
+                          className={`flex items-center gap-2.5 px-4 py-2.5 transition ${
+                            item.active
+                              ? 'bg-[var(--peach)] text-[var(--orange)] font-bold'
+                              : 'hover:bg-[var(--paper)]'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4 shrink-0" />
+                          <span>{item.label}</span>
+                        </Link>
+                      );
+                    })}
+                    <div className="border-t border-[var(--line)] my-1" />
+                    <Link
+                      href="/"
+                      onClick={() => setUserDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
+                    >
+                      <Store className="w-4 h-4 text-[var(--muted)]" />
+                      <span>Back to Marketplace</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={toggleTheme}
+                      className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-[var(--paper)] transition cursor-pointer text-left"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        {resolvedTheme === 'dark' ? (
+                          <Sun className="w-4 h-4 text-[#FFB36D]" />
+                        ) : (
+                          <Moon className="w-4 h-4 text-[var(--orange)]" />
+                        )}
+                        <span>Theme</span>
+                      </span>
+                      <span className="text-[11px] font-semibold text-[var(--muted)]">
+                        {resolvedTheme === 'dark' ? 'Dark' : 'Light'}
+                      </span>
+                    </button>
+                    <div className="border-t border-[var(--line)] my-1" />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setUserDropdownOpen(false);
+                        await logoutUser();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-[var(--red)] hover:bg-[var(--red-soft)] transition cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      <span>Sign out</span>
+                    </button>
+                  </>
+                ) : user ? (
                   <>
                     <div className="px-4 py-2.5 border-b border-[var(--line)]">
                       <p className="font-bold truncate">
