@@ -188,6 +188,14 @@ type Order = {
       product_image_url?: string | null;
     }[];
   };
+  shipping_tracking?: {
+    id: string;
+    courier_name?: string | null;
+    courier_status?: string | null;
+    shipment_status?: string | null;
+    tracking_reference?: string | null;
+    checked_at?: string | null;
+  }[];
 };
 const names = {
   unpaid: 'Unpaid',
@@ -700,6 +708,43 @@ export default function Orders({ orderId }: { orderId?: string }) {
                           ? 'Handover verified.'
                           : 'Delivery or collection has not been verified. Packing and dispatch do not confirm receipt or release payment.'}
                       </p>
+                      {order.shipping_tracking && order.shipping_tracking.length > 0 && (
+                        <div className="mt-4 space-y-2 border-t border-[var(--line)] pt-4">
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+                            Live courier tracking
+                          </h4>
+                          <div className="space-y-2">
+                            {order.shipping_tracking.map((parcel, idx) => (
+                              <div
+                                key={parcel.id}
+                                className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-3 text-xs space-y-1"
+                              >
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                  <strong className="text-[var(--ink)]">
+                                    {parcel.courier_name || `Parcel ${idx + 1}`}
+                                  </strong>
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[var(--peach)] text-[var(--orange)] font-semibold text-[11px]">
+                                    {parcel.courier_status || 'Tracking active'}
+                                  </span>
+                                </div>
+                                {parcel.tracking_reference && (
+                                  <div className="text-[var(--muted)]">
+                                    Tracking ref:{' '}
+                                    <code className="text-[var(--ink)]">
+                                      {parcel.tracking_reference}
+                                    </code>
+                                  </div>
+                                )}
+                                {parcel.checked_at && (
+                                  <div className="text-[11px] text-[var(--muted)]">
+                                    Last updated: {new Date(parcel.checked_at).toLocaleString()}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </section>
                   )}
                   {(() => {
