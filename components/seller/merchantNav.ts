@@ -12,6 +12,7 @@ import {
   MapPin,
   Truck,
   User,
+  PackageCheck,
 } from 'lucide-react';
 import { ChatIcon, GridIcon, BoxIcon } from '@/components/icon/FeedIcons';
 
@@ -53,7 +54,9 @@ export function getMerchantNavItems(
   const isDisputedOrders = pathname.startsWith('/seller/orders') && orderFilter === 'dispute';
   const isStandardOrders =
     pathname.startsWith('/seller/orders') && !orderType && orderFilter !== 'dispute';
-  const isFulfilment = pathname === '/fulfilment' || pathname.startsWith('/fulfilment/');
+  const isFulfilment = pathname === '/fulfilment';
+  const isShipping =
+    pathname === '/fulfilment/shipping' || pathname === '/fulfilment/shipping-test';
   const isSettings = ['/selling-preferences', '/seller/marts-settings', '/promotions'].includes(
     pathname
   );
@@ -78,6 +81,12 @@ export function getMerchantNavItems(
       label: 'Delivery & pickup',
       icon: Truck,
       active: isFulfilment,
+    },
+    {
+      href: '/fulfilment/shipping',
+      label: 'Shipping & couriers',
+      icon: PackageCheck,
+      active: isShipping,
     },
     {
       href: '/seller/conversations',

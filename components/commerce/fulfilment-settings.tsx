@@ -320,6 +320,9 @@ export default function FulfilmentSettings() {
             <RefreshCw className="mr-1.5 inline h-3.5 w-3.5" />
             Refresh settings
           </button>
+          <Link href="/fulfilment/shipping" className={dash.btnSecondarySmall}>
+            Shipping &amp; couriers →
+          </Link>
         </div>
       </div>
 
