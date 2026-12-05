@@ -5,7 +5,9 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
+import { useSyncExternalStore } from 'react';
+import { ArrowLeft, Moon, Sun } from 'lucide-react';
+import { useTheme } from '@/components/theme/ThemeProvider';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
@@ -26,6 +28,13 @@ export default function MerchantSidebar() {
   const { unreadCount: unreadMessages } = useUnreadConversations();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { resolvedTheme, toggleTheme } = useTheme();
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+  const isDark = mounted && resolvedTheme === 'dark';
 
   const storeQuery = useQuery({
     queryKey: ['merchant-sidebar-store', user?.id],
@@ -106,7 +115,20 @@ export default function MerchantSidebar() {
           </Link>
         );
       })}
-      <div className="mt-auto pt-3 border-t border-[var(--line)]">
+      <div className="mt-auto pt-3 border-t border-[var(--line)] space-y-1">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          className={`${styles.sidebarLink} w-full text-left cursor-pointer`}
+        >
+          {isDark ? (
+            <Sun className={styles.sidebarLinkIcon} />
+          ) : (
+            <Moon className={styles.sidebarLinkIcon} />
+          )}
+          <span>{isDark ? 'Light mode' : 'Dark mode'}</span>
+        </button>
         <Link href="/" className={styles.sidebarLink}>
           <ArrowLeft className={styles.sidebarLinkIcon} />
           <span>Back to Marketplace</span>

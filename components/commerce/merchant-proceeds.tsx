@@ -77,18 +77,10 @@ function SummaryCards({ data }: { data: Summary }) {
       )}
       <div className={dashboard.reportMoneyGrid} aria-label="Store proceeds balances">
         {[
-          [
-            'Available proceeds',
-            data.available_minor,
-            'Released proceeds; bank payout is separate.',
-          ],
-          ['Pending proceeds', data.held_minor, 'Awaiting applicable release conditions.'],
-          [
-            'Payout processing',
-            data.processing_minor,
-            'Earmarked for a payout, not confirmed bank receipt.',
-          ],
-          ['Disputed proceeds', data.disputed_minor, 'Affected proceeds remain held.'],
+          ['Available proceeds', data.available_minor, 'Ready to withdraw.'],
+          ['Pending proceeds', data.held_minor, 'Awaiting buyer confirmation.'],
+          ['Payout processing', data.processing_minor, 'Transfer in progress.'],
+          ['Disputed proceeds', data.disputed_minor, 'Held during open dispute.'],
         ].map(([label, value, description], index) => (
           <section
             className={`${dashboard.moneyCard} ${index === 0 ? dashboard.moneyFeatured : ''}`}
@@ -105,18 +97,13 @@ function SummaryCards({ data }: { data: Summary }) {
       {(data.refund_obligations_block_payout ||
         BigInt(data.store_credit_owed_minor ?? '0') > BigInt(0)) && (
         <section className={own.notice} aria-label="Outstanding buyer refunds">
-          <h3>Refunds still owed to buyers</h3>
-          <p>Pending wallet refunds: {amount(data.cash_refund_owed_minor)}.</p>
+          <h3>Outstanding buyer refunds</h3>
           <p>
-            Same-store credit still owed: {amount(data.store_credit_owed_minor)}. This includes{' '}
-            {amount(data.store_credit_reserved_minor)} reserved for unpaid orders.
+            Wallet refunds owed: {amount(data.cash_refund_owed_minor)} · Store credit owed:{' '}
+            {amount(data.store_credit_owed_minor)} ({amount(data.store_credit_reserved_minor)}{' '}
+            reserved).
           </p>
-          <p>
-            Choosing credit does not clear the debt. It is redeemed only when the new order is paid.
-            Unresolved cash refunds require review before a withdrawal can proceed. Accepted credit
-            remains a separate store obligation. These amounts are separate from the proceeds
-            balances above.
-          </p>
+          <p>Pending cash refunds must be resolved before withdrawing.</p>
         </section>
       )}
       {data.coverage === 'incomplete' && (
@@ -264,9 +251,8 @@ export default function MerchantProceeds() {
     <div className={`${dashboard.container} ${own.main}`}>
       <div className={styles.top}>
         <div>
-          <span className={styles.eyebrow}>Know where every amount stands</span>
+          <span className={styles.eyebrow}>Proceeds & payouts</span>
           <h1 className={dashboard.pageTitle}>Your payouts</h1>
-          <p>Order payment, fund release and bank payout are separate events.</p>
         </div>
         <Link className={styles.link} href="/seller">
           Merchant dashboard →
@@ -296,12 +282,8 @@ export default function MerchantProceeds() {
           )}
           <div className={styles.columns}>
             <section className={dashboard.card} aria-label="Payout availability">
-              <span className={styles.eyebrow}>From proceeds to payout</span>
+              <span className={styles.eyebrow}>Withdraw</span>
               <h2>Request a payout</h2>
-              <p>
-                Only eligible released proceeds can be requested. Pending, disputed and processing
-                amounts are not available for a new payout.
-              </p>
               {eligibility.isPending ? (
                 <p role="status">Checking verification availability…</p>
               ) : eligibility.isError ? (
@@ -389,8 +371,7 @@ export default function MerchantProceeds() {
                     </div>
 
                     <p className="text-xs text-[var(--muted)]">
-                      The provider fee is added to your bank amount. Review the exact total before
-                      confirming.
+                      Provider fee is shown before you confirm.
                     </p>
                     <div className={own.actions}>
                       <button
@@ -500,54 +481,34 @@ export default function MerchantProceeds() {
                   )}
                 </div>
               ) : (
-                <>
-                  <div className={own.notice}>
-                    <h3>
-                      {eligibility.data?.bank_setup_available
-                        ? 'Bank account confirmation required'
-                        : 'Withdrawals are not available yet'}
-                    </h3>
-                    <p>
-                      {eligibility.data?.message ||
-                        'Payout bank verification is not available yet. No verified identity or business status is implied.'}
-                    </p>
-                    {eligibility.data?.bank_setup_available && (
-                      <div className="mt-3">
-                        <Link
-                          href="/seller/verification"
-                          className="inline-flex items-center gap-1 text-xs font-bold text-[var(--orange)] hover:underline"
-                        >
-                          Set up payout bank account →
-                        </Link>
-                      </div>
-                    )}
-                  </div>
-                  <div className={own.actions}>
-                    <button disabled aria-describedby="payout-closed">
-                      Request payout
-                    </button>
-                  </div>
-                  <p id="payout-closed" className={styles.caption}>
-                    No payout can be initiated from this page. Provider fees, limits and bank
-                    details must be confirmed before withdrawals become available.
+                <div className={own.notice}>
+                  <h3>
+                    {eligibility.data?.bank_setup_available
+                      ? 'Bank account confirmation required'
+                      : 'Withdrawals are not available yet'}
+                  </h3>
+                  <p>
+                    {eligibility.data?.message ||
+                      'Verify your payout bank account to enable withdrawals.'}
                   </p>
-                </>
+                  {eligibility.data?.bank_setup_available && (
+                    <div className="mt-3">
+                      <Link
+                        href="/seller/verification"
+                        className="inline-flex items-center gap-1 text-xs font-bold text-[var(--orange)] hover:underline"
+                      >
+                        Set up payout bank account →
+                      </Link>
+                    </div>
+                  )}
+                </div>
               )}
             </section>
             <aside className={dashboard.card}>
               <h2>How proceeds become available</h2>
               <p>
-                Verified handover starts the buyer’s confirmation window. Satisfactory receipt
-                confirmation or the three-day deadline allows review of eligible undisputed
-                quantities.
-              </p>
-              <p>
-                A financial partner’s confirmed release must be recorded before those proceeds
-                become available. An item dispute holds its affected quantity.
-              </p>
-              <p className={styles.caption}>
-                These are accounting records, not money held by MartsPlaza or proof of bank
-                settlement.
+                Funds move from Pending to Available after the buyer confirms receipt, or 3 days
+                after verified handover with no open dispute.
               </p>
               <Link className={styles.link} href="/seller/orders">
                 View store orders →
