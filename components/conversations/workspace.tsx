@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { NotificationListSkeleton, SkeletonBar } from '@/components/ui/loading-skeletons';
 import Modal from '@/components/modal/modal';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -234,7 +235,11 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
           {/* Threads list */}
           <div className={styles.threadList}>
             {threads.isLoading && (
-              <p className="text-xs text-[var(--muted)] p-4 text-center">Loading conversations…</p>
+              <div className="p-3 space-y-2" role="status" aria-label="Loading conversations">
+                <SkeletonBar className="h-12 w-full rounded-xl" />
+                <SkeletonBar className="h-12 w-full rounded-xl" />
+                <SkeletonBar className="h-12 w-full rounded-xl" />
+              </div>
             )}
             {threads.data?.length === 0 && !threads.isLoading && (
               <div className="text-center py-8 px-4 text-[var(--muted)] text-xs">
@@ -547,11 +552,15 @@ function ThreadWorkspace({
     return (
       <>
         <section className={styles.thread}>
-          <div className={styles.emptyState}>
-            <p className="animate-pulse text-sm text-[var(--muted)]">
-              {thread.isError ? 'Conversation unavailable.' : 'Loading conversation…'}
-            </p>
-          </div>
+          {thread.isError ? (
+            <div className={styles.emptyState}>
+              <p className="text-sm text-[var(--muted)]">Conversation unavailable.</p>
+            </div>
+          ) : (
+            <div className="p-4 sm:p-6">
+              <NotificationListSkeleton />
+            </div>
+          )}
         </section>
         <aside className={styles.guide} />
       </>
@@ -1320,7 +1329,10 @@ function ThreadWorkspace({
             <h3 className={styles.exploreTitle}>Keep exploring this store</h3>
             <div className="space-y-1">
               {storeProducts.isLoading && (
-                <p className="text-xs text-[var(--muted)]">Loading store items…</p>
+                <div className="space-y-2 py-1" role="status" aria-label="Loading store items">
+                  <SkeletonBar className="h-10 w-full rounded-lg" />
+                  <SkeletonBar className="h-10 w-full rounded-lg" />
+                </div>
               )}
               {storeProducts.data && storeProducts.data.length > 0
                 ? storeProducts.data

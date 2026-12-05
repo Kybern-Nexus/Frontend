@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { SkeletonBar } from '@/components/ui/loading-skeletons';
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -146,9 +147,13 @@ export default function ProfileForm() {
 
   if (isInitializing || profileQuery.isPending) {
     return (
-      <p role="status" className="text-sm text-[var(--muted)]">
-        Loading your profile…
-      </p>
+      <div className="space-y-4" role="status" aria-label="Loading your profile">
+        <SkeletonBar className="h-4 w-32" />
+        <SkeletonBar className="h-10 w-full rounded-xl" />
+        <SkeletonBar className="h-4 w-28" />
+        <SkeletonBar className="h-10 w-full rounded-xl" />
+        <SkeletonBar className="h-10 w-36 rounded-xl" />
+      </div>
     );
   }
 

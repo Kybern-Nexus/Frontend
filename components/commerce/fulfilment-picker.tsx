@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { SkeletonBar } from '@/components/ui/loading-skeletons';
 import HoursSummary from '@/components/store/hours-summary';
 import { useState, FormEvent } from 'react';
 import { MapPin, Truck } from 'lucide-react';
@@ -386,7 +387,12 @@ export default function FulfilmentPicker(props: Props) {
 
   return (
     <div>
-      {(options.isPending || waitingForSaved) && <p role="status">Loading fulfilment options…</p>}
+      {(options.isPending || waitingForSaved) && (
+        <div className="space-y-2 py-2" role="status" aria-label="Loading fulfilment options">
+          <SkeletonBar className="h-10 w-full rounded-xl" />
+          <SkeletonBar className="h-10 w-full rounded-xl" />
+        </div>
+      )}
       {options.isError && (
         <InlineAlert as="p" role="alert">
           Could not load fulfilment options.{' '}

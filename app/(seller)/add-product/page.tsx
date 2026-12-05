@@ -1,6 +1,7 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import ProductEditor from '@/components/products/ProductEditor';
+import { PageLoadingSkeleton } from '@/components/ui/loading-skeletons';
 
 export const metadata: Metadata = {
   title: 'Add or Edit Product · MartsPlaza',
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
 
 export default function AddProductPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-sm">Loading product editor…</div>}>
+    <Suspense
+      fallback={<PageLoadingSkeleton variant="workspace" label="Loading product editor…" />}
+    >
       <ProductEditor />
     </Suspense>
   );

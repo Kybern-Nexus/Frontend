@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { ProductGridSkeleton } from '@/components/ui/loading-skeletons';
+import { ProductGridSkeleton, SkeletonBar } from '@/components/ui/loading-skeletons';
 import {
   ArrowRight,
   ChevronRight,
@@ -497,11 +497,13 @@ export default function Storefront({
 
               <div className={styles.toolbar}>
                 <span className="text-xs font-semibold text-[var(--muted)]" role="status">
-                  {catalogQuery.isPending
-                    ? 'Loading store catalog…'
-                    : `${filteredProducts.length} ${
-                        filteredProducts.length === 1 ? 'product' : 'products'
-                      }${query ? ` matching “${query}”` : ''}`}
+                  {catalogQuery.isPending ? (
+                    <SkeletonBar className="h-4 w-24 inline-block align-middle" />
+                  ) : (
+                    `${filteredProducts.length} ${
+                      filteredProducts.length === 1 ? 'product' : 'products'
+                    }${query ? ` matching “${query}”` : ''}`
+                  )}
                 </span>
                 <div className={styles.toolbarRight}>
                   <button

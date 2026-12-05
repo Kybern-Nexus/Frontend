@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { ProductGridSkeleton } from '@/components/ui/loading-skeletons';
 import Modal from '@/components/modal/modal';
 
 import { useRef, useState, type FormEvent } from 'react';
@@ -271,11 +272,7 @@ export default function InventoryManagement() {
           </form>
         </div>
 
-        {query.isPending && (
-          <p role="status" className={styles.emptyState}>
-            Loading your products…
-          </p>
-        )}
+        {query.isPending && <ProductGridSkeleton />}
 
         {query.isError && (
           <InlineAlert as="div" role="alert" className={styles.emptyState}>

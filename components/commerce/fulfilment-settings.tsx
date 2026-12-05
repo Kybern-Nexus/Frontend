@@ -1,5 +1,6 @@
 'use client';
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { PageLoadingSkeleton } from '@/components/ui/loading-skeletons';
 import Link from 'next/link';
 import { isAxiosError } from 'axios';
 import { useState, FormEvent } from 'react';
@@ -336,9 +337,7 @@ export default function FulfilmentSettings() {
               </InlineAlert>
             )}
             {data.isPending && (
-              <p role="status" className="text-sm text-[var(--muted)]">
-                Loading fulfilment settings…
-              </p>
+              <PageLoadingSkeleton variant="workspace" label="Loading fulfilment settings…" />
             )}
             {data.isError && (
               <InlineAlert as="p" role="alert" className="text-sm font-medium text-red-700">

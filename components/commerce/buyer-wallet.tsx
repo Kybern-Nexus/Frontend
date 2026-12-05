@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { NotificationListSkeleton } from '@/components/ui/loading-skeletons';
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import axios from 'axios';
@@ -211,14 +212,14 @@ export default function BuyerWallet() {
           available funds for the quoted withdrawal fee.
         </p>
         {isInitializing ? (
-          <p role="status">Loading your session…</p>
+          <NotificationListSkeleton />
         ) : !user ? (
           <Link href="/login" className={styles.link}>
             Sign in to view your wallet
           </Link>
         ) : (
           <>
-            {wallet.isPending && <p role="status">Loading your wallet…</p>}
+            {wallet.isPending && <NotificationListSkeleton />}
             {wallet.isError && (
               <InlineAlert as="p" role="alert">
                 Your wallet is currently unavailable. No withdrawal has been submitted from this

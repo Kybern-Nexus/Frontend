@@ -2,6 +2,7 @@
 
 import Modal from '@/components/modal/modal';
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { NotificationListSkeleton } from '@/components/ui/loading-skeletons';
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -365,7 +366,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
           </Link>
         </div>
         {isInitializing ? (
-          <p role="status">Loading your session…</p>
+          <NotificationListSkeleton />
         ) : !user ? (
           <Link href="/login" className={styles.link}>
             Sign in to see your orders
@@ -418,7 +419,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
                 </div>
               </div>
             )}
-            {active.isPending && <p role="status">Loading your orders…</p>}
+            {active.isPending && <NotificationListSkeleton />}
             {active.isError && (
               <InlineAlert as="p" role="alert" className={styles.notice}>
                 Your {orderId ? 'order' : 'orders'} could not be loaded. Reload to try again.

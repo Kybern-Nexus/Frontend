@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { SkeletonBar } from '@/components/ui/loading-skeletons';
 import { FormEvent, useId, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
@@ -196,7 +197,12 @@ export default function ReturnPolicySettings({ principal }: { principal: string 
   });
   return (
     <section id="return-policy" className="space-y-4 border-t pt-6">
-      {query.isPending && <p role="status">Loading return policy…</p>}
+      {query.isPending && (
+        <div className="space-y-3 py-2" role="status" aria-label="Loading return policy">
+          <SkeletonBar className="h-5 w-40" />
+          <SkeletonBar className="h-10 w-full rounded-xl" />
+        </div>
+      )}
       {query.isError && (
         <InlineAlert as="p" role="alert">
           Could not load your return policy.

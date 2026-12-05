@@ -24,6 +24,7 @@ import PlatformFooter from '@/components/navigation/PlatformFooter';
 import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 import { AddToCart } from '@/components/commerce/cart';
 import { storePath } from '@/lib/store-url';
+import { ProductGridSkeleton } from '@/components/ui/loading-skeletons';
 import MakeOfferModal from '@/components/modal/makeOfferModal';
 import { money } from '@/lib/fulfilment';
 import { useLocalFinds } from '@/lib/local-finds';
@@ -603,7 +604,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
               Visit store <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
-          {related.isPending && <p role="status">Loading more from this store…</p>}
+          {related.isPending && <ProductGridSkeleton />}
           {related.isError && (
             <InlineAlert as="p" role="alert">
               More products could not be loaded.{' '}

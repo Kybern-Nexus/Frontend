@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { PageLoadingSkeleton, SkeletonBar } from '@/components/ui/loading-skeletons';
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -143,7 +144,10 @@ function SettingsForm({ data, refresh }: { data: Settings; refresh: () => Promis
           <fieldset className="rounded-lg border border-[var(--line)] p-4 space-y-3">
             <legend>Choose products by name</legend>
             {products.isPending ? (
-              <p role="status">Loading products…</p>
+              <div className="space-y-2 py-2" role="status" aria-label="Loading products">
+                <SkeletonBar className="h-9 w-full rounded-xl" />
+                <SkeletonBar className="h-9 w-full rounded-xl" />
+              </div>
             ) : products.isError ? (
               <InlineAlert as="p" role="alert">
                 Products could not be loaded. Change page or reload to try again.
@@ -272,7 +276,7 @@ export default function PromotionSettings() {
         </Link>
       </div>
       {query.isPending ? (
-        <p role="status">Loading your promotion…</p>
+        <PageLoadingSkeleton variant="workspace" label="Loading your promotion…" />
       ) : query.isError ? (
         <InlineAlert as="p" role="alert">
           Your store promotion could not be loaded. Create a store first or reload to try again.

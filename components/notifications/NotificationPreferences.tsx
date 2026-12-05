@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { SkeletonBar } from '@/components/ui/loading-skeletons';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
@@ -75,7 +76,11 @@ export default function NotificationPreferences({ userId }: { userId: string }) 
             emails remain available.
           </p>
           {query.isLoading ? (
-            <p>Loading preferences…</p>
+            <div className="space-y-3 py-2" role="status" aria-label="Loading preferences">
+              <SkeletonBar className="h-5 w-40" />
+              <SkeletonBar className="h-10 w-full rounded-xl" />
+              <SkeletonBar className="h-10 w-full rounded-xl" />
+            </div>
           ) : query.isError ? (
             <InlineAlert as="div" role="alert">
               <p>Unable to load your preferences.</p>

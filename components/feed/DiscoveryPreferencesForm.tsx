@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { NotificationListSkeleton, SkeletonBar } from '@/components/ui/loading-skeletons';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
@@ -394,9 +395,14 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
       <fieldset disabled={busy}>
         <legend>Discovery interests</legend>
         {discovery.options.isPending && (
-          <p role="status" className={styles.copy}>
-            Loading interests and locations…
-          </p>
+          <div
+            className="space-y-2 py-2"
+            role="status"
+            aria-label="Loading interests and locations"
+          >
+            <SkeletonBar className="h-4 w-48" />
+            <SkeletonBar className="h-9 w-full rounded-xl" />
+          </div>
         )}
         {discovery.options.isError && (
           <InlineAlert as="p" role="alert" className={styles.error}>
@@ -480,12 +486,7 @@ function PreferenceFields({ discovery, onDone }: { discovery: Discovery; onDone?
 }
 export default function DiscoveryPreferencesForm({ onDone }: { onDone?: () => void }) {
   const discovery = useDiscoveryPreferences();
-  if (discovery.loading)
-    return (
-      <p role="status" className={styles.copy}>
-        Loading your discovery preferences…
-      </p>
-    );
+  if (discovery.loading) return <NotificationListSkeleton />;
   if (!discovery.ready)
     return (
       <InlineAlert as="p" role="alert" className={styles.error}>

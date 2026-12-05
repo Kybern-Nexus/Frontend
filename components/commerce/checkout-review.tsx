@@ -1,5 +1,6 @@
 'use client';
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { PageLoadingSkeleton } from '@/components/ui/loading-skeletons';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -119,14 +120,14 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
           confirm.
         </p>
         {isInitializing ? (
-          <p role="status">Loading your session…</p>
+          <PageLoadingSkeleton variant="detail" label="Loading your session…" />
         ) : !user ? (
           <Link className={styles.link} href="/login">
             Sign in to review checkout
           </Link>
         ) : (
           <>
-            {review.isPending && <p role="status">Loading checkout…</p>}
+            {review.isPending && <PageLoadingSkeleton variant="detail" label="Loading checkout…" />}
             {review.isError && (
               <InlineAlert as="p" role="alert" className={styles.alert}>
                 This checkout review could not be loaded. Return to your cart to review current

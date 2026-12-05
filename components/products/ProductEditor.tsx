@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { PageLoadingSkeleton } from '@/components/ui/loading-skeletons';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -124,9 +125,7 @@ export default function ProductEditor() {
   if (id && productQuery.isPending) {
     return (
       <div className={styles.container}>
-        <p role="status" className="p-8 text-center text-sm">
-          Loading product details…
-        </p>
+        <PageLoadingSkeleton variant="workspace" label="Loading product details…" />
       </div>
     );
   }

@@ -1,5 +1,6 @@
 'use client';
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { NotificationListSkeleton } from '@/components/ui/loading-skeletons';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Package, ShieldCheck, ShoppingBag, Store } from 'lucide-react';
@@ -355,7 +356,7 @@ export default function CartWorkspace() {
         <div className={styles.columns}>
           <div className={styles.stack}>
             {isInitializing ? (
-              <p role="status">Loading your session…</p>
+              <NotificationListSkeleton />
             ) : (
               <>
                 {!user && (
@@ -377,7 +378,7 @@ export default function CartWorkspace() {
                     Refresh cart
                   </button>
                 </div>
-                {cart.isPending && <p role="status">Loading your cart…</p>}
+                {cart.isPending && <NotificationListSkeleton />}
                 {cart.isError && (
                   <div className={styles.alert}>
                     <InlineAlert as="p" role="alert">

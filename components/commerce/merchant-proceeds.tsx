@@ -1,6 +1,6 @@
 'use client';
 import { InlineAlert } from '@/components/ui/inline-alert';
-import { PageLoadingSkeleton } from '@/components/ui/loading-skeletons';
+import { PageLoadingSkeleton, SkeletonBar } from '@/components/ui/loading-skeletons';
 import { RefundFunding } from './refund-funding';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -557,7 +557,10 @@ export default function MerchantProceeds() {
           <section className={`${dashboard.card} ${own.history}`} aria-label="Payout history">
             <h2>Payout history</h2>
             {history.isPending ? (
-              <p role="status">Loading payout history…</p>
+              <div className="space-y-2 py-2" role="status" aria-label="Loading payout history">
+                <SkeletonBar className="h-10 w-full rounded-xl" />
+                <SkeletonBar className="h-10 w-full rounded-xl" />
+              </div>
             ) : history.isError ? (
               <InlineAlert as="p" role="alert">
                 Payout history could not be loaded.{' '}

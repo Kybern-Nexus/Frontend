@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { NotificationListSkeleton } from '@/components/ui/loading-skeletons';
 import { FormEvent, useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -309,7 +310,7 @@ export function PublicReviews({ kind, targetId }: { kind: 'product' | 'store'; t
       <h2 className="text-xl font-bold">
         {kind === 'product' ? 'Product feedback' : 'Store feedback'}
       </h2>
-      {query.isPending && <p role="status">Loading buyer feedback…</p>}
+      {query.isPending && <NotificationListSkeleton />}
       {query.isError && (
         <InlineAlert as="p" role="alert">
           Feedback could not be loaded.{' '}

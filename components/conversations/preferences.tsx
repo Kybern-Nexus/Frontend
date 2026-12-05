@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { PageLoadingSkeleton } from '@/components/ui/loading-skeletons';
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -71,7 +72,9 @@ export default function Preferences({
         <div className={styles.topBadge}>{productId ? 'Product override' : 'Store defaults'}</div>
       </div>
 
-      {policy.isPending && <p className="text-sm text-[var(--muted)]">Loading Marts settings…</p>}
+      {policy.isPending && (
+        <PageLoadingSkeleton variant="workspace" label="Loading Marts settings…" />
+      )}
 
       {policy.isError && (
         <InlineAlert as="p" className="text-sm text-red-500" role="alert">

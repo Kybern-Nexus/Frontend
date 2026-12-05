@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { PageLoadingSkeleton, SkeletonBar } from '@/components/ui/loading-skeletons';
 import { useState } from 'react';
 import Modal from '@/components/modal/modal';
 import Link from 'next/link';
@@ -342,7 +343,7 @@ export default function MerchantDashboard() {
 
   return (
     <div className={styles.dashWrap}>
-      {store.isPending && <p role="status">Loading your store…</p>}
+      {store.isPending && <PageLoadingSkeleton variant="workspace" label="Loading your store…" />}
 
       {store.isError && (
         <InlineAlert as="p" role="alert" className="text-red-500 my-4">
@@ -624,9 +625,10 @@ export default function MerchantDashboard() {
               </div>
 
               {fulfilments.isPending ? (
-                <p role="status" className={styles.emptyStateNotice}>
-                  Loading sales activity…
-                </p>
+                <div className="space-y-3 py-4" role="status" aria-label="Loading sales activity">
+                  <SkeletonBar className="h-32 w-full rounded-xl" />
+                  <SkeletonBar className="h-4 w-48" />
+                </div>
               ) : fulfilments.isError ? (
                 <InlineAlert as="p" role="alert">
                   Sales activity could not be loaded.

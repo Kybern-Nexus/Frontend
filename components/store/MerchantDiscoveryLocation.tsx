@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { PageLoadingSkeleton } from '@/components/ui/loading-skeletons';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -237,7 +238,7 @@ export default function MerchantDiscoveryLocation() {
         <h1>Discovery location</h1>
         <p className={styles.subtitle}>Let nearby shoppers find their next good deal with you.</p>
         {isInitializing ? (
-          <p role="status">Loading your session…</p>
+          <PageLoadingSkeleton variant="workspace" label="Loading your session…" />
         ) : user?.role !== 'MERCHANT' ? (
           <Link href="/login" className={styles.back}>
             Sign in as a merchant
@@ -245,7 +246,7 @@ export default function MerchantDiscoveryLocation() {
         ) : (
           <>
             {(location.isPending || options.isPending) && (
-              <p role="status">Loading discovery location…</p>
+              <PageLoadingSkeleton variant="workspace" label="Loading discovery location…" />
             )}
             {location.isError && (
               <InlineAlert as="div" className={styles.card} role="alert">

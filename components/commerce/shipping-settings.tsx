@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { SkeletonBar } from '@/components/ui/loading-skeletons';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -406,7 +407,14 @@ export default function ShippingSettings({ principal }: { principal: string }) {
       ).data.categories,
     retry: false,
   });
-  if (data.isPending) return <p role="status">Loading shipping profiles…</p>;
+  if (data.isPending) {
+    return (
+      <div className="space-y-3 py-2" role="status" aria-label="Loading shipping profiles">
+        <SkeletonBar className="h-10 w-full rounded-xl" />
+        <SkeletonBar className="h-10 w-full rounded-xl" />
+      </div>
+    );
+  }
   if (!data.data)
     return (
       <InlineAlert as="p" role="alert">
