@@ -50,7 +50,7 @@ export default function FloatingQuickActions() {
         ? cartQuery.data.items.length
         : 0;
 
-  const messagesHref = user?.role === 'MERCHANT' ? '/seller/conversations' : '/messages';
+  const messagesHref = '/messages';
 
   return (
     <div

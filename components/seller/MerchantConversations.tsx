@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { PageLoadingSkeleton } from '@/components/ui/loading-skeletons';
 import DisputeLinks, { type DisputeLink } from '@/components/commerce/dispute-links';
 
 import React, { useState, useId, FormEvent } from 'react';
@@ -260,7 +261,8 @@ function MerchantConversationWorkspace() {
     }
   };
 
-  if (isInitializing) return <p role="status">Checking merchant session…</p>;
+  if (isInitializing)
+    return <PageLoadingSkeleton variant="workspace" label="Loading store conversations…" />;
   if (!merchant)
     return (
       <div>

@@ -42,8 +42,8 @@ export default function MobileNavBar() {
     return null;
   }
 
-  const messagesHref = isMerchant ? '/seller/conversations' : '/messages';
-  const ordersHref = isMerchant ? '/seller/orders' : '/orders';
+  const messagesHref = '/messages';
+  const ordersHref = '/orders';
   const profileHref = user ? '/account/profile' : '/login';
 
   const links = [
@@ -61,9 +61,8 @@ export default function MobileNavBar() {
       {links.map(({ href, label, icon: Icon, isDiscover, isMessages, isOrders, isProfile }) => {
         const isActive =
           (isDiscover && (pathname === '/' || pathname === '/explore')) ||
-          (isMessages &&
-            (pathname === '/messages' || pathname.startsWith('/seller/conversations'))) ||
-          (isOrders && (pathname.startsWith('/orders') || pathname.startsWith('/seller/orders'))) ||
+          (isMessages && pathname === '/messages') ||
+          (isOrders && pathname.startsWith('/orders')) ||
           (isProfile && pathname.startsWith('/account')) ||
           pathname === href;
 

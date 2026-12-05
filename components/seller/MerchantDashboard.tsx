@@ -454,11 +454,16 @@ export default function MerchantDashboard() {
             <article className={`${styles.dashKpiCard} ${styles.dashKpiCardHero}`}>
               <span className={styles.dashKpiLabel}>Total Revenue</span>
               <div className={styles.dashKpiValue}>
-                {fulfilments.isPending
-                  ? 'Loading…'
-                  : fulfilments.isError
-                    ? 'Unavailable'
-                    : formatProceedsMoney(operations?.total_minor ?? '0')}
+                {fulfilments.isPending ? (
+                  <span
+                    aria-label="Loading"
+                    className="inline-block h-6 w-24 rounded-md bg-white/30 animate-pulse align-middle"
+                  />
+                ) : fulfilments.isError ? (
+                  'Unavailable'
+                ) : (
+                  formatProceedsMoney(operations?.total_minor ?? '0')
+                )}
               </div>
               <div className={styles.dashKpiFoot}>
                 <span>
@@ -473,7 +478,14 @@ export default function MerchantDashboard() {
             <Link href="/seller/payouts" className={styles.dashKpiCard}>
               <span className={styles.dashKpiLabel}>Available Proceeds</span>
               <div className={styles.dashKpiValue}>
-                {proceeds.isPending ? 'Loading…' : formatProceedsMoney(financial?.available_minor)}
+                {proceeds.isPending ? (
+                  <span
+                    aria-label="Loading"
+                    className="inline-block h-6 w-24 rounded-md bg-[var(--story-bg)] animate-pulse align-middle"
+                  />
+                ) : (
+                  formatProceedsMoney(financial?.available_minor)
+                )}
               </div>
               <div className={styles.dashKpiFoot}>
                 <span>Released</span>
@@ -486,7 +498,14 @@ export default function MerchantDashboard() {
             <Link href="/seller/payouts" className={styles.dashKpiCard}>
               <span className={styles.dashKpiLabel}>Pending &amp; Held</span>
               <div className={styles.dashKpiValue}>
-                {proceeds.isPending ? 'Loading…' : formatProceedsMoney(pendingHeldMinor)}
+                {proceeds.isPending ? (
+                  <span
+                    aria-label="Loading"
+                    className="inline-block h-6 w-24 rounded-md bg-[var(--story-bg)] animate-pulse align-middle"
+                  />
+                ) : (
+                  formatProceedsMoney(pendingHeldMinor)
+                )}
               </div>
               <div className={styles.dashKpiFoot}>
                 <span>Processing: {formatProceedsMoney(financial?.processing_minor)}</span>

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getUserProfile } from '@/utils/api';
 import axios from 'axios';
+import { PageLoadingSkeleton } from '@/components/ui/loading-skeletons';
 export default function SessionGate() {
   const router = useRouter();
   const [unavailable, setUnavailable] = useState(false);
@@ -15,10 +16,14 @@ export default function SessionGate() {
       });
   }, [router]);
   return (
-    <p>
-      {unavailable
-        ? 'Session service unavailable. Please reload to retry.'
-        : 'Checking your session…'}
-    </p>
+    <PageLoadingSkeleton
+      variant="session"
+      error={unavailable}
+      label={
+        unavailable
+          ? 'Session service unavailable. Please reload to retry.'
+          : 'Restoring your MartsPlaza session…'
+      }
+    />
   );
 }

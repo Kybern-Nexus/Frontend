@@ -1,5 +1,6 @@
 'use client';
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { PageLoadingSkeleton } from '@/components/ui/loading-skeletons';
 import { RefundFunding } from './refund-funding';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -272,7 +273,7 @@ export default function MerchantProceeds() {
         </Link>
       </div>
       {isInitializing ? (
-        <p role="status">Checking your session…</p>
+        <PageLoadingSkeleton variant="workspace" label="Checking your session…" />
       ) : !enabled ? (
         <p>Please sign in as a merchant to view proceeds.</p>
       ) : (

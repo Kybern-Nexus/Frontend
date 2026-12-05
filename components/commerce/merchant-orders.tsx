@@ -1,5 +1,6 @@
 'use client';
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { PageLoadingSkeleton } from '@/components/ui/loading-skeletons';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -327,7 +328,7 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
         </div>
       )}
       {isInitializing ? (
-        <p role="status">Checking your session…</p>
+        <PageLoadingSkeleton variant="workspace" label="Checking your session…" />
       ) : !enabled ? (
         <p>
           Please <Link href="/login">sign in as a merchant</Link> to view store orders.

@@ -1,5 +1,6 @@
 'use client';
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { NotificationListSkeleton } from '@/components/ui/loading-skeletons';
 import { notificationLink } from '@/lib/notification-links';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -87,7 +88,7 @@ export default function NotificationsView() {
   if (isInitializing) {
     return (
       <div className={styles.wrap}>
-        <p className="text-sm text-[var(--muted)]">Checking your session…</p>
+        <NotificationListSkeleton />
       </div>
     );
   }
@@ -174,7 +175,7 @@ export default function NotificationsView() {
         </InlineAlert>
       )}
       {isLoading ? (
-        <p className="text-sm text-[var(--muted)] py-8 text-center">Loading notifications…</p>
+        <NotificationListSkeleton />
       ) : isError ? (
         <div className={styles.emptyCard}>
           <p className="text-sm text-red-500 mb-3">Unable to load your notifications.</p>
