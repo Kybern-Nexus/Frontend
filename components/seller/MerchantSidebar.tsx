@@ -8,6 +8,8 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
+import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
+import { useUnreadConversations } from '@/hooks/useUnreadConversations';
 import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 import { getMerchantNavItems } from './merchantNav';
 import styles from './MerchantDashboard.module.css';
@@ -20,6 +22,8 @@ interface StoreData {
 
 export default function MerchantSidebar() {
   const { user, isInitializing } = useAuth();
+  const { unreadCount: unreadNotifications } = useUnreadNotifications();
+  const { unreadCount: unreadMessages } = useUnreadConversations();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -80,6 +84,12 @@ export default function MerchantSidebar() {
       )}
       {navItems.map((item) => {
         const Icon = item.icon;
+        const badge =
+          item.href === '/notifications'
+            ? unreadNotifications
+            : item.href === '/seller/conversations'
+              ? unreadMessages
+              : 0;
         return (
           <Link
             key={item.label}
@@ -87,7 +97,12 @@ export default function MerchantSidebar() {
             className={`${styles.sidebarLink} ${item.active ? styles.sidebarLinkActive : ''}`}
           >
             <Icon className={styles.sidebarLinkIcon} />
-            <span>{item.label}</span>
+            <span className="flex-1">{item.label}</span>
+            {badge > 0 && (
+              <span className="min-w-5 h-5 px-1.5 rounded-full bg-[var(--action-bg)] text-[var(--action-text)] text-[10px] font-black flex items-center justify-center">
+                {badge > 99 ? '99+' : badge}
+              </span>
+            )}
           </Link>
         );
       })}

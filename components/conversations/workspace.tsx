@@ -511,12 +511,17 @@ function ThreadWorkspace({
     negotiation?.image_url || activeProduct?.image_url || activeProduct?.images?.[0]?.url;
   const activeImageUrl = rawActiveImageUrl ? publicImagePath(rawActiveImageUrl) : null;
 
-  // Mark conversation as read
+  const isGuest = data?.is_guest;
+  const messageCount = data?.messages?.length ?? 0;
+
+  // Mark conversation as read when opened or new messages arrive
   useEffect(() => {
-    if (ident) {
-      markConversationAsRead(ident);
+    if (ident && isGuest === false && messageCount >= 0) {
+      void markConversationAsRead(ident).then(() =>
+        cache.invalidateQueries({ queryKey: ['conversations-unread'] })
+      );
     }
-  }, [ident]);
+  }, [ident, isGuest, messageCount, cache]);
 
   // Scroll to bottom on new messages
   useEffect(() => {

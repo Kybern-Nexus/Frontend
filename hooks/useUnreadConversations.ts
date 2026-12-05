@@ -11,12 +11,17 @@ interface Thread {
   store_name: string;
   buyer_name: string;
   created_at: string;
+  message_version?: number;
+  unread?: boolean;
 }
 
-// The conversation listing has no message/read cursor. Opening a thread must
-// not fabricate a server-backed unread count or persist private activity locally.
-export function markConversationAsRead(_conversationId: string) {
-  void _conversationId;
+export async function markConversationAsRead(conversationId: string): Promise<void> {
+  if (!conversationId) return;
+  try {
+    await api.post(`/api/v1/conversations/${encodeURIComponent(conversationId)}/read`);
+  } catch {
+    // Guest sessions and transient read-cursor failures should not block viewing messages.
+  }
 }
 
 export function useUnreadConversations() {
@@ -25,17 +30,24 @@ export function useUnreadConversations() {
   const threadsQuery = useQuery({
     queryKey: ['conversations-unread', user?.id],
     queryFn: async () => {
-      const res = await api.get<{ items: Thread[] }>('/api/v1/conversations');
-      return res.data.items || [];
+      const res = await api.get<{ items: Thread[]; unread_count?: number }>(
+        '/api/v1/conversations',
+        { params: { page: 1, size: 50 } }
+      );
+      return {
+        items: res.data.items || [],
+        unreadCount: res.data.unread_count ?? 0,
+      };
     },
     enabled: Boolean(user?.id),
     staleTime: 10000,
     refetchInterval: 15000,
+    retry: false,
   });
 
   return {
-    unreadCount: 0,
-    threads: threadsQuery.data || [],
+    unreadCount: threadsQuery.data?.unreadCount ?? 0,
+    threads: threadsQuery.data?.items || [],
     isLoading: threadsQuery.isLoading,
   };
 }

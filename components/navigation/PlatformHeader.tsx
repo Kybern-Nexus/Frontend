@@ -2,6 +2,8 @@
 
 import { Dropdown } from '@/components/ui/dropdown';
 import { getMerchantNavItems, isMerchantWorkspacePath } from '@/components/seller/merchantNav';
+import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
+import { useUnreadConversations } from '@/hooks/useUnreadConversations';
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -85,6 +87,10 @@ export default function PlatformHeader({
         sum + (store.items?.reduce((n, item) => n + (Number(item.quantity) || 1), 0) ?? 0),
       0
     ) ?? 0;
+  const { unreadCount: unreadNotifications } = useUnreadNotifications();
+  const { unreadCount: unreadMessages } = useUnreadConversations();
+  const totalUnread = unreadNotifications + unreadMessages;
+
   const isMerchant = user?.role === 'MERCHANT';
 
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -232,11 +238,16 @@ export default function PlatformHeader({
               <button
                 type="button"
                 {...triggerProps}
-                className="p-2 rounded-xl text-white/90 hover:text-[var(--lime)] hover:bg-white/10 flex items-center justify-center transition cursor-pointer"
+                className="relative p-2 rounded-xl text-white/90 hover:text-[var(--lime)] hover:bg-white/10 flex items-center justify-center transition cursor-pointer"
                 aria-label="Menu"
                 aria-expanded={userDropdownOpen}
               >
                 {userDropdownOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                {totalUnread > 0 && !userDropdownOpen && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-[var(--action-bg)] text-[var(--action-text)] text-[10px] font-black flex items-center justify-center leading-none">
+                    {totalUnread > 99 ? '99+' : totalUnread}
+                  </span>
+                )}
               </button>
             )}
           >
@@ -255,19 +266,32 @@ export default function PlatformHeader({
                     </div>
                     {merchantNavItems.map((item) => {
                       const Icon = item.icon;
+                      const badge =
+                        item.href === '/notifications'
+                          ? unreadNotifications
+                          : item.href === '/seller/conversations'
+                            ? unreadMessages
+                            : 0;
                       return (
                         <Link
                           key={item.label}
                           href={item.href}
                           onClick={() => setUserDropdownOpen(false)}
-                          className={`flex items-center gap-2.5 px-4 py-2.5 transition ${
+                          className={`flex items-center justify-between gap-2.5 px-4 py-2.5 transition ${
                             item.active
                               ? 'bg-[var(--peach)] text-[var(--orange)] font-bold'
                               : 'hover:bg-[var(--paper)]'
                           }`}
                         >
-                          <Icon className="w-4 h-4 shrink-0" />
-                          <span>{item.label}</span>
+                          <span className="flex items-center gap-2.5">
+                            <Icon className="w-4 h-4 shrink-0" />
+                            <span>{item.label}</span>
+                          </span>
+                          {badge > 0 && (
+                            <span className="min-w-5 h-5 px-1.5 rounded-full bg-[var(--action-bg)] text-[var(--action-text)] text-[10px] font-black flex items-center justify-center">
+                              {badge > 99 ? '99+' : badge}
+                            </span>
+                          )}
                         </Link>
                       );
                     })}
@@ -359,10 +383,17 @@ export default function PlatformHeader({
                     <Link
                       href="/notifications"
                       onClick={() => setUserDropdownOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
+                      className="flex items-center justify-between gap-2.5 px-4 py-2.5 hover:bg-[var(--paper)] transition"
                     >
-                      <Bell className="w-4 h-4 text-[var(--muted)]" />
-                      <span>Notification</span>
+                      <span className="flex items-center gap-2.5">
+                        <Bell className="w-4 h-4 text-[var(--muted)]" />
+                        <span>Notification</span>
+                      </span>
+                      {unreadNotifications > 0 && (
+                        <span className="min-w-5 h-5 px-1.5 rounded-full bg-[var(--action-bg)] text-[var(--action-text)] text-[10px] font-black flex items-center justify-center">
+                          {unreadNotifications > 99 ? '99+' : unreadNotifications}
+                        </span>
+                      )}
                     </Link>
 
                     <Link
