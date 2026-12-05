@@ -26,7 +26,7 @@ import apiClient from '@/config/axiosConfig';
 import styles from './StoreSetupWizard.module.css';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { publicImagePath } from '@/components/media/product-image';
+import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 import { useAuth } from '@/hooks/useAuth';
 import CustomSelect from '../ui/customSelect';
 
@@ -1182,6 +1182,7 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
                 <Image
                   width={80}
                   height={80}
+                  loader={publicImageLoader}
                   src={
                     logoPreview ||
                     publicImagePath(formData.logo_url || '') ||
