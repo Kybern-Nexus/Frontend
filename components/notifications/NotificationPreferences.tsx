@@ -4,6 +4,7 @@ import { InlineAlert } from '@/components/ui/inline-alert';
 import { SkeletonBar } from '@/components/ui/loading-skeletons';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { SlidersHorizontal } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import styles from './NotificationsView.module.css';
 import BrowserPushPreferences from './BrowserPushPreferences';
@@ -44,12 +45,13 @@ export default function NotificationPreferences({ userId }: { userId: string }) 
     <section className={styles.preferences} aria-label="Notification preferences">
       <button
         type="button"
-        className={styles.actionBtn}
+        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-bold text-[var(--ink)] hover:border-[var(--orange)] hover:text-[var(--orange)] transition-colors shadow-xs cursor-pointer"
         aria-expanded={open}
         aria-controls="notification-preferences"
         onClick={() => setOpen(true)}
       >
-        Preferences
+        <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--orange)]" aria-hidden="true" />
+        <span>Notification preferences</span>
       </button>
       {open && (
         <dialog

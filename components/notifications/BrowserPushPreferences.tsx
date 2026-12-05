@@ -1,6 +1,7 @@
 'use client';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { SkeletonBar } from '@/components/ui/loading-skeletons';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
@@ -123,12 +124,16 @@ export default function BrowserPushPreferences({ userId }: { userId: string }) {
     }
   }
 
+  const isPushEnabled = Boolean(
+    query.data?.registered && registeredLocally && permission === 'granted'
+  );
+
   return (
     <div className={styles.preferencesBody}>
-      <h3 className={styles.itemTitle}>Push notifications</h3>
-      <p className={styles.itemText}>Manage notifications for this browser and sign-in.</p>
       {query.isLoading ? (
-        <p>Checking browser registration…</p>
+        <div className="py-2" role="status" aria-label="Checking browser registration">
+          <SkeletonBar className="h-6 w-full rounded-lg" />
+        </div>
       ) : query.isError ? (
         <InlineAlert as="div" role="alert">
           <p>Unable to load browser notification settings.</p>
@@ -139,50 +144,53 @@ export default function BrowserPushPreferences({ userId }: { userId: string }) {
       ) : (
         <>
           {!supported ? (
-            <p>This browser needs HTTPS and Web Push support to register.</p>
+            <p className={styles.itemText}>
+              Push notifications require HTTPS and a supported browser.
+            </p>
           ) : (
-            <>
-              {!query.data?.available && <p>Browser notifications are not available yet.</p>}
-              {query.data?.registered && (
-                <p>
-                  {permission !== 'granted' || !registeredLocally
-                    ? 'Browser permission or registration needs attention. Register again or reset browser notifications.'
-                    : query.data.delivery_available
-                      ? 'Browser notifications are enabled for this sign-in.'
-                      : 'This browser is registered. Push delivery is not available yet.'}
-                </p>
-              )}
-              <div className={styles.actions}>
-                <button
-                  type="button"
-                  className={styles.actionBtn}
-                  disabled={
-                    busy ||
-                    !query.data?.available ||
-                    (query.data?.registered && registeredLocally && permission === 'granted')
-                  }
-                  onClick={() => void enable()}
-                >
-                  {busy
-                    ? 'Updating…'
-                    : query.data?.delivery_available
-                      ? 'Enable browser notifications'
-                      : 'Register this browser'}
-                </button>
+            <div className="space-y-2">
+              <label className={styles.preferenceRow}>
+                <span>
+                  Push notifications
+                  <span className="block text-[11px] font-normal text-[var(--muted)]">
+                    {busy
+                      ? 'Updating browser notifications…'
+                      : !query.data?.available
+                        ? 'Not available on this server yet'
+                        : isPushEnabled
+                          ? 'Enabled for this browser and sign-in'
+                          : 'Receive instant alerts in this browser'}
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={isPushEnabled}
+                  disabled={busy || !query.data?.available}
+                  onChange={(event) => {
+                    if (event.target.checked) void enable();
+                    else void disable();
+                  }}
+                />
+              </label>
+              {query.data?.registered && !isPushEnabled && (
                 <button
                   type="button"
                   className={styles.actionBtn}
                   disabled={busy}
                   onClick={() => void disable()}
                 >
-                  Reset browser notifications
+                  Reset browser registration
                 </button>
-              </div>
-            </>
+              )}
+            </div>
           )}
         </>
       )}
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <p role="status" className="text-xs text-[var(--muted)] mt-2">
+          {message}
+        </p>
+      )}
     </div>
   );
 }
