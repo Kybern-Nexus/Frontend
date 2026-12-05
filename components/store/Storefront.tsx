@@ -34,6 +34,7 @@ import styles from './Storefront.module.css';
 export type StoreData = {
   id: string;
   store_name: string;
+  slug?: string;
   description?: string;
   location: string;
   accepting_orders: boolean;

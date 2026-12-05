@@ -4,7 +4,7 @@ import { InlineAlert } from '@/components/ui/inline-alert';
 import { PageLoadingSkeleton } from '@/components/ui/loading-skeletons';
 import DisputeLinks, { type DisputeLink } from '@/components/commerce/dispute-links';
 
-import React, { useState, useId, FormEvent } from 'react';
+import React, { useState, useId, useEffect, FormEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -14,6 +14,7 @@ import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { isAxiosError } from 'axios';
 import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
+import { markConversationAsRead } from '@/hooks/useUnreadConversations';
 import { formatChatTimestamp, formatThreadPreview } from '@/lib/chat-preview';
 import styles from './MerchantConversations.module.css';
 import CustomSelect from '../ui/customSelect';
@@ -170,6 +171,19 @@ function MerchantConversationWorkspace() {
     retry: false,
   });
   const conversation = detailQuery.data;
+  const visibleMessageCount = conversation?.messages.length;
+  useEffect(() => {
+    if (!activeThreadId || visibleMessageCount === undefined) return;
+    let active = true;
+    void markConversationAsRead(activeThreadId).then(() => {
+      if (!active) return;
+      void queryClient.invalidateQueries({ queryKey: ['conversations', user?.id, 'seller'] });
+      void queryClient.invalidateQueries({ queryKey: ['conversations-unread'] });
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeThreadId, visibleMessageCount, queryClient, user?.id]);
 
   // 4. Fetch store products for real context & right-hand rail
   const productsQuery = useQuery({

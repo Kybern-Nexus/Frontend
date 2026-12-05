@@ -28,7 +28,12 @@ export async function publicInventory(
     )
   )
     throw new Error('Invalid public sitemap inventory');
-  return body as { items: { id: string }[]; total: number; page: number; size: number };
+  return body as {
+    items: { id: string; slug?: string }[];
+    total: number;
+    page: number;
+    size: number;
+  };
 }
 export const storeInventory = (page: number, size = STORE_SITEMAP_SIZE) =>
   publicInventory('stores', page, size);

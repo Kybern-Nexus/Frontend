@@ -461,14 +461,19 @@ export function PurchaseReviews({ orderId }: { orderId: string }) {
   const query = useQuery({
     queryKey: ['purchase-reviews', orderId],
     retry: false,
-    queryFn: async () =>
-      (
+    queryFn: async () => {
+      const order = (
+        await api.get<{ id: string }>(`/api/v1/commerce/orders/${encodeURIComponent(orderId)}`)
+      ).data;
+      const eligibility = (
         await api.get<{
           store_id: string;
           products: { id: string; name: string }[];
           reviews: Review[];
-        }>(`/api/v1/reviews/purchases/${orderId}/eligibility`)
-      ).data,
+        }>(`/api/v1/reviews/purchases/${order.id}/eligibility`)
+      ).data;
+      return { ...eligibility, order_id: order.id };
+    },
   });
   return (
     <CheckoutShell>
@@ -518,7 +523,7 @@ export function PurchaseReviews({ orderId }: { orderId: string }) {
               ) : (
                 <FeedbackForm
                   key={`${target.kind}-${target.targetId}`}
-                  orderId={orderId}
+                  orderId={query.data.order_id}
                   {...target}
                   onSaved={() => query.refetch()}
                 />

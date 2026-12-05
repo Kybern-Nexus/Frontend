@@ -28,7 +28,8 @@ prototype state must never become success, verification or financial authority.
 
 ## Shared selection and dropdown controls
 
-Use `components/ui/select.tsx` for form selection and
+Use `components/ui/customSelect.tsx` for the current styled selection controls,
+`components/ui/select.tsx` when native select/ref semantics are required, and
 `components/ui/dropdown.tsx` for navigation/action disclosures. Follow
 [the component guide](docs/components/shared-controls.md). Preserve native form
 semantics, meaningful labels and approved screen styles. Do not add feature-local

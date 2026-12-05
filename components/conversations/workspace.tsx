@@ -576,10 +576,13 @@ function ThreadWorkspace({
   useEffect(() => {
     if (ident && isGuest === false && messageCount >= 0) {
       void markConversationAsRead(ident).then(() =>
-        cache.invalidateQueries({ queryKey: ['conversations-unread'] })
+        Promise.all([
+          cache.invalidateQueries({ queryKey: ['conversations-unread'] }),
+          cache.invalidateQueries({ queryKey: ['conversations', viewerId, 'buyer'] }),
+        ])
       );
     }
-  }, [ident, isGuest, messageCount, cache]);
+  }, [ident, isGuest, messageCount, cache, viewerId]);
 
   // Scroll to bottom on new messages
   useEffect(() => {
@@ -747,6 +750,7 @@ function ThreadWorkspace({
               <div>
                 {data.negotiations.length > 0 && (
                   <CustomSelect
+                    aria-label="Negotiation session"
                     value={selected}
                     options={data.negotiations.map((n) => ({
                       value: n.id,

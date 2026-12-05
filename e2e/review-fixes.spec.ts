@@ -1,0 +1,146 @@
+import { expect, test } from '@playwright/test';
+const id = '11111111-1111-4111-8111-111111111111';
+const reference = 'MP-DEMO-123';
+const order = {
+  id,
+  reference,
+  status: 'unpaid',
+  payment_status: 'not_started',
+  payment_total_minor: null,
+  buyer_taxes_minor: null,
+  message: 'Awaiting payment',
+  recovery_required: false,
+  stock_secured: false,
+  reservations: [],
+  created_at: '2026-12-05T08:00:00Z',
+  expires_at: '2099-12-05T08:00:00Z',
+  retention_expires_at: null,
+  snapshot: {
+    store_name: 'Synthetic store',
+    merchandise_subtotal_minor: 100000,
+    fulfilment_fee_minor: 0,
+    known_total_minor: 100000,
+    fulfilment: { method: 'pickup', terms: { address: 'Akure' } },
+    items: [
+      {
+        key: 'demo',
+        product_id: 'product',
+        product_name: 'Synthetic lotion',
+        variant_name: 'Standard',
+        quantity: '1',
+        unit_name: 'item',
+        total_minor: 100000,
+      },
+    ],
+  },
+};
+test('reference detail uses immutable order ID for availability and cancellation', async ({
+  page,
+}) => {
+  const posted: string[] = [];
+  await page.route('**/api/v1/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/v1/auth/csrf') return route.fulfill({ json: { csrf_token: 'synthetic' } });
+    if (route.request().method() === 'POST') {
+      posted.push(path);
+      if (path === `/api/v1/commerce/orders/${id}/validate`)
+        return route.fulfill({ json: { status: 'valid', message: 'Selections available' } });
+      if (path === `/api/v1/commerce/orders/${id}/cancel`)
+        return route.fulfill({ json: { ...order, status: 'cancelled' } });
+      throw new Error('Unexpected financial URL');
+    }
+    if (path === `/api/v1/commerce/orders/${reference}`) return route.fulfill({ json: order });
+    return route.fulfill({ json: { items: [] } });
+  });
+  await page.goto('/order');
+  await page.getByRole('button', { name: 'Check order availability', exact: true }).click();
+  await expect(page.getByText('Selections available', { exact: true })).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Cancel this unpaid order' }).check();
+  await page.getByRole('button', { name: 'Confirm cancellation', exact: true }).click();
+  await expect
+    .poll(() => posted)
+    .toEqual([`/api/v1/commerce/orders/${id}/validate`, `/api/v1/commerce/orders/${id}/cancel`]);
+});
+test('review reference resolves before eligibility and review submission', async ({ page }) => {
+  const reads: string[] = [];
+  await page.route('**/api/v1/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    reads.push(path);
+    if (path === `/api/v1/commerce/orders/${reference}`) return route.fulfill({ json: { id } });
+    if (path === `/api/v1/reviews/purchases/${id}/eligibility`)
+      return route.fulfill({ json: { store_id: 'store', products: [], reviews: [] } });
+    if (path === '/api/v1/auth/csrf') return route.fulfill({ json: { csrf_token: 'synthetic' } });
+    if (
+      path === `/api/v1/reviews/purchases/${id}/store/store` &&
+      route.request().method() === 'POST'
+    )
+      return route.fulfill({ status: 201, json: { id: 'new-review' } });
+    throw new Error('Unexpected review URL');
+  });
+  await page.goto('/reviews');
+  await expect(page.getByText('Your store experience', { exact: true })).toBeVisible();
+  expect(reads).toContain(`/api/v1/reviews/purchases/${id}/eligibility`);
+  expect(reads).not.toContain(`/api/v1/reviews/purchases/${reference}/eligibility`);
+  await page.getByRole('radio', { name: '5', exact: true }).check();
+  await page.getByLabel('Your feedback').fill('Helpful service and accurate product.');
+  await page.getByRole('checkbox', { name: 'I understand this feedback will be public.' }).check();
+  await page.getByRole('button', { name: 'Publish review', exact: true }).click();
+  await expect.poll(() => reads.includes(`/api/v1/reviews/purchases/${id}/store/store`)).toBe(true);
+});
+test('merchant opening a thread posts its read cursor', async ({ page }) => {
+  let marked = 0;
+  await page.route('**/api/v1/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/v1/store/store')
+      return route.fulfill({ json: { data: { id: 'store', store_name: 'Synthetic store' } } });
+    if (path === '/api/v1/conversations')
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              id: 'thread',
+              store_id: 'store',
+              buyer_id: 'buyer',
+              store_name: 'Synthetic store',
+              buyer_name: 'Synthetic customer',
+              unread: true,
+              unread_messages_count: 1,
+              created_at: '2026-12-05T08:00:00Z',
+            },
+          ],
+        },
+      });
+    if (path === '/api/v1/conversations/thread')
+      return route.fulfill({
+        json: {
+          id: 'thread',
+          store_id: 'store',
+          buyer_id: 'buyer',
+          store_name: 'Synthetic store',
+          buyer_name: 'Synthetic customer',
+          viewer: 'seller',
+          store_availability: { merchant_presence: 'available', accepting_orders: true },
+          messages: [],
+          negotiations: [],
+        },
+      });
+    if (path === '/api/v1/conversations/thread/read') {
+      marked++;
+      return route.fulfill({ json: { last_read_version: 1 } });
+    }
+    if (path === '/api/v1/auth/csrf') return route.fulfill({ json: { csrf_token: 'synthetic' } });
+    return route.fulfill({ json: { items: [] } });
+  });
+  await page.goto('/merchant-unread');
+  await page.getByRole('button', { name: /Synthetic customer/ }).click();
+  await expect.poll(() => marked).toBe(1);
+});
+test('shared select menu remains accessible inside a native modal', async ({ page }) => {
+  await page.goto('/dialog-select');
+  await page.getByRole('button', { name: 'Open selection' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delivery settings' });
+  await dialog.getByRole('combobox', { name: /Delivery method/ }).click();
+  await page.getByRole('option', { name: 'MartsPlaza delivery', exact: true }).click();
+  await expect(dialog.getByLabel('Selected method')).toHaveText('delivery');
+  await expect(dialog).toBeVisible();
+});

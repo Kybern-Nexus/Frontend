@@ -3,7 +3,20 @@
 Implemented 26 November 2026. Reuse these controls instead of introducing another
 native select or outside-click handler in a feature component.
 
-## Form selection
+## Styled form selection (December update)
+
+The current screens use `CustomSelect` from `@/components/ui/customSelect` with
+`value`, `{value,label}` options and an `onChange(value)` callback. Preserve its
+approved styling. Supply a meaningful `label` or `aria-label`; existing enclosing
+labels are associated automatically. `name`, `required` and `disabled` propagate
+to the underlying form control. Menus portal outside the input subtree, or into
+an enclosing native dialog, to avoid both aria-hidden options and inert modal
+content. Keep this behavior centralized rather than adding per-feature handlers.
+
+Use the native shared `Select` below where native children/ref/multiple behavior
+is required. Both are shared controls; do not duplicate their implementation.
+
+## Native form selection
 
 Import `Select` from `@/components/ui/select`. It renders a real HTML select and
 accepts the native props, children and React 19 ref. Keep meaningful option labels;

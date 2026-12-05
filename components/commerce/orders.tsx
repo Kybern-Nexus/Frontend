@@ -279,11 +279,18 @@ export default function Orders({ orderId }: { orderId?: string }) {
     refetchInterval: (q) => (q.state.data?.status === 'payment_pending' ? 4000 : 30000),
   });
   const validation = useMutation({
-    mutationFn: async () =>
-      (await api.post<{ status: string; message: string }>(`${path}/${orderId}/validate`)).data,
+    mutationFn: async () => {
+      if (!detail.data?.id) throw new Error('Load your order before validating it.');
+      return (
+        await api.post<{ status: string; message: string }>(`${path}/${detail.data.id}/validate`)
+      ).data;
+    },
   });
   const cancel = useMutation({
-    mutationFn: async () => (await api.post<Order>(`${path}/${orderId}/cancel`)).data,
+    mutationFn: async () => {
+      if (!detail.data?.id) throw new Error('Load your order before cancelling it.');
+      return (await api.post<Order>(`${path}/${detail.data.id}/cancel`)).data;
+    },
     onSuccess: async () => {
       setConfirm(false);
       await cache.invalidateQueries({ queryKey: ['checkout-order', user?.id, orderId] });

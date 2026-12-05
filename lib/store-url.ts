@@ -13,11 +13,8 @@ export function storeSlug(store: {
   name?: string | null;
 }): string {
   if (store.slug) return store.slug;
-  const rawName = store.store_name || store.name;
-  if (rawName) {
-    const slug = slugifyStoreName(rawName);
-    if (slug) return slug;
-  }
+  // A display name cannot identify a store uniquely. Only the backend assigns
+  // canonical slugs; the immutable ID remains a safe redirect fallback.
   return store.id != null ? String(store.id) : '';
 }
 
