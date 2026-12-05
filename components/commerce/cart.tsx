@@ -316,9 +316,12 @@ export default function CartWorkspace() {
         })
       ).data;
       return (
-        await api.post<{ id: string }>(`${path}/checkouts/${created.id}/submit`, {
-          client_id: pendingCommand.current.submit_client_id,
-        })
+        await api.post<{ id: string; reference?: string }>(
+          `${path}/checkouts/${created.id}/submit`,
+          {
+            client_id: pendingCommand.current.submit_client_id,
+          }
+        )
       ).data;
     },
     onSuccess: async (order) => {
@@ -326,7 +329,7 @@ export default function CartWorkspace() {
       await cache.invalidateQueries({ queryKey: key });
       await cache.invalidateQueries({ queryKey: ['checkout-orders', user?.id] });
       await cache.invalidateQueries({ queryKey: ['saved-delivery-address'] });
-      router.push(`/orders/${order.id}`);
+      router.push(`/orders/${encodeURIComponent(order.reference || order.id)}`);
     },
     onError: (_error, { store }) => {
       void cache.invalidateQueries({ queryKey: key });

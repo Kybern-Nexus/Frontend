@@ -20,6 +20,7 @@ export default function Modal({
   padding?: number;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const backdropPointerDown = useRef(false);
   useLayoutEffect(() => {
     const element = dialog.current;
     const previous = document.activeElement;
@@ -82,8 +83,12 @@ export default function Modal({
         event.preventDefault();
         onDismiss();
       }}
+      onMouseDown={(event) => {
+        backdropPointerDown.current = event.target === event.currentTarget;
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onDismiss();
+        if (backdropPointerDown.current && event.target === event.currentTarget) onDismiss();
+        backdropPointerDown.current = false;
       }}
     >
       {children}

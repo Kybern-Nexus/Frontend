@@ -17,6 +17,7 @@ import { SendIcon } from '@/components/icon/FeedIcons';
 import { markConversationAsRead } from '@/hooks/useUnreadConversations';
 import { cartSession } from '@/lib/cart-session';
 import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
+import { formatChatTimestamp, formatThreadPreview } from '@/lib/chat-preview';
 import styles from './messages.module.css';
 import DisputeLinks, { type DisputeLink } from '@/components/commerce/dispute-links';
 import CustomSelect from '../ui/customSelect';
@@ -28,6 +29,11 @@ type Thread = {
   store_name: string;
   store_logo_url?: string | null;
   buyer_name: string;
+  unread?: boolean;
+  unread_messages_count?: number;
+  last_message_preview?: string | null;
+  last_message_at?: string | null;
+  last_message_author?: string | null;
 };
 
 type Review = {
@@ -129,8 +135,10 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
   const [showStorePicker, setShowStorePicker] = useState(false);
 
   const threads = useQuery({
-    queryKey: ['conversations', viewerId],
-    queryFn: async () => (await api.get<{ items: Thread[] }>('/api/v1/conversations')).data.items,
+    queryKey: ['conversations', viewerId, 'buyer'],
+    queryFn: async () =>
+      (await api.get<{ items: Thread[] }>('/api/v1/conversations', { params: { role: 'buyer' } }))
+        .data.items,
   });
 
   const existingStoreThread = threads.data?.find((t) => t.store_id === initialStoreId);
@@ -254,6 +262,13 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
               const isCurrent = t.id === selected;
               const initials = getStoreInitials(t.store_name);
               const logo = t.store_logo_url ? publicImagePath(t.store_logo_url) : null;
+              const unreadCount = t.unread_messages_count ?? (t.unread ? 1 : 0);
+              const timeLabel = formatChatTimestamp(t.last_message_at);
+              const previewText = formatThreadPreview(
+                t.last_message_preview,
+                t.last_message_author,
+                'buyer'
+              );
               return (
                 <button
                   key={t.id}
@@ -275,9 +290,31 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
                       initials
                     )}
                   </div>
-                  <div className={styles.threadInfo}>
-                    <strong className={styles.threadName}>{t.store_name}</strong>
-                    <small className={styles.threadCaption}>Ongoing conversation</small>
+                  <div className={`${styles.threadInfo} flex-1 min-w-0`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className={styles.threadName}>{t.store_name}</strong>
+                      {timeLabel && (
+                        <span
+                          className={`text-[10px] shrink-0 ${
+                            unreadCount > 0
+                              ? 'font-bold text-[var(--orange)]'
+                              : 'text-[var(--muted)]'
+                          }`}
+                        >
+                          {timeLabel}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-2 mt-0.5">
+                      <small className={`${styles.threadCaption} truncate block`}>
+                        {previewText}
+                      </small>
+                      {unreadCount > 0 && (
+                        <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--orange)] text-white text-[10px] font-bold leading-none shrink-0">
+                          {unreadCount > 99 ? '99+' : unreadCount}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </button>
               );

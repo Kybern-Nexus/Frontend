@@ -571,7 +571,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
                           </div>
                           <Link
                             className={orderStyles.viewOrderButton}
-                            href={`/orders/${item.id}`}
+                            href={`/orders/${encodeURIComponent(item.reference || item.id)}`}
                             aria-label={`View order ${item.reference}`}
                           >
                             View order <ArrowRight className="w-4 h-4" />
@@ -1072,7 +1072,10 @@ export default function Orders({ orderId }: { orderId?: string }) {
                     </section>
                   )}
                   {order.fulfilment_tracking?.handover_verified && (
-                    <Link className={styles.link} href={`/orders/${order.id}/review`}>
+                    <Link
+                      className={styles.link}
+                      href={`/orders/${encodeURIComponent(order.reference || order.id)}/review`}
+                    >
                       Review your purchase
                     </Link>
                   )}

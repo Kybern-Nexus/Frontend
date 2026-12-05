@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { AuthContext } from '@/context/authContext';
 import { getUserProfile } from '@/utils/api';
 import { invalidateCSRF } from '@/config/axiosConfig';
+import { PageLoadingSkeleton } from '@/components/ui/loading-skeletons';
 
 export default function CallbackPage() {
   const router = useRouter();
@@ -29,5 +30,5 @@ export default function CallbackPage() {
       active = false;
     };
   }, [router, setUser]);
-  return <p role="status">Completing Google sign-in…</p>;
+  return <PageLoadingSkeleton variant="session" label="Completing Google sign-in…" />;
 }

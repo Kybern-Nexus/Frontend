@@ -14,6 +14,7 @@ import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { isAxiosError } from 'axios';
 import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
+import { formatChatTimestamp, formatThreadPreview } from '@/lib/chat-preview';
 import styles from './MerchantConversations.module.css';
 import CustomSelect from '../ui/customSelect';
 
@@ -30,6 +31,11 @@ interface Thread {
   store_name: string;
   buyer_name: string;
   created_at: string;
+  unread?: boolean;
+  unread_messages_count?: number;
+  last_message_preview?: string | null;
+  last_message_at?: string | null;
+  last_message_author?: string | null;
 }
 
 interface ConversationMessage {
@@ -140,9 +146,11 @@ function MerchantConversationWorkspace() {
 
   // 2. Fetch conversation threads
   const threadsQuery = useQuery({
-    queryKey: ['conversations', user?.id],
+    queryKey: ['conversations', user?.id, 'seller'],
     enabled: merchant,
-    queryFn: async () => (await api.get<{ items: Thread[] }>('/api/v1/conversations')).data.items,
+    queryFn: async () =>
+      (await api.get<{ items: Thread[] }>('/api/v1/conversations', { params: { role: 'seller' } }))
+        .data.items,
     retry: false,
     staleTime: 10000,
   });
@@ -325,6 +333,13 @@ function MerchantConversationWorkspace() {
               threads.map((t) => {
                 const isActive = t.id === activeThreadId;
                 const initials = t.buyer_name ? t.buyer_name[0].toUpperCase() : 'C';
+                const unreadCount = t.unread_messages_count ?? (t.unread ? 1 : 0);
+                const timeLabel = formatChatTimestamp(t.last_message_at || t.created_at);
+                const previewText = formatThreadPreview(
+                  t.last_message_preview,
+                  t.last_message_author,
+                  'seller'
+                );
                 return (
                   <button
                     key={t.id}
@@ -340,15 +355,32 @@ function MerchantConversationWorkspace() {
                     className={`${styles.threadLink} ${isActive ? styles.threadLinkActive : ''}`}
                   >
                     <span className={styles.threadAvatar}>{initials}</span>
-                    <div className={styles.threadInfo}>
-                      <span className={styles.threadName}>{t.buyer_name || 'Customer'}</span>
-                      <span className={styles.threadStatus}>Ongoing conversation</span>
+                    <div className={`${styles.threadInfo} flex-1 min-w-0`}>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={styles.threadName}>{t.buyer_name || 'Customer'}</span>
+                        {timeLabel && (
+                          <span
+                            className={`text-[10px] shrink-0 ${
+                              unreadCount > 0
+                                ? 'font-bold text-[var(--orange)]'
+                                : 'text-[var(--muted)]'
+                            }`}
+                          >
+                            {timeLabel}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between gap-2 mt-0.5">
+                        <span className={`${styles.threadStatus} truncate block`}>
+                          {previewText}
+                        </span>
+                        {unreadCount > 0 && (
+                          <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--orange)] text-white text-[10px] font-bold leading-none shrink-0">
+                            {unreadCount > 99 ? '99+' : unreadCount}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <ChevronRight
-                      size={16}
-                      className={styles.mobileThreadChevron}
-                      aria-hidden="true"
-                    />
                   </button>
                 );
               })

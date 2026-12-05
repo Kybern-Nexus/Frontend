@@ -82,15 +82,18 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
     mutationFn: async () => {
       nonce.current ??= crypto.randomUUID();
       return (
-        await api.post<{ id: string }>(`/api/v1/commerce/cart/checkouts/${reviewId}/submit`, {
-          client_id: nonce.current,
-        })
+        await api.post<{ id: string; reference?: string }>(
+          `/api/v1/commerce/cart/checkouts/${reviewId}/submit`,
+          {
+            client_id: nonce.current,
+          }
+        )
       ).data;
     },
     onSuccess: async (order) => {
       await cache.invalidateQueries({ queryKey: ['market-cart'] });
       await cache.invalidateQueries({ queryKey: ['checkout-orders', user?.id] });
-      router.push(`/orders/${order.id}`);
+      router.push(`/orders/${encodeURIComponent(order.reference || order.id)}`);
     },
   });
   const data = review.data;

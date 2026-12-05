@@ -374,7 +374,7 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                           .map((row) => (
                             <Link
                               key={row.id}
-                              href={`/seller/orders/${row.id}`}
+                              href={`/seller/orders/${encodeURIComponent(row.reference || row.id)}`}
                               className={queueStyles.orderRow}
                             >
                               <div className={queueStyles.orderMain}>
@@ -429,7 +429,7 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                           .map((row) => (
                             <Link
                               key={row.id}
-                              href={`/seller/orders/${row.id}`}
+                              href={`/seller/orders/${encodeURIComponent(row.reference || row.id)}`}
                               className={queueStyles.orderRow}
                             >
                               <div className={queueStyles.orderMain}>
@@ -539,7 +539,7 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                         listing.data.items.map((row) => (
                           <Link
                             key={row.id}
-                            href={`/seller/orders/${row.id}`}
+                            href={`/seller/orders/${encodeURIComponent(row.reference || row.id)}`}
                             className={queueStyles.orderRow}
                           >
                             <div className={queueStyles.orderMain}>

@@ -46,7 +46,12 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
   const shouldShrink = Boolean(hasEmptyOption || String(value) !== '');
 
   return (
-    <Box ref={wrapperRef} sx={{ width: '100%' }}>
+    <Box
+      ref={wrapperRef}
+      sx={{ width: '100%' }}
+      onClick={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
       <FormControl fullWidth required={required} disabled={disabled}>
         {label && (
           <InputLabel
@@ -79,7 +84,8 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
           displayEmpty
           input={<OutlinedInput label={label} notched={label ? shouldShrink : undefined} />}
           MenuProps={{
-            container: () => wrapperRef.current?.closest('dialog') ?? document.body,
+            disablePortal: true,
+            onClick: (e: React.MouseEvent) => e.stopPropagation(),
           }}
           sx={{
             width: '100%',
