@@ -125,10 +125,7 @@ export default function MerchantBankSetup({
           {data.profile_enrollment_available && (
             <>
               <p className="text-xs text-[var(--muted)]">
-                With your permission, MartsPlaza sends your name, email and phone number to Payluk
-                to set up your payment profile. Profile and consent history are retained for payment
-                support and account security. This does not verify your identity or business.
-                Resolve and confirm your payout bank account next.
+                Share your name, email, and phone with Payluk to set up your payout profile.
               </p>
               <label className="flex items-start gap-2 text-xs">
                 <input
@@ -189,12 +186,12 @@ export default function MerchantBankSetup({
                 {!bank.current || bank.expired
                   ? 'A fresh account check is needed.'
                   : bank.state === 'confirmed'
-                    ? 'Bank account resolved and confirmed. Withdrawal fees, available proceeds and account review checks still apply.'
+                    ? 'Bank account confirmed.'
                     : bank.state === 'resolved'
-                      ? 'Account name resolved. Review these details before confirming.'
+                      ? 'Account name resolved. Confirm below if this is your account.'
                       : bank.state === 'review'
-                        ? 'These details need another check. Start a fresh account check below.'
-                        : 'The account-name check has not completed.'}
+                        ? 'These details need another check below.'
+                        : 'Account-name check pending.'}
               </p>
               {bank.state === 'resolved' && bank.current && !bank.expired && (
                 <>
@@ -205,11 +202,7 @@ export default function MerchantBankSetup({
                       disabled={busy || !!command}
                       onChange={(e) => setOwnership(e.target.checked)}
                     />
-                    <span>
-                      I confirm these payout details and that I am authorised to use this individual
-                      or business account. If the resolved name is not yours or your business’s, do
-                      not confirm; check the details or contact support.
-                    </span>
+                    <span>I confirm I am authorised to use this payout account.</span>
                   </label>
                   <button
                     className={`${styles.primaryBtn} disabled:opacity-50`}
@@ -265,30 +258,35 @@ export default function MerchantBankSetup({
                 </legend>
                 <label className="block text-xs">
                   Account type
-                  <CustomSelect
-                    label="Owner Type"
-                    value={ownerType}
-                    onChange={(value) => setOwnerType(value)}
-                    options={[
-                      { value: 'individual', label: 'Individual' },
-                      { value: 'business', label: 'Registered business' },
-                    ]}
-                  />
+                  <div className="mt-1">
+                    <CustomSelect
+                      aria-label="Account type"
+                      value={ownerType}
+                      onChange={(value) => setOwnerType(value)}
+                      options={[
+                        { value: 'individual', label: 'Individual' },
+                        { value: 'business', label: 'Registered business' },
+                      ]}
+                    />
+                  </div>
                 </label>
                 <label className="block text-xs">
                   Bank
-                  <CustomSelect
-                    label="Choose your bank"
-                    value={code}
-                    required
-                    options={[
-                      ...(banks.data?.map((b) => ({
-                        value: b.code,
-                        label: b.name,
-                      })) || []),
-                    ]}
-                    onChange={(value) => setCode(value)}
-                  />
+                  <div className="mt-1">
+                    <CustomSelect
+                      aria-label="Bank"
+                      value={code}
+                      required
+                      options={[
+                        { value: '', label: 'Choose your bank' },
+                        ...(banks.data?.map((b) => ({
+                          value: b.code,
+                          label: b.name,
+                        })) || []),
+                      ]}
+                      onChange={(value) => setCode(value)}
+                    />
+                  </div>
                 </label>
                 <label className="block text-xs">
                   Account number
@@ -304,9 +302,7 @@ export default function MerchantBankSetup({
                   />
                 </label>
                 <p className="text-xs text-[var(--muted)]">
-                  We send this bank code and account number to Payluk to resolve the account name.
-                  Details are encrypted in storage; summaries show only the last four digits. Setup
-                  history is retained for account security and payment support.
+                  We verify your account name with Payluk. Only the last four digits are shown.
                 </p>
                 <label className="flex items-start gap-2 text-xs">
                   <input
@@ -336,10 +332,6 @@ export default function MerchantBankSetup({
               Reload bank list
             </button>
           )}
-          <p className="text-xs text-[var(--muted)]">
-            Changing bank details requires a recent sign-in, a new account-name check and fresh
-            confirmation. It does not change an existing payout’s destination.
-          </p>
         </>
       )}
       {message && (
@@ -365,11 +357,6 @@ export default function MerchantBankSetup({
           </button>
         </div>
       )}
-      <p className="text-xs text-[var(--muted)]">
-        Identity documents and CAC verification are not required for launch withdrawals. Bank
-        confirmation does not verify your identity or business. Account and financial review holds
-        can still pause withdrawals.
-      </p>
     </div>
   );
 }

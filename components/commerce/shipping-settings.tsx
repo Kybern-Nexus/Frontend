@@ -114,277 +114,379 @@ function ShippingForm({
       setBusy(false);
     }
   }
+  const [bulkProfileId, setBulkProfileId] = useState('');
+
+  function applyBulkToUnassigned() {
+    if (!bulkProfileId) return;
+    const target = profiles.find((p) => p.id === bulkProfileId);
+    if (!target) return;
+    const assigned = new Set(assignments.map((a) => a.variant_id));
+    const additions = data.variants
+      .filter(
+        (v) =>
+          !assigned.has(v.variant_id) &&
+          v.quantity_kind === target.quantity_kind &&
+          v.base_unit === target.base_unit
+      )
+      .map((v) => ({ variant_id: v.variant_id, profile_id: target.id }));
+    if (additions.length) {
+      setAssignments([...assignments, ...additions]);
+    }
+    setBulkProfileId('');
+  }
+
   return (
     <form
       onSubmit={(e) => void save(e)}
       onChange={() => onStatus('')}
-      className="space-y-5"
+      className="space-y-6"
       aria-label="Shipping profiles"
     >
-      <h2 className="text-lg font-bold">Collection address and packing</h2>
-      <p className="text-sm text-[var(--muted)]">
-        Confirm where couriers collect orders, even if you do not offer customer pickup. Delivery
-        needs a saved packing profile for every selected product. Products can still be published
-        without one.
-      </p>
-      <fieldset className="grid gap-3 sm:grid-cols-2">
-        <legend className="mb-2 font-semibold">Courier collection contact</legend>
-        {(
-          [
-            ['recipient', 'Contact name'],
-            ['phone', 'Nigerian phone number'],
-            ['line', 'Street address and landmark'],
-            ['city', 'City'],
-            ['state', 'State'],
-          ] as const
-        ).map(([key, label]) => (
-          <label key={key} className="text-sm">
-            {label}
-            <input
-              className={input}
-              required
-              value={origin[key]}
-              minLength={key === 'line' ? 8 : 2}
-              maxLength={key === 'line' ? 300 : 100}
-              type={key === 'phone' ? 'tel' : 'text'}
-              onChange={(e) => setOrigin({ ...origin, [key]: e.target.value })}
-            />
-          </label>
-        ))}
-      </fieldset>
-      <p className="text-sm text-[var(--muted)]">
-        Use measured packed dimensions. Content weight is per base unit; tare is the empty packaging
-        weight. Larger orders split automatically into these packs. Different product selections
-        ship separately.
-      </p>
-      {profiles.map((p, i) => (
-        <fieldset key={p.id} className="space-y-3 rounded-xl border border-[var(--line)] p-4">
-          <legend className="px-1 font-semibold">{p.name || 'New packing profile'}</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm">
-              Profile name
+      {/* Card 1: Collection address */}
+      <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4">
+        <div>
+          <h2 className="text-base font-bold text-[var(--ink)]">Collection address</h2>
+          <p className="text-xs text-[var(--muted)] mt-0.5">
+            Where couriers pick up packed orders. Required for MartsPlaza delivery.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {(
+            [
+              ['recipient', 'Contact name'],
+              ['phone', 'Nigerian phone number'],
+              ['line', 'Street address and landmark'],
+              ['city', 'City'],
+              ['state', 'State'],
+            ] as const
+          ).map(([key, label]) => (
+            <label
+              key={key}
+              className={`block text-xs font-semibold text-[var(--ink)] ${
+                key === 'line' ? 'sm:col-span-2' : ''
+              }`}
+            >
+              {label}
               <input
                 className={input}
                 required
-                minLength={2}
-                maxLength={80}
-                value={p.name}
-                onChange={(e) => change(i, { ...p, name: e.target.value })}
+                value={origin[key]}
+                minLength={key === 'line' ? 8 : 2}
+                maxLength={key === 'line' ? 300 : 100}
+                type={key === 'phone' ? 'tel' : 'text'}
+                onChange={(e) => setOrigin({ ...origin, [key]: e.target.value })}
               />
             </label>
-            <label className="text-sm">
-              Shipping category
-              <CustomSelect
-                label="Shipping category"
-                value={p.category_id || ''}
-                required
-                options={[
-                  ...(!categories.some((c) => c.id === p.category_id) && p.category_id > 0
-                    ? [
-                        {
-                          value: p.category_id,
-                          label: 'Category needs updating',
-                        },
-                      ]
-                    : []),
-                  ...categories.map((c) => ({
-                    value: c.id,
-                    label: c.name,
-                  })),
-                ]}
-                onChange={(value) => change(i, { ...p, category_id: Number(value) })}
-              />
-            </label>
-            <label className="text-sm">
-              Product base unit
-              <CustomSelect
-                label="Product base unit"
-                value={`${p.quantity_kind}:${p.base_unit}`}
-                options={bases.map((b) => ({
-                  value: `${b.quantity_kind}:${b.base_unit}`,
-                  label: `${b.base_unit} (${
-                    b.quantity_kind === 'count' ? 'counted items' : 'measured quantity'
-                  })`,
-                }))}
-                onChange={(value) => {
-                  const basis = bases.find((b) => `${b.quantity_kind}:${b.base_unit}` === value);
+          ))}
+        </div>
+      </section>
 
-                  if (basis) {
-                    change(i, { ...p, ...basis });
-                  }
-                }}
-              />
-            </label>
-            <label className="text-sm">
-              Content weight (kg) per {p.base_unit}
-              <input
-                className={input}
-                type="number"
-                required
-                min="0.000001"
-                max="1000"
-                step="0.000001"
-                value={p.content_weight_kg_per_base}
-                onChange={(e) => change(i, { ...p, content_weight_kg_per_base: e.target.value })}
-              />
-            </label>
+      {/* Card 2: Packing profiles (optional) */}
+      <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-[var(--ink)]">Packing profiles</h2>
+            <p className="text-xs text-[var(--muted)] mt-0.5">
+              Optional. Unassigned products automatically use a standard parcel size.
+            </p>
           </div>
-          {p.packs.map((pack, j) => (
-            <div key={j} className="rounded-xl border border-[var(--line)] p-3">
-              <p className="mb-2 text-sm font-semibold">Pack {j + 1}</p>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <label className="text-sm">
-                  Capacity ({p.base_unit})
-                  <input
-                    className={input}
+          <button
+            type="button"
+            className={dash.btnSecondarySmall}
+            disabled={!bases.length || profiles.length >= 100 || !categories.length}
+            onClick={addProfile}
+          >
+            + Add packing profile
+          </button>
+        </div>
+
+        {!bases.length && (
+          <p className="text-xs text-[var(--muted)]">
+            Create a product and variant in inventory first to add custom packing profiles.
+          </p>
+        )}
+
+        {profiles.map((p, i) => (
+          <div
+            key={p.id}
+            className="space-y-4 rounded-xl border border-[var(--line)] bg-[var(--paper,#fff)] p-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-bold text-[var(--ink)]">
+                {p.name || 'New packing profile'}
+              </span>
+              <button
+                type="button"
+                className="text-xs font-semibold text-red-600 hover:underline"
+                onClick={() => {
+                  setProfiles(profiles.filter((x) => x.id !== p.id));
+                  setAssignments(assignments.filter((a) => a.profile_id !== p.id));
+                }}
+              >
+                Remove profile
+              </button>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-xs font-semibold text-[var(--ink)]">
+                Profile name
+                <input
+                  className={input}
+                  required
+                  minLength={2}
+                  maxLength={80}
+                  value={p.name}
+                  onChange={(e) => change(i, { ...p, name: e.target.value })}
+                />
+              </label>
+
+              <label className="block text-xs font-semibold text-[var(--ink)]">
+                Shipping category
+                <div className="mt-1">
+                  <CustomSelect
+                    aria-label="Shipping category"
+                    value={p.category_id || ''}
                     required
-                    type="number"
-                    min={p.quantity_kind === 'count' ? '1' : '0.000001'}
-                    step={p.quantity_kind === 'count' ? '1' : '0.000001'}
-                    value={pack.capacity}
-                    onChange={(e) =>
-                      change(i, {
-                        ...p,
-                        packs: p.packs.map((x, n) =>
-                          n === j ? { ...x, capacity: e.target.value } : x
-                        ),
-                      })
-                    }
+                    options={[
+                      { value: '', label: 'Select a category' },
+                      ...(!categories.some((c) => c.id === p.category_id) && p.category_id > 0
+                        ? [{ value: p.category_id, label: 'Category needs updating' }]
+                        : []),
+                      ...categories.map((c) => ({ value: c.id, label: c.name })),
+                    ]}
+                    onChange={(value) => change(i, { ...p, category_id: Number(value) })}
                   />
-                </label>
-                <label className="text-sm">
-                  Empty packaging (kg)
-                  <input
-                    className={input}
-                    required
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="0.001"
-                    value={pack.tare_weight_kg}
-                    onChange={(e) =>
-                      change(i, {
-                        ...p,
-                        packs: p.packs.map((x, n) =>
-                          n === j ? { ...x, tare_weight_kg: e.target.value } : x
-                        ),
-                      })
-                    }
-                  />
-                </label>
-                {(['length', 'width', 'height'] as const).map((d) => (
-                  <label key={d} className="text-sm">
-                    {d[0].toUpperCase() + d.slice(1)} (cm)
-                    <input
-                      className={input}
-                      required
-                      type="number"
-                      min="0.001"
-                      max="1000"
-                      step="0.001"
-                      value={pack.dimensions_cm[d]}
-                      onChange={(e) =>
-                        change(i, {
-                          ...p,
-                          packs: p.packs.map((x, n) =>
-                            n === j
-                              ? { ...x, dimensions_cm: { ...x.dimensions_cm, [d]: e.target.value } }
-                              : x
-                          ),
-                        })
+                </div>
+              </label>
+
+              <label className="block text-xs font-semibold text-[var(--ink)]">
+                Product base unit
+                <div className="mt-1">
+                  <CustomSelect
+                    aria-label="Product base unit"
+                    value={`${p.quantity_kind}:${p.base_unit}`}
+                    options={bases.map((b) => ({
+                      value: `${b.quantity_kind}:${b.base_unit}`,
+                      label: `${b.base_unit} (${
+                        b.quantity_kind === 'count' ? 'counted items' : 'measured quantity'
+                      })`,
+                    }))}
+                    onChange={(value) => {
+                      const basis = bases.find(
+                        (b) => `${b.quantity_kind}:${b.base_unit}` === value
+                      );
+                      if (basis) {
+                        change(i, { ...p, ...basis });
                       }
-                    />
-                  </label>
-                ))}
-              </div>
-              {p.packs.length > 1 && (
+                    }}
+                  />
+                </div>
+              </label>
+
+              <label className="block text-xs font-semibold text-[var(--ink)]">
+                Content weight (kg) per {p.base_unit}
+                <input
+                  className={input}
+                  type="number"
+                  required
+                  min="0.000001"
+                  max="1000"
+                  step="0.000001"
+                  value={p.content_weight_kg_per_base}
+                  onChange={(e) => change(i, { ...p, content_weight_kg_per_base: e.target.value })}
+                />
+              </label>
+            </div>
+
+            <div className="space-y-2.5">
+              {p.packs.map((pack, j) => (
+                <div
+                  key={j}
+                  className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[var(--ink)]">Pack {j + 1}</span>
+                    {p.packs.length > 1 && (
+                      <button
+                        type="button"
+                        className="text-xs font-semibold text-[var(--muted)] hover:text-red-600 hover:underline"
+                        onClick={() =>
+                          change(i, { ...p, packs: p.packs.filter((_, n) => n !== j) })
+                        }
+                      >
+                        Remove pack
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid gap-3 grid-cols-2 sm:grid-cols-5">
+                    <label className="block text-xs text-[var(--ink)]">
+                      Capacity ({p.base_unit})
+                      <input
+                        className={input}
+                        required
+                        type="number"
+                        min={p.quantity_kind === 'count' ? '1' : '0.000001'}
+                        step={p.quantity_kind === 'count' ? '1' : '0.000001'}
+                        value={pack.capacity}
+                        onChange={(e) =>
+                          change(i, {
+                            ...p,
+                            packs: p.packs.map((x, n) =>
+                              n === j ? { ...x, capacity: e.target.value } : x
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="block text-xs text-[var(--ink)]">
+                      Empty box (kg)
+                      <input
+                        className={input}
+                        required
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.001"
+                        value={pack.tare_weight_kg}
+                        onChange={(e) =>
+                          change(i, {
+                            ...p,
+                            packs: p.packs.map((x, n) =>
+                              n === j ? { ...x, tare_weight_kg: e.target.value } : x
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                    {(['length', 'width', 'height'] as const).map((d) => (
+                      <label key={d} className="block text-xs text-[var(--ink)]">
+                        {d[0].toUpperCase() + d.slice(1)} (cm)
+                        <input
+                          className={input}
+                          required
+                          type="number"
+                          min="0.001"
+                          max="1000"
+                          step="0.001"
+                          value={pack.dimensions_cm[d]}
+                          onChange={(e) =>
+                            change(i, {
+                              ...p,
+                              packs: p.packs.map((x, n) =>
+                                n === j
+                                  ? {
+                                      ...x,
+                                      dimensions_cm: { ...x.dimensions_cm, [d]: e.target.value },
+                                    }
+                                  : x
+                              ),
+                            })
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <button
+                type="button"
+                className="text-xs font-semibold text-[var(--orange)] hover:underline"
+                disabled={p.packs.length >= 12}
+                onClick={() => change(i, { ...p, packs: [...p.packs, newPack()] })}
+              >
+                + Add another pack size
+              </button>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      {/* Card 3: Product assignments (optional) */}
+      {!!data.variants.length && (
+        <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-[var(--ink)]">Product overrides</h2>
+              <p className="text-xs text-[var(--muted)] mt-0.5">
+                Leave on standard parcel unless a product needs a specific profile.
+              </p>
+            </div>
+            {profiles.length > 0 && (
+              <div className="flex items-center gap-2 min-w-[240px]">
+                <div className="flex-1">
+                  <CustomSelect
+                    aria-label="Bulk assign profile"
+                    value={bulkProfileId}
+                    options={[
+                      { value: '', label: 'Apply profile to unassigned…' },
+                      ...profiles.map((p) => ({
+                        value: String(p.id),
+                        label: p.name || 'Unnamed profile',
+                      })),
+                    ]}
+                    onChange={(value) => setBulkProfileId(value)}
+                  />
+                </div>
                 <button
                   type="button"
-                  className="mt-2 text-sm underline"
-                  onClick={() => change(i, { ...p, packs: p.packs.filter((_, n) => n !== j) })}
+                  className={dash.btnSecondarySmall}
+                  disabled={!bulkProfileId}
+                  onClick={applyBulkToUnassigned}
                 >
-                  Remove pack
+                  Apply
                 </button>
-              )}
-            </div>
-          ))}
-          <div className="flex flex-wrap gap-4">
-            <button
-              type="button"
-              className="text-sm underline"
-              disabled={p.packs.length >= 12}
-              onClick={() => change(i, { ...p, packs: [...p.packs, newPack()] })}
-            >
-              Add another pack size
-            </button>
-            <button
-              type="button"
-              className="text-sm underline"
-              onClick={() => {
-                setProfiles(profiles.filter((x) => x.id !== p.id));
-                setAssignments(assignments.filter((a) => a.profile_id !== p.id));
-              }}
-            >
-              Remove profile
-            </button>
+              </div>
+            )}
           </div>
-        </fieldset>
-      ))}
-      <button
-        type="button"
-        className={dash.btnSecondarySmall}
-        disabled={!bases.length || profiles.length >= 100 || !categories.length}
-        onClick={addProfile}
-      >
-        Add packing profile
-      </button>
-      {!bases.length && (
-        <p className="text-sm text-[var(--muted)]">
-          Create a product and variant in inventory first.
-        </p>
+
+          <div className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--paper,#fff)]">
+            {data.variants.map((v) => (
+              <div
+                key={v.variant_id}
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-3.5 py-2.5"
+              >
+                <span className="text-xs font-semibold text-[var(--ink)] sm:w-1/2 truncate">
+                  {v.name}
+                </span>
+                <div className="sm:w-1/2">
+                  <CustomSelect
+                    aria-label={v.name}
+                    value={assignments.find((a) => a.variant_id === v.variant_id)?.profile_id ?? ''}
+                    options={[
+                      { value: '', label: 'Standard parcel (automatic)' },
+                      ...profiles
+                        .filter(
+                          (p) => p.quantity_kind === v.quantity_kind && p.base_unit === v.base_unit
+                        )
+                        .map((p) => ({
+                          value: String(p.id),
+                          label: p.name || 'Unnamed profile',
+                        })),
+                    ]}
+                    onChange={(value) =>
+                      setAssignments([
+                        ...assignments.filter((a) => a.variant_id !== v.variant_id),
+                        ...(value ? [{ variant_id: v.variant_id, profile_id: String(value) }] : []),
+                      ])
+                    }
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
-      {!!data.variants.length && (
-        <fieldset className="space-y-3">
-          <legend className="mb-2 font-semibold">Assign profiles to products</legend>
-          {data.variants.map((v) => (
-            <label key={v.variant_id} className="block text-sm">
-              {v.name}
-              <CustomSelect
-                label={v.name}
-                value={assignments.find((a) => a.variant_id === v.variant_id)?.profile_id ?? ''}
-                options={[
-                  {
-                    value: '',
-                    label: 'Delivery not configured',
-                  },
-                  ...profiles
-                    .filter(
-                      (p) => p.quantity_kind === v.quantity_kind && p.base_unit === v.base_unit
-                    )
-                    .map((p) => ({
-                      value: String(p.id),
-                      label: p.name || 'Unnamed profile',
-                    })),
-                ]}
-                onChange={(value) =>
-                  setAssignments([
-                    ...assignments.filter((a) => a.variant_id !== v.variant_id),
-                    ...(value ? [{ variant_id: v.variant_id, profile_id: String(value) }] : []),
-                  ])
-                }
-              />
-            </label>
-          ))}
-        </fieldset>
-      )}
-      <button className={dash.primaryBtn} disabled={busy}>
-        {busy ? 'Saving…' : 'Save shipping profiles'}
-      </button>
-      {message && (
-        <p role="status" className="text-sm">
-          {message}
-        </p>
-      )}
+
+      <div className="flex flex-wrap items-center gap-4">
+        <button className={dash.primaryBtn} disabled={busy}>
+          {busy ? 'Saving…' : 'Save shipping settings'}
+        </button>
+        {message && (
+          <p role="status" className="text-xs font-medium text-[var(--ink)]">
+            {message}
+          </p>
+        )}
+      </div>
     </form>
   );
 }

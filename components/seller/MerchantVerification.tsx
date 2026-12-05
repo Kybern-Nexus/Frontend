@@ -108,13 +108,10 @@ export default function MerchantVerification() {
                 </button>
               </InlineAlert>
             ) : (
-              <p role="status">{eligibilityQuery.data?.message}</p>
+              <p role="status" className="text-xs text-[var(--muted)] mb-5">
+                {eligibilityQuery.data?.message}
+              </p>
             )}
-            <p className="text-xs text-[var(--muted)] leading-relaxed mb-6">
-              For launch, resolve your bank account name and confirm that you are authorised to use
-              the account. Payluk does not require additional identity documents. Available funds,
-              quoted fees and account security checks still apply to withdrawals.
-            </p>
 
             <div className="space-y-4">
               {/* Task 1: Bank Account */}
@@ -165,8 +162,7 @@ export default function MerchantVerification() {
                     <span className={styles.pill}>Coming later</span>
                   </div>
                   <p className="text-xs text-[var(--muted)] mt-1">
-                    Business/CAC verification is planned after launch and is not required for
-                    initial withdrawals. Bank confirmation does not grant a verified-business badge.
+                    Optional after launch — not required for payouts.
                   </p>
                 </div>
               </div>
@@ -184,12 +180,7 @@ export default function MerchantVerification() {
           <section className={styles.card}>
             <h3 className="text-sm font-bold text-[var(--ink)] mb-2">Keep building your store</h3>
             <p className="text-xs text-[var(--muted)] leading-relaxed">
-              You can set up your store and manage your catalog while payout verification is
-              incomplete.
-            </p>
-            <p className="text-xs text-[var(--muted)] leading-relaxed mt-2">
-              Payment, proceeds release and bank payout each have separate eligibility checks. A
-              store badge does not enable withdrawals.
+              You can manage your catalog and take orders while payout setup is pending.
             </p>
             <Link
               href="/inventory"

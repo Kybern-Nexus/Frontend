@@ -17,19 +17,25 @@ export default function StorePicker({
 }) {
   const [query, setQuery] = useState('');
   const search = query.trim();
+  const serverSearch = search.length >= 2 ? search : '';
 
   const stores = useQuery({
-    queryKey: ['store-picker', search],
+    queryKey: ['store-picker', serverSearch],
     queryFn: async () =>
       (
         await api.get<{ items: PickerStore[] }>('/api/v1/catalog/stores', {
-          params: search ? { q: search, size: 12 } : { size: 8 },
+          params: serverSearch ? { q: serverSearch, size: 12 } : { size: 8 },
         })
       ).data.items,
     staleTime: 15_000,
   });
 
-  const items = stores.data ?? [];
+  const items =
+    search.length === 1
+      ? (stores.data ?? []).filter((store) =>
+          store.name.toLowerCase().includes(search.toLowerCase())
+        )
+      : (stores.data ?? []);
 
   return (
     <div className="space-y-4">
