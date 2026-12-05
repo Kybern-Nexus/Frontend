@@ -27,6 +27,7 @@ import FeedPreferencesModal from './FeedPreferencesModal';
 import { useDiscoveryPreferences } from '@/lib/discovery-preferences';
 import { useAuth } from '@/hooks/useAuth';
 import { useUpgradeToSeller } from '@/hooks/useUpgradeToSeller';
+import { FeedCardsSkeleton } from '@/components/ui/loading-skeletons';
 
 interface SocialFeedProps {
   initialQuery?: string;
@@ -447,8 +448,8 @@ export default function SocialFeed({
                 </button>
               </InlineAlert>
             )}
-            {catalog.isPending && (savedOnly || storeId || discovery.ready) && (
-              <p role="status">Loading products…</p>
+            {(catalog.isPending || (!savedOnly && !storeId && !discovery.ready)) && (
+              <FeedCardsSkeleton />
             )}
             {catalog.isError && (
               <InlineAlert as="p" role="alert">

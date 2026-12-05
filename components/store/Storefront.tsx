@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
+import { ProductGridSkeleton } from '@/components/ui/loading-skeletons';
 import {
   ArrowRight,
   ChevronRight,
@@ -590,7 +591,9 @@ export default function Storefront({
                     </button>
                   </div>
                 </div>
-              ) : !catalogQuery.isPending && filteredProducts.length === 0 ? (
+              ) : catalogQuery.isPending ? (
+                <ProductGridSkeleton />
+              ) : filteredProducts.length === 0 ? (
                 <div className={styles.emptyBox}>
                   <Search className="w-9 h-9 text-[var(--orange)] mx-auto" aria-hidden="true" />
                   <h3>

@@ -17,6 +17,58 @@ export function SkeletonBar({ className = '' }: { className?: string }) {
   );
 }
 
+export function FeedCardsSkeleton() {
+  return (
+    <div className="space-y-4" role="status" aria-label="Loading products">
+      {[0, 1, 2].map((i) => (
+        <div
+          key={i}
+          className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5 space-y-4"
+        >
+          <div className="flex items-center gap-3">
+            <SkeletonBar className="w-10 h-10 rounded-full shrink-0" />
+            <div className="space-y-1.5 flex-1">
+              <SkeletonBar className="h-4 w-36" />
+              <SkeletonBar className="h-3 w-24" />
+            </div>
+          </div>
+          <SkeletonBar className="w-full h-64 rounded-xl" />
+          <div className="space-y-2">
+            <SkeletonBar className="h-4 w-3/4" />
+            <SkeletonBar className="h-3.5 w-1/2" />
+          </div>
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <SkeletonBar className="h-5 w-24" />
+            <SkeletonBar className="h-9 w-28 rounded-xl" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ProductGridSkeleton() {
+  return (
+    <div
+      className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
+      role="status"
+      aria-label="Loading store products"
+    >
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+        <div
+          key={i}
+          className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3 space-y-3"
+        >
+          <SkeletonBar className="w-full aspect-square rounded-xl" />
+          <SkeletonBar className="h-4 w-4/5" />
+          <SkeletonBar className="h-3.5 w-1/2" />
+          <SkeletonBar className="h-8 w-full rounded-xl" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function NotificationListSkeleton() {
   return (
     <div className="space-y-3" role="status" aria-label="Loading updates">

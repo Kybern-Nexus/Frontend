@@ -335,7 +335,9 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
         </p>
       ) : (
         <>
-          {(orderId ? detail : listing).isPending && <p role="status">Loading your orders…</p>}
+          {(orderId ? detail : listing).isPending && (
+            <PageLoadingSkeleton variant="workspace" label="Loading your orders…" />
+          )}
           {(orderId ? detail : listing).isError && (
             <InlineAlert as="p" role="alert">
               {message((orderId ? detail : listing).error)}{' '}

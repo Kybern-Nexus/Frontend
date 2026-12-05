@@ -279,7 +279,7 @@ export default function MerchantProceeds() {
       ) : (
         <>
           {query.isPending ? (
-            <p role="status">Loading proceeds…</p>
+            <PageLoadingSkeleton variant="workspace" label="Loading proceeds…" />
           ) : query.isError ? (
             <InlineAlert as="p" role="alert">
               Proceeds could not be loaded.{' '}

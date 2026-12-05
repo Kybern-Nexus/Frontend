@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { serverSession } from '@/lib/server/backend';
 import ConversationEntry from '@/components/conversations/entry';
+import { NotificationListSkeleton } from '@/components/ui/loading-skeletons';
 import PlatformHeader from '@/components/navigation/PlatformHeader';
 import PlatformFooter from '@/components/navigation/PlatformFooter';
 import styles from '@/components/conversations/messages.module.css';
@@ -26,11 +27,9 @@ export default async function Messages() {
                   One relationship with the store. Clear terms for every purchase.
                 </p>
               </div>
-              <section className={styles.layout}>
-                <p role="status" className="p-8 text-center text-[var(--muted)]">
-                  Loading conversations…
-                </p>
-              </section>
+              <div className="p-4 sm:p-6">
+                <NotificationListSkeleton />
+              </div>
             </main>
           }
         >
