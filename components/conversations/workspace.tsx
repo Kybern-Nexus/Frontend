@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
 import Offers, { Offer, Agreement, Summary, formatOfferDate, money } from './offers';
@@ -129,7 +129,6 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
     setSelected(initialConvId);
   }
   const opening = useRef<string | null>(null);
-  const [store, setStore] = useState<{ id: string; name: string } | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [showStorePicker, setShowStorePicker] = useState(false);
@@ -205,41 +204,55 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
             <h2>Your stores</h2>
             <button
               type="button"
-              onClick={() => setShowStorePicker((prev) => !prev)}
-              className="text-xs text-[var(--orange)] font-semibold hover:underline"
+              onClick={() => setShowStorePicker(true)}
+              className="text-xs text-[var(--orange)] font-semibold hover:underline cursor-pointer"
             >
-              {showStorePicker ? 'Close' : '+ New Chat'}
+              + New Chat
             </button>
           </div>
 
           {showStorePicker && (
-            <div className="p-3 bg-[var(--paper)] border-b border-[var(--line)] space-y-2">
-              <p className="text-xs text-[var(--muted)] font-medium">
-                Find a merchant store to start negotiating:
-              </p>
-              <form
-                className="space-y-2"
-                onSubmit={(event) => {
-                  payload(event);
-                  if (!store) return;
-                  void run(async () => {
-                    const response = await api.post<Thread>('/api/v1/conversations', {
-                      store_id: store.id,
-                    });
-                    setSelected(response.data.id);
-                    setShowStorePicker(false);
-                  });
-                }}
+            <Modal
+              label="Start a new chat"
+              onDismiss={() => setShowStorePicker(false)}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+            >
+              <div
+                className="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6 shadow-2xl space-y-4 text-[var(--ink)]"
+                onClick={(e) => e.stopPropagation()}
               >
-                <StorePicker onChange={setStore} />
-                <button
-                  className="w-full bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-semibold py-2 px-3 rounded-lg disabled:opacity-50 transition"
-                  disabled={busy || !store}
-                >
-                  Start Conversation with Store
-                </button>
-              </form>
-            </div>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-extrabold text-[var(--ink)]">Start a new chat</h3>
+                    <p className="text-xs text-[var(--muted)] mt-0.5">
+                      Pick a store below to ask questions or negotiate a deal.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Close new chat modal"
+                    onClick={() => setShowStorePicker(false)}
+                    className="p-1.5 rounded-lg border border-[var(--line)] text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <StorePicker
+                  disabled={busy}
+                  onSelectStore={(chosen) => {
+                    void run(async () => {
+                      const response = await api.post<Thread>('/api/v1/conversations', {
+                        store_id: chosen.id,
+                      });
+                      await cache.invalidateQueries({ queryKey: ['conversations', viewerId] });
+                      setSelected(response.data.id);
+                      setShowStorePicker(false);
+                    });
+                  }}
+                />
+              </div>
+            </Modal>
           )}
 
           {/* Threads list */}
