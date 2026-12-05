@@ -157,6 +157,10 @@
   min-width: 0;
 }
 
+.mobileBackBtn {
+  display: none;
+}
+
 .threadHeaderTitle {
   font-size: 16px;
   font-weight: 800;
@@ -908,11 +912,34 @@
     display: block;
   }
   .inboxSide {
-    display: none;
+    display: flex;
+    flex-direction: column;
+    border-radius: 16px;
+    min-height: 440px;
   }
   .thread {
+    display: none;
     border-left: 1px solid var(--line);
     border-radius: 16px;
+  }
+  .layout.mobileThreadOpen .inboxSide {
+    display: none;
+  }
+  .layout.mobileThreadOpen .thread {
+    display: flex;
+  }
+  .mobileBackBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+    flex-shrink: 0;
   }
   .chatHints {
     overflow-x: auto;

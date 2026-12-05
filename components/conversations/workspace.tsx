@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
 import Offers, { Offer, Agreement, Summary, formatOfferDate, money } from './offers';
@@ -108,6 +109,7 @@ function getStoreInitials(name: string): string {
 }
 
 export default function ConversationWorkspace({ viewerId }: { viewerId: string }) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const initialConvId = searchParams.get('conversation_id') || '';
   const initialStoreId = searchParams.get('store_id') || '';
@@ -188,7 +190,7 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
       )}
 
       {/* 3-Pane Layout */}
-      <div className={styles.layout}>
+      <div className={`${styles.layout} ${selected ? styles.mobileThreadOpen : ''}`}>
         {/* Left Column: Your stores */}
         <aside className={styles.inboxSide}>
           <div className={styles.inboxSideHeader}>
@@ -295,6 +297,10 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
             ident={selected}
             viewerId={viewerId}
             initialNegId={initialNegId}
+            onBack={() => {
+              setSelected('');
+              if (initialConvId || initialStoreId) router.replace('/messages');
+            }}
           />
         ) : (
           <>
@@ -339,10 +345,12 @@ function ThreadWorkspace({
   ident,
   viewerId,
   initialNegId,
+  onBack,
 }: {
   ident: string;
   viewerId: string;
   initialNegId?: string;
+  onBack?: () => void;
 }) {
   const cache = useQueryClient();
   const [message, setMessage] = useState('');
@@ -578,6 +586,16 @@ function ThreadWorkspace({
         {/* Thread Header */}
         <div className={styles.threadHeader}>
           <div className={styles.threadHeaderLeft}>
+            {onBack && (
+              <button
+                type="button"
+                aria-label="Back to stores"
+                onClick={onBack}
+                className={styles.mobileBackBtn}
+              >
+                <ArrowLeft size={18} />
+              </button>
+            )}
             <div className={styles.threadAvatar}>
               {storeLogo ? (
                 <Image
