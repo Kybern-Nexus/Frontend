@@ -19,6 +19,7 @@ export type PublicProduct = {
   store: {
     id: string;
     name: string;
+    slug?: string;
     location?: string;
     logo_url?: string | null;
     accepting_orders?: boolean;

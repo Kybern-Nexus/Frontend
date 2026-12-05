@@ -2,7 +2,7 @@
 import React, { createContext, ReactNode, useState, useEffect } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import toast from 'react-hot-toast';
+import { notify } from '@/lib/feedback';
 import apiClient from '../config/axiosConfig';
 import { getUserRole } from '@/utils/auth';
 
@@ -80,7 +80,7 @@ export function StoreProvider({ children }: StoreProviderProps) {
       return response.data;
     },
     onSuccess: (data) => {
-      toast.success(data?.message || 'Store created successfully');
+      notify.success(data?.message || 'Store created successfully');
     },
     onError: (error: any) => {
       const detail = error.response?.data?.detail;
@@ -90,7 +90,7 @@ export function StoreProvider({ children }: StoreProviderProps) {
           : Array.isArray(detail)
             ? detail.map((d: any) => d.msg || d.message).join(', ')
             : error.message || 'Something went wrong';
-      toast.error(message);
+      notify.error(message);
     },
   });
 
@@ -98,13 +98,13 @@ export function StoreProvider({ children }: StoreProviderProps) {
   const createStore = async (data?: CreateStoreData) => {
     const role = getUserRole();
     if (!role) {
-      toast.error('You must be a merchant to create a store');
+      notify.error('You must be a merchant to create a store');
       router.push('/sign-up');
       throw new Error('Merchant sign-in required');
     }
 
     if (role !== 'MERCHANT') {
-      toast.error('Only merchants can create a store');
+      notify.error('Only merchants can create a store');
       router.push('/');
       throw new Error('Merchant sign-in required');
     }

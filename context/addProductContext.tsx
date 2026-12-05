@@ -2,7 +2,7 @@
 import { createContext, ReactNode, useContext } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import toast from 'react-hot-toast';
+import { notify } from '@/lib/feedback';
 import apiClient from '../config/axiosConfig';
 
 export interface AddProductData {
@@ -42,11 +42,11 @@ export function AddProductProvider({ children }: AddProductProviderProps) {
       return response.data;
     },
     onSuccess: (data) => {
-      toast.success(data.message);
+      notify.success(data.message);
       // router.push('/add-product/details');
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.detail);
+      notify.error(error.response?.data?.detail);
     },
   });
 

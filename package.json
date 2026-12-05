@@ -18,7 +18,7 @@
     "start:vinext": "vite preview",
     "deploy:vinext": "vinext-cloudflare deploy",
     "deploy:response-store": "cf deploy --prebuilt --mode production --worker martplaza-response-store",
-    "test:controls": "playwright test --config playwright.controls.config.ts"
+    "test:controls": "playwright test --config playwright.controls.config.ts && playwright test --config playwright.review.config.ts"
   },
   "dependencies": {
     "@cloudflare/workers-response-store": "^1.2.0",
@@ -41,7 +41,6 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-error-boundary": "^5.0.0",
-    "react-hot-toast": "^2.6.1",
     "react-icons": "^5.5.0",
     "react-server-dom-webpack": "^19.3.1",
     "react-slick": "^0.31.0",

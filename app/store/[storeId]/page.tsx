@@ -57,7 +57,7 @@ export default async function StorePage({ params, searchParams }: Props) {
   const { q } = await searchParams;
   const query = typeof q === 'string' ? q : (q?.[0] ?? '');
   const slug = storeSlug(store);
-  if (UUID_PATTERN.test(storeId) && slug && slug !== storeId) {
+  if (slug && slug !== storeId) {
     permanentRedirect(`${storePath(store)}${query ? `?q=${encodeURIComponent(query)}` : ''}`);
   }
   const canonical = publicURL(storePath(store));

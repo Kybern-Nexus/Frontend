@@ -143,3 +143,6 @@ dist
 # Python workflow-tool bytecode
 __pycache__/
 *.py[cod]
+
+# Demo capture credentials stay local, including when intentionally synthetic.
+/.env.marketing.local

@@ -15,6 +15,7 @@ interface SelectOption {
 
 interface CustomSelectProps {
   label?: string;
+  'aria-label'?: string;
   value: string | number;
   options: SelectOption[];
   onChange: (value: string) => void;
@@ -25,6 +26,7 @@ interface CustomSelectProps {
 
 const CustomSelect: React.FC<CustomSelectProps> = ({
   label,
+  'aria-label': ariaLabel,
   value,
   options,
   onChange,
@@ -36,6 +38,18 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
   const wrapperRef = React.useRef<HTMLDivElement>(null);
   const selectId = `select-${id}`;
   const labelId = `select-label-${id}`;
+  const [outerLabelId, setOuterLabelId] = React.useState<string>();
+  React.useEffect(() => {
+    if (label || ariaLabel) return;
+    const parent = wrapperRef.current?.closest('label');
+    if (!parent) return;
+    const assigned = !parent.id;
+    if (assigned) parent.id = `${labelId}-outer`;
+    setOuterLabelId(parent.id);
+    return () => {
+      if (assigned) parent.removeAttribute('id');
+    };
+  }, [label, ariaLabel, labelId]);
   const jakartaFont = "'Plus Jakarta Sans', sans-serif";
 
   const handleChange = (event: SelectChangeEvent<string>) => {
@@ -70,7 +84,8 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
 
         <Select
           id={selectId}
-          labelId={label ? labelId : undefined}
+          labelId={label ? labelId : outerLabelId}
+          inputProps={{ 'aria-label': ariaLabel }}
           value={String(value)}
           label={label}
           name={name}
@@ -79,6 +94,7 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
           displayEmpty
           input={<OutlinedInput label={label} notched={label ? shouldShrink : undefined} />}
           MenuProps={{
+            // Portal outside the input subtree, within the current dialog's top layer.
             container: () => wrapperRef.current?.closest('dialog') ?? document.body,
             PaperProps: {
               onClick: (e: React.MouseEvent) => e.stopPropagation(),
