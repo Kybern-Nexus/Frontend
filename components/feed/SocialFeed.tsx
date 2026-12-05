@@ -434,7 +434,9 @@ export default function SocialFeed({
           {/* Feed Post Cards */}
           <div className={`flex flex-col gap-6 ${catalog.isPending ? 'min-h-[1100px]' : ''}`}>
             {!savedOnly && !storeId && discovery.loading && (
-              <p role="status">Loading your discovery preferences…</p>
+              <p role="status" className="sr-only">
+                Loading your discovery preferences…
+              </p>
             )}
             {!savedOnly && !storeId && !discovery.loading && !discovery.ready && (
               <InlineAlert as="p" role="alert">
