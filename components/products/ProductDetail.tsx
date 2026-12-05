@@ -23,6 +23,7 @@ import PlatformHeader from '@/components/navigation/PlatformHeader';
 import PlatformFooter from '@/components/navigation/PlatformFooter';
 import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 import { AddToCart } from '@/components/commerce/cart';
+import { storePath } from '@/lib/store-url';
 import MakeOfferModal from '@/components/modal/makeOfferModal';
 import { money } from '@/lib/fulfilment';
 import { useLocalFinds } from '@/lib/local-finds';
@@ -318,7 +319,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
         <nav className={styles.breadcrumbs} aria-label="Product breadcrumbs">
           <Link href="/">Marketplace</Link>
           <ChevronRight size={12} aria-hidden="true" />
-          <Link href={`/store/${item.store.id}`}>{item.store.name}</Link>
+          <Link href={storePath(item.store)}>{item.store.name}</Link>
           <ChevronRight size={12} aria-hidden="true" />
           <span>{item.name}</span>
         </nav>
@@ -372,7 +373,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
             </div>
           </section>
           <section className={styles.purchase} aria-label="Choose your product selection">
-            <Link className={styles.merchant} href={`/store/${item.store.id}`}>
+            <Link className={styles.merchant} href={storePath(item.store)}>
               <span className={styles.avatar}>
                 {publicImagePath(item.store.logo_url || '') && !logoError ? (
                   <Image
@@ -598,7 +599,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
               <h2>More from this store</h2>
               <p className={styles.caption}>Only products from {item.store.name}.</p>
             </div>
-            <Link className={styles.textLink} href={`/store/${item.store.id}`}>
+            <Link className={styles.textLink} href={storePath(item.store)}>
               Visit store <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>

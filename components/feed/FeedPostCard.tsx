@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { CheckCircle2, MoreHorizontal } from 'lucide-react';
 import { ChatIcon, HeartIcon, SendIcon, BookmarkIcon } from '@/components/icon/FeedIcons';
 import { FeedProduct, FeedStore } from '@/lib/feed';
+import { storePath } from '@/lib/store-url';
 import { money } from '@/lib/fulfilment';
 import { ReactNode } from 'react';
 import FeedGallery from './FeedGallery';
@@ -79,7 +80,7 @@ export default function FeedPostCard({
       <header className="flex items-center justify-between p-4 sm:px-5">
         <div className="flex items-center gap-3 min-w-0">
           <Link
-            href={`/store/${store.id}`}
+            href={storePath(store)}
             className="w-9 h-9 rounded-full bg-[var(--peach)] text-[var(--orange)] font-bold flex items-center justify-center text-xs shrink-0 border border-[var(--line)] overflow-hidden hover:opacity-90 transition-opacity relative"
             aria-label={`${store.initials}: Visit ${store.name} storefront`}
           >
@@ -98,7 +99,7 @@ export default function FeedPostCard({
           </Link>
           <div className="flex flex-col min-w-0 leading-tight">
             <Link
-              href={`/store/${store.id}`}
+              href={storePath(store)}
               className="text-xs sm:text-sm font-bold text-[var(--ink)] hover:text-[var(--orange)] transition-colors flex items-center gap-1.5 truncate"
             >
               <span>{store.name}</span>
@@ -139,7 +140,7 @@ export default function FeedPostCard({
           {optionsOpen && (
             <div className="absolute right-0 top-9 z-20 w-48 rounded-xl bg-[var(--surface)] border border-[var(--line)] shadow-lg py-1.5 text-xs text-[var(--ink)]">
               <Link
-                href={`/store/${store.id}`}
+                href={storePath(store)}
                 className="block px-4 py-2 hover:bg-[var(--peach)]/50 transition-colors"
                 onClick={() => setOptionsOpen(false)}
               >
@@ -235,7 +236,7 @@ export default function FeedPostCard({
         {/* Caption */}
         <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--ink)]">
           <Link
-            href={`/store/${store.id}`}
+            href={storePath(store)}
             className="font-bold text-[var(--ink)] hover:underline mr-1.5"
           >
             {store.name}
@@ -258,7 +259,7 @@ export default function FeedPostCard({
         {/* Store reviews line if rating exists */}
         {store.rating && (
           <Link
-            href={`/store/${store.id}`}
+            href={storePath(store)}
             className="block text-[11px] text-[var(--muted)] hover:text-[var(--orange)] transition-colors mt-1.5"
           >
             Store rating · {store.rating} / 5

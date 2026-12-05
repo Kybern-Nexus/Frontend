@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Sparkles, ChevronRight, ArrowRight } from 'lucide-react';
 import { ChatIcon } from '@/components/icon/FeedIcons';
 import type { FeedStore } from '@/lib/feed';
+import { storePath } from '@/lib/store-url';
 import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 
 export default function FeedDiscoveryRail({ stores }: { stores: FeedStore[] }) {
@@ -41,7 +42,7 @@ export default function FeedDiscoveryRail({ stores }: { stores: FeedStore[] }) {
           {stores.map((store) => (
             <Link
               key={store.id}
-              href={`/store/${store.id}`}
+              href={storePath(store)}
               className="py-3 flex items-center justify-between gap-3 group transition-colors"
             >
               <div className="flex items-center gap-2.5 min-w-0">

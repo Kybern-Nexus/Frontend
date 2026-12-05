@@ -4,6 +4,7 @@ import { Dropdown } from '@/components/ui/dropdown';
 import { getMerchantNavItems, isMerchantWorkspacePath } from '@/components/seller/merchantNav';
 import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
 import { useUnreadConversations } from '@/hooks/useUnreadConversations';
+import { storePath } from '@/lib/store-url';
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -137,7 +138,7 @@ export default function PlatformHeader({
     if (onSearch) {
       onSearch(query);
     } else if (storeContext) {
-      router.push(`/store/${storeContext.id}${query ? `?q=${encodeURIComponent(query)}` : ''}`);
+      router.push(`${storePath(storeContext)}${query ? `?q=${encodeURIComponent(query)}` : ''}`);
     } else {
       router.push(query ? `/?q=${encodeURIComponent(query)}` : '/');
     }

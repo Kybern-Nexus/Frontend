@@ -2,16 +2,18 @@ import { cache } from 'react';
 import { storeStructuredData, serializeStructuredData, storeShareImage } from '@/lib/store-seo';
 import type { Metadata } from 'next';
 import { publicURL, indexingEnabled } from '@/lib/server/site';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { backendURL } from '@/lib/server/backend';
+import { storePath, storeSlug } from '@/lib/store-url';
 import Storefront, { type StoreData } from '@/components/store/Storefront';
 type Props = {
   params: Promise<{ storeId: string }>;
   searchParams: Promise<{ q?: string | string[] }>;
 };
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const loadStore = cache(async (storeId: string): Promise<StoreData> => {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(storeId)) notFound();
-  const result = await fetch(backendURL(`/api/v1/store/public/${storeId}`), {
+  if (!UUID_PATTERN.test(storeId) && !/^[a-z0-9-]+$/i.test(storeId)) notFound();
+  const result = await fetch(backendURL(`/api/v1/store/public/${encodeURIComponent(storeId)}`), {
     cache: 'no-store',
     redirect: 'manual',
     signal: AbortSignal.timeout(10000),
@@ -27,7 +29,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const description =
     store.description?.replace(/\s+/g, ' ').trim().slice(0, 160) ||
     `Explore products from ${store.store_name}${store.location ? ` in ${store.location}` : ''} on MartsPlaza.`;
-  const canonical = publicURL(`/store/${store.id}`);
+  const canonical = publicURL(storePath(store));
   const image = storeShareImage(store.logo_url, publicURL('/'));
   return {
     title: `${store.store_name} | MartsPlaza`,
@@ -54,7 +56,11 @@ export default async function StorePage({ params, searchParams }: Props) {
   const store = await loadStore(storeId);
   const { q } = await searchParams;
   const query = typeof q === 'string' ? q : (q?.[0] ?? '');
-  const canonical = publicURL(`/store/${store.id}`);
+  const slug = storeSlug(store);
+  if (UUID_PATTERN.test(storeId) && slug && slug !== storeId) {
+    permanentRedirect(`${storePath(store)}${query ? `?q=${encodeURIComponent(query)}` : ''}`);
+  }
+  const canonical = publicURL(storePath(store));
   const marketplace = publicURL('/');
   return (
     <>

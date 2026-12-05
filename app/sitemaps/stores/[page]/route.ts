@@ -1,4 +1,5 @@
 import { indexingEnabled, publicURL } from '@/lib/server/site';
+import { storePath } from '@/lib/store-url';
 import { storeInventory, urlset } from '@/lib/server/sitemap';
 export const dynamic = 'force-dynamic';
 export async function GET(_request: Request, { params }: { params: Promise<{ page: string }> }) {
@@ -9,5 +10,5 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pag
   if (!indexingEnabled()) return urlset([]);
   const { items } = await storeInventory(number);
   if (!items.length) return new Response(null, { status: 404 });
-  return urlset(items.map((item) => publicURL(`/store/${item.id}`)!));
+  return urlset(items.map((item) => publicURL(storePath(item))!));
 }

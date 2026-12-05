@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useSyncExternalStore } from 'react';
 import { InlineAlert } from '@/components/ui/inline-alert';
+import { storePath } from '@/lib/store-url';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -462,7 +463,8 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
     }
   };
 
-  const shareableUrl = `${origin}/store/${createdStoreId}`;
+  const storefrontHref = storePath({ id: createdStoreId, store_name: formData.store_name });
+  const shareableUrl = `${origin}${storefrontHref}`;
 
   const handleCopyLink = () => {
     if (navigator.clipboard) {
@@ -1114,7 +1116,7 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
                 />
                 <div className={styles.shareLinkActions}>
                   <Link
-                    href={`/store/${createdStoreId}`}
+                    href={storefrontHref}
                     className={`${styles.secondaryBtn} ${styles.smallBtn}`}
                   >
                     <ExternalLink className="w-3.5 h-3.5 mr-1" />
