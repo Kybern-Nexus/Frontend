@@ -5,6 +5,7 @@ import { PrimeReactProvider } from 'primereact/api';
 import { AuthProviderWithQueryClient } from '../context/authContext';
 import { RegistrationProvider } from '../context/registrationContext';
 import MobileNavBar from '@/components/navigation/MobileNavBar';
+import FloatingQuickActions from '@/components/navigation/FloatingQuickActions';
 import { ToastViewport } from '@/components/ui/toast-viewport';
 import { StoreProviderWithQueryClient } from '@/context/storeContext';
 import { AddProductProviderWithQueryClient } from '@/context/addProductContext';
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <RegistrationProvider>
                   <AuthProviderWithQueryClient>
                     {children}
+                    <FloatingQuickActions />
                     <MobileNavBar />
                     <ToastViewport />
                   </AuthProviderWithQueryClient>

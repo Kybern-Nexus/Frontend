@@ -131,12 +131,7 @@ export default function ConversationWorkspace({ viewerId }: { viewerId: string }
   });
 
   const existingStoreThread = threads.data?.find((t) => t.store_id === initialStoreId);
-  const selected =
-    selectedId ||
-    initialConvId ||
-    existingStoreThread?.id ||
-    (!initialStoreId ? threads.data?.[0]?.id : '') ||
-    '';
+  const selected = selectedId || initialConvId || existingStoreThread?.id || '';
 
   useEffect(() => {
     if (selected || !initialStoreId || !threads.data || opening.current === initialStoreId) return;

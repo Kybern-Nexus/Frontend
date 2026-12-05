@@ -4,7 +4,7 @@ import { notificationLink } from '@/lib/notification-links';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bell, Check, Trash2, ArrowRight } from 'lucide-react';
+import { Bell, Check, Trash2, ArrowRight, X, Eye } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import styles from './NotificationsView.module.css';
@@ -32,6 +32,7 @@ export default function NotificationsView() {
   const { user, isInitializing } = useAuth();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [selectedNotification, setSelectedNotification] = useState<NotificationItem | null>(null);
 
   const [offset, setOffset] = useState(0);
   const pageSize = 25;
@@ -186,7 +187,8 @@ export default function NotificationsView() {
           {filteredNotifications.map((n) => (
             <article
               key={n.id}
-              className={`${styles.notificationItem} ${!n.read ? styles.unread : ''}`}
+              onClick={() => setSelectedNotification(n)}
+              className={`${styles.notificationItem} ${!n.read ? styles.unread : ''} cursor-pointer hover:border-[var(--orange)]/40 transition-colors`}
             >
               <div className={styles.taskIcon}>
                 <Bell className="w-4 h-4" />
@@ -207,7 +209,15 @@ export default function NotificationsView() {
                       : 'Recent update'}
                   </span>
                 </div>
-                <div className={styles.actions}>
+                <div className={styles.actions} onClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    className={styles.actionBtn}
+                    onClick={() => setSelectedNotification(n)}
+                  >
+                    <Eye className="w-3.5 h-3.5 inline mr-1" />
+                    Review
+                  </button>
                   {notificationLink(n.href) && (
                     <Link
                       href={notificationLink(n.href)!}
@@ -286,6 +296,107 @@ export default function NotificationsView() {
             Next
           </button>
         </nav>
+      )}
+      {selectedNotification && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="notification-review-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setSelectedNotification(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6 shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-[var(--peach)] text-[var(--orange)] flex items-center justify-center shrink-0">
+                  <Bell className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                    {selectedNotification.type
+                      ? selectedNotification.type.replace(/_/g, ' ')
+                      : 'Update'}
+                    {!selectedNotification.read ? ' · Unread' : ' · Read'}
+                  </span>
+                  <h2
+                    id="notification-review-title"
+                    className="text-base font-bold text-[var(--ink)] leading-snug"
+                  >
+                    {selectedNotification.title}
+                  </h2>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close review"
+                onClick={() => setSelectedNotification(null)}
+                className="p-1.5 rounded-lg text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--paper)] transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 text-sm text-[var(--ink)] leading-relaxed whitespace-pre-wrap">
+              {selectedNotification.body}
+            </div>
+
+            <div className="text-xs text-[var(--muted)]">
+              {selectedNotification.created_at
+                ? new Intl.DateTimeFormat('en-NG', {
+                    dateStyle: 'full',
+                    timeStyle: 'short',
+                  }).format(new Date(selectedNotification.created_at))
+                : 'Recent update'}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--line)]">
+              <button
+                type="button"
+                className={styles.deleteBtn}
+                disabled={deleteMutation.isPending}
+                onClick={() => {
+                  const id = selectedNotification.id;
+                  setSelectedNotification(null);
+                  deleteMutation.mutate(id);
+                }}
+              >
+                <Trash2 className="w-3.5 h-3.5 inline mr-1" />
+                Delete
+              </button>
+              {!selectedNotification.read && (
+                <button
+                  type="button"
+                  className={styles.actionBtn}
+                  disabled={markReadMutation.isPending}
+                  onClick={() => {
+                    markReadMutation.mutate(selectedNotification.id);
+                    setSelectedNotification((prev) => (prev ? { ...prev, read: true } : null));
+                  }}
+                >
+                  <Check className="w-3.5 h-3.5 inline mr-1" />
+                  Mark as read
+                </button>
+              )}
+              {notificationLink(selectedNotification.href) && (
+                <Link
+                  href={notificationLink(selectedNotification.href)!}
+                  className={styles.primaryBtn}
+                  onClick={() => {
+                    if (!selectedNotification.read) {
+                      markReadMutation.mutate(selectedNotification.id);
+                    }
+                    setSelectedNotification(null);
+                  }}
+                >
+                  View update <ArrowRight className="w-3.5 h-3.5 inline ml-1" />
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

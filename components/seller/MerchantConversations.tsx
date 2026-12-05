@@ -7,7 +7,7 @@ import React, { useState, useId, FormEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Send, ChevronRight, ArrowRight } from 'lucide-react';
+import { Send, ChevronRight, ArrowRight, ArrowLeft } from 'lucide-react';
 import { ChatIcon } from '@/components/icon/FeedIcons';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
@@ -110,6 +110,7 @@ function MerchantConversationWorkspace() {
   const formClientId = useId();
 
   const [selectedThreadId, setSelectedThreadId] = useState<string>('');
+  const [mobileThreadOpen, setMobileThreadOpen] = useState(false);
   const [selectedNegotiationId, setSelectedNegotiationId] = useState('');
   const [error, setError] = useState('');
   const [controlling, setControlling] = useState(false);
@@ -146,10 +147,10 @@ function MerchantConversationWorkspace() {
   });
   const threads = threadsQuery.data || [];
 
-  // Active thread ID: user selection, or first existing thread
+  // Active thread ID: only open a conversation when explicitly selected
   const activeThreadId = threads.some((thread) => thread.id === selectedThreadId)
     ? selectedThreadId
-    : threads[0]?.id || '';
+    : '';
 
   // 3. Fetch active conversation details if thread exists
   const detailQuery = useQuery({
@@ -311,7 +312,9 @@ function MerchantConversationWorkspace() {
           </button>
         </InlineAlert>
       )}
-      <div className={styles.conversationLayout}>
+      <div
+        className={`${styles.conversationLayout} ${mobileThreadOpen ? styles.mobileThreadOpen : ''}`}
+      >
         {/* Left Column: Customers */}
         <aside className={styles.inboxSide}>
           <h2 className={styles.inboxTitle}>Customers</h2>
@@ -327,6 +330,7 @@ function MerchantConversationWorkspace() {
                     disabled={sending || Boolean(pendingMessage)}
                     onClick={() => {
                       setSelectedThreadId(t.id);
+                      setMobileThreadOpen(true);
                       setSelectedNegotiationId('');
                       setInputMessage('');
                       setError('');
@@ -338,6 +342,11 @@ function MerchantConversationWorkspace() {
                       <span className={styles.threadName}>{t.buyer_name || 'Customer'}</span>
                       <span className={styles.threadStatus}>Ongoing conversation</span>
                     </div>
+                    <ChevronRight
+                      size={16}
+                      className={styles.mobileThreadChevron}
+                      aria-hidden="true"
+                    />
                   </button>
                 );
               })
@@ -366,6 +375,14 @@ function MerchantConversationWorkspace() {
               {/* Header */}
               <div className={styles.threadHeader}>
                 <div className={styles.threadHeaderMeta}>
+                  <button
+                    type="button"
+                    aria-label="Back to customers"
+                    onClick={() => setMobileThreadOpen(false)}
+                    className={styles.mobileBackBtn}
+                  >
+                    <ArrowLeft size={18} />
+                  </button>
                   <span className={styles.threadAvatar}>
                     {activeCustomerName ? activeCustomerName[0].toUpperCase() : 'C'}
                   </span>
@@ -568,10 +585,9 @@ function MerchantConversationWorkspace() {
           ) : (
             <div className={styles.emptyThread}>
               <ChatIcon size={40} className="w-10 h-10 text-[var(--muted)] opacity-40 mb-2" />
-              <h3 className={styles.emptyThreadTitle}>No conversation selected</h3>
+              <h3 className={styles.emptyThreadTitle}>Select a conversation</h3>
               <p className={styles.emptyThreadText}>
-                When customers contact your store or initiate offers on products, their
-                conversations will appear here.
+                Click a customer on the left to open and review their conversation.
               </p>
             </div>
           )}
