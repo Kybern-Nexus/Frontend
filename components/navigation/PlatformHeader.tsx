@@ -574,17 +574,21 @@ export default function PlatformHeader({
                   >
                     My orders
                   </Link>
-                  <span
-                    aria-disabled="true"
-                    title="Coming soon"
-                    className={`relative h-full flex items-center transition ${
+                  <Link
+                    href="/notifications"
+                    className={`relative h-full flex items-center gap-1.5 transition ${
                       pathname === '/notifications'
                         ? 'text-[var(--ink)] font-bold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[var(--orange)]'
                         : 'text-[var(--muted)] hover:text-[var(--ink)]'
                     }`}
                   >
-                    Updates
-                  </span>
+                    <span>Updates</span>
+                    {unreadNotifications > 0 && (
+                      <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--orange)] text-white text-[10px] font-bold leading-none">
+                        {unreadNotifications > 99 ? '99+' : unreadNotifications}
+                      </span>
+                    )}
+                  </Link>
                 </>
               )}
             </nav>

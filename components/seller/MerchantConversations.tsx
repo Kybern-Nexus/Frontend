@@ -397,7 +397,6 @@ function MerchantConversationWorkspace() {
               <label className={styles.selectionField}>
                 Product negotiation
                 <CustomSelect
-                  label="Product negotiation"
                   value={activeNegotiation?.id || ''}
                   disabled={sending || Boolean(pendingMessage) || controlling}
                   onChange={(value) => setSelectedNegotiationId(value)}

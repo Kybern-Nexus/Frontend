@@ -583,15 +583,52 @@
   .conversationLayout {
     display: flex;
     flex-direction: column;
+    min-height: calc(100dvh - 180px);
   }
   .inboxSide {
     border-radius: 14px 14px 0 0;
-    max-height: 220px;
+    max-height: none;
+  }
+  .inboxTitle {
+    font-size: 13px;
+    padding: 12px 14px;
+  }
+  .threadsList {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 8px;
+    padding: 10px 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .threadLink {
+    flex-shrink: 0;
+    width: auto;
+    padding: 6px 12px 6px 8px;
+    border: 1px solid var(--line);
+    border-left-width: 1px;
+    border-radius: 999px;
+    gap: 8px;
+  }
+  .threadLinkActive {
+    background: var(--peach);
+    border-color: var(--orange);
+  }
+  .threadAvatar {
+    width: 28px;
+    height: 28px;
+    font-size: 10px;
+  }
+  .threadStatus,
+  .conversationSideNote {
+    display: none;
   }
   .thread {
     border-left: 1px solid var(--line);
     border-top: 0;
     border-radius: 0 0 14px 14px;
+    flex: 1;
+    min-height: 460px;
   }
 }
 

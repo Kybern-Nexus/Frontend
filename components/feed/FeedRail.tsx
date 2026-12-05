@@ -21,6 +21,8 @@ import {
 import { ChatIcon } from '@/components/icon/FeedIcons';
 import { FEED_CATEGORIES } from '@/lib/sample-catalog';
 import { useAuth } from '@/hooks/useAuth';
+import { useUnreadConversations } from '@/hooks/useUnreadConversations';
+import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
 
 interface FeedRailProps {
   currentCategory: string;
@@ -41,6 +43,8 @@ export default function FeedRail({ currentCategory, onSelectCategory }: FeedRail
   const categories = FEED_CATEGORIES;
 
   const { user } = useAuth();
+  const { unreadCount: unreadConversations } = useUnreadConversations();
+  const { unreadCount: unreadNotifications } = useUnreadNotifications();
 
   return (
     <aside className="sticky top-[88px] min-w-0 pt-1 hidden md:block">
@@ -68,10 +72,17 @@ export default function FeedRail({ currentCategory, onSelectCategory }: FeedRail
         </Link>
         <Link
           href="/messages"
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs text-[var(--ink)] hover:bg-[var(--peach)]/50 transition-colors"
+          className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-xs text-[var(--ink)] hover:bg-[var(--peach)]/50 transition-colors"
         >
-          <ChatIcon size={16} className="w-4 h-4 text-[var(--muted)]" />
-          <span>Conversations</span>
+          <span className="flex items-center gap-3 min-w-0">
+            <ChatIcon size={16} className="w-4 h-4 text-[var(--muted)] shrink-0" />
+            <span className="truncate">Conversations</span>
+          </span>
+          {unreadConversations > 0 && (
+            <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 rounded-full bg-[var(--orange)] text-white text-[10px] font-bold leading-none shrink-0">
+              {unreadConversations > 99 ? '99+' : unreadConversations}
+            </span>
+          )}
         </Link>
         <Link
           href="/orders"
@@ -82,10 +93,17 @@ export default function FeedRail({ currentCategory, onSelectCategory }: FeedRail
         </Link>
         <Link
           href="/notifications"
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs text-[var(--ink)] hover:bg-[var(--peach)]/50 transition-colors"
+          className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-xs text-[var(--ink)] hover:bg-[var(--peach)]/50 transition-colors"
         >
-          <Bell className="w-4 h-4 text-[var(--muted)]" />
-          <span>Notifications</span>
+          <span className="flex items-center gap-3 min-w-0">
+            <Bell className="w-4 h-4 text-[var(--muted)] shrink-0" />
+            <span className="truncate">Notifications</span>
+          </span>
+          {unreadNotifications > 0 && (
+            <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 rounded-full bg-[var(--orange)] text-white text-[10px] font-bold leading-none shrink-0">
+              {unreadNotifications > 99 ? '99+' : unreadNotifications}
+            </span>
+          )}
         </Link>
       </nav>
 

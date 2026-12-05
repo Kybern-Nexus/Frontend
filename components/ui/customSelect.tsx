@@ -5,6 +5,7 @@ import Box from '@mui/material/Box';
 import MenuItem from '@mui/material/MenuItem';
 import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
+import OutlinedInput from '@mui/material/OutlinedInput';
 import Select, { type SelectChangeEvent } from '@mui/material/Select';
 
 interface SelectOption {
@@ -41,12 +42,16 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
     onChange(event.target.value);
   };
 
+  const hasEmptyOption = options.some((opt) => String(opt.value) === '');
+  const shouldShrink = Boolean(hasEmptyOption || String(value) !== '');
+
   return (
     <Box ref={wrapperRef} sx={{ width: '100%' }}>
       <FormControl fullWidth required={required} disabled={disabled}>
         {label && (
           <InputLabel
             id={labelId}
+            shrink={shouldShrink}
             sx={{
               fontFamily: jakartaFont,
               fontSize: '12px',
@@ -72,6 +77,7 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
           onChange={handleChange}
           disabled={disabled}
           displayEmpty
+          input={<OutlinedInput label={label} notched={label ? shouldShrink : undefined} />}
           MenuProps={{
             container: () => wrapperRef.current?.closest('dialog') ?? document.body,
           }}

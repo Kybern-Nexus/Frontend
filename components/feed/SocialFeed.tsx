@@ -10,10 +10,14 @@ import {
   SlidersHorizontal,
   ChevronDown,
   ArrowRight,
+  ArrowUp,
+  Bell,
   Check,
   Search,
+  ShoppingCart,
   Store,
 } from 'lucide-react';
+import { ChatIcon } from '@/components/icon/FeedIcons';
 import type { FeedStore } from '@/lib/feed';
 import type { PublicProduct } from '@/hooks/usePublicCatalog';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -27,6 +31,8 @@ import FeedPreferencesModal from './FeedPreferencesModal';
 import { useDiscoveryPreferences } from '@/lib/discovery-preferences';
 import { useAuth } from '@/hooks/useAuth';
 import { useUpgradeToSeller } from '@/hooks/useUpgradeToSeller';
+import { useUnreadConversations } from '@/hooks/useUnreadConversations';
+import { useUnreadNotifications } from '@/hooks/useUnreadNotifications';
 
 interface SocialFeedProps {
   initialQuery?: string;
@@ -43,6 +49,27 @@ export default function SocialFeed({
 }: SocialFeedProps) {
   const { user } = useAuth();
   const sellerUpgrade = useUpgradeToSeller();
+  const isHomepageFeed = !storeId && !savedOnly;
+  const { unreadCount: unreadConversations } = useUnreadConversations();
+  const { unreadCount: unreadNotifications } = useUnreadNotifications();
+  const cartQuery = useQuery({
+    queryKey: ['cart'],
+    queryFn: async () => {
+      const response = await api.get<{ item_count?: number; items?: unknown[] }>(
+        '/api/v1/commerce/cart'
+      );
+      return response.data;
+    },
+    enabled: Boolean(user) && isHomepageFeed,
+    retry: false,
+    staleTime: 30_000,
+  });
+  const cartCount =
+    typeof cartQuery.data?.item_count === 'number'
+      ? cartQuery.data.item_count
+      : Array.isArray(cartQuery.data?.items)
+        ? cartQuery.data.items.length
+        : 0;
   const [category, setCategory] = useState<string>('All finds');
   const [feedView, setFeedView] = useState<'For you' | 'Latest'>(storeId ? 'Latest' : 'For you');
   const query = initialQuery;
@@ -569,6 +596,74 @@ export default function SocialFeed({
 
       {/* Preferences Modal */}
       <FeedPreferencesModal isOpen={preferencesOpen} onClose={() => setPreferencesOpen(false)} />
+
+      {/* Homepage Floating Quick-Action Dock */}
+      {isHomepageFeed && (
+        <div
+          aria-label="Quick actions"
+          className="fixed bottom-5 right-4 sm:bottom-7 sm:right-6 z-40 flex flex-col items-center gap-2.5"
+        >
+          <button
+            type="button"
+            aria-label="Scroll to top"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="w-11 h-11 rounded-full bg-gradient-to-br from-[#d96c06] to-[#c48d06] text-white shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+          >
+            <ArrowUp className="w-5 h-5 stroke-[2.2]" />
+          </button>
+
+          <div className="bg-[#a3ab00] text-white rounded-full py-3 px-2 shadow-lg flex flex-col items-center gap-3.5">
+            <Link
+              href="/cart"
+              aria-label={cartCount > 0 ? `Cart (${cartCount} items)` : 'Cart'}
+              className="relative p-1.5 rounded-full hover:bg-black/10 transition-colors"
+            >
+              <ShoppingCart className="w-5 h-5" />
+              {cartCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#d96c06] text-white text-[9px] font-bold flex items-center justify-center leading-none">
+                  {cartCount > 99 ? '99+' : cartCount}
+                </span>
+              )}
+            </Link>
+
+            <Link
+              href="/notifications"
+              aria-label={
+                unreadNotifications > 0
+                  ? `Notifications (${unreadNotifications} unread)`
+                  : 'Notifications'
+              }
+              className="relative p-1.5 rounded-full hover:bg-black/10 transition-colors"
+            >
+              <Bell className="w-5 h-5" />
+              {unreadNotifications > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-[#d96c06] ring-2 ring-[#a3ab00]"
+                />
+              )}
+            </Link>
+
+            <Link
+              href="/messages"
+              aria-label={
+                unreadConversations > 0
+                  ? `Conversations (${unreadConversations} unread)`
+                  : 'Conversations'
+              }
+              className="relative p-1.5 rounded-full hover:bg-black/10 transition-colors"
+            >
+              <ChatIcon size={20} className="w-5 h-5" />
+              {unreadConversations > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-[#d96c06] ring-2 ring-[#a3ab00]"
+                />
+              )}
+            </Link>
+          </div>
+        </div>
+      )}
     </>
   );
 }
