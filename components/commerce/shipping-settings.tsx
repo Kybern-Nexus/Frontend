@@ -42,11 +42,13 @@ type Data = {
   origin: Origin | null;
   profiles: Profile[];
   assignments: { variant_id: string; profile_id: string }[];
+  default_profile_ids?: string[];
   variants: Variant[];
 };
 const path = '/api/v1/commerce/shipping/settings';
 const input =
   'mt-1 block w-full rounded-xl border border-[var(--line)] bg-[var(--paper,#fff)] px-3 py-2 text-sm text-[var(--ink)]';
+const massWeights: Record<string, string> = { kg: '1', g: '0.001', mg: '0.000001', tonne: '1000' };
 const newPack = (): Pack => ({
   capacity: '1',
   tare_weight_kg: '',
@@ -66,13 +68,22 @@ function ShippingForm({
   const [origin, setOrigin] = useState<Origin>(
     data.origin ?? { recipient: '', phone: '', line: '', city: '', state: '', country: 'NG' }
   );
-  const [profiles, setProfiles] = useState(data.profiles);
+  const [profiles, setProfiles] = useState(
+    data.profiles.map((p) => ({
+      ...p,
+      content_weight_kg_per_base:
+        p.quantity_kind === 'measure'
+          ? (massWeights[p.base_unit.toLowerCase()] ?? p.content_weight_kg_per_base)
+          : p.content_weight_kg_per_base,
+    }))
+  );
   const [assignments, setAssignments] = useState(data.assignments);
+  const [defaults, setDefaults] = useState(data.default_profile_ids ?? []);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const bases = [
     ...new Map(
-      data.variants.map((v) => [
+      [...data.variants, ...profiles].map((v) => [
         `${v.quantity_kind}:${v.base_unit}`,
         { quantity_kind: v.quantity_kind, base_unit: v.base_unit },
       ])
@@ -91,7 +102,10 @@ function ShippingForm({
         name: '',
         category_id: 0,
         ...basis,
-        content_weight_kg_per_base: '',
+        content_weight_kg_per_base:
+          basis.quantity_kind === 'measure'
+            ? (massWeights[basis.base_unit.toLowerCase()] ?? '')
+            : '',
         packs: [newPack()],
       },
     ]);
@@ -101,7 +115,13 @@ function ShippingForm({
     setBusy(true);
     setMessage('');
     try {
-      await api.put(path, { expected_revision: data.revision, origin, profiles, assignments });
+      await api.put(path, {
+        expected_revision: data.revision,
+        origin,
+        profiles,
+        assignments,
+        default_profile_ids: defaults,
+      });
       onStatus('Shipping profiles saved. New delivery quotes will use these details.');
       await cache.invalidateQueries({ queryKey: ['shipping-settings'] });
     } catch (error) {
@@ -181,13 +201,14 @@ function ShippingForm({
         </div>
       </section>
 
-      {/* Card 2: Packing profiles (optional) */}
+      {/* Card 2: Merchant-confirmed packing profiles */}
       <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-[var(--ink)]">Packing profiles</h2>
             <p className="text-xs text-[var(--muted)] mt-0.5">
-              Optional. Unassigned products automatically use a standard parcel size.
+              Confirm weights and pack dimensions before offering delivery. Assign profiles to
+              products or choose a compatible store default; we never guess parcel measurements.
             </p>
           </div>
           <button
@@ -200,6 +221,17 @@ function ShippingForm({
           </button>
         </div>
 
+        {data.profiles.some(
+          (p) =>
+            p.quantity_kind === 'measure' &&
+            massWeights[p.base_unit.toLowerCase()] &&
+            Number(p.content_weight_kg_per_base) !== Number(massWeights[p.base_unit.toLowerCase()])
+        ) && (
+          <p role="status" className="text-xs text-[var(--muted)]">
+            Mass-based content weights have been corrected to match the quantity sold. Review the
+            packing dimensions and save these settings to enable new delivery quotes.
+          </p>
+        )}
         {!bases.length && (
           <p className="text-xs text-[var(--muted)]">
             Create a product and variant in inventory first to add custom packing profiles.
@@ -221,6 +253,7 @@ function ShippingForm({
                 onClick={() => {
                   setProfiles(profiles.filter((x) => x.id !== p.id));
                   setAssignments(assignments.filter((a) => a.profile_id !== p.id));
+                  setDefaults(defaults.filter((id) => id !== p.id));
                 }}
               >
                 Remove profile
@@ -276,7 +309,15 @@ function ShippingForm({
                         (b) => `${b.quantity_kind}:${b.base_unit}` === value
                       );
                       if (basis) {
-                        change(i, { ...p, ...basis });
+                        change(i, {
+                          ...p,
+                          ...basis,
+                          content_weight_kg_per_base:
+                            basis.quantity_kind === 'measure'
+                              ? (massWeights[basis.base_unit.toLowerCase()] ?? '')
+                              : '',
+                        });
+                        setDefaults(defaults.filter((id) => id !== p.id));
                       }
                     }}
                   />
@@ -293,11 +334,44 @@ function ShippingForm({
                   max="1000"
                   step="0.000001"
                   value={p.content_weight_kg_per_base}
+                  readOnly={
+                    p.quantity_kind === 'measure' && Boolean(massWeights[p.base_unit.toLowerCase()])
+                  }
                   onChange={(e) => change(i, { ...p, content_weight_kg_per_base: e.target.value })}
                 />
               </label>
             </div>
 
+            <label className="block text-xs text-[var(--ink)]">
+              <input
+                type="checkbox"
+                aria-label={`Use ${p.name || 'this profile'} as default for ${p.base_unit} products`}
+                checked={defaults.includes(p.id)}
+                onChange={(event) =>
+                  setDefaults(
+                    event.target.checked
+                      ? [
+                          ...defaults.filter((id) => {
+                            const other = profiles.find((entry) => entry.id === id);
+                            return (
+                              other &&
+                              (other.quantity_kind !== p.quantity_kind ||
+                                other.base_unit !== p.base_unit)
+                            );
+                          }),
+                          p.id,
+                        ]
+                      : defaults.filter((id) => id !== p.id)
+                  )
+                }
+              />{' '}
+              Use as the default for unassigned {p.base_unit} products (
+              {p.quantity_kind === 'count' ? 'counted' : 'measured'})
+              <span className="block mt-1 text-[var(--muted)]">
+                Choose this only if its weight and pack sizes suit those products. Product-specific
+                assignments take priority.
+              </span>
+            </label>
             <div className="space-y-2.5">
               {p.packs.map((pack, j) => (
                 <div
@@ -453,7 +527,17 @@ function ShippingForm({
                     aria-label={v.name}
                     value={assignments.find((a) => a.variant_id === v.variant_id)?.profile_id ?? ''}
                     options={[
-                      { value: '', label: 'Standard parcel (automatic)' },
+                      {
+                        value: '',
+                        label: profiles.some(
+                          (p) =>
+                            defaults.includes(p.id) &&
+                            p.quantity_kind === v.quantity_kind &&
+                            p.base_unit === v.base_unit
+                        )
+                          ? 'Use confirmed store default'
+                          : 'Delivery unavailable · choose a profile',
+                      },
                       ...profiles
                         .filter(
                           (p) => p.quantity_kind === v.quantity_kind && p.base_unit === v.base_unit

@@ -1,5 +1,14 @@
 # Approved MartsPlaza UI reference
 
+## Merchant-confirmed shipping defaults (2026-12-06)
+
+Retain the existing shipping-settings cards and shared CustomSelect controls.
+Delivery uses explicit variant profiles or merchant-selected defaults for the same
+quantity kind/base unit. The form must never promise an invented automatic box.
+Expose one named default per basis, show missing delivery setup, preserve bulk
+assignment, and explain mass-unit corrections before saving legacy settings.
+These are functional corrections to the approved layout, not a replacement design.
+
 ## Courier delivery review amendment (2026-12-06)
 
 Preserve the existing order timeline, receipt form, dispute controls and merchant

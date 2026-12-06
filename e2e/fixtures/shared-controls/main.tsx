@@ -7,6 +7,7 @@ import {
   BuyerLifecycle,
   MerchantLifecycle,
 } from '../../../components/commerce/fulfilment-lifecycle';
+import ShippingSettings from '../../../components/commerce/shipping-settings';
 import ReceiptConfirmation, {
   type ReceiptConfirmationData,
 } from '../../../components/commerce/receipt-confirmation';
@@ -91,13 +92,19 @@ function Fixture() {
   );
 }
 createRoot(document.getElementById('root')!).render(
-  ['/refund-funding', '/buyer-refund', '/courier-collection', '/carrier-receipt'].includes(
-    location.pathname
-  ) ? (
+  [
+    '/refund-funding',
+    '/buyer-refund',
+    '/courier-collection',
+    '/carrier-receipt',
+    '/shipping-settings',
+  ].includes(location.pathname) ? (
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      {location.pathname === '/carrier-receipt' ? (
+      {location.pathname === '/shipping-settings' ? (
+        <ShippingSettings principal="synthetic-merchant" />
+      ) : location.pathname === '/carrier-receipt' ? (
         <CarrierReceiptFixture />
       ) : location.pathname === '/courier-collection' ? (
         <CourierFixture />
