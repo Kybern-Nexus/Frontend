@@ -34,6 +34,7 @@ interface SocialFeedProps {
   storeId?: string;
   savedOnly?: boolean;
   onQueryChange?: (query: string) => void;
+  footer?: React.ReactNode;
 }
 
 export default function SocialFeed({
@@ -41,6 +42,7 @@ export default function SocialFeed({
   storeId,
   savedOnly = false,
   onQueryChange,
+  footer,
 }: SocialFeedProps) {
   const { user } = useAuth();
   const sellerUpgrade = useUpgradeToSeller();
@@ -218,12 +220,21 @@ export default function SocialFeed({
   const FeedHeading = storeId ? 'h2' : 'h1';
   return (
     <>
-      <FeedContainer className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 grid grid-cols-1 md:grid-cols-[180px_minmax(0,1fr)] lg:grid-cols-[190px_minmax(0,590px)_minmax(220px,280px)] gap-6 lg:gap-8 justify-center items-start">
+      <FeedContainer
+        className={`max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-[180px_minmax(0,1fr)] lg:grid-cols-[190px_minmax(0,590px)_minmax(220px,280px)] gap-6 lg:gap-8 justify-center items-start ${
+          !storeId ? 'md:h-full md:overflow-hidden py-6 md:py-0' : 'py-6 sm:py-8'
+        }`}
+      >
         {/* Left Rail */}
-        <FeedRail currentCategory={category} onSelectCategory={setCategory} />
+        <div className={!storeId ? 'md:h-full md:overflow-y-auto md:py-6' : ''}>
+          <FeedRail currentCategory={category} onSelectCategory={setCategory} />
+        </div>
 
         {/* Center Feed Column */}
-        <section className="min-w-0 w-full" aria-label="Products from stores">
+        <section
+          className={`min-w-0 w-full ${!storeId ? 'md:h-full md:overflow-y-auto md:py-6 md:pr-1' : ''}`}
+          aria-label="Products from stores"
+        >
           {/* Seller Invitation Banner */}
           {user?.role !== 'MERCHANT' &&
             (user ? (
@@ -564,10 +575,15 @@ export default function SocialFeed({
               </div>
             )}
           </div>
+          {footer && <div className="hidden md:block mt-10">{footer}</div>}
         </section>
 
         {/* Right Discovery Rail */}
-        {!storeId && <FeedDiscoveryRail stores={stores} />}
+        {!storeId && (
+          <div className="lg:h-full lg:overflow-y-auto lg:py-6">
+            <FeedDiscoveryRail stores={stores} />
+          </div>
+        )}
       </FeedContainer>
 
       {/* Preferences Modal */}

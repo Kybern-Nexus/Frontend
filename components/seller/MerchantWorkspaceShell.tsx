@@ -8,15 +8,21 @@ import styles from './MerchantDashboard.module.css';
 
 export default function MerchantWorkspaceShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
+    <div
+      className={`min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)] ${styles.workspaceShell}`}
+    >
       <PlatformHeader />
       <div className={styles.workspace}>
         <Suspense fallback={<aside className={styles.workspaceSidebar} />}>
           <MerchantSidebar />
         </Suspense>
-        <main className={styles.workspaceMain}>{children}</main>
+        <main className={styles.workspaceMain}>
+          {children}
+          <div className="mt-12">
+            <PlatformFooter />
+          </div>
+        </main>
       </div>
-      <PlatformFooter />
     </div>
   );
 }

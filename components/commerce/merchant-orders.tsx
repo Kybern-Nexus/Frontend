@@ -23,6 +23,7 @@ import {
   fulfilmentEventLabel,
   type FulfilmentTracking,
 } from './fulfilment-lifecycle';
+import { CourierMilestonesCard, type CourierParcelTracking } from './courier-milestones';
 
 type Record = {
   completion?: {
@@ -59,17 +60,17 @@ type Record = {
   tracking: FulfilmentTracking;
   disputes?: DisputeSummary;
   shipping_booking?: {
-    parcels?: {
-      id: string;
-      courier_name: string;
-      courier_status: string;
-      tracking_reference?: string | null;
-    }[];
+    parcels?: CourierParcelTracking[];
     id: string;
     courier_name: string;
     courier_status: string;
+    shipment_status?: string | null;
     state: string;
     tracking_reference?: string | null;
+    tracking_url?: string | null;
+    courier_phone?: string | null;
+    courier_email?: string | null;
+    checked_at?: string | null;
     wallet_debit_minor: number;
     tracking?: { state: string; last_lookup_at?: string | null };
   } | null;
@@ -694,7 +695,35 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                         )}
                       </li>
                     ))}
+                    {(item.shipping_booking?.parcels?.length
+                      ? item.shipping_booking.parcels
+                      : item.shipping_booking
+                        ? [item.shipping_booking]
+                        : []
+                    ).map((parcel) => (
+                      <li key={`courier:${parcel.id}`}>
+                        <strong>{parcel.courier_status || 'Courier tracking active'}</strong>
+                        {parcel.checked_at && (
+                          <time dateTime={parcel.checked_at}>
+                            {new Date(parcel.checked_at).toLocaleString()}
+                          </time>
+                        )}
+                        {parcel.courier_name && <span>Carrier: {parcel.courier_name}</span>}
+                        {parcel.tracking_reference && (
+                          <span>Tracking reference: {parcel.tracking_reference}</span>
+                        )}
+                      </li>
+                    ))}
                   </ol>
+                  {item.shipping_booking && (
+                    <CourierMilestonesCard
+                      parcels={
+                        item.shipping_booking.parcels?.length
+                          ? item.shipping_booking.parcels
+                          : [item.shipping_booking]
+                      }
+                    />
+                  )}
                 </section>
               </div>
               <aside

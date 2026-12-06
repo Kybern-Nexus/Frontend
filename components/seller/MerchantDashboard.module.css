@@ -1,9 +1,16 @@
+.workspaceShell {
+  height: 100dvh;
+  overflow: hidden;
+}
+
 .workspace {
   display: grid;
   grid-template-columns: 205px 1fr;
   max-width: 1440px;
   margin: 0 auto;
-  min-height: calc(100vh - 175px);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
   width: 100%;
 }
 
@@ -14,11 +21,8 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  position: sticky;
-  top: 0;
-  height: 100vh;
+  height: 100%;
   overflow-y: auto;
-  align-self: start;
 }
 
 :global(.dark) .workspaceSidebar {
@@ -121,11 +125,19 @@
 .workspaceMain {
   padding: 32px 36px 80px;
   min-width: 0;
+  height: 100%;
+  overflow-y: auto;
 }
 
 @media (max-width: 900px) {
+  .workspaceShell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
   .workspace {
     display: block;
+    overflow: visible;
   }
   .workspaceSidebar {
     display: none;
