@@ -77,10 +77,14 @@ function SummaryCards({ data }: { data: Summary }) {
       )}
       <div className={dashboard.reportMoneyGrid} aria-label="Store proceeds balances">
         {[
-          ['Available proceeds', data.available_minor, 'Ready to withdraw.'],
-          ['Pending proceeds', data.held_minor, 'Awaiting buyer confirmation.'],
-          ['Payout processing', data.processing_minor, 'Transfer in progress.'],
-          ['Disputed proceeds', data.disputed_minor, 'Held during open dispute.'],
+          ['Available to withdraw', data.available_minor, 'Released & ready for bank payout.'],
+          [
+            'Pending buyer confirmation',
+            data.held_minor,
+            'Held in escrow until receipt is confirmed.',
+          ],
+          ['Payout processing', data.processing_minor, 'Withdrawal transfer in progress.'],
+          ['Held in disputes', data.disputed_minor, 'Paused while an order issue is open.'],
         ].map(([label, value, description], index) => (
           <section
             className={`${dashboard.moneyCard} ${index === 0 ? dashboard.moneyFeatured : ''}`}
@@ -483,24 +487,27 @@ export default function MerchantProceeds() {
               ) : (
                 <div className={own.notice}>
                   <h3>
-                    {eligibility.data?.bank_setup_available
-                      ? 'Bank account confirmation required'
-                      : 'Withdrawals are not available yet'}
+                    {eligibility.data?.status === 'review_required'
+                      ? 'Payouts paused for review'
+                      : eligibility.data?.bank_setup_available
+                        ? 'Bank account confirmation required'
+                        : 'Withdrawals are not available yet'}
                   </h3>
                   <p>
                     {eligibility.data?.message ||
                       'Verify your payout bank account to enable withdrawals.'}
                   </p>
-                  {eligibility.data?.bank_setup_available && (
-                    <div className="mt-3">
-                      <Link
-                        href="/seller/verification"
-                        className="inline-flex items-center gap-1 text-xs font-bold text-[var(--orange)] hover:underline"
-                      >
-                        Set up payout bank account →
-                      </Link>
-                    </div>
-                  )}
+                  {eligibility.data?.status !== 'review_required' &&
+                    eligibility.data?.bank_setup_available && (
+                      <div className="mt-3">
+                        <Link
+                          href="/seller/verification"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[var(--orange)] hover:underline"
+                        >
+                          Set up payout bank account →
+                        </Link>
+                      </div>
+                    )}
                 </div>
               )}
             </section>

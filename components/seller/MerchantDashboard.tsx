@@ -477,7 +477,7 @@ export default function MerchantDashboard() {
             </article>
 
             <Link href="/seller/payouts" className={styles.dashKpiCard}>
-              <span className={styles.dashKpiLabel}>Available Proceeds</span>
+              <span className={styles.dashKpiLabel}>Available to Withdraw</span>
               <div className={styles.dashKpiValue}>
                 {proceeds.isPending ? (
                   <span
@@ -491,13 +491,13 @@ export default function MerchantDashboard() {
               <div className={styles.dashKpiFoot}>
                 <span>Released</span>
                 <span className={styles.dashTagSoft}>
-                  {financial?.withdrawals_enabled ? 'Payouts enabled' : 'Accounting only'}
+                  {financial?.withdrawals_enabled ? 'Payouts enabled' : 'Setup needed'}
                 </span>
               </div>
             </Link>
 
             <Link href="/seller/payouts" className={styles.dashKpiCard}>
-              <span className={styles.dashKpiLabel}>Pending &amp; Held</span>
+              <span className={styles.dashKpiLabel}>Pending &amp; Processing</span>
               <div className={styles.dashKpiValue}>
                 {proceeds.isPending ? (
                   <span
