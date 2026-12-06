@@ -302,14 +302,18 @@ export default function Orders({ orderId }: { orderId?: string }) {
           params: { page, state: 'all', q: query },
         })
       ).data,
-    retry: false,
+    retry: (failureCount, error) =>
+      failureCount < 1 &&
+      (!axios.isAxiosError(error) || !error.response || error.response.status >= 500),
     gcTime: 0,
   });
   const detail = useQuery({
     queryKey: ['checkout-order', user?.id, orderId],
     enabled: Boolean(user) && !isInitializing && Boolean(orderId),
     queryFn: async () => (await api.get<Order>(`${path}/${orderId}`)).data,
-    retry: false,
+    retry: (failureCount, error) =>
+      failureCount < 1 &&
+      (!axios.isAxiosError(error) || !error.response || error.response.status >= 500),
     gcTime: 0,
     refetchInterval: (q) => (q.state.data?.status === 'payment_pending' ? 4000 : 30000),
   });
@@ -463,8 +467,18 @@ export default function Orders({ orderId }: { orderId?: string }) {
             )}
             {active.isPending && <NotificationListSkeleton />}
             {active.isError && (
-              <InlineAlert as="p" role="alert" className={styles.notice}>
-                Your {orderId ? 'order' : 'orders'} could not be loaded. Reload to try again.
+              <InlineAlert as="div" role="alert" className={styles.notice}>
+                <span>
+                  Your {orderId ? 'order' : 'orders'} could not be loaded right now. This may be due
+                  to a slow or unstable network connection.
+                </span>{' '}
+                <button
+                  type="button"
+                  onClick={() => void active.refetch()}
+                  className="font-semibold underline ml-1 cursor-pointer"
+                >
+                  Try again
+                </button>
               </InlineAlert>
             )}
             {!orderId && listing.data && !listing.isError && (
