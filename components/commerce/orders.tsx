@@ -806,6 +806,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
                                       return (
                                         <li
                                           key={step.key}
+                                          aria-current={active ? 'step' : undefined}
                                           className="relative flex items-start gap-3 pb-4 last:pb-0"
                                         >
                                           {!isLast && (
@@ -837,6 +838,13 @@ export default function Orders({ orderId }: { orderId?: string }) {
                                               }`}
                                             >
                                               {step.label}
+                                              <span className="sr-only">
+                                                {active
+                                                  ? ' · Current courier status'
+                                                  : completed
+                                                    ? ' · Completed'
+                                                    : ' · Not yet reported'}
+                                              </span>
                                             </div>
                                             <div className="text-[11px] text-[var(--muted)] mt-0.5">
                                               {step.detail}
@@ -865,7 +873,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
                                         )}
                                         {parcel.courier_email && (
                                           <a
-                                            href={`mailto:${parcel.courier_email}`}
+                                            href={`mailto:${encodeURIComponent(parcel.courier_email)}`}
                                             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--orange)] hover:text-[var(--orange)] transition-colors"
                                           >
                                             <Mail className="h-3 w-3" aria-hidden="true" />
@@ -875,6 +883,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
                                         {parcel.tracking_url && (
                                           <a
                                             href={parcel.tracking_url}
+                                            referrerPolicy="no-referrer"
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--orange)] hover:border-[var(--orange)] transition-colors"

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { bookedOrder } from './fixtures/courier-order';
 const id = '11111111-1111-4111-8111-111111111111';
 const reference = 'MP-DEMO-123';
 const order = {
@@ -143,4 +144,63 @@ test('shared select menu remains accessible inside a native modal', async ({ pag
   await page.getByRole('option', { name: 'MartsPlaza delivery', exact: true }).click();
   await expect(dialog.getByLabel('Selected method')).toHaveText('delivery');
   await expect(dialog).toBeVisible();
+});
+
+test('buyer order retains courier milestones and receipt policy after merging tracking work', async ({
+  page,
+}) => {
+  await page.route('**/api/v1/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === `/api/v1/commerce/orders/${reference}`)
+      return route.fulfill({
+        json: {
+          ...order,
+          status: 'paid',
+          payment_status: 'confirmed',
+          stock_secured: true,
+          snapshot: { ...order.snapshot, fulfilment: { method: 'delivery', terms: {} } },
+          fulfilment_tracking: {
+            ...bookedOrder.tracking,
+            state: 'dispatched',
+            actions: [],
+            courier_booking: null,
+            carrier_delivery_reported: true,
+            timeline: [
+              {
+                kind: 'carrier_delivered',
+                source: 'carrier_reported',
+                occurred_at: '2026-12-06T08:00:00Z',
+              },
+            ],
+          },
+          shipping_tracking: [
+            {
+              id: 'internal-parcel',
+              courier_name: 'Example Courier',
+              courier_status: 'Carrier reports delivery',
+              shipment_status: 'completed',
+              tracking_reference: 'TRACK-A',
+              tracking_url: 'https://courier.example/track/ABC',
+              courier_phone: '+2348012345678',
+              courier_email: 'support@example.com',
+              checked_at: '2026-12-06T08:00:00Z',
+            },
+          ],
+        },
+      });
+    return route.fulfill({ json: { items: [] } });
+  });
+  await page.goto('/order');
+  await expect(page.getByText('Courier marked delivered', { exact: true })).toBeVisible();
+  await expect(page.getByText(/payment has not been released by this update/)).toBeVisible();
+  const milestones = page.getByRole('list', { name: 'Courier delivery milestones' });
+  await expect(milestones.locator('[aria-current="step"]')).toContainText('Delivered');
+  const tracking = page.getByRole('link', { name: 'Track with courier' });
+  await expect(tracking).toHaveAttribute('href', 'https://courier.example/track/ABC');
+  await expect(tracking).toHaveAttribute('referrerpolicy', 'no-referrer');
+  await expect(page.getByRole('link', { name: '+2348012345678' })).toHaveAttribute(
+    'href',
+    'tel:+2348012345678'
+  );
+  await expect(page.getByText(/internal-parcel/)).toHaveCount(0);
 });
