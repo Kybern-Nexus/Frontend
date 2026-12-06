@@ -67,7 +67,8 @@ export function buyerOrderBucket(
   }
   if (
     order.status === 'paid' &&
-    order.fulfilment_tracking?.handover_verified === true &&
+    (order.fulfilment_tracking?.handover_verified === true ||
+      order.fulfilment_tracking?.carrier_delivery_reported === true) &&
     Boolean(order.receipt_confirmation?.items.length) &&
     order.receipt_confirmation!.items.every((item) =>
       fullyConfirmedQuantity(item.confirmed_quantity, item.quantity)
@@ -706,7 +707,9 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       <p className={styles.caption}>
                         {order.fulfilment_tracking.handover_verified
                           ? 'Handover verified.'
-                          : 'Delivery or collection has not been verified. Packing and dispatch do not confirm receipt or release payment.'}
+                          : order.fulfilment_tracking.carrier_delivery_reported
+                            ? 'Courier marked delivered. Confirm received items or report a problem below; payment has not been released by this update.'
+                            : 'Delivery or collection has not been verified. Packing and dispatch do not confirm receipt or release payment.'}
                       </p>
                       {order.shipping_tracking && order.shipping_tracking.length > 0 && (
                         <div className="mt-4 space-y-2 border-t border-[var(--line)] pt-4">
@@ -749,10 +752,11 @@ export default function Orders({ orderId }: { orderId?: string }) {
                   )}
                   {(() => {
                     const allItemsReceived = Boolean(
-                      order.receipt_confirmation?.handover_verified &&
+                      (order.receipt_confirmation?.handover_verified ||
+                        order.receipt_confirmation?.carrier_delivery_reported) &&
                       order.receipt_confirmation.items.length > 0 &&
-                      order.receipt_confirmation.items.every(
-                        (item) => !/[1-9]/.test(item.remaining_quantity)
+                      order.receipt_confirmation.items.every((item) =>
+                        fullyConfirmedQuantity(item.confirmed_quantity, item.quantity)
                       )
                     );
                     const canCancel = Boolean(
@@ -1123,7 +1127,8 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       )}
                     </section>
                   )}
-                  {order.fulfilment_tracking?.handover_verified && (
+                  {(order.fulfilment_tracking?.handover_verified ||
+                    order.fulfilment_tracking?.carrier_delivery_reported) && (
                     <Link
                       className={styles.link}
                       href={`/orders/${encodeURIComponent(order.reference || order.id)}/review`}

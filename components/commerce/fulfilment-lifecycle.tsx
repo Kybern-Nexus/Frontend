@@ -54,6 +54,8 @@ export type FulfilmentTracking = {
   deadline_missed: boolean;
   payment_blocked: boolean;
   handover_verified: boolean;
+  carrier_delivery_reported?: boolean;
+  carrier_delivered_at?: string | null;
   handover_at: string | null;
   ready_notice_pending: boolean;
   pickup_ready_at: string | null;
@@ -105,6 +107,7 @@ export function fulfilmentEventLabel(kind: string, source?: string) {
         extension_declined: 'Buyer declined the new deadline',
         cancel_requested: 'Cancellation and refund review requested',
         handover_verified: 'Physical handover verified',
+        carrier_delivered: 'Courier marked delivered',
       } as { [kind: string]: string }
     )[kind] ?? 'Fulfilment activity recorded'
   );
@@ -188,8 +191,8 @@ export function LifecycleStatus({
           </ul>
           {!merchant && !tracking.handover_verified && (
             <p>
-              Doorstep handover verification is not available yet. Contact support if your delivered
-              order needs confirmation.
+              Courier delivery and your receipt confirmation are separate. Once the courier marks
+              delivery complete, confirm the items you received or report a problem from this order.
             </p>
           )}
         </section>

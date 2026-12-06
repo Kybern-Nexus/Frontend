@@ -10,6 +10,7 @@ import orderStyles from './orders.module.css';
 
 export type ReceiptConfirmationData = {
   handover_verified: boolean;
+  carrier_delivery_reported?: boolean;
   confirmation_due_at: string | null;
   release_enabled: boolean;
   release_blockers: string[];
@@ -133,7 +134,8 @@ export default function ReceiptConfirmation({
   const command = useRef<{ fingerprint: string; clientId: string } | null>(null);
   const selectable = data.items.filter(remaining);
   const items = selectable.filter((item) => selected.includes(item.id));
-  const eligible = data.handover_verified && data.confirmation_available;
+  const reviewAvailable = data.handover_verified || data.carrier_delivery_reported === true;
+  const eligible = reviewAvailable && data.confirmation_available;
   const fullyReleased =
     data.items.length > 0 && data.items.every((item) => item.released_quantity === item.quantity);
   const partlyReleased = data.items.some((item) => /[1-9]/.test(item.released_quantity ?? '0'));
@@ -203,10 +205,18 @@ export default function ReceiptConfirmation({
         Confirm only after physically receiving and checking the selected goods. Leave any item
         needing attention unselected and contact the store.
       </p>
-      {!data.handover_verified && (
+      {!reviewAvailable && (
         <p className={styles.notice}>
-          Verified handover is needed before you can confirm item receipt. Handover and satisfactory
-          receipt are separate steps.
+          Receipt confirmation becomes available after verified pickup or courier-reported delivery.
+          Confirm only items you have physically received and checked.
+        </p>
+      )}
+      {data.carrier_delivery_reported && (
+        <p className={styles.notice}>
+          Your courier marked this order delivered. Confirm received items or report a problem
+          below. If you do not respond, the seller may request payment release. Payluk will notify
+          you and allow 24 hours to confirm receipt or raise a dispute before releasing payment. The
+          courier update alone does not start that period or release payment.
         </p>
       )}
       {data.confirmation_due_at && (
@@ -252,7 +262,7 @@ export default function ReceiptConfirmation({
             <p className={styles.caption}>Receipt details are not available for this order yet.</p>
           )}
         </fieldset>
-        {data.handover_verified && selectable.length === 0 && data.items.length > 0 && (
+        {reviewAvailable && selectable.length === 0 && data.items.length > 0 && (
           <p role="status">Receipt has been recorded for all items.</p>
         )}
         {eligible && selectable.length > 0 && (
@@ -276,7 +286,7 @@ export default function ReceiptConfirmation({
             </button>
           </>
         )}
-        {data.handover_verified && !data.confirmation_available && selectable.length > 0 && (
+        {reviewAvailable && !data.confirmation_available && selectable.length > 0 && (
           <p className={styles.notice}>
             Receipt confirmation is not currently available for this order. Review its current
             status before continuing.

@@ -1,5 +1,15 @@
 # Approved MartsPlaza UI reference
 
+## Courier delivery review amendment (2026-12-06)
+
+Preserve the existing order timeline, receipt form, dispute controls and merchant
+proceeds cards. Consume `carrier_delivery_reported` separately from
+`handover_verified`: courier delivery enables explicit buyer receipt/dispute, but
+never confirms receipt or starts a local release countdown. Explain the seller-
+initiated Payluk notification/24-hour response process; display no deadline without
+provider-confirmed notification evidence. Rider-code integration is pending
+Shipbubble confirmation. The backend carrier-delivery receipt policy governs.
+
 ## Payluk owner amendment (2026-11-26)
 
 Backend's meeting-confirmation record governs the adopted seller-requested

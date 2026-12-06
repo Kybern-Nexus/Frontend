@@ -131,3 +131,37 @@ test('confirmed courier cancellation preserves parcel history without collection
   ).toHaveCount(0);
   await expect(page.getByText(/internal-order|internal-scope/)).toHaveCount(0);
 });
+
+test('courier delivery enables explicit buyer receipt without a code or local countdown', async ({
+  page,
+}) => {
+  let confirmations = 0;
+  await page.route('**/api/v1/auth/csrf', (route) =>
+    route.fulfill({ json: { csrf_token: 'synthetic-csrf' } })
+  );
+  await page.route('**/api/v1/commerce/orders/internal-order/receipt', async (route) => {
+    confirmations += 1;
+    expect(route.request().postDataJSON().items).toEqual([
+      { item_id: 'internal-item', quantity: '2' },
+    ]);
+    await route.fulfill({ json: {} });
+  });
+  await page.goto('/carrier-receipt');
+  await expect(page.getByText(/Your courier marked this order delivered/)).toBeVisible();
+  await expect(page.getByText(/seller may request payment release/)).toBeVisible();
+  await expect(page.getByText(/allow 24 hours/)).toBeVisible();
+  await expect(page.getByText(/Receipt confirmation review due/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Get handover code' })).toHaveCount(0);
+  const confirm = page.getByRole('button', { name: 'Confirm selected item receipt' });
+  await expect(confirm).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'Received Rice · Standard · kg' }).check();
+  await page.getByRole('checkbox', { name: /I physically received and checked/ }).check();
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(
+    page.getByText('Receipt confirmation recorded for the selected items.')
+  ).toBeVisible();
+  expect(confirmations).toBe(1);
+  await expect(page.getByRole('button', { name: 'Confirm selected item receipt' })).toHaveCount(0);
+  await expect(page.getByText(/internal-item|internal-order/)).toHaveCount(0);
+});

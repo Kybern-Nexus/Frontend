@@ -507,8 +507,10 @@ export default function MerchantProceeds() {
             <aside className={dashboard.card}>
               <h2>How proceeds become available</h2>
               <p>
-                Funds move from Pending to Available after the buyer confirms receipt, or 3 days
-                after verified handover with no open dispute.
+                Funds become available after Payluk confirms release. Buyers can confirm received
+                items. If a buyer does not respond after delivery, the seller-requested release
+                process requires Payluk to notify the buyer and allow 24 hours to confirm receipt or
+                raise a dispute. Delivery alone does not start this period or release payment.
               </p>
               <Link className={styles.link} href="/seller/orders">
                 View store orders →

@@ -7,6 +7,9 @@ import {
   BuyerLifecycle,
   MerchantLifecycle,
 } from '../../../components/commerce/fulfilment-lifecycle';
+import ReceiptConfirmation, {
+  type ReceiptConfirmationData,
+} from '../../../components/commerce/receipt-confirmation';
 import { courierOrder, bookedOrder, cancelledOrder } from '../courier-order';
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -88,11 +91,15 @@ function Fixture() {
   );
 }
 createRoot(document.getElementById('root')!).render(
-  ['/refund-funding', '/buyer-refund', '/courier-collection'].includes(location.pathname) ? (
+  ['/refund-funding', '/buyer-refund', '/courier-collection', '/carrier-receipt'].includes(
+    location.pathname
+  ) ? (
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      {location.pathname === '/courier-collection' ? (
+      {location.pathname === '/carrier-receipt' ? (
+        <CarrierReceiptFixture />
+      ) : location.pathname === '/courier-collection' ? (
         <CourierFixture />
       ) : location.pathname === '/buyer-refund' ? (
         <RefundCenter orderId="synthetic-order" principal="synthetic-buyer" merchant={false} />
@@ -196,5 +203,38 @@ function CourierFixture() {
         />
       </section>
     </main>
+  );
+}
+
+function CarrierReceiptFixture() {
+  const [confirmed, setConfirmed] = useState(false);
+  const data: ReceiptConfirmationData = {
+    handover_verified: false,
+    carrier_delivery_reported: true,
+    confirmation_due_at: null,
+    release_enabled: true,
+    release_blockers: [],
+    confirmation_available: !confirmed,
+    items: [
+      {
+        id: 'internal-item',
+        product_name: 'Rice',
+        variant_name: 'Standard',
+        unit_name: 'kg',
+        quantity: '2',
+        confirmed_quantity: confirmed ? '2' : '0',
+        remaining_quantity: confirmed ? '0' : '2',
+        released_quantity: '0',
+      },
+    ],
+  };
+  return (
+    <ReceiptConfirmation
+      orderId="internal-order"
+      data={data}
+      onRefresh={async () => {
+        setConfirmed(true);
+      }}
+    />
   );
 }
