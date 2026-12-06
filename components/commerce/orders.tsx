@@ -708,6 +708,30 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       </p>
                     )}
                   </section>
+                  {order.receipt_confirmation &&
+                    (order.receipt_confirmation.handover_verified ||
+                      order.receipt_confirmation.carrier_delivery_reported === true) &&
+                    !(
+                      order.receipt_confirmation.handover_verified &&
+                      order.receipt_confirmation.items.length > 0 &&
+                      order.receipt_confirmation.items.every(
+                        (item) => !/[1-9]/.test(item.remaining_quantity)
+                      )
+                    ) && (
+                      <ReceiptConfirmation
+                        orderId={order.id}
+                        data={order.receipt_confirmation}
+                        disabled={detail.isFetching}
+                        onRefresh={async () => {
+                          await cache.invalidateQueries({
+                            queryKey: ['checkout-order', user?.id, orderId],
+                          });
+                          await cache.invalidateQueries({
+                            queryKey: ['checkout-orders', user?.id],
+                          });
+                        }}
+                      />
+                    )}
                   {order.fulfilment_tracking && (
                     <section className={styles.card} aria-label="Fulfilment timeline">
                       <h2 className="font-bold text-xl">Your order’s progress</h2>
@@ -946,21 +970,6 @@ export default function Orders({ orderId }: { orderId?: string }) {
                           <BuyerLifecycle
                             orderId={order.id}
                             tracking={order.fulfilment_tracking}
-                            disabled={detail.isFetching}
-                            onRefresh={async () => {
-                              await cache.invalidateQueries({
-                                queryKey: ['checkout-order', user?.id, orderId],
-                              });
-                              await cache.invalidateQueries({
-                                queryKey: ['checkout-orders', user?.id],
-                              });
-                            }}
-                          />
-                        )}
-                        {!allItemsReceived && order.receipt_confirmation && (
-                          <ReceiptConfirmation
-                            orderId={order.id}
-                            data={order.receipt_confirmation}
                             disabled={detail.isFetching}
                             onRefresh={async () => {
                               await cache.invalidateQueries({
