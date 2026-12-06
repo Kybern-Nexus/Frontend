@@ -344,6 +344,50 @@ export default function InventoryManagement() {
                       <span className={styles.pill}>
                         {p.quantity_kind === 'measured' ? 'Measured goods' : 'Counted items'}
                       </span>
+                      {p.variants.length > 0 &&
+                        (() => {
+                          const totalAvail = p.variants.reduce((sum, v) => {
+                            const val = Number(available(v.on_hand_base, v.reserved_base));
+                            return sum + (Number.isFinite(val) ? val : 0);
+                          }, 0);
+                          return (
+                            <span
+                              className={`${styles.pill} ${
+                                totalAvail <= 0
+                                  ? styles.pillArchived
+                                  : totalAvail < 5
+                                    ? styles.pillDraft
+                                    : styles.pillPublished
+                              }`}
+                            >
+                              {totalAvail <= 0
+                                ? 'Out of stock'
+                                : `${totalAvail} ${p.base_unit} left in stock`}
+                            </span>
+                          );
+                        })()}
+                      {p.variants.length > 0 &&
+                        (() => {
+                          const totalAvail = p.variants.reduce((sum, v) => {
+                            const val = Number(available(v.on_hand_base, v.reserved_base));
+                            return sum + (Number.isFinite(val) ? val : 0);
+                          }, 0);
+                          return (
+                            <span
+                              className={`${styles.pill} ${
+                                totalAvail <= 0
+                                  ? styles.pillArchived
+                                  : totalAvail < 5
+                                    ? styles.pillDraft
+                                    : styles.pillPublished
+                              }`}
+                            >
+                              {totalAvail <= 0
+                                ? 'Out of stock'
+                                : `${totalAvail} ${p.base_unit} left in stock`}
+                            </span>
+                          );
+                        })()}
                     </div>
                   </div>
 
