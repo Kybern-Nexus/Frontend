@@ -3,7 +3,6 @@
 import { InlineAlert } from '@/components/ui/inline-alert';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { isAxiosError } from 'axios';
 import api from '@/config/axiosConfig';
 import styles from './checkout.module.css';
@@ -133,8 +132,6 @@ export default function ReceiptConfirmation({
   const [status, setStatus] = useState('');
   const submitting = useRef(false);
   const autoVerifiedRef = useRef(false);
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const command = useRef<{ fingerprint: string; clientId: string } | null>(null);
   const selectable = data.items.filter(remaining);
   const items = selectable.filter((item) => selected.includes(item.id));
@@ -143,13 +140,17 @@ export default function ReceiptConfirmation({
 
   useEffect(() => {
     if (
+      typeof window === 'undefined' ||
       autoVerifiedRef.current ||
       submitting.current ||
       disabled ||
       !eligible ||
-      !selectable.length ||
-      searchParams.get('verify_receipt') !== '1'
+      !selectable.length
     ) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('verify_receipt') !== '1') {
       return;
     }
     autoVerifiedRef.current = true;
@@ -158,16 +159,23 @@ export default function ReceiptConfirmation({
       .sort((a, b) => a.item_id.localeCompare(b.item_id));
     const clientId = crypto.randomUUID();
     submitting.current = true;
-    setBusy(true);
-    setError('');
-    setStatus('Confirming receipt from your email link…');
-    router.replace(`/orders/${orderId}`, { scroll: false });
-    void api
-      .post(`/api/v1/commerce/orders/${orderId}/receipt`, {
-        client_id: clientId,
-        items: selections,
-      })
-      .then(async () => {
+    params.delete('verify_receipt');
+    const nextSearch = params.toString();
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`
+    );
+    void (async () => {
+      await Promise.resolve();
+      setBusy(true);
+      setError('');
+      setStatus('Confirming receipt from your email link…');
+      try {
+        await api.post(`/api/v1/commerce/orders/${orderId}/receipt`, {
+          client_id: clientId,
+          items: selections,
+        });
         setSelected([]);
         setQuantities({});
         setAcknowledged(false);
@@ -177,16 +185,15 @@ export default function ReceiptConfirmation({
             'Your confirmation was recorded, but the latest order could not be refreshed. Reload before taking another action.'
           )
         );
-      })
-      .catch((err) => {
+      } catch (err) {
         setError(confirmationError(err));
-        void onRefresh().catch(() => {});
-      })
-      .finally(() => {
+        await onRefresh().catch(() => {});
+      } finally {
         submitting.current = false;
         setBusy(false);
-      });
-  }, [disabled, eligible, onRefresh, orderId, router, searchParams, selectable]);
+      }
+    })();
+  }, [disabled, eligible, onRefresh, orderId, selectable]);
   const fullyReleased =
     data.items.length > 0 && data.items.every((item) => item.released_quantity === item.quantity);
   const partlyReleased = data.items.some((item) => /[1-9]/.test(item.released_quantity ?? '0'));
