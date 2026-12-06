@@ -248,11 +248,14 @@ export default function MerchantProceeds() {
     }
   };
   return (
-    <div className={`${dashboard.container} ${own.main}`}>
+    <div className={`${dashboard.container} ${own.main} space-y-6 pt-2`}>
       <div className={styles.top}>
         <div>
           <span className={styles.eyebrow}>Proceeds & payouts</span>
           <h1 className={dashboard.pageTitle}>Your payouts</h1>
+          {query.data?.store_name && (
+            <p className="text-xs text-[var(--muted)] mt-1">{query.data.store_name}</p>
+          )}
         </div>
         <Link className={styles.link} href="/seller">
           Merchant dashboard →
@@ -263,7 +266,7 @@ export default function MerchantProceeds() {
       ) : !enabled ? (
         <p>Please sign in as a merchant to view proceeds.</p>
       ) : (
-        <>
+        <div className="space-y-6">
           {query.isPending ? (
             <PageLoadingSkeleton variant="workspace" label="Loading proceeds…" />
           ) : query.isError ? (
@@ -272,16 +275,13 @@ export default function MerchantProceeds() {
               <button onClick={() => void query.refetch()}>Try again</button>
             </InlineAlert>
           ) : (
-            <>
-              <p className={styles.caption}>{query.data.store_name}</p>
-              <SummaryCards data={query.data} />
-            </>
+            <SummaryCards data={query.data} />
           )}
           {user?.id && (
             <RefundFunding principalKey={user.id} onUpdated={() => void query.refetch()} />
           )}
-          <div className={styles.columns}>
-            <section className={dashboard.card} aria-label="Payout availability">
+          <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-6 items-start">
+            <section className={`${dashboard.card} space-y-4`} aria-label="Payout availability">
               <span className={styles.eyebrow}>Withdraw</span>
               <h2>Request a payout</h2>
               {eligibility.isPending ? (
@@ -504,15 +504,14 @@ export default function MerchantProceeds() {
                 </div>
               )}
             </section>
-            <aside className={dashboard.card}>
+            <aside className={`${dashboard.card} space-y-3`}>
               <h2>How proceeds become available</h2>
-              <p>
-                Funds become available after Payluk confirms release. Buyers can confirm received
-                items. If a buyer does not respond after delivery, the seller-requested release
-                process requires Payluk to notify the buyer and allow 24 hours to confirm receipt or
-                raise a dispute. Delivery alone does not start this period or release payment.
+              <p className="text-sm text-[var(--muted)] leading-relaxed">
+                Funds move from Pending to Available after Payluk confirms release when the buyer
+                confirms receipt, or 24 hours after a seller-requested release notice with no
+                dispute.
               </p>
-              <Link className={styles.link} href="/seller/orders">
+              <Link className={`${styles.link} inline-block pt-1`} href="/seller/orders">
                 View store orders →
               </Link>
             </aside>
@@ -589,7 +588,7 @@ export default function MerchantProceeds() {
               </>
             )}
           </section>
-        </>
+        </div>
       )}
     </div>
   );
