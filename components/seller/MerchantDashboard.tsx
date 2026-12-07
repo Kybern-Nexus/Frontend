@@ -981,7 +981,7 @@ export default function MerchantDashboard() {
                     <thead>
                       <tr>
                         <th>Product</th>
-                        <th>SKU</th>
+                        <th>Product Code</th>
                         <th>Variant</th>
                         <th className={styles.dashNum}>Available</th>
                         <th className={styles.dashNum}>Action</th>

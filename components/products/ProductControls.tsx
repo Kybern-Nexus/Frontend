@@ -7,6 +7,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
+import { available } from '@/lib/merchant-catalog';
+import { variationName, codeHelp } from '@/lib/listing';
 import ProductImage from '@/components/media/product-image';
 import { MAX_PRODUCT_PHOTOS } from '@/lib/product-media';
 import CustomSelect from '../ui/customSelect';
@@ -249,6 +251,9 @@ export default function ProductControls({ product: p, run }: { product: Product;
     <div className="space-y-6">
       <section className={section}>
         <h2 className="text-xl font-semibold">{p.name}</h2>
+        <Link href={`/add-product?id=${p.id}`} className="underline">
+          Edit product listing, options and available quantity
+        </Link>
         <form
           className="space-y-3"
           onSubmit={(event) => {
@@ -341,56 +346,65 @@ export default function ProductControls({ product: p, run }: { product: Product;
           or preordered.
         </p>
       </section>
-      <form
-        className={section}
-        onSubmit={(event) => {
-          const form = data(event);
-          void run(async () => {
-            await api.post(`/api/v1/catalog/merchant/products/${p.id}/variants`, {
-              sku: value(form, 'sku'),
-              attributes: Object.fromEntries(
-                [
-                  ['size', value(form, 'size')],
-                  ['colour', value(form, 'colour')],
-                  ['grade', value(form, 'grade')],
-                ].filter(([, v]) => v)
-              ),
-              asking_price_minor: value(form, 'price') ? minor(value(form, 'price')) : null,
-              private_minimum_minor: value(form, 'minimum') ? minor(value(form, 'minimum')) : null,
-              units: [
-                {
-                  name: p.base_unit,
-                  base_units_per_unit: '1',
-                  minimum_quantity: value(form, 'minqty'),
-                  increment: value(form, 'increment'),
-                },
-              ],
+      <details className={section}>
+        <summary>Advanced variation controls</summary>
+        <form
+          className={section}
+          onSubmit={(event) => {
+            const form = data(event);
+            void run(async () => {
+              await api.post(`/api/v1/catalog/merchant/products/${p.id}/variants`, {
+                sku: value(form, 'sku') || undefined,
+                attributes: Object.fromEntries(
+                  [
+                    ['size', value(form, 'size')],
+                    ['colour', value(form, 'colour')],
+                    ['grade', value(form, 'grade')],
+                  ].filter(([, v]) => v)
+                ),
+                asking_price_minor: value(form, 'price') ? minor(value(form, 'price')) : null,
+                private_minimum_minor: value(form, 'minimum')
+                  ? minor(value(form, 'minimum'))
+                  : null,
+                units: [
+                  {
+                    name: p.base_unit,
+                    base_units_per_unit: '1',
+                    minimum_quantity: value(form, 'minqty'),
+                    increment: value(form, 'increment'),
+                  },
+                ],
+              });
             });
-          });
-        }}
-      >
-        <h3 className="text-lg font-semibold">Add a variant</h3>
-        <div className="grid md:grid-cols-3 gap-4">
-          <Input label="SKU / variant name" name="sku" required />
-          <Input label="Size (optional)" name="size" />
-          <Input label="Colour (optional)" name="colour" />
-          <Input label="Grade / variety (optional)" name="grade" />
-          <Input label="Variant asking price (₦, optional)" name="price" />
-          <Input label="Variant minimum price (₦, optional)" name="minimum" />
-          <Input label={`Minimum quantity (${p.base_unit})`} name="minqty" initial="1" required />
-          <Input
-            label={`Allowed increment (${p.base_unit})`}
-            name="increment"
-            initial="1"
-            required
-          />
-        </div>
-        <p className="text-sm text-slate-600">
-          Blank prices inherit the product defaults. Variants start with zero stock; record a
-          restock below.
-        </p>
-        <button className={button}>Add variant</button>
-      </form>
+          }}
+        >
+          <h3 className="text-lg font-semibold">Add a product variation</h3>
+          <div className="grid md:grid-cols-3 gap-4">
+            <details className="md:col-span-3">
+              <summary>Advanced Settings</summary>
+              <Input label="Product Code (Optional)" name="sku" />
+              <p className="text-sm">{codeHelp}</p>
+            </details>
+            <Input label="Size (optional)" name="size" />
+            <Input label="Colour (optional)" name="colour" />
+            <Input label="Grade / variety (optional)" name="grade" />
+            <Input label="Selling Price (₦, optional override)" name="price" />
+            <Input label="Lowest selling price (₦, optional override)" name="minimum" />
+            <Input label={`Minimum quantity (${p.base_unit})`} name="minqty" initial="1" required />
+            <Input
+              label={`Allowed increment (${p.base_unit})`}
+              name="increment"
+              initial="1"
+              required
+            />
+          </div>
+          <p className="text-sm text-slate-600">
+            Blank prices use the product defaults. New options start out of stock. Add your
+            available quantity using stock management below.
+          </p>
+          <button className={button}>Add product variation</button>
+        </form>
+      </details>
       {p.variants.map((variant) => (
         <VariantControls key={variant.id} product={p} variant={variant} run={run} />
       ))}
@@ -425,21 +439,21 @@ function VariantControls({
     <section className={section}>
       <div className="flex justify-between gap-4">
         <div>
-          <h3 className="text-xl font-semibold">{v.sku}</h3>
+          <h3 className="text-xl font-semibold">{variationName(v.attributes)}</h3>
           <p>
             {Object.entries(v.attributes)
               .map(([key, val]) => `${key}: ${val}`)
               .join(' · ')}
           </p>
           <p>
-            Stock:{' '}
+            Available Quantity:{' '}
             <strong>
-              {v.on_hand_base} {p.base_unit}
+              {available(v.on_hand_base, v.reserved_base)} {p.base_unit}
             </strong>{' '}
-            · Reserved: {v.reserved_base} {p.base_unit}
+            · Held for orders: {v.reserved_base} {p.base_unit}
           </p>
           <p>
-            Asking price: ₦{money(v.asking_price_minor)} · Private minimum:{' '}
+            Selling Price: ₦{money(v.asking_price_minor)} · Private minimum:{' '}
             {v.effective_private_minimum_minor === null
               ? 'Not set'
               : `₦${money(v.effective_private_minimum_minor)}`}
@@ -456,7 +470,7 @@ function VariantControls({
             })
           }
         >
-          {v.active ? 'Disable variant' : 'Enable variant'}
+          {v.active ? 'Hide product variation' : 'Restore product variation'}
         </button>
       </div>
       <div className="text-sm space-y-1">

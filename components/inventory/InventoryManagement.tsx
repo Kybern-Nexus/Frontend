@@ -260,8 +260,8 @@ export default function InventoryManagement() {
 
           <form onSubmit={handleSearchSubmit} className={styles.searchForm}>
             <input
-              aria-label="Search products or SKU"
-              placeholder="Search product or SKU"
+              aria-label="Search products or product code"
+              placeholder="Search product or product code"
               className={styles.searchInput}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
@@ -398,7 +398,7 @@ export default function InventoryManagement() {
                   <details className={styles.variantsDetails}>
                     <summary className={styles.variantsSummary}>
                       ▶ {p.variants.length} variant{p.variants.length === 1 ? '' : 's'} · View stock
-                      by SKU
+                      by product code
                     </summary>
                     <div className={styles.variantsList}>
                       {p.variants.map((v) => {
@@ -407,7 +407,7 @@ export default function InventoryManagement() {
                           <div key={v.id} className={styles.variantRow}>
                             <span>
                               <strong>{Object.values(v.attributes).join(' · ') || v.sku}</strong>
-                              <small>SKU {v.sku}</small>
+                              <small>Product code {v.sku}</small>
                             </span>
                             <span>
                               {v.on_hand_base} {p.base_unit} on hand
@@ -518,7 +518,7 @@ export default function InventoryManagement() {
                     onChange={(value) => setSelectedVariantId(value)}
                     options={selectedProduct.variants.map((v) => ({
                       value: v.id,
-                      label: `${Object.values(v.attributes).join(' · ') || v.sku} (SKU: ${v.sku})`,
+                      label: `${Object.values(v.attributes).join(' · ') || v.sku} (Product code: ${v.sku})`,
                     }))}
                   />
                 </div>

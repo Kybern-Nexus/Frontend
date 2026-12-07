@@ -84,3 +84,8 @@ values, disabled controls, form reset, forwarded ref focus, keyboard opening,
 Escape/focus restoration, outside pointer/focus dismissal, action selection and
 Tab traversal. This is component acceptance, not a claim that financial/provider
 journeys were reverified.
+
+Seller listing accessibility: `CustomSelect` accepts an optional stable `id`,
+`aria-describedby` and `aria-invalid` so form labels, helper text, validation and
+focus recovery refer to the same control. Text/menu surfaces follow theme tokens
+in light and dark modes. Existing callers need no changes.

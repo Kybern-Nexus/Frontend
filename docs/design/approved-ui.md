@@ -761,3 +761,8 @@ separate. This corrects a state discovered with actual Shipbubble sandbox respon
 it adds no design pattern, recipient proof or financial authority. Desktop/mobile
 checks use explicit fixtures matching that contract; physical carrier acceptance
 remains separate.
+
+Seller listing usability amendment (2026-12-07): see
+[seller listing evidence](seller-listing-usability/README.md). This preserves the
+approved workspace styling while progressively disclosing product variations,
+product codes and advanced selling-unit settings.

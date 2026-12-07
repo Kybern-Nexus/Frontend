@@ -12,7 +12,16 @@ import Image from 'next/image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { parseFee, money } from '@/lib/fulfilment';
-import { units, merchantProduct } from '@/lib/merchant-catalog';
+import { units, merchantProduct, available } from '@/lib/merchant-catalog';
+import ListingVariations from './ListingVariations';
+import {
+  listingVariants,
+  hasProductOptions,
+  listingError,
+  codeHelp,
+  priceHelp,
+  type ListingVariant,
+} from '@/lib/listing';
 import { publicImagePath } from '@/components/media/product-image';
 import { MAX_PRODUCT_PHOTOS } from '@/lib/product-media';
 import type { Product } from '@/components/products/ProductControls';
@@ -89,15 +98,6 @@ export const CATEGORY_TAXONOMY: Record<string, string[]> = {
 
 const MAIN_CATEGORIES = Object.keys(CATEGORY_TAXONOMY);
 
-interface VariantRow {
-  id?: string;
-  sku: string;
-  name: string;
-  price: string;
-  stock: string;
-  version?: number;
-}
-
 interface ImageItem {
   id?: string;
   url: string;
@@ -155,14 +155,7 @@ export default function ProductEditor() {
 }
 
 function parseInitialCategory(catString?: string): { main: string; sub: string } {
-  if (!catString) {
-    const saved =
-      typeof window !== 'undefined'
-        ? localStorage.getItem('marts_store_category') || MAIN_CATEGORIES[0]
-        : MAIN_CATEGORIES[0];
-    const main = MAIN_CATEGORIES.includes(saved) ? saved : MAIN_CATEGORIES[0];
-    return { main, sub: CATEGORY_TAXONOMY[main][0] };
-  }
+  if (!catString) return { main: '', sub: '' };
 
   if (catString.includes(' > ')) {
     const [m, s] = catString.split(' > ');
@@ -273,21 +266,14 @@ function ProductEditorForm({
   });
 
   // Variants
-  const initialVariants = useMemo<VariantRow[]>(() => {
-    if (initialProduct?.variants && initialProduct.variants.length > 0) {
-      return initialProduct.variants.map((v) => ({
-        id: v.id,
-        sku: v.sku,
-        name: v.attributes?.option || v.sku || 'Standard',
-        price: (v.asking_price_minor / 100).toFixed(2),
-        stock: v.on_hand_base,
-        version: v.version,
-      }));
-    }
-    return [{ sku: '', name: 'Standard', price: '', stock: '0' }];
-  }, [initialProduct]);
-
-  const [variants, setVariants] = useState<VariantRow[]>(initialVariants);
+  const initialVariants = useMemo(() => listingVariants(initialProduct), [initialProduct]);
+  const [variants, setVariants] = useState<ListingVariant[]>(initialVariants);
+  const [multipleOptions, setMultipleOptions] = useState(() => hasProductOptions(initialVariants));
+  const [sellingPrice, setSellingPrice] = useState(
+    initialProduct ? (initialProduct.asking_price_minor / 100).toFixed(2) : ''
+  );
+  const [categoryTouched, setCategoryTouched] = useState(false);
+  const [errorField, setErrorField] = useState('');
 
   // Negotiation
   const [negotiable, setNegotiable] = useState(initialProduct ? initialProduct.negotiable : true);
@@ -307,9 +293,9 @@ function ProductEditorForm({
 
   // Handle Main Category Change
   const handleMainCategoryChange = (newMain: string) => {
+    setCategoryTouched(true);
     setMainCategory(newMain);
-    const subList = CATEGORY_TAXONOMY[newMain] || [];
-    setSubCategory(subList[0] || 'General Merchandise');
+    setSubCategory('');
   };
 
   const handlePhotoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -362,45 +348,13 @@ function ProductEditorForm({
     }
   };
 
-  // Variant operations
-  const addVariant = () => {
-    const nextIndex = variants.length + 1;
-    const prefix = name
-      ? name
-          .toUpperCase()
-          .slice(0, 4)
-          .replace(/[^A-Z0-9]/g, 'ITEM')
-      : 'ITEM';
-    const firstPrice = variants[0]?.price || '';
-    setVariants((prev) => [
-      ...prev,
-      {
-        sku: `${prefix}-${nextIndex}`,
-        name: `Option ${nextIndex}`,
-        price: firstPrice,
-        stock: '0',
-      },
-    ]);
-  };
-
-  const updateVariant = (index: number, key: keyof VariantRow, val: string) => {
-    setVariants((prev) => {
-      const next = [...prev];
-      next[index] = { ...next[index], [key]: val };
-      return next;
-    });
-  };
-
-  const removeVariant = (index: number) => {
-    if (variants.length <= 1) return;
-    setVariants((prev) => prev.filter((_, i) => i !== index));
-  };
-
   // Primary variant for preview
-  const primaryVariant = variants[0] || { price: '0', stock: '0' };
+  const primaryVariant = variants.find((v) => v.active) || variants[0];
+  const shownPrice =
+    !multipleOptions && primaryVariant?.priceOverride ? primaryVariant.price : sellingPrice;
   const previewPriceFormatted = (() => {
     try {
-      const v = parseFee(primaryVariant.price);
+      const v = parseFee(shownPrice);
       return v === null ? '—' : money(v);
     } catch {
       return '—';
@@ -452,257 +406,273 @@ function ProductEditorForm({
     return version;
   };
 
+  useEffect(() => {
+    if (!errorField) return;
+    const target = document.getElementById(errorField);
+    let parent = target?.parentElement;
+    while (parent) {
+      if (parent instanceof HTMLDetailsElement) parent.open = true;
+      parent = parent.parentElement;
+    }
+    target?.focus();
+    target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [errorField, errorMsg]);
+
   const handleSubmit = async (intent: 'draft' | 'publish') => {
     if (locked.current || submitting || partial || uncertain) return;
     setErrorMsg('');
-
-    const formattedCategory = `${mainCategory} > ${subCategory}`;
-
-    // EDIT MODE
-    if (isEditing && editId && initialProduct) {
-      locked.current = true;
-      setSubmitting(true);
+    setErrorField('');
+    const fail = (field: string, message: string): never => {
+      setErrorField(field);
+      throw new Error(message);
+    };
+    const exactPrice = (value: string, field: string) => {
       try {
-        if (!name.trim()) throw new Error('Enter a product name.');
-        const minimum = negotiable ? price(privateMinimum) : null;
-        if (!variants.length || new Set(variants.map((v) => v.sku.trim())).size !== variants.length)
-          throw new Error('Give every variant a distinct SKU.');
-
-        for (const v of variants) {
-          if (!v.sku.trim() || !v.name.trim())
-            throw new Error('Every variant needs a SKU and option name.');
-          if (minimum !== null && minimum > price(v.price))
-            throw new Error('Private minimum cannot exceed a variant asking price.');
-          if (!v.id && units(v.stock) < BigInt(0))
-            throw new Error('Opening stock must be nonnegative.');
-        }
-        // Keep incomplete multi-request edits off the storefront. Any failure
-        // stops here and requires reloading the durable product before retry.
-        setPartial(editId);
-        const saved = (
-          await api.patch(`/api/v1/catalog/merchant/products/${editId}`, {
-            expected_version: initialProduct.version,
-            name: name.trim(),
-            description: description.trim(),
-            category: formattedCategory,
-            asking_price_minor: price(variants[0].price),
-            private_minimum_minor: minimum,
-            negotiable,
-            state: 'draft',
-          })
-        ).data;
-        let version = saved.version;
-        for (const v of variants) {
-          if (v.id) {
-            await api.patch(`/api/v1/catalog/merchant/variants/${v.id}`, {
-              expected_version: v.version,
-              asking_price_minor: price(v.price),
-              attributes: { option: v.name.trim() },
-            });
-            version += 1;
-          } else {
-            const base = initialProduct.base_unit;
-            const created = (
-              await api.post(`/api/v1/catalog/merchant/products/${editId}/variants`, {
-                sku: v.sku.trim(),
-                attributes: { option: v.name.trim() },
-                asking_price_minor: price(v.price),
-                units: [
-                  {
-                    name: base,
-                    description: '',
-                    base_units_per_unit: '1',
-                    minimum_quantity: quantityKind === 'measure' ? minimumQty : '1',
-                    increment: quantityKind === 'measure' ? increment : '1',
-                  },
-                ],
-              })
-            ).data;
-            version += 1;
-            if (units(v.stock) > BigInt(0)) {
-              await api.post(`/api/v1/catalog/merchant/variants/${created.id}/movements`, {
-                command_id: crypto.randomUUID(),
-                unit_id: created.units.find((u: { name: string }) => u.name === base).id,
-                kind: 'restock',
-                quantity: v.stock,
-                reason: 'Opening stock',
-                expected_version: created.version,
-              });
-              version += 1;
-            }
-          }
-        }
-        version = await savePhotos(editId, version);
-        if (intent === 'publish')
-          await api.patch(`/api/v1/catalog/merchant/products/${editId}`, {
-            expected_version: version,
-            state: 'published',
-          });
-        await cache.invalidateQueries({ queryKey: ['catalog'] });
-        notify.success(
-          intent === 'publish' ? 'Product published to storefront.' : 'Product draft updated.'
+        return price(value);
+      } catch {
+        return fail(
+          field,
+          'Please enter a selling price greater than zero, with up to two decimal places.'
         );
-        router.push('/inventory');
-      } catch (error) {
-        await cache.invalidateQueries({ queryKey: ['catalog'] });
-        const detail = isAxiosError(error) ? error.response?.data?.detail : null;
-        setErrorMsg(
-          typeof detail === 'string'
-            ? detail
-            : error instanceof Error
-              ? error.message
-              : 'Could not update product. Please check the values and retry.'
-        );
-      } finally {
-        locked.current = false;
-        setSubmitting(false);
       }
-      return;
-    }
-
-    // CREATE MODE
-    let payload;
-    let variantPayloads;
+    };
+    const active = variants.filter((v) => v.active);
+    let defaultPrice: number;
+    let minimum: number | null;
+    let formattedCategory: string;
     try {
-      if (!name.trim()) throw new Error('Enter a product name.');
-      const minimum = negotiable ? price(privateMinimum) : null;
-      if (!variants.length || new Set(variants.map((v) => v.sku.trim())).size !== variants.length)
-        throw new Error('Give every variant a distinct SKU.');
-      variantPayloads = variants.map((v) => {
-        if (!v.sku.trim() || !v.name.trim())
-          throw new Error('Every variant requires a SKU and option name.');
-        const amount = price(v.price);
-        if (minimum !== null && minimum > amount)
-          throw new Error('Private minimum cannot exceed a variant asking price.');
-        const stock = units(v.stock);
-        if (
-          stock < BigInt(0) ||
-          (quantityKind === 'count' && stock % BigInt(1000000) !== BigInt(0))
-        )
-          throw new Error(
-            'Opening stock must be nonnegative; counted items require whole quantities.'
+      if (!name.trim()) fail('product-name', 'Please enter a name for your product.');
+      formattedCategory =
+        initialProduct && !categoryTouched
+          ? initialProduct.category
+          : `${mainCategory} > ${subCategory}`;
+      if ((!initialProduct || categoryTouched) && (!mainCategory || !subCategory))
+        fail('product-main-category', 'Please choose a category and subcategory for your product.');
+      defaultPrice = exactPrice(sellingPrice || shownPrice, 'listing-selling-price');
+      minimum = privateMinimum.trim() ? exactPrice(privateMinimum, 'private-min') : null;
+      if (!active.length) fail('listing-options', 'Please keep at least one product option.');
+      const codes = new Set<string>();
+      for (const [index, row] of variants.entries()) {
+        const code = row.sku.trim();
+        if (code && codes.has(code))
+          fail(
+            `variant-sku-${index}`,
+            'This product code is already in use. Please enter a different one.'
           );
-        const base = quantityKind === 'measure' ? baseUnit : countedUnit.trim() || 'item';
-        if (!base) throw new Error('Enter the base stock unit.');
-        const min = quantityKind === 'measure' ? minimumQty : '1';
-        const step = quantityKind === 'measure' ? increment : '1';
-        if (
-          units(min) <= BigInt(0) ||
-          units(step) <= BigInt(0) ||
-          units(min) % units(step) !== BigInt(0)
-        )
-          throw new Error('Minimum quantity must be a positive multiple of the increment.');
-        const sellingUnits = [
-          {
-            name: base,
-            description: '',
-            base_units_per_unit: '1',
-            minimum_quantity: min,
-            increment: step,
-          },
-        ];
-        if (hasCustomMeasure) {
+        if (code.length > 80)
+          fail(
+            `variant-sku-${index}`,
+            'Please use a product code with no more than 80 characters.'
+          );
+        if (code) codes.add(code);
+        if (!row.active) continue;
+        if (multipleOptions && !row.name.trim())
+          fail(`variant-name-${index}`, 'Please enter a name for this product option.');
+        const amount = row.priceOverride
+          ? exactPrice(
+              row.price,
+              multipleOptions ? `variant-price-${index}` : 'listing-selling-price'
+            )
+          : defaultPrice;
+        const floor = row.minimumOverride
+          ? row.minimum.trim()
+            ? exactPrice(row.minimum, multipleOptions ? `variant-minimum-${index}` : 'private-min')
+            : null
+          : minimum;
+        if (negotiable && (floor === null || floor > amount))
+          fail(
+            row.minimumOverride && multipleOptions ? `variant-minimum-${index}` : 'private-min',
+            'Set a minimum price for each negotiable option, no higher than its selling price.'
+          );
+        try {
+          const quantity = units(row.stock);
           if (
-            !customMeasure.name.trim() ||
-            !customMeasure.description.trim() ||
-            units(customMeasure.conversion) <= BigInt(0)
+            quantity < BigInt(0) ||
+            quantity > BigInt('1000000000000000000') ||
+            (quantityKind === 'count' && quantity % BigInt(1000000) !== BigInt(0))
           )
-            throw new Error(
-              'Custom measures need an explicit name, conversion and size description.'
-            );
-          sellingUnits.push({
-            name: customMeasure.name.trim(),
-            description: customMeasure.description.trim(),
-            base_units_per_unit: customMeasure.conversion,
-            minimum_quantity: customMeasure.minimum,
-            increment: '1',
-          });
+            throw Error();
+        } catch {
+          fail(
+            `variant-stock-${index}`,
+            quantityKind === 'count'
+              ? 'Please enter how many items you have available, using a whole number of zero or more.'
+              : 'Please enter your available quantity, using zero or more and up to six decimal places.'
+          );
         }
-        return {
-          sku: v.sku.trim(),
-          attributes: { option: v.name.trim() },
-          asking_price_minor: amount,
-          units: sellingUnits,
-        };
-      });
-      payload = {
-        name: name.trim(),
-        category: formattedCategory,
-        description: description.trim(),
-        quantity_kind: quantityKind,
-        base_unit: quantityKind === 'measure' ? baseUnit : countedUnit.trim() || 'item',
-        price_basis_quantity: quantityKind === 'measure' ? priceBasis : '1',
-        asking_price_minor: price(variants[0].price),
-        private_minimum_minor: minimum,
-        negotiable,
-      };
-      if (units(payload.price_basis_quantity) <= BigInt(0))
-        throw new Error('Price basis must be positive.');
+      }
+      if (units(quantityKind === 'measure' ? priceBasis : '1') <= BigInt(0))
+        fail('price-basis', 'Enter the quantity that your selling price covers.');
+      if (
+        quantityKind === 'measure' &&
+        (units(minimumQty) <= BigInt(0) ||
+          units(increment) <= BigInt(0) ||
+          units(minimumQty) % units(increment) !== BigInt(0))
+      )
+        fail('minimum-qty', 'Choose a minimum order amount that matches your selling steps.');
+      if (
+        hasCustomMeasure &&
+        (!customMeasure.name.trim() ||
+          !customMeasure.description.trim() ||
+          units(customMeasure.conversion) <= BigInt(0))
+      )
+        fail(
+          'measure-name',
+          'Give your measure a name, describe its size and enter how much it holds.'
+        );
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : 'Check the fields.');
+      setErrorMsg(error instanceof Error ? error.message : 'Please check the highlighted fields.');
       return;
     }
 
     locked.current = true;
     setSubmitting(true);
+    let savedId = editId;
+    let lastIndex = 0;
     try {
+      const values = {
+        name: name.trim(),
+        category: formattedCategory!,
+        description: description.trim(),
+        asking_price_minor: defaultPrice!,
+        private_minimum_minor: minimum!,
+        negotiable,
+      };
       let product;
-      try {
-        product = (await api.post('/api/v1/catalog/merchant/products', payload)).data;
-      } catch (error) {
-        if (!isAxiosError(error) || !error.response || error.response.status >= 500)
-          setUncertain(true);
-        throw error;
-      }
-      if (!product?.id) {
-        setUncertain(true);
-        throw new Error(
-          'Could not confirm creation. Check inventory before creating another product.'
-        );
-      }
-      setPartial(product.id);
-      let version = product.version;
-      for (let i = 0; i < variantPayloads.length; i++) {
-        const v = (
-          await api.post(
-            `/api/v1/catalog/merchant/products/${product.id}/variants`,
-            variantPayloads[i]
-          )
+      if (isEditing && editId && initialProduct) {
+        setPartial(editId);
+        product = (
+          await api.patch(`/api/v1/catalog/merchant/products/${editId}`, {
+            ...values,
+            expected_version: initialProduct.version,
+            state: 'draft',
+          })
         ).data;
-        version += 1;
-        if (units(variants[i].stock) > BigInt(0)) {
-          await api.post(`/api/v1/catalog/merchant/variants/${v.id}/movements`, {
-            command_id: crypto.randomUUID(),
-            unit_id: v.units.find((u: { name: string }) => u.name === payload.base_unit).id,
-            kind: 'restock',
-            quantity: variants[i].stock,
-            reason: 'Opening stock',
-            expected_version: v.version,
-          });
-          version += 1;
+      } else {
+        try {
+          product = (
+            await api.post('/api/v1/catalog/merchant/products', {
+              ...values,
+              quantity_kind: quantityKind,
+              base_unit: quantityKind === 'measure' ? baseUnit : countedUnit.trim() || 'item',
+              price_basis_quantity: quantityKind === 'measure' ? priceBasis : '1',
+            })
+          ).data;
+        } catch (error) {
+          if (!isAxiosError(error) || !error.response || error.response.status >= 500)
+            setUncertain(true);
+          throw error;
+        }
+        if (!product?.id) {
+          setUncertain(true);
+          throw Error('Could not confirm creation. Check your products before trying again.');
+        }
+        savedId = product.id;
+        setPartial(product.id);
+      }
+      let version: number = product.version;
+      const base =
+        initialProduct?.base_unit ||
+        (quantityKind === 'measure' ? baseUnit : countedUnit.trim() || 'item');
+      for (const [index, row] of variants.entries()) {
+        lastIndex = index;
+        if (!row.id && !row.active) continue;
+        const original = initialProduct?.variants.find((v) => v.id === row.id);
+        const amount = row.priceOverride ? price(row.price) : null;
+        const floor = row.minimumOverride && row.minimum.trim() ? price(row.minimum) : null;
+        let saved: Product['variants'][number] & { product_version: number };
+        if (original) {
+          const changes: Record<string, unknown> = {};
+          if (row.active !== original.active) changes.active = row.active;
+          if (row.active) {
+            if (row.sku.trim() && row.sku.trim() !== original.sku) changes.sku = row.sku.trim();
+            if (JSON.stringify(row.attributes) !== JSON.stringify(original.attributes))
+              changes.attributes = row.attributes;
+            if (amount !== original.asking_price_override_minor)
+              changes.asking_price_minor = amount;
+            if (floor !== original.private_minimum_minor) changes.private_minimum_minor = floor;
+          }
+          if (Object.keys(changes).length) {
+            saved = (
+              await api.patch(`/api/v1/catalog/merchant/variants/${row.id}`, {
+                ...changes,
+                expected_version: row.version,
+                expected_product_version: version,
+              })
+            ).data;
+            version = saved.product_version;
+          } else saved = { ...original, product_version: version };
+        } else {
+          const sellingUnits = [
+            {
+              name: base,
+              description: '',
+              base_units_per_unit: '1',
+              minimum_quantity: quantityKind === 'measure' ? minimumQty : '1',
+              increment: quantityKind === 'measure' ? increment : '1',
+            },
+          ];
+          if (hasCustomMeasure)
+            sellingUnits.push({
+              name: customMeasure.name.trim(),
+              description: customMeasure.description.trim(),
+              base_units_per_unit: customMeasure.conversion,
+              minimum_quantity: customMeasure.minimum,
+              increment: '1',
+            });
+          saved = (
+            await api.post(`/api/v1/catalog/merchant/products/${savedId}/variants`, {
+              sku: row.sku.trim() || undefined,
+              attributes: row.attributes,
+              asking_price_minor: amount,
+              private_minimum_minor: floor,
+              units: sellingUnits,
+              expected_product_version: version,
+            })
+          ).data;
+          version = saved.product_version;
+        }
+        if (
+          row.active &&
+          units(row.stock) !==
+            units(original ? available(original.on_hand_base, original.reserved_base) : '0')
+        ) {
+          const stock = (
+            await api.post(`/api/v1/catalog/merchant/variants/${saved.id}/availability`, {
+              command_id: crypto.randomUUID(),
+              expected_version: saved.version,
+              expected_product_version: version,
+              available_quantity: row.stock,
+            })
+          ).data;
+          version = stock.product_version;
         }
       }
-      version = await savePhotos(product.id, version);
+      version = await savePhotos(savedId!, version);
       if (intent === 'publish')
-        await api.patch(`/api/v1/catalog/merchant/products/${product.id}`, {
+        await api.patch(`/api/v1/catalog/merchant/products/${savedId}`, {
           expected_version: version,
           state: 'published',
         });
       await cache.invalidateQueries({ queryKey: ['catalog'] });
       notify.success(
-        intent === 'publish' ? 'Product published to store.' : 'Product saved as draft.'
+        intent === 'publish' ? 'Product published to your store.' : 'Product saved as a draft.'
       );
       router.push('/inventory');
     } catch (error) {
+      await cache.invalidateQueries({ queryKey: ['catalog'] });
       const detail = isAxiosError(error) ? error.response?.data?.detail : null;
+      if (typeof detail === 'string' && detail.includes('product code'))
+        setErrorField(`variant-sku-${lastIndex}`);
       setErrorMsg(
-        typeof detail === 'string'
-          ? detail
-          : partial
-            ? 'Your draft is saved, but setup is incomplete. Continue editing it below.'
-            : error instanceof Error && !isAxiosError(error)
-              ? error.message
-              : 'Could not confirm creation. Check inventory before retrying.'
+        listingError(
+          detail,
+          error instanceof Error && !isAxiosError(error)
+            ? error.message
+            : savedId
+              ? 'Your draft is saved, but some changes could not be confirmed. Reload it below to continue.'
+              : 'Could not confirm creation. Check your products before trying again.'
+        )
       );
     } finally {
       locked.current = false;
@@ -716,9 +686,7 @@ function ProductEditorForm({
       <div className={styles.pageTop}>
         <div>
           <span className={styles.eyebrow}>YOUR SHELF. YOUR WAY.</span>
-          <h1 className={styles.pageTitle}>
-            {isEditing ? 'Make the details count.' : 'Something good to put out there.'}
-          </h1>
+          <h1 className={styles.pageTitle}>{isEditing ? 'Edit your product' : 'Add a product'}</h1>
           <p className={styles.subheading}>
             Useful information makes a better conversation—and a clearer purchase.
           </p>
@@ -733,12 +701,14 @@ function ProductEditorForm({
         <div className={styles.mainStack}>
           {/* Section 01: Basics */}
           <section className={styles.editorCard}>
-            <div className={styles.sectionNumber}>01</div>
-            <h2 className={styles.cardTitle}>Start with the good stuff.</h2>
+            <h2 className={styles.cardTitle}>Product Information</h2>
             <p className={styles.cardSubtitle}>
               The things a customer needs to know, in your own words.
             </p>
 
+            {initialProduct && !categoryTouched && (
+              <p className={styles.cardSubtitle}>Current category: {initialProduct.category}</p>
+            )}
             <div className={styles.formGrid}>
               <div className={`${styles.field} ${styles.fullWidth}`}>
                 <label htmlFor="product-name">Product name *</label>
@@ -748,6 +718,7 @@ function ProductEditorForm({
                   maxLength={150}
                   placeholder="e.g. Stylish Agbada or Hand-woven Basket"
                   value={name}
+                  aria-invalid={errorField === 'product-name'}
                   onChange={(e) => setName(e.target.value)}
                   required
                 />
@@ -756,12 +727,14 @@ function ProductEditorForm({
               <div className={styles.field}>
                 <label htmlFor="product-main-category">Category *</label>
                 <CustomSelect
-                  label="Main Category"
+                  id="product-main-category"
+                  label="Category"
+                  aria-invalid={errorField === 'product-main-category'}
                   value={mainCategory}
-                  options={MAIN_CATEGORIES.map((category) => ({
-                    value: category,
-                    label: category,
-                  }))}
+                  options={[
+                    { value: '', label: 'Choose a category' },
+                    ...MAIN_CATEGORIES.map((category) => ({ value: category, label: category })),
+                  ]}
                   onChange={handleMainCategoryChange}
                 />
               </div>
@@ -769,29 +742,21 @@ function ProductEditorForm({
               <div className={styles.field}>
                 <label htmlFor="product-sub-category">Sub-category *</label>
                 <CustomSelect
-                  label="Product Sub-Category"
+                  id="product-sub-category"
+                  label="Subcategory"
                   value={subCategory}
-                  options={(CATEGORY_TAXONOMY[mainCategory] || []).map((sub) => ({
-                    value: sub,
-                    label: sub,
-                  }))}
-                  onChange={(value) => setSubCategory(value)}
+                  options={[
+                    { value: '', label: 'Choose a subcategory' },
+                    ...(CATEGORY_TAXONOMY[mainCategory] || []).map((sub) => ({
+                      value: sub,
+                      label: sub,
+                    })),
+                  ]}
+                  onChange={(value) => {
+                    setCategoryTouched(true);
+                    setSubCategory(value);
+                  }}
                 />
-              </div>
-
-              <div className={styles.field}>
-                <label htmlFor="product-sku-hint">SKU Prefix</label>
-                <input
-                  id="product-sku-hint"
-                  type="text"
-                  placeholder="Auto-generated based on name"
-                  value={name
-                    .toUpperCase()
-                    .slice(0, 4)
-                    .replace(/[^A-Z0-9]/g, 'ITEM')}
-                  readOnly
-                />
-                <small>Helps you track variants in warehouse/stock.</small>
               </div>
 
               <div className={`${styles.field} ${styles.fullWidth}`}>
@@ -806,7 +771,9 @@ function ProductEditorForm({
                 />
               </div>
             </div>
-
+          </section>
+          <section className={styles.editorCard}>
+            <h2 className={styles.cardTitle}>Product Photos</h2>
             {/* Photos Upload */}
             <div className={styles.imageUploadArea}>
               <Image
@@ -880,14 +847,157 @@ function ProductEditorForm({
             )}
           </section>
 
-          {/* Section 02: Quantity Kind */}
           <section className={styles.editorCard}>
-            <div className={styles.sectionNumber}>02</div>
-            <h2 className={styles.cardTitle}>How do you sell it?</h2>
+            <h2 className={styles.cardTitle}>Pricing</h2>
+            <div className={styles.field}>
+              <label htmlFor="listing-selling-price">Selling Price (₦)</label>
+              <input
+                id="listing-selling-price"
+                inputMode="decimal"
+                value={shownPrice}
+                aria-describedby="selling-price-help"
+                aria-invalid={errorField === 'listing-selling-price'}
+                onChange={(e) => {
+                  if (!multipleOptions && primaryVariant.priceOverride)
+                    setVariants(
+                      variants.map((v) =>
+                        v.key === primaryVariant.key ? { ...v, price: e.target.value } : v
+                      )
+                    );
+                  else setSellingPrice(e.target.value);
+                }}
+              />
+              <small id="selling-price-help">
+                {priceHelp} Per {currentUnitLabel}.
+              </small>
+            </div>
+          </section>
+          <section className={styles.editorCard} id="listing-options">
+            <h2 className={styles.cardTitle}>Stock Availability</h2>
+            {initialProduct?.variants.some((v) => units(v.reserved_base) > BigInt(0)) && (
+              <p className={styles.cardSubtitle}>
+                Stock already held for orders is not included in Available Quantity. Changing it
+                will not remove those holds.
+              </p>
+            )}
+            <ListingVariations
+              rows={variants}
+              multiple={multipleOptions}
+              onMultiple={setMultipleOptions}
+              onChange={setVariants}
+              sellingPrice={sellingPrice}
+              minimum={privateMinimum}
+              negotiable={negotiable}
+              unit={quantityKind === 'measure' ? baseUnit : countedUnit || 'item'}
+              errorField={errorField}
+            />
+          </section>
+
+          {/* Section 04: Negotiation & Boundaries */}
+          <section className={styles.editorCard}>
+            <h2 className={styles.cardTitle}>Negotiation</h2>
+
+            <div className={styles.settingRow}>
+              <div className={styles.settingInfo}>
+                <strong>Allow customers to negotiate</strong>
+                <small>Private minimums stay strictly inside merchant tools.</small>
+              </div>
+              <input
+                type="checkbox"
+                className={styles.switch}
+                checked={negotiable}
+                onChange={(e) => setNegotiable(e.target.checked)}
+                aria-label="Allow customers to negotiate"
+              />
+            </div>
+
+            {negotiable && (
+              <div style={{ marginTop: 16 }}>
+                <div className={styles.field}>
+                  <label htmlFor="private-min">
+                    Your lowest selling price (₦, per {currentUnitLabel})
+                  </label>
+                  <input
+                    id="private-min"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    placeholder="e.g. 2000"
+                    value={
+                      !multipleOptions && primaryVariant.minimumOverride
+                        ? primaryVariant.minimum
+                        : privateMinimum
+                    }
+                    onChange={(e) => {
+                      if (!multipleOptions && primaryVariant.minimumOverride)
+                        setVariants(
+                          variants.map((v) =>
+                            v.key === primaryVariant.key ? { ...v, minimum: e.target.value } : v
+                          )
+                        );
+                      else setPrivateMinimum(e.target.value);
+                    }}
+                    aria-invalid={errorField === 'private-min'}
+                    required
+                  />
+                  <small>
+                    Only you and Marts can see this. It must not exceed the selling price. Each
+                    product option can have its own minimum.
+                  </small>
+                </div>
+
+                <div className={styles.infoBox}>
+                  Marts uses your store’s negotiation style. Product options use this minimum unless
+                  you set their own.
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Section 02: Quantity Kind */}
+          <details className={styles.editorCard}>
+            <summary className={styles.cardTitle}>Advanced Settings</summary>
+            <p className={styles.cardSubtitle}>
+              Optional product codes, selling units and measures.
+            </p>
             <p className={styles.cardSubtitle}>
               One item, a pair, a kilogram or your own clearly defined measure.
             </p>
 
+            <h3 className={styles.cardTitle}>Product codes</h3>
+            <p className={styles.cardSubtitle}>
+              Codes are created for you. Add your own only if you already use them.
+            </p>
+            {variants.map(
+              (row, index) =>
+                row.active && (
+                  <div className={styles.field} key={row.key}>
+                    <label htmlFor={`variant-sku-${index}`}>
+                      Product Code (Optional)
+                      {multipleOptions ? ` — ${row.name || 'New option'}` : ''}
+                    </label>
+                    <input
+                      id={`variant-sku-${index}`}
+                      maxLength={80}
+                      value={row.sku}
+                      placeholder={
+                        row.id ? 'Leave unchanged to keep this code' : 'Created automatically'
+                      }
+                      onChange={(e) =>
+                        setVariants(
+                          variants.map((v) =>
+                            v.key === row.key ? { ...v, sku: e.target.value } : v
+                          )
+                        )
+                      }
+                      aria-describedby={`code-help-${index}`}
+                      aria-invalid={errorField === `variant-sku-${index}`}
+                    />
+                    <small id={`code-help-${index}`}>{codeHelp}</small>
+                  </div>
+                )
+            )}
+            <h3 className={styles.cardTitle}>How this product is sold</h3>
             <div className={styles.typePicker}>
               <label
                 className={`${styles.typeChoice} ${quantityKind === 'count' ? styles.typeChoiceActive : ''}`}
@@ -941,7 +1051,7 @@ function ProductEditorForm({
                   />
                   <small>
                     {isEditing
-                      ? 'Base unit is locked after product creation.'
+                      ? 'The selling unit cannot be changed after the product is created.'
                       : 'Display name shown to buyers after the price.'}
                   </small>
                 </div>
@@ -950,9 +1060,10 @@ function ProductEditorForm({
               <div>
                 <div className={styles.formGrid}>
                   <div className={styles.field}>
-                    <label htmlFor="base-unit">Base stock unit</label>
+                    <label htmlFor="base-unit">Stock is measured in</label>
                     <CustomSelect
-                      label="Base Unit"
+                      id="base-unit"
+                      label="Stock is measured in"
                       value={baseUnit}
                       disabled={isEditing}
                       onChange={(value) => setBaseUnit(value)}
@@ -965,7 +1076,7 @@ function ProductEditorForm({
                   </div>
 
                   <div className={styles.field}>
-                    <label htmlFor="price-basis">Price basis quantity</label>
+                    <label htmlFor="price-basis">Quantity covered by this price</label>
                     <input
                       id="price-basis"
                       type="number"
@@ -992,7 +1103,7 @@ function ProductEditorForm({
                   </div>
 
                   <div className={styles.field}>
-                    <label htmlFor="increment-qty">Allowed increment</label>
+                    <label htmlFor="increment-qty">Customers can order in steps of</label>
                     <input
                       id="increment-qty"
                       type="number"
@@ -1006,14 +1117,14 @@ function ProductEditorForm({
                 </div>
 
                 <div className={styles.infoBox}>
-                  Prices are per the base-unit quantity you specify. Allowed quantities must be
-                  multiples of the increment, at or above the minimum.
+                  For example, a minimum of 0.5 kg with steps of 0.5 kg lets customers buy 0.5 kg, 1
+                  kg or 1.5 kg. Enter the exact amounts you sell.
                 </div>
 
                 {!isEditing && (
                   <details className={styles.customMeasure} open={hasCustomMeasure}>
                     <summary onClick={() => setHasCustomMeasure(!hasCustomMeasure)}>
-                      Add a merchant-defined measure
+                      Add your own selling measure
                       <span className={styles.optionalBadge}>Optional</span>
                     </summary>
                     <p className={styles.subheading} style={{ marginTop: 8, marginBottom: 16 }}>
@@ -1033,7 +1144,9 @@ function ProductEditorForm({
                         />
                       </div>
                       <div className={styles.field}>
-                        <label htmlFor="conversion-rate">Base units per measure ({baseUnit})</label>
+                        <label htmlFor="conversion-rate">
+                          How much {baseUnit} does one measure hold?
+                        </label>
                         <input
                           id="conversion-rate"
                           type="number"
@@ -1062,142 +1175,7 @@ function ProductEditorForm({
                 )}
               </div>
             )}
-          </section>
-
-          {/* Section 03: Variants & Pricing */}
-          <section className={styles.editorCard}>
-            <div className={styles.sectionNumber}>03</div>
-            <h2 className={styles.cardTitle}>Every variant, clearly priced.</h2>
-            <p className={styles.cardSubtitle}>
-              Different colors, sizes or grades can have their own stock and asking price. Each
-              variant has a unique SKU and independent stock.
-            </p>
-
-            <div className={styles.variantRows}>
-              {variants.map((v, idx) => (
-                <div key={idx} className={styles.variantEditRow}>
-                  <div className={styles.field}>
-                    <label htmlFor={`variant-sku-${idx}`}>SKU *</label>
-                    <input
-                      type="text"
-                      maxLength={80}
-                      id={`variant-sku-${idx}`}
-                      value={v.sku}
-                      disabled={Boolean(v.id)}
-                      onChange={(e) => updateVariant(idx, 'sku', e.target.value)}
-                      placeholder="SKU"
-                      required
-                    />
-                  </div>
-
-                  <div className={styles.field}>
-                    <label htmlFor={`variant-name-${idx}`}>Option / Variant *</label>
-                    <input
-                      type="text"
-                      maxLength={200}
-                      id={`variant-name-${idx}`}
-                      value={v.name}
-                      onChange={(e) => updateVariant(idx, 'name', e.target.value)}
-                      placeholder="e.g. Standard, XL, Red"
-                      required
-                    />
-                  </div>
-
-                  <div className={styles.field}>
-                    <label htmlFor={`variant-price-${idx}`}>Price (₦) *</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      id={`variant-price-${idx}`}
-                      value={v.price}
-                      onChange={(e) => updateVariant(idx, 'price', e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div className={styles.field}>
-                    <label htmlFor={`variant-stock-${idx}`}>On hand ({currentUnitLabel})</label>
-                    <input
-                      type="number"
-                      min="0"
-                      id={`variant-stock-${idx}`}
-                      value={v.stock}
-                      disabled={isEditing && Boolean(v.id)}
-                      onChange={(e) => updateVariant(idx, 'stock', e.target.value)}
-                    />
-                    {isEditing && Boolean(v.id) && (
-                      <small>Record stock movements from inventory.</small>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    className={styles.removeVariantBtn}
-                    onClick={() => removeVariant(idx)}
-                    disabled={variants.length <= 1 || Boolean(v.id)}
-                    title={v.id ? 'Existing variants cannot be deleted here' : 'Remove variant'}
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            <button type="button" className={styles.addVariantBtn} onClick={addVariant}>
-              <span>+</span> Add another variant
-            </button>
-          </section>
-
-          {/* Section 04: Negotiation & Boundaries */}
-          <section className={styles.editorCard}>
-            <div className={styles.sectionNumber}>04</div>
-            <h2 className={styles.cardTitle}>Give Marts clear boundaries.</h2>
-
-            <div className={styles.settingRow}>
-              <div className={styles.settingInfo}>
-                <strong>Allow customers to negotiate</strong>
-                <small>Private minimums stay strictly inside merchant tools.</small>
-              </div>
-              <input
-                type="checkbox"
-                className={styles.switch}
-                checked={negotiable}
-                onChange={(e) => setNegotiable(e.target.checked)}
-                aria-label="Allow customers to negotiate"
-              />
-            </div>
-
-            {negotiable && (
-              <div style={{ marginTop: 16 }}>
-                <div className={styles.field}>
-                  <label htmlFor="private-min">
-                    Product private minimum (₦, per {currentUnitLabel}) *
-                  </label>
-                  <input
-                    id="private-min"
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    placeholder="e.g. 2000"
-                    value={privateMinimum}
-                    onChange={(e) => setPrivateMinimum(e.target.value)}
-                    required
-                  />
-                  <small>
-                    Required for negotiable products. It must be positive and no higher than any
-                    variant asking price.
-                  </small>
-                </div>
-
-                <div className={styles.infoBox}>
-                  Negotiation style and stock policy inherit your store defaults. Per-variant
-                  minimum overrides remain a later editor refinement; this product minimum is used
-                  across its variants.
-                </div>
-              </div>
-            )}
-          </section>
+          </details>
 
           {/* Error Message if any */}
           {partial && !submitting && (
@@ -1285,24 +1263,34 @@ function ProductEditorForm({
           <section className={styles.listingChecklist}>
             <h3>Before it goes on the shelf</h3>
             <div className={styles.checkItem}>
-              <div className={styles.checkIcon}>✓</div>
+              <div className={styles.checkIcon} aria-hidden="true">
+                •
+              </div>
               <span>A useful name and description</span>
             </div>
             <div className={styles.checkItem}>
-              <div className={styles.checkIcon}>✓</div>
+              <div className={styles.checkIcon} aria-hidden="true">
+                •
+              </div>
               <span>Optional product photos</span>
             </div>
             <div className={styles.checkItem}>
-              <div className={styles.checkIcon}>✓</div>
-              <span>Valid prices, variants and stock units</span>
+              <div className={styles.checkIcon} aria-hidden="true">
+                •
+              </div>
+              <span>Clear prices and available quantities</span>
             </div>
             <div className={styles.checkItem}>
-              <div className={styles.checkIcon}>✓</div>
+              <div className={styles.checkIcon} aria-hidden="true">
+                •
+              </div>
               <span>Private minimum if negotiable</span>
             </div>
             <div className={styles.checkItem}>
-              <div className={styles.checkIcon}>✓</div>
-              <span>No preorders for first release</span>
+              <div className={styles.checkIcon} aria-hidden="true">
+                •
+              </div>
+              <span>Out-of-stock items cannot be purchased</span>
             </div>
           </section>
         </aside>

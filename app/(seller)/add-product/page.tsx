@@ -6,7 +6,7 @@ import { PageLoadingSkeleton } from '@/components/ui/loading-skeletons';
 export const metadata: Metadata = {
   title: 'Add or Edit Product · MartsPlaza',
   description:
-    'List a new product, define variants, exact measured units, pricing, and Marts negotiation parameters.',
+    'Add product photos, set your selling price and available quantity, and choose how Marts negotiates for you.',
 };
 
 export default function AddProductPage() {

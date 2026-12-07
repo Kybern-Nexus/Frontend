@@ -237,14 +237,18 @@ test('merchant catalog shares exact bulk stock, protects floors and retries once
   fixture('benefit');
   await page.goto('/add-product');
   await page.getByLabel('Product name *', { exact: true }).fill('Synthetic rice');
-  await page.getByLabel('Category *', { exact: true }).selectOption('Grains & legumes');
+  await page.getByRole('combobox', { name: /^Category/ }).click();
+  await page.getByRole('option', { name: 'Groceries & Food', exact: true }).click();
+  await page.getByRole('combobox', { name: /^Subcategory/ }).click();
+  await page.getByRole('option', { name: 'Grains & legumes', exact: true }).click();
+  await page.locator('summary').filter({ hasText: 'Advanced Settings' }).click();
   await page.getByRole('radio', { name: /Measured goods/ }).check();
-  await page.getByLabel('Base stock unit', { exact: true }).selectOption('kg');
+  await page.getByRole('combobox', { name: /^Stock is measured in/ }).click();
+  await page.getByRole('option', { name: 'kg (Kilogram)', exact: true }).click();
   await page.getByLabel('Minimum buyer quantity', { exact: true }).fill('0.5');
-  await page.getByLabel('Allowed increment', { exact: true }).fill('0.5');
+  await page.getByLabel('Customers can order in steps of', { exact: true }).fill('0.5');
   await page.locator('#variant-sku-0').fill('Premium white');
-  await page.locator('#variant-name-0').fill('Premium white');
-  await page.locator('#variant-price-0').fill('1000');
+  await page.getByLabel('Selling Price (₦)', { exact: true }).fill('1000');
   await page.locator('#variant-stock-0').fill('10');
   await page.locator('#private-min').fill('800');
   await page.getByRole('button', { name: 'Save as draft', exact: true }).click();
@@ -1548,8 +1552,11 @@ test('merchant dashboard persists availability and inventory never falls back to
   await expect(page.getByText('Fake cached product', { exact: true })).toHaveCount(0);
   await page.goto('/add-product');
   await page.getByLabel('Product name *', { exact: true }).fill('Failed synthetic listing');
-  await page.locator('#variant-sku-0').fill('NO-SAVE');
-  await page.locator('#variant-price-0').fill('1000');
+  await page.getByRole('combobox', { name: /^Category/ }).click();
+  await page.getByRole('option', { name: 'Fashion & Apparel', exact: true }).click();
+  await page.getByRole('combobox', { name: /^Subcategory/ }).click();
+  await page.getByRole('option', { name: "Men's Clothing", exact: true }).click();
+  await page.getByLabel('Selling Price (₦)', { exact: true }).fill('1000');
   await page.locator('#private-min').fill('800');
   await page.route('**/api/v1/catalog/merchant/products', (r) =>
     r.fulfill({ status: 503, json: { detail: 'Synthetic save outage' } })

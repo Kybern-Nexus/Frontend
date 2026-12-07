@@ -68,9 +68,11 @@ test('merchant editor persists photos and cover, publishes last, and reports fai
   });
   await page.goto('/add-product');
   await page.getByLabel('Product name *', { exact: true }).fill('Reviewed cotton shirt');
-  await page.locator('#variant-sku-0').fill('REVIEW-SHIRT');
-  await page.locator('#variant-name-0').fill('Standard');
-  await page.locator('#variant-price-0').fill('1000');
+  await page.getByRole('combobox', { name: /^Category/ }).click();
+  await page.getByRole('option', { name: 'Fashion & Apparel', exact: true }).click();
+  await page.getByRole('combobox', { name: /^Subcategory/ }).click();
+  await page.getByRole('option', { name: "Men's Clothing", exact: true }).click();
+  await page.getByLabel('Selling Price (₦)', { exact: true }).fill('1000');
   await page.locator('#variant-stock-0').fill('3');
   await page.locator('#private-min').fill('800');
   const png = readFileSync(resolve('e2e/fixtures/product.png'));

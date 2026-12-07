@@ -14,6 +14,9 @@ interface SelectOption {
 }
 
 interface CustomSelectProps {
+  id?: string;
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean;
   label?: string;
   'aria-label'?: string;
   value: string | number;
@@ -26,6 +29,9 @@ interface CustomSelectProps {
 
 const CustomSelect: React.FC<CustomSelectProps> = ({
   label,
+  id: suppliedId,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
   'aria-label': ariaLabel,
   value,
   options,
@@ -36,7 +42,7 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
 }) => {
   const id = React.useId();
   const wrapperRef = React.useRef<HTMLDivElement>(null);
-  const selectId = `select-${id}`;
+  const selectId = suppliedId || `select-${id}`;
   const labelId = `select-label-${id}`;
   const [outerLabelId, setOuterLabelId] = React.useState<string>();
   React.useEffect(() => {
@@ -69,9 +75,9 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
             sx={{
               fontFamily: jakartaFont,
               fontSize: '12px',
-              color: '#1a1a1a',
+              color: 'var(--ink, #1a1a1a)',
               '&.Mui-focused': {
-                color: '#000',
+                color: 'var(--ink, #1a1a1a)',
               },
               '&.Mui-disabled': {
                 color: '#999999',
@@ -85,7 +91,11 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
         <Select
           id={selectId}
           labelId={label ? labelId : outerLabelId}
-          inputProps={{ 'aria-label': ariaLabel }}
+          inputProps={{
+            'aria-label': ariaLabel,
+            'aria-describedby': describedBy,
+            'aria-invalid': invalid,
+          }}
           value={String(value)}
           label={label}
           name={name}
@@ -97,6 +107,7 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
             // Portal outside the input subtree, within the current dialog's top layer.
             container: () => wrapperRef.current?.closest('dialog') ?? document.body,
             PaperProps: {
+              sx: { backgroundColor: 'var(--surface, #fff)', color: 'var(--ink, #1a1a1a)' },
               onClick: (e: React.MouseEvent) => e.stopPropagation(),
             },
           }}
@@ -106,8 +117,8 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
             borderRadius: '8px',
             fontFamily: jakartaFont,
             fontSize: '12px',
-            color: '#1A1A1A',
-            backgroundColor: '#fff',
+            color: 'var(--ink, #1a1a1a)',
+            backgroundColor: 'var(--surface, #fff)',
             '& .MuiOutlinedInput-notchedOutline': {
               border: '1px solid #9a958c',
             },

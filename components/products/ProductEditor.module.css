@@ -904,3 +904,122 @@
   font-size: 10px;
   flex-shrink: 0;
 }
+
+/* Listing forms retain the shared brand tokens while simplifying narrow screens. */
+.editorCard > summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 8px 0;
+}
+.editorCard[open] > summary {
+  margin-bottom: 16px;
+}
+.optionsQuestion {
+  border: 0;
+  padding: 0;
+  margin: 0 0 20px;
+  min-width: 0;
+}
+.optionsQuestion legend {
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 16px;
+}
+.optionsQuestion > label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.optionsQuestion input,
+.listingOption input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--orange, #ea6f08);
+}
+.listingOption {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  display: grid;
+  gap: 16px;
+}
+.listingOption legend {
+  font-weight: 700;
+  color: var(--ink);
+  padding: 0 6px;
+  overflow-wrap: anywhere;
+}
+.listingOption label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.optionGroup {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr auto;
+  gap: 12px;
+  align-items: end;
+  margin: 16px 0;
+}
+.optionGroup label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  min-width: 0;
+}
+.optionGroup input {
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  min-height: 44px;
+}
+.listingActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.container button,
+.container input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.container select {
+  min-height: 44px;
+}
+.container input[aria-invalid='true'] {
+  border-color: var(--error, #b42318);
+  outline: 2px solid var(--error, #b42318);
+  outline-offset: 2px;
+}
+.container :focus-visible {
+  outline: 2px solid var(--orange, #ea6f08);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .container {
+    padding: 20px 12px 100px;
+  }
+  .editorCard {
+    padding: 20px 16px;
+  }
+  .optionGroup {
+    grid-template-columns: 1fr;
+  }
+  .listingOption {
+    padding: 12px;
+  }
+  .editorSaveBar {
+    flex-wrap: wrap;
+  }
+  .editorSaveBar button {
+    flex: 1 1 150px;
+  }
+}
