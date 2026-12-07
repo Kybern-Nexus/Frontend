@@ -6,6 +6,8 @@ export function backendURL(path: string) {
   return resolveBackendURL(process.env.API_INTERNAL_URL, path);
 }
 export const credentialNames = new Set([
+  '__Host-admin_session',
+  'mp_dev_admin_session',
   '__Host-access',
   '__Host-refresh',
   '__Host-preauth',

@@ -1,6 +1,4 @@
 import type { Metadata } from 'next';
-import { serverSession } from '@/lib/server/backend';
-import SessionGate from '@/components/sessionGate';
 import SupportWorkspace from '@/components/support/SupportWorkspace';
 
 export const metadata: Metadata = {
@@ -8,7 +6,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function SupportPage() {
-  if (!(await serverSession())) return <SessionGate />;
+export default function SupportPage() {
   return <SupportWorkspace />;
 }

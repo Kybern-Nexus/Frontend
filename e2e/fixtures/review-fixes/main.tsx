@@ -7,6 +7,7 @@ import { PurchaseReviews } from '../../../components/reviews/reviews';
 import MerchantConversations from '../../../components/seller/MerchantConversations';
 import CustomSelect from '../../../components/ui/customSelect';
 import Modal from '../../../components/modal/modal';
+import StaffSession from '../../../components/support/StaffSession';
 function DialogSelect() {
   const [open, setOpen] = useState(false),
     [value, setValue] = useState('');
@@ -35,7 +36,9 @@ function DialogSelect() {
   );
 }
 const screen =
-  location.pathname === '/merchant-benefits' ? (
+  location.pathname === '/staff-native' ? (
+    <StaffSession>{() => <h2>Assigned support workspace</h2>}</StaffSession>
+  ) : location.pathname === '/merchant-benefits' ? (
     <MerchantBenefits />
   ) : location.pathname === '/reviews' ? (
     <PurchaseReviews orderId="MP-DEMO-123" />

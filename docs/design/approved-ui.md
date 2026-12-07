@@ -1,3 +1,10 @@
+# Staff session compatibility amendment (2026-12-07)
+
+Retain the support card/notice/form theme and assigned-case controls. The support
+page signs in invited staff through dedicated admin authentication, with private
+staff CSRF and server logout. Ordinary marketplace login must not gate or refresh
+staff access. Keep failed logout explicit; no local success or demo authority.
+
 # Approved MartsPlaza UI reference
 
 ## Waitlist benefit and pending rebate amendment (2026-12-07)

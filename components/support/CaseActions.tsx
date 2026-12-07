@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
-import api from '@/config/axiosConfig';
+import api from '@/config/supportApi';
 import type { DisputeCard } from '@/components/commerce/item-disputes';
 import styles from '@/components/commerce/checkout.module.css';
 import own from './CaseActions.module.css';

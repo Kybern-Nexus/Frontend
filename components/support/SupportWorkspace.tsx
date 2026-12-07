@@ -5,8 +5,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import api from '@/config/axiosConfig';
-import { useAuth } from '@/hooks/useAuth';
+import api from '@/config/supportApi';
+import StaffSession from './StaffSession';
 import CaseActions from './CaseActions';
 import WorkPanel from './WorkPanel';
 import type { DisputeCard } from '@/components/commerce/item-disputes';
@@ -41,19 +41,10 @@ function problem(error: unknown) {
 }
 
 export default function SupportWorkspace() {
-  const { user, isInitializing } = useAuth();
-  return (
-    <SupportSession key={user?.id ?? 'anonymous'} user={user} isInitializing={isInitializing} />
-  );
+  return <StaffSession>{(user) => <SupportSession key={user.id} user={user} />}</StaffSession>;
 }
 
-function SupportSession({
-  user,
-  isInitializing,
-}: {
-  user: ReturnType<typeof useAuth>['user'];
-  isInitializing: boolean;
-}) {
+function SupportSession({ user }: { user: { id: string } }) {
   const [setup, setSetup] = useState<{ secret: string; expires: number } | null>(null);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -153,12 +144,8 @@ function SupportSession({
             Back to MartsPlaza
           </Link>
         </div>
-        {isInitializing || (user && access.isPending) ? (
+        {access.isPending ? (
           <p role="status">Checking support access…</p>
-        ) : !user ? (
-          <Link href="/login" className={styles.link}>
-            Sign in to continue
-          </Link>
         ) : access.isError ? (
           <section className={styles.card}>
             <h2>Support access unavailable</h2>

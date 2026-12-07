@@ -4,7 +4,7 @@ import { InlineAlert } from '@/components/ui/inline-alert';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import api from '@/config/axiosConfig';
+import api from '@/config/supportApi';
 import styles from '@/components/commerce/checkout.module.css';
 import CustomSelect from '../ui/customSelect';
 

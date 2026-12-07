@@ -238,3 +238,49 @@ test('unavailable eligibility never displays an invented waiver', async ({ page 
   );
   await expect(page.getByText(/waiver is active/)).toHaveCount(0);
 });
+
+test('support uses native staff authentication and never marketplace refresh', async ({ page }) => {
+  let authenticated = false;
+  let failLogout = true;
+  const loginBodies: unknown[] = [];
+  const unexpected: string[] = [];
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === '/api/v1/admin/auth/csrf')
+      return route.fulfill({ json: { csrf_token: 'staff-csrf' } });
+    if (path === '/api/v1/admin/auth/session')
+      return authenticated
+        ? route.fulfill({ json: { user: { id: 'synthetic-staff' } } })
+        : route.fulfill({ status: 401, json: { detail: 'Admin authentication required' } });
+    if (path === '/api/v1/admin/auth/login') {
+      expect(request.headers()['x-csrf-token']).toBe('staff-csrf');
+      loginBodies.push(request.postDataJSON());
+      authenticated = true;
+      return route.fulfill({ json: { user: { id: 'synthetic-staff' } } });
+    }
+    if (path === '/api/v1/admin/auth/logout') {
+      if (failLogout)
+        return route.fulfill({ status: 503, json: { detail: 'Synthetic unavailable' } });
+      authenticated = false;
+      return route.fulfill({ json: { logged_out: true } });
+    }
+    unexpected.push(path);
+    return route.fulfill({ status: 401, json: { detail: 'Unexpected request' } });
+  });
+  await page.goto('/staff-native');
+  await page.getByLabel('Staff email').fill('operator@example.test');
+  await page.getByLabel('Password', { exact: true }).fill('  synthetic password  ');
+  await page.getByRole('button', { name: 'Sign in to support' }).click();
+  await expect(page.getByRole('heading', { name: 'Assigned support workspace' })).toBeVisible();
+  expect(loginBodies).toEqual([
+    { email: 'operator@example.test', password: '  synthetic password  ' },
+  ]);
+  await page.getByRole('button', { name: 'Sign out of support' }).click();
+  await expect(page.getByRole('alert')).toContainText('Sign-out could not be confirmed');
+  await expect(page.getByRole('heading', { name: 'Assigned support workspace' })).toBeVisible();
+  failLogout = false;
+  await page.getByRole('button', { name: 'Sign out of support' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in to support' })).toBeVisible();
+  expect(unexpected).toEqual([]);
+});
