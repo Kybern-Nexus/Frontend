@@ -581,7 +581,7 @@ export default function ShippingSettings({ principal }: { principal: string }) {
     queryKey: ['shipping-settings', principal],
     queryFn: async () => (await api.get<Data>(path)).data,
     retry: false,
-    gcTime: 0,
+    staleTime: 30_000,
   });
   const categories = useQuery({
     queryKey: ['shipping-categories', principal],

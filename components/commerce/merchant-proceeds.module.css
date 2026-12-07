@@ -33,7 +33,6 @@
 .history {
   display: grid;
   gap: 16px;
-  margin-top: 24px;
 }
 .row {
   display: grid;

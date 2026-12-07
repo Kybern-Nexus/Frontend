@@ -12,14 +12,20 @@ function HomeContent() {
   const [searchQuery, setSearchQuery] = useState(initialQuery);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
+    <div className="min-h-screen md:h-[100dvh] md:overflow-hidden flex flex-col bg-[var(--paper)] text-[var(--ink)]">
       <PlatformHeader currentSearch={searchQuery} onSearch={(q) => setSearchQuery(q)} />
 
-      <div className="flex-1 pb-16 md:pb-0">
-        <SocialFeed initialQuery={searchQuery} onQueryChange={setSearchQuery} />
+      <div className="flex-1 min-h-0 md:overflow-hidden pb-16 md:pb-0">
+        <SocialFeed
+          initialQuery={searchQuery}
+          onQueryChange={setSearchQuery}
+          footer={<PlatformFooter />}
+        />
       </div>
 
-      <PlatformFooter />
+      <div className="md:hidden">
+        <PlatformFooter />
+      </div>
     </div>
   );
 }

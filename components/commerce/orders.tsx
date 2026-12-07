@@ -302,15 +302,19 @@ export default function Orders({ orderId }: { orderId?: string }) {
           params: { page, state: 'all', q: query },
         })
       ).data,
-    retry: false,
-    gcTime: 0,
+    retry: (failureCount, error) =>
+      failureCount < 1 &&
+      (!axios.isAxiosError(error) || !error.response || error.response.status >= 500),
+    staleTime: 15_000,
   });
   const detail = useQuery({
     queryKey: ['checkout-order', user?.id, orderId],
     enabled: Boolean(user) && !isInitializing && Boolean(orderId),
     queryFn: async () => (await api.get<Order>(`${path}/${orderId}`)).data,
-    retry: false,
-    gcTime: 0,
+    retry: (failureCount, error) =>
+      failureCount < 1 &&
+      (!axios.isAxiosError(error) || !error.response || error.response.status >= 500),
+    staleTime: 15_000,
     refetchInterval: (q) => (q.state.data?.status === 'payment_pending' ? 4000 : 30000),
   });
   const validation = useMutation({
@@ -463,8 +467,18 @@ export default function Orders({ orderId }: { orderId?: string }) {
             )}
             {active.isPending && <NotificationListSkeleton />}
             {active.isError && (
-              <InlineAlert as="p" role="alert" className={styles.notice}>
-                Your {orderId ? 'order' : 'orders'} could not be loaded. Reload to try again.
+              <InlineAlert as="div" role="alert" className={styles.notice}>
+                <span>
+                  Your {orderId ? 'order' : 'orders'} could not be loaded right now. This may be due
+                  to a slow or unstable network connection.
+                </span>{' '}
+                <button
+                  type="button"
+                  onClick={() => void active.refetch()}
+                  className="font-semibold underline ml-1 cursor-pointer"
+                >
+                  Try again
+                </button>
               </InlineAlert>
             )}
             {!orderId && listing.data && !listing.isError && (
@@ -694,6 +708,30 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       </p>
                     )}
                   </section>
+                  {order.receipt_confirmation &&
+                    (order.receipt_confirmation.handover_verified ||
+                      order.receipt_confirmation.carrier_delivery_reported === true) &&
+                    !(
+                      order.receipt_confirmation.handover_verified &&
+                      order.receipt_confirmation.items.length > 0 &&
+                      order.receipt_confirmation.items.every(
+                        (item) => !/[1-9]/.test(item.remaining_quantity)
+                      )
+                    ) && (
+                      <ReceiptConfirmation
+                        orderId={order.id}
+                        data={order.receipt_confirmation}
+                        disabled={detail.isFetching}
+                        onRefresh={async () => {
+                          await cache.invalidateQueries({
+                            queryKey: ['checkout-order', user?.id, orderId],
+                          });
+                          await cache.invalidateQueries({
+                            queryKey: ['checkout-orders', user?.id],
+                          });
+                        }}
+                      />
+                    )}
                   {order.fulfilment_tracking && (
                     <section className={styles.card} aria-label="Fulfilment timeline">
                       <h2 className="font-bold text-xl">Your order’s progress</h2>
@@ -932,21 +970,6 @@ export default function Orders({ orderId }: { orderId?: string }) {
                           <BuyerLifecycle
                             orderId={order.id}
                             tracking={order.fulfilment_tracking}
-                            disabled={detail.isFetching}
-                            onRefresh={async () => {
-                              await cache.invalidateQueries({
-                                queryKey: ['checkout-order', user?.id, orderId],
-                              });
-                              await cache.invalidateQueries({
-                                queryKey: ['checkout-orders', user?.id],
-                              });
-                            }}
-                          />
-                        )}
-                        {!allItemsReceived && order.receipt_confirmation && (
-                          <ReceiptConfirmation
-                            orderId={order.id}
-                            data={order.receipt_confirmation}
                             disabled={detail.isFetching}
                             onRefresh={async () => {
                               await cache.invalidateQueries({

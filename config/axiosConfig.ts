@@ -7,7 +7,25 @@ const apiClient = axios.create({ baseURL: '', withCredentials: true, timeout: 15
 let csrf: string | null = null;
 let csrfPending: Promise<string> | null = null;
 let refreshPending: Promise<void> | null = null;
-type Retried = InternalAxiosRequestConfig & { sessionRetry?: boolean; csrfRetry?: boolean };
+type Retried = InternalAxiosRequestConfig & {
+  sessionRetry?: boolean;
+  csrfRetry?: boolean;
+  transientRetryCount?: number;
+  requestStartedAt?: number;
+};
+
+function emitNetworkStatus(status: 'ok' | 'slow') {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('martsplaza-network-status', { detail: { status } }));
+}
+
+function isTransientIdempotentFailure(error: unknown): boolean {
+  if (!axios.isAxiosError(error)) return false;
+  const method = (error.config?.method ?? 'get').toLowerCase();
+  if (method !== 'get' && method !== 'head') return false;
+  const status = error.response?.status;
+  return !status || status === 502 || status === 503 || status === 504;
+}
 const unsafe = (method?: string) =>
   !['get', 'head', 'options'].includes((method ?? 'get').toLowerCase());
 export const invalidateCSRF = () => {
@@ -69,12 +87,19 @@ async function refreshSession() {
 apiClient.interceptors.request.use(async (config) => {
   if (!config.url?.startsWith('/api/v1/'))
     throw new Error('Only same-origin API paths are permitted');
+  (config as Retried).requestStartedAt = Date.now();
   delete config.headers.Authorization;
   if (unsafe(config.method)) config.headers.set('X-CSRF-Token', await csrfToken());
   return config;
 });
 apiClient.interceptors.response.use(
   (response) => {
+    const started = (response.config as Retried).requestStartedAt;
+    if (started) {
+      const elapsed = Date.now() - started;
+      if (elapsed > 4500) emitNetworkStatus('slow');
+      else if (elapsed < 2500) emitNetworkStatus('ok');
+    }
     if (unsafe(response.config.method) && response.config.url?.startsWith('/api/v1/auth/'))
       invalidateCSRF();
     if (response.config.headers['x-show-toast'] === 'true' && response.data?.message)
@@ -84,6 +109,15 @@ apiClient.interceptors.response.use(
   async (error) => {
     const config = error.config as Retried | undefined;
     if (!config) return Promise.reject(error);
+    if (isTransientIdempotentFailure(error)) {
+      emitNetworkStatus('slow');
+      const count = config.transientRetryCount ?? 0;
+      if (count < 2) {
+        config.transientRetryCount = count + 1;
+        await new Promise((resolve) => setTimeout(resolve, 800 * (count + 1)));
+        return apiClient(config);
+      }
+    }
     if (
       error.response?.status === 403 &&
       error.response.data?.detail === 'Invalid request verification' &&

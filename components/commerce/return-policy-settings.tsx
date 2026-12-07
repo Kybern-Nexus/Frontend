@@ -193,7 +193,7 @@ export default function ReturnPolicySettings({ principal }: { principal: string 
     queryKey: ['return-policy-settings', principal],
     queryFn: async () => (await api.get<Policy>(path)).data,
     retry: false,
-    gcTime: 0,
+    staleTime: 30_000,
   });
   return (
     <section id="return-policy" className="space-y-4 border-t pt-6">

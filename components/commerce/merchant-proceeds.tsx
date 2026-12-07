@@ -61,7 +61,7 @@ function useProceeds() {
     queryKey: ['merchant-proceeds', user?.id],
     enabled,
     retry: false,
-    gcTime: 0,
+    staleTime: 15_000,
     refetchInterval: 30000,
     queryFn: async () => (await api.get<Summary>(`${base}/proceeds`)).data,
   });
@@ -78,10 +78,14 @@ function SummaryCards({ data }: { data: Summary }) {
       )}
       <div className={dashboard.reportMoneyGrid} aria-label="Store proceeds balances">
         {[
-          ['Available proceeds', data.available_minor, 'Ready to withdraw.'],
-          ['Pending proceeds', data.held_minor, 'Awaiting buyer confirmation.'],
-          ['Payout processing', data.processing_minor, 'Transfer in progress.'],
-          ['Disputed proceeds', data.disputed_minor, 'Held during open dispute.'],
+          ['Available to withdraw', data.available_minor, 'Released & ready for bank payout.'],
+          [
+            'Pending buyer confirmation',
+            data.held_minor,
+            'Held in escrow until receipt is confirmed.',
+          ],
+          ['Payout processing', data.processing_minor, 'Withdrawal transfer in progress.'],
+          ['Held in disputes', data.disputed_minor, 'Paused while an order issue is open.'],
         ].map(([label, value, description], index) => (
           <section
             className={`${dashboard.moneyCard} ${index === 0 ? dashboard.moneyFeatured : ''}`}
@@ -152,14 +156,14 @@ export default function MerchantProceeds() {
     queryKey: ['payout-eligibility', user?.id],
     enabled,
     retry: false,
-    gcTime: 0,
+    staleTime: 15_000,
     queryFn: async () => (await api.get(`${base}/payouts/eligibility`)).data,
   });
   const history = useQuery({
     queryKey: ['merchant-payouts', user?.id, page],
     enabled,
     retry: false,
-    gcTime: 0,
+    staleTime: 15_000,
     refetchInterval: 30000,
     queryFn: async () => (await api.get<History>(`${base}/payouts`, { params: { page } })).data,
   });
@@ -249,11 +253,14 @@ export default function MerchantProceeds() {
     }
   };
   return (
-    <div className={`${dashboard.container} ${own.main}`}>
+    <div className={`${dashboard.container} ${own.main} space-y-6 pt-2`}>
       <div className={styles.top}>
         <div>
           <span className={styles.eyebrow}>Proceeds & payouts</span>
           <h1 className={dashboard.pageTitle}>Your payouts</h1>
+          {query.data?.store_name && (
+            <p className="text-xs text-[var(--muted)] mt-1">{query.data.store_name}</p>
+          )}
         </div>
         <Link className={styles.link} href="/seller">
           Merchant dashboard →
@@ -264,7 +271,7 @@ export default function MerchantProceeds() {
       ) : !enabled ? (
         <p>Please sign in as a merchant to view proceeds.</p>
       ) : (
-        <>
+        <div className="space-y-6">
           <MerchantBenefits />
           {query.isPending ? (
             <PageLoadingSkeleton variant="workspace" label="Loading proceeds…" />
@@ -274,16 +281,13 @@ export default function MerchantProceeds() {
               <button onClick={() => void query.refetch()}>Try again</button>
             </InlineAlert>
           ) : (
-            <>
-              <p className={styles.caption}>{query.data.store_name}</p>
-              <SummaryCards data={query.data} />
-            </>
+            <SummaryCards data={query.data} />
           )}
           {user?.id && (
             <RefundFunding principalKey={user.id} onUpdated={() => void query.refetch()} />
           )}
-          <div className={styles.columns}>
-            <section className={dashboard.card} aria-label="Payout availability">
+          <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-6 items-start">
+            <section className={`${dashboard.card} space-y-4`} aria-label="Payout availability">
               <span className={styles.eyebrow}>Withdraw</span>
               <h2>Request a payout</h2>
               {eligibility.isPending ? (
@@ -485,36 +489,38 @@ export default function MerchantProceeds() {
               ) : (
                 <div className={own.notice}>
                   <h3>
-                    {eligibility.data?.bank_setup_available
-                      ? 'Bank account confirmation required'
-                      : 'Withdrawals are not available yet'}
+                    {eligibility.data?.status === 'review_required'
+                      ? 'Payouts paused for review'
+                      : eligibility.data?.bank_setup_available
+                        ? 'Bank account confirmation required'
+                        : 'Withdrawals are not available yet'}
                   </h3>
                   <p>
                     {eligibility.data?.message ||
                       'Verify your payout bank account to enable withdrawals.'}
                   </p>
-                  {eligibility.data?.bank_setup_available && (
-                    <div className="mt-3">
-                      <Link
-                        href="/seller/verification"
-                        className="inline-flex items-center gap-1 text-xs font-bold text-[var(--orange)] hover:underline"
-                      >
-                        Set up payout bank account →
-                      </Link>
-                    </div>
-                  )}
+                  {eligibility.data?.status !== 'review_required' &&
+                    eligibility.data?.bank_setup_available && (
+                      <div className="mt-3">
+                        <Link
+                          href="/seller/verification"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[var(--orange)] hover:underline"
+                        >
+                          Set up payout bank account →
+                        </Link>
+                      </div>
+                    )}
                 </div>
               )}
             </section>
-            <aside className={dashboard.card}>
+            <aside className={`${dashboard.card} space-y-3`}>
               <h2>How proceeds become available</h2>
-              <p>
-                Funds become available after Payluk confirms release. Buyers can confirm received
-                items. If a buyer does not respond after delivery, the seller-requested release
-                process requires Payluk to notify the buyer and allow 24 hours to confirm receipt or
-                raise a dispute. Delivery alone does not start this period or release payment.
+              <p className="text-sm text-[var(--muted)] leading-relaxed">
+                Funds move from Pending to Available after Payluk confirms release when the buyer
+                confirms receipt, or 24 hours after a seller-requested release notice with no
+                dispute.
               </p>
-              <Link className={styles.link} href="/seller/orders">
+              <Link className={`${styles.link} inline-block pt-1`} href="/seller/orders">
                 View store orders →
               </Link>
             </aside>
@@ -591,7 +597,7 @@ export default function MerchantProceeds() {
               </>
             )}
           </section>
-        </>
+        </div>
       )}
     </div>
   );

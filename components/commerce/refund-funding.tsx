@@ -76,13 +76,20 @@ export function RefundFunding({
     onError: (e) => setError(failure(e)),
   });
   return (
-    <section className={dashboard.card} aria-label="Outstanding cash refunds">
-      <h2>Outstanding cash refunds</h2>
-      <p>
-        Pay an approved refund using funds held for that refund and eligible available proceeds. The
-        payment goes to the original buyer’s Payluk wallet. You will review the provider’s transfer
-        fee before confirming.
-      </p>
+    <section className={`${dashboard.card} space-y-3`} aria-label="Outstanding cash refunds">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2>Outstanding cash refunds</h2>
+        {query.data?.items.length === 0 && (
+          <span className="text-xs font-medium text-[var(--muted)]">
+            No outstanding cash refunds
+          </span>
+        )}
+      </div>
+      {query.data && query.data.items.length > 0 && (
+        <p className="text-xs text-[var(--muted)]">
+          Pay an approved refund using held refund funds and available proceeds.
+        </p>
+      )}
       {query.isPending && <p role="status">Loading refund balances…</p>}
       {query.isError && (
         <InlineAlert>
@@ -93,7 +100,6 @@ export function RefundFunding({
         </InlineAlert>
       )}
       {error && <InlineAlert>{error}</InlineAlert>}
-      {query.data?.items.length === 0 && <p>No outstanding cash refunds.</p>}
       {query.data?.items.map((item) => {
         const funding = item.funding;
         const fresh =

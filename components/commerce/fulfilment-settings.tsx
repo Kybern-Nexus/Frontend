@@ -275,7 +275,7 @@ export default function FulfilmentSettings() {
     enabled: !!user && !isInitializing,
     queryFn: async () => (await api.get<FulfilmentData>(path)).data,
     retry: false,
-    gcTime: 0,
+    staleTime: 30_000,
   });
   const ownedStore = useQuery({
     queryKey: ['fulfilment-owned-store', user?.id],
