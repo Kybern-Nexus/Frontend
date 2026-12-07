@@ -9,6 +9,7 @@ import axios from 'axios';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import dashboard from '@/components/seller/MerchantDashboard.module.css';
+import MerchantBenefits from '@/components/seller/MerchantBenefits';
 import { formatProceedsMoney as amount } from '@/lib/proceeds';
 import styles from './checkout.module.css';
 import own from './merchant-proceeds.module.css';
@@ -264,6 +265,7 @@ export default function MerchantProceeds() {
         <p>Please sign in as a merchant to view proceeds.</p>
       ) : (
         <>
+          <MerchantBenefits />
           {query.isPending ? (
             <PageLoadingSkeleton variant="workspace" label="Loading proceeds…" />
           ) : query.isError ? (

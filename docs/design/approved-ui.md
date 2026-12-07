@@ -1,5 +1,15 @@
 # Approved MartsPlaza UI reference
 
+## Waitlist benefit and pending rebate amendment (2026-12-07)
+
+Expose the existing MerchantBenefits card inside merchant proceeds using the
+existing card/InlineAlert foundation. Both original waitlist roles may qualify
+after verified merchant email and one-time store activation. Show expiry and
+pending/review rebate amounts separately; never add a pending rebate to available
+proceeds or claim payment before provider credit. API amounts remain exact strings.
+The old “payments unavailable” copy is obsolete; automatic company-funded rebate
+execution remains incomplete pending its supported provider transfer contract.
+
 ## Merchant-confirmed shipping defaults (2026-12-06)
 
 Retain the existing shipping-settings cards and shared CustomSelect controls.

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import MerchantBenefits from '../../../components/seller/MerchantBenefits';
 import Orders from '../../../components/commerce/orders';
 import { PurchaseReviews } from '../../../components/reviews/reviews';
 import MerchantConversations from '../../../components/seller/MerchantConversations';
@@ -34,7 +35,9 @@ function DialogSelect() {
   );
 }
 const screen =
-  location.pathname === '/reviews' ? (
+  location.pathname === '/merchant-benefits' ? (
+    <MerchantBenefits />
+  ) : location.pathname === '/reviews' ? (
     <PurchaseReviews orderId="MP-DEMO-123" />
   ) : location.pathname === '/merchant-unread' ? (
     <MerchantConversations />

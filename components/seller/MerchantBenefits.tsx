@@ -3,6 +3,7 @@
 import { InlineAlert } from '@/components/ui/inline-alert';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
+import { formatProceedsMoney } from '@/lib/proceeds';
 import { useAuth } from '@/hooks/useAuth';
 
 type Benefit = {
@@ -15,6 +16,12 @@ type Benefit = {
     | 'waiver_active'
     | 'waiver_expired';
   waiver_ends_at: string | null;
+  rebates?: {
+    pending_minor: string | null;
+    review_minor: string | null;
+    automatic_payment_enabled: boolean;
+    status?: string;
+  };
 };
 const descriptions: Record<Benefit['status'], string> = {
   eligible_awaiting_activation:
@@ -52,6 +59,26 @@ export default function MerchantBenefits() {
       ) : (
         <>
           <p>{descriptions[benefit.data.status] ?? 'Your commission benefit needs review.'}</p>
+          {benefit.data.rebates?.status === 'provider_unavailable' && (
+            <p>
+              Rebate balances are temporarily unavailable. Your eligibility and waiver expiry are
+              shown separately.
+            </p>
+          )}
+          {/[1-9]/.test(benefit.data.rebates?.pending_minor ?? '0') && (
+            <p role="status">
+              Commission rebate awaiting provider credit:{' '}
+              {formatProceedsMoney(benefit.data.rebates!.pending_minor)}. This is not additional
+              available proceeds or a confirmed payment.
+            </p>
+          )}
+          {/[1-9]/.test(benefit.data.rebates?.review_minor ?? '0') && (
+            <InlineAlert as="p" role="status">
+              Commission rebate under review:{' '}
+              {formatProceedsMoney(benefit.data.rebates!.review_minor)}. We must reconcile the
+              provider record before confirming payment.
+            </InlineAlert>
+          )}
           {benefit.data.waiver_ends_at && (
             <p>
               Waiver ends:{' '}
@@ -67,7 +94,9 @@ export default function MerchantBenefits() {
       )}
       <p className="text-sm text-[var(--muted)]">
         Standard MartsPlaza commission is 5% of the agreed item price before promotional discounts,
-        excluding delivery. Payments and billing are not available yet.
+        excluding delivery. Eligible waitlist merchants pay no MartsPlaza commission for 30 days
+        from first store activation. Payment-provider and delivery charges remain separate. Rebates
+        are confirmed only after verified provider credit.
       </p>
     </section>
   );

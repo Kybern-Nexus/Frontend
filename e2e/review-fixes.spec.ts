@@ -204,3 +204,37 @@ test('buyer order retains courier milestones and receipt policy after merging tr
   );
   await expect(page.getByText(/internal-parcel/)).toHaveCount(0);
 });
+
+test('waiver expiry and outstanding commission rebate never claim available cash', async ({
+  page,
+}) => {
+  await page.route('**/api/v1/commerce/merchant-benefits', (route) =>
+    route.fulfill({
+      json: {
+        status: 'waiver_active',
+        waiver_ends_at: '2027-01-01T12:00:00Z',
+        rebates: { pending_minor: '50000', review_minor: '0', automatic_payment_enabled: false },
+      },
+    })
+  );
+  await page.goto('/merchant-benefits');
+  const card = page.getByRole('region', { name: 'Launch commission benefit' });
+  await expect(card.getByText(/30-day MartsPlaza commission waiver is active/)).toBeVisible();
+  await expect(card.getByText(/rebate awaiting provider credit: ₦500.00/)).toBeVisible();
+  await expect(
+    card.getByText(/not additional available proceeds or a confirmed payment/)
+  ).toBeVisible();
+  await expect(card.getByText(/Payments and billing are not available yet/)).toHaveCount(0);
+  await expect(card.getByText(/rebate under review/)).toHaveCount(0);
+});
+
+test('unavailable eligibility never displays an invented waiver', async ({ page }) => {
+  await page.route('**/api/v1/commerce/merchant-benefits', (route) =>
+    route.fulfill({ status: 503, json: { detail: 'Unavailable' } })
+  );
+  await page.goto('/merchant-benefits');
+  await expect(page.getByRole('alert')).toContainText(
+    'Your commission benefit could not be confirmed'
+  );
+  await expect(page.getByText(/waiver is active/)).toHaveCount(0);
+});
