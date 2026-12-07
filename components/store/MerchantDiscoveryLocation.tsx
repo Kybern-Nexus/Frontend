@@ -221,7 +221,7 @@ export default function MerchantDiscoveryLocation() {
     queryFn: async () => (await api.get<Location>(path)).data,
     retry: false,
     refetchOnWindowFocus: false,
-    gcTime: 0,
+    staleTime: 30_000,
   });
   const options = useQuery({
     queryKey: ['discovery-options'],

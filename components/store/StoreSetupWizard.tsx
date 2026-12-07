@@ -126,7 +126,7 @@ export default function StoreSetupWizard() {
     queryKey: ['setup-owned-store'],
     queryFn: readOwnedStore,
     retry: false,
-    gcTime: 0,
+    staleTime: 30_000,
   });
   if (owned.isPending)
     return (

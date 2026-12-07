@@ -305,7 +305,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
     retry: (failureCount, error) =>
       failureCount < 1 &&
       (!axios.isAxiosError(error) || !error.response || error.response.status >= 500),
-    gcTime: 0,
+    staleTime: 15_000,
   });
   const detail = useQuery({
     queryKey: ['checkout-order', user?.id, orderId],
@@ -314,7 +314,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
     retry: (failureCount, error) =>
       failureCount < 1 &&
       (!axios.isAxiosError(error) || !error.response || error.response.status >= 500),
-    gcTime: 0,
+    staleTime: 15_000,
     refetchInterval: (q) => (q.state.data?.status === 'payment_pending' ? 4000 : 30000),
   });
   const validation = useMutation({

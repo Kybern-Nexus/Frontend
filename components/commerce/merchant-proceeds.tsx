@@ -60,7 +60,7 @@ function useProceeds() {
     queryKey: ['merchant-proceeds', user?.id],
     enabled,
     retry: false,
-    gcTime: 0,
+    staleTime: 15_000,
     refetchInterval: 30000,
     queryFn: async () => (await api.get<Summary>(`${base}/proceeds`)).data,
   });
@@ -155,14 +155,14 @@ export default function MerchantProceeds() {
     queryKey: ['payout-eligibility', user?.id],
     enabled,
     retry: false,
-    gcTime: 0,
+    staleTime: 15_000,
     queryFn: async () => (await api.get(`${base}/payouts/eligibility`)).data,
   });
   const history = useQuery({
     queryKey: ['merchant-payouts', user?.id, page],
     enabled,
     retry: false,
-    gcTime: 0,
+    staleTime: 15_000,
     refetchInterval: 30000,
     queryFn: async () => (await api.get<History>(`${base}/payouts`, { params: { page } })).data,
   });

@@ -297,7 +297,7 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
     queryKey: ['merchant-orders', user?.id, page, backendState, query, isPickup],
     enabled: enabled && !orderId,
     retry: false,
-    gcTime: 0,
+    staleTime: 15_000,
     queryFn: async () =>
       (
         await api.get<{ items: Record[]; total: number; page_size: number }>(path, {
@@ -309,7 +309,7 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
     queryKey: ['merchant-order', user?.id, orderId],
     enabled: enabled && Boolean(orderId),
     retry: false,
-    gcTime: 0,
+    staleTime: 15_000,
     refetchInterval: 30000,
     queryFn: async () => (await api.get<Record>(`${path}/${orderId}`)).data,
   });

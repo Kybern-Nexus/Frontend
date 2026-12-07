@@ -300,97 +300,124 @@ export default function MerchantSales() {
       {ordersQuery.isPending || productsQuery.isPending ? (
         <PageLoadingSkeleton variant="workspace" label="Loading sales…" />
       ) : tab === 'purchases' ? (
-        <section className={dash.card} aria-label="Purchases list">
+        <section className={`${dash.card} overflow-hidden`} aria-label="Purchases list">
           {purchaseLines.length === 0 ? (
             <p className="text-xs text-[var(--muted)] py-6 text-center">
               No matching purchases found.
             </p>
           ) : (
-            <div className="divide-y divide-[var(--line)]">
-              {purchaseLines.map((line) => (
-                <div
-                  key={line.key}
-                  className="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs"
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="font-bold text-sm text-[var(--ink)] truncate">
-                      {line.productName}
-                    </div>
-                    <div className="text-[var(--muted)]">
-                      {line.variantName} · {line.quantity} {line.unitName} · Buyer:{' '}
-                      <strong className="text-[var(--ink)]">{line.buyerName}</strong> (
-                      {line.location})
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <div className="text-right">
-                      <div className="font-bold text-sm text-[var(--ink)]">
-                        {money(line.totalMinor)}
-                      </div>
-                      {line.createdAt && (
-                        <div className="text-[11px] text-[var(--muted)]">
-                          {new Date(line.createdAt).toLocaleDateString()}
+            <div className="overflow-x-auto -mx-2 px-2">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--line)] text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                    <th className="py-2.5 pr-4">Product</th>
+                    <th className="py-2.5 px-3">Qty</th>
+                    <th className="py-2.5 px-3">Buyer</th>
+                    <th className="py-2.5 px-3">Date</th>
+                    <th className="py-2.5 px-3 text-right">Amount</th>
+                    <th className="py-2.5 px-3">Status</th>
+                    <th className="py-2.5 pl-3 text-right">Order</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--line)]">
+                  {purchaseLines.map((line) => (
+                    <tr key={line.key} className="hover:bg-[var(--paper)]/50 transition-colors">
+                      <td className="py-3.5 pr-4">
+                        <div className="font-bold text-sm text-[var(--ink)]">
+                          {line.productName}
                         </div>
-                      )}
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full bg-[var(--peach)] text-[var(--orange)] font-semibold text-[11px]">
-                      {line.status}
-                    </span>
-                    <Link
-                      href={`/seller/orders/${encodeURIComponent(line.orderRef)}`}
-                      className="text-xs font-semibold text-[var(--orange)] hover:underline"
-                    >
-                      {line.orderRef} →
-                    </Link>
-                  </div>
-                </div>
-              ))}
+                        <div className="text-[11px] text-[var(--muted)]">{line.variantName}</div>
+                      </td>
+                      <td className="py-3.5 px-3 whitespace-nowrap text-[var(--ink)]">
+                        {line.quantity} {line.unitName}
+                      </td>
+                      <td className="py-3.5 px-3">
+                        <div className="font-semibold text-[var(--ink)]">{line.buyerName}</div>
+                        <div className="text-[11px] text-[var(--muted)]">{line.location}</div>
+                      </td>
+                      <td className="py-3.5 px-3 whitespace-nowrap text-[var(--muted)]">
+                        {line.createdAt ? new Date(line.createdAt).toLocaleDateString() : '—'}
+                      </td>
+                      <td className="py-3.5 px-3 whitespace-nowrap text-right font-bold text-sm text-[var(--ink)]">
+                        {money(line.totalMinor)}
+                      </td>
+                      <td className="py-3.5 px-3 whitespace-nowrap">
+                        <span className="inline-flex px-2.5 py-1 rounded-full bg-[var(--peach)] text-[var(--orange)] font-semibold text-[11px]">
+                          {line.status}
+                        </span>
+                      </td>
+                      <td className="py-3.5 pl-3 whitespace-nowrap text-right">
+                        <Link
+                          href={`/seller/orders/${encodeURIComponent(line.orderRef)}`}
+                          className="font-semibold text-[var(--orange)] hover:underline"
+                        >
+                          {line.orderRef} →
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </section>
       ) : (
-        <section className={dash.card} aria-label="Product sales and stock">
+        <section className={`${dash.card} overflow-hidden`} aria-label="Product sales and stock">
           {productSummaries.length === 0 ? (
             <p className="text-xs text-[var(--muted)] py-6 text-center">
               No matching products found.
             </p>
           ) : (
-            <div className="divide-y divide-[var(--line)]">
-              {productSummaries.map((p) => (
-                <div
-                  key={p.id}
-                  className="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs"
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="font-bold text-sm text-[var(--ink)] truncate">{p.name}</div>
-                    <div className="text-[var(--muted)]">
-                      {p.soldQty} {p.baseUnit} sold across {p.orderCount} order
-                      {p.orderCount === 1 ? '' : 's'} · {money(p.revenueMinor)} total
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span
-                      className={`px-2.5 py-1 rounded-full font-semibold text-[11px] ${
-                        p.stockLeft <= 0
-                          ? 'bg-rose-500/10 text-rose-600'
-                          : p.stockLeft < 5
-                            ? 'bg-amber-500/15 text-amber-700'
-                            : 'bg-emerald-500/10 text-emerald-700'
-                      }`}
-                    >
-                      {p.stockLeft <= 0
-                        ? 'Out of stock'
-                        : `${p.stockLeft} ${p.baseUnit} left in stock`}
-                    </span>
-                    <Link
-                      href="/inventory"
-                      className="text-xs font-semibold text-[var(--orange)] hover:underline"
-                    >
-                      Manage stock →
-                    </Link>
-                  </div>
-                </div>
-              ))}
+            <div className="overflow-x-auto -mx-2 px-2">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--line)] text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                    <th className="py-2.5 pr-4">Product</th>
+                    <th className="py-2.5 px-3">Sold</th>
+                    <th className="py-2.5 px-3">Orders</th>
+                    <th className="py-2.5 px-3 text-right">Total sales</th>
+                    <th className="py-2.5 px-3">Left in stock</th>
+                    <th className="py-2.5 pl-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--line)]">
+                  {productSummaries.map((p) => (
+                    <tr key={p.id} className="hover:bg-[var(--paper)]/50 transition-colors">
+                      <td className="py-3.5 pr-4 font-bold text-sm text-[var(--ink)]">{p.name}</td>
+                      <td className="py-3.5 px-3 whitespace-nowrap text-[var(--ink)]">
+                        {p.soldQty} {p.baseUnit}
+                      </td>
+                      <td className="py-3.5 px-3 whitespace-nowrap text-[var(--muted)]">
+                        {p.orderCount}
+                      </td>
+                      <td className="py-3.5 px-3 whitespace-nowrap text-right font-bold text-sm text-[var(--ink)]">
+                        {money(p.revenueMinor)}
+                      </td>
+                      <td className="py-3.5 px-3 whitespace-nowrap">
+                        <span
+                          className={`inline-flex px-2.5 py-1 rounded-full font-semibold text-[11px] ${
+                            p.stockLeft <= 0
+                              ? 'bg-rose-500/10 text-rose-600'
+                              : p.stockLeft < 5
+                                ? 'bg-amber-500/15 text-amber-700'
+                                : 'bg-emerald-500/10 text-emerald-700'
+                          }`}
+                        >
+                          {p.stockLeft <= 0 ? 'Out of stock' : `${p.stockLeft} ${p.baseUnit} left`}
+                        </span>
+                      </td>
+                      <td className="py-3.5 pl-3 whitespace-nowrap text-right">
+                        <Link
+                          href="/inventory"
+                          className="font-semibold text-[var(--orange)] hover:underline"
+                        >
+                          Manage stock →
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </section>

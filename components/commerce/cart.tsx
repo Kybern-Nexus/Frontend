@@ -243,7 +243,7 @@ export default function CartWorkspace() {
     queryKey: key,
     enabled: !isInitializing,
     queryFn: async (): Promise<Cart> => (await cartSession<Cart>()) as Cart,
-    gcTime: 0,
+    staleTime: 10_000,
     retry: false,
   });
   const resetGuest = useMutation({

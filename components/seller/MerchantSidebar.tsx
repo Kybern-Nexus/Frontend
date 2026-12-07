@@ -94,7 +94,7 @@ export default function MerchantSidebar() {
       {navItems.map((item) => {
         const Icon = item.icon;
         const badge =
-          item.href === '/notifications'
+          item.href === '/seller/notifications'
             ? unreadNotifications
             : item.href === '/seller/conversations'
               ? unreadMessages

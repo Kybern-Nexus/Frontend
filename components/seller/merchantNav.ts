@@ -64,7 +64,7 @@ export function getMerchantNavItems(
   );
   const isPayouts = pathname === '/seller/payouts';
   const isVerification = pathname === '/seller/verification';
-  const isNotifications = pathname === '/notifications';
+  const isNotifications = pathname === '/seller/notifications' || pathname === '/notifications';
   const isProfile = pathname === '/seller/profile';
   const isHelpActive = pathname === '/seller/help';
 
@@ -118,7 +118,7 @@ export function getMerchantNavItems(
       icon: ShieldCheck,
       active: isVerification,
     },
-    { href: '/notifications', label: 'Notifications', icon: Bell, active: isNotifications },
+    { href: '/seller/notifications', label: 'Notifications', icon: Bell, active: isNotifications },
     { href: '/seller/profile', label: 'Profile', icon: User, active: isProfile },
     {
       href: '/seller/help',
