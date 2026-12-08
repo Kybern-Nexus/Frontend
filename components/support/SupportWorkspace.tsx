@@ -1,5 +1,7 @@
 'use client';
 
+import { pollingInterval } from '@/lib/query-polling';
+
 import { InlineAlert } from '@/components/ui/inline-alert';
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
@@ -59,7 +61,7 @@ function SupportSession({ user }: { user: { id: string } }) {
     enabled: Boolean(user),
     retry: false,
     gcTime: 0,
-    refetchInterval: 30000,
+    refetchInterval: pollingInterval(30000),
     queryFn: async ({ signal }) =>
       (await api.get<Access>('/api/v1/support/access', { signal })).data,
   });

@@ -1,5 +1,7 @@
 'use client';
 
+import { pollingInterval } from '@/lib/query-polling';
+
 import { useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
@@ -24,7 +26,7 @@ export async function markConversationAsRead(conversationId: string): Promise<vo
   }
 }
 
-export function useUnreadConversations() {
+export function useUnreadConversations(poll = false) {
   const { user } = useAuth();
 
   const threadsQuery = useQuery({
@@ -32,7 +34,7 @@ export function useUnreadConversations() {
     queryFn: async () => {
       const res = await api.get<{ items: Thread[]; unread_count?: number }>(
         '/api/v1/conversations',
-        { params: { page: 1, size: 50 } }
+        { params: { page: 1, size: 1 } }
       );
       return {
         items: res.data.items || [],
@@ -40,8 +42,8 @@ export function useUnreadConversations() {
       };
     },
     enabled: Boolean(user?.id),
-    staleTime: 10000,
-    refetchInterval: 15000,
+    staleTime: 30000,
+    refetchInterval: poll ? pollingInterval(60000) : false,
     retry: false,
   });
 

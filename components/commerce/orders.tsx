@@ -1,5 +1,7 @@
 'use client';
 
+import { pollingInterval } from '@/lib/query-polling';
+
 import Modal from '@/components/modal/modal';
 import { InlineAlert } from '@/components/ui/inline-alert';
 import { NotificationListSkeleton } from '@/components/ui/loading-skeletons';
@@ -302,20 +304,17 @@ export default function Orders({ orderId }: { orderId?: string }) {
           params: { page, state: 'all', q: query },
         })
       ).data,
-    retry: (failureCount, error) =>
-      failureCount < 1 &&
-      (!axios.isAxiosError(error) || !error.response || error.response.status >= 500),
+    retry: false,
     staleTime: 15_000,
   });
   const detail = useQuery({
     queryKey: ['checkout-order', user?.id, orderId],
     enabled: Boolean(user) && !isInitializing && Boolean(orderId),
     queryFn: async () => (await api.get<Order>(`${path}/${orderId}`)).data,
-    retry: (failureCount, error) =>
-      failureCount < 1 &&
-      (!axios.isAxiosError(error) || !error.response || error.response.status >= 500),
+    retry: false,
     staleTime: 15_000,
-    refetchInterval: (q) => (q.state.data?.status === 'payment_pending' ? 4000 : 30000),
+    refetchInterval: (q) =>
+      pollingInterval(q.state.data?.status === 'payment_pending' ? 4000 : 30000)(q),
   });
   const validation = useMutation({
     mutationFn: async () => {

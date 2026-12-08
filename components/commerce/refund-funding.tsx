@@ -1,5 +1,7 @@
 'use client';
 
+import { pollingInterval } from '@/lib/query-polling';
+
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
@@ -60,7 +62,7 @@ export function RefundFunding({
             ['queued', 'reading', 'submitting', 'unknown'].includes(i.verification_state)) ||
           (i.funding && !['credited', 'failed', 'expired', 'review'].includes(i.funding.state))
       )
-        ? 5000
+        ? pollingInterval(5000)(q)
         : false,
   });
   const action = useMutation({

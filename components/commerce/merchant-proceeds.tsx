@@ -1,4 +1,6 @@
 'use client';
+
+import { pollingInterval } from '@/lib/query-polling';
 import { InlineAlert } from '@/components/ui/inline-alert';
 import { PageLoadingSkeleton, SkeletonBar } from '@/components/ui/loading-skeletons';
 import { RefundFunding } from './refund-funding';
@@ -63,7 +65,7 @@ function useProceeds() {
     enabled,
     retry: false,
     staleTime: 15_000,
-    refetchInterval: 30000,
+    refetchInterval: pollingInterval(30000),
     queryFn: async () => (await api.get<Summary>(`${base}/proceeds`)).data,
   });
   return { query, enabled, isInitializing };
@@ -165,7 +167,7 @@ export default function MerchantProceeds() {
     enabled,
     retry: false,
     staleTime: 15_000,
-    refetchInterval: 30000,
+    refetchInterval: pollingInterval(30000),
     queryFn: async () => (await api.get<History>(`${base}/payouts`, { params: { page } })).data,
   });
 

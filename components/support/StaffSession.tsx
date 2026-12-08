@@ -1,5 +1,7 @@
 'use client';
 
+import { pollingInterval } from '@/lib/query-polling';
+
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -19,7 +21,7 @@ export default function StaffSession({ children }: { children: (user: Staff) => 
     queryFn: async () => (await api.get<{ user: Staff }>('/api/v1/admin/auth/session')).data,
     retry: false,
     gcTime: 0,
-    refetchInterval: 30000,
+    refetchInterval: pollingInterval(30000),
   });
   const { refetch } = session;
   useEffect(() => {

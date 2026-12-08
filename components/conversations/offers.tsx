@@ -1,4 +1,6 @@
 'use client';
+
+import { pollingInterval } from '@/lib/query-polling';
 import { InlineAlert } from '@/components/ui/inline-alert';
 import { FormEvent, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -161,7 +163,7 @@ export default function Offers({
           `/api/v1/conversations/negotiations/${negotiation.id}/offers?page=${page}`
         )
       ).data,
-    refetchInterval: 10000,
+    refetchInterval: pollingInterval(10000),
     refetchIntervalInBackground: false,
   });
   async function run(action: () => Promise<void>) {

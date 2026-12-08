@@ -138,37 +138,60 @@ export default function PaylukCheckout({
         )
       ).data,
   });
+  const refreshInFlight = useRef<Promise<void> | null>(null);
   const refresh = useCallback(async () => {
-    setRefreshing(true);
-    try {
-      if (orderId) {
-        try {
-          await api.post(`/api/v1/commerce/payluk/orders/${orderId}/sync`, {});
-        } catch {
-          // If sync encounters an issue, fallback to refetching local order
+    if (refreshInFlight.current) return refreshInFlight.current;
+    const pending = (async () => {
+      setRefreshing(true);
+      try {
+        if (orderId) {
+          try {
+            await api.post(`/api/v1/commerce/payluk/orders/${orderId}/sync`, {});
+          } catch {
+            // Read the local order even when provider synchronization is unavailable.
+          }
         }
+        await Promise.all([
+          cache.refetchQueries({ queryKey: ['checkout-order', user?.id, orderId], exact: true }),
+          cache.invalidateQueries({ queryKey: ['checkout-orders'] }),
+        ]);
+      } finally {
+        setRefreshing(false);
       }
-      await Promise.all([
-        cache.refetchQueries({ queryKey: ['checkout-order'] }),
-        cache.invalidateQueries({ queryKey: ['checkout-orders'] }),
-      ]);
+    })();
+    refreshInFlight.current = pending;
+    try {
+      await pending;
     } finally {
-      setRefreshing(false);
+      refreshInFlight.current = null;
     }
-  }, [cache, orderId]);
+  }, [cache, orderId, user?.id]);
 
   useEffect(() => {
     if (!confirming || status === 'paid') return;
     let attempts = 0;
     const maxAttempts = 6;
-    const interval = setInterval(async () => {
-      attempts += 1;
-      await refresh();
-      if (attempts >= maxAttempts) {
-        setConfirming(false);
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = async () => {
+      if (stopped) return;
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        attempts += 1;
+        try {
+          await refresh();
+        } catch {
+          // Retain the order and allow the next bounded status check/manual retry.
+        }
       }
-    }, 4000);
-    return () => clearInterval(interval);
+      if (stopped) return;
+      if (attempts >= maxAttempts) setConfirming(false);
+      else timer = setTimeout(tick, 4000);
+    };
+    timer = setTimeout(tick, 4000);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
   }, [confirming, status, refresh]);
   function launch() {
     setWidgetError('');

@@ -1,5 +1,7 @@
 'use client';
 
+import { queryDefaults } from '@/lib/query-polling';
+
 if (
   typeof window !== 'undefined' &&
   window.crypto &&
@@ -81,7 +83,7 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({ defaultOptions: queryDefaults });
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const router = useRouter();

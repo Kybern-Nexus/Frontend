@@ -1,5 +1,7 @@
 'use client';
 
+import { pollingInterval } from '@/lib/query-polling';
+
 import { InlineAlert } from '@/components/ui/inline-alert';
 import { NotificationListSkeleton, SkeletonBar } from '@/components/ui/loading-skeletons';
 import Modal from '@/components/modal/modal';
@@ -445,7 +447,9 @@ function ThreadWorkspace({
     queryFn: async () =>
       (await api.get<Detail>(`/api/v1/conversations/${ident}?messages_page=${page}`)).data,
     refetchInterval: (query) =>
-      query.state.data?.messages.some((m) => m.assistant_status === 'queued') ? 2000 : 10000,
+      pollingInterval(
+        query.state.data?.messages.some((m) => m.assistant_status === 'queued') ? 2000 : 10000
+      )(query),
     refetchIntervalInBackground: false,
   });
 
@@ -472,7 +476,7 @@ function ThreadWorkspace({
       ).data;
     },
     enabled: !!negotiation?.id,
-    refetchInterval: 10000,
+    refetchInterval: pollingInterval(10000),
     refetchIntervalInBackground: false,
   });
 

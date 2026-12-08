@@ -7,6 +7,7 @@ import { RegistrationProvider } from '../context/registrationContext';
 import MobileNavBar from '@/components/navigation/MobileNavBar';
 import FloatingQuickActions from '@/components/navigation/FloatingQuickActions';
 import { ToastViewport } from '@/components/ui/toast-viewport';
+import UnreadPolling from '@/components/navigation/UnreadPolling';
 import NetworkStatusBanner from '@/components/ui/network-status-banner';
 import { StoreProviderWithQueryClient } from '@/context/storeContext';
 import { AddProductProviderWithQueryClient } from '@/context/addProductContext';
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <RegistrationProvider>
                   <AuthProviderWithQueryClient>
                     <NetworkStatusBanner />
+                    <UnreadPolling />
                     {children}
                     <FloatingQuickActions />
                     <MobileNavBar />

@@ -1,5 +1,7 @@
 'use client';
 
+import { pollingInterval } from '@/lib/query-polling';
+
 import { InlineAlert } from '@/components/ui/inline-alert';
 
 import { useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
@@ -153,7 +155,7 @@ export default function ItemDisputes({
     queryKey: ['item-dispute', principalKey, orderId, ident, page],
     queryFn: async () => (await api.get<Detail>(`${base}/${ident}?messages_page=${page}`)).data,
     enabled: Boolean(ident),
-    refetchInterval: 10000,
+    refetchInterval: pollingInterval(10000),
     refetchIntervalInBackground: false,
   });
   const blocked =

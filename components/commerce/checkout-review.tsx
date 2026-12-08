@@ -1,4 +1,6 @@
 'use client';
+
+import { pollingInterval } from '@/lib/query-polling';
 import { InlineAlert } from '@/components/ui/inline-alert';
 import { PageLoadingSkeleton } from '@/components/ui/loading-skeletons';
 import Link from 'next/link';
@@ -67,7 +69,7 @@ export default function CheckoutReview({ reviewId }: { reviewId: string }) {
       (await api.get<Review>(`/api/v1/commerce/cart/checkouts/${reviewId}`)).data,
     gcTime: 0,
     retry: false,
-    refetchInterval: 30000,
+    refetchInterval: pollingInterval(30000),
   });
   const validation = useMutation({
     mutationKey: ['checkout-validation', user?.id, reviewId],

@@ -1,4 +1,6 @@
 'use client';
+
+import { queryDefaults } from '@/lib/query-polling';
 import { createContext, ReactNode, useContext } from 'react';
 import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -30,7 +32,7 @@ interface AddProductProviderProps {
   children: ReactNode;
 }
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({ defaultOptions: queryDefaults });
 
 export function AddProductProvider({ children }: AddProductProviderProps) {
   const router = useRouter();

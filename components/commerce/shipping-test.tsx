@@ -1,5 +1,7 @@
 'use client';
 
+import { pollingInterval } from '@/lib/query-polling';
+
 import { InlineAlert } from '@/components/ui/inline-alert';
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
@@ -641,7 +643,7 @@ export default function ShippingTest() {
   const [consent, setConsent] = useState(false);
   const overview = useQuery({
     queryKey: ['shipping', user?.id],
-    refetchInterval: 30000,
+    refetchInterval: pollingInterval(30000),
     enabled: Boolean(user) && !isInitializing,
     retry: false,
     gcTime: 0,

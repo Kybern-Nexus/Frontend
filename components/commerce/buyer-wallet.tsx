@@ -1,5 +1,7 @@
 'use client';
 
+import { pollingInterval } from '@/lib/query-polling';
+
 import { InlineAlert } from '@/components/ui/inline-alert';
 import { NotificationListSkeleton } from '@/components/ui/loading-skeletons';
 import { FormEvent, useState } from 'react';
@@ -132,7 +134,7 @@ export default function BuyerWallet() {
           'pending',
         ].includes(w.state)
       )
-        ? 5000
+        ? pollingInterval(5000)(q)
         : false,
   });
   const bankList = useQuery({

@@ -1,10 +1,12 @@
 'use client';
 
+import { pollingInterval } from '@/lib/query-polling';
+
 import { useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 
-export function useUnreadNotifications() {
+export function useUnreadNotifications(poll = false) {
   const { user, isInitializing } = useAuth();
 
   const query = useQuery({
@@ -16,8 +18,8 @@ export function useUnreadNotifications() {
       });
       return res.data.unread_count ?? 0;
     },
-    staleTime: 15000,
-    refetchInterval: 30000,
+    staleTime: 30000,
+    refetchInterval: poll ? pollingInterval(60000) : false,
     retry: false,
   });
 

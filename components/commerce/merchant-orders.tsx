@@ -1,4 +1,6 @@
 'use client';
+
+import { pollingInterval } from '@/lib/query-polling';
 import { InlineAlert } from '@/components/ui/inline-alert';
 import { PageLoadingSkeleton } from '@/components/ui/loading-skeletons';
 import { useState, type FormEvent } from 'react';
@@ -310,7 +312,7 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
     enabled: enabled && Boolean(orderId),
     retry: false,
     staleTime: 15_000,
-    refetchInterval: 30000,
+    refetchInterval: pollingInterval(30000),
     queryFn: async () => (await api.get<Record>(`${path}/${orderId}`)).data,
   });
   const item = detail.data;

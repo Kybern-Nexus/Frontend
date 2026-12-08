@@ -1,5 +1,7 @@
 'use client';
 
+import { pollingInterval } from '@/lib/query-polling';
+
 import { InlineAlert } from '@/components/ui/inline-alert';
 
 import Link from 'next/link';
@@ -559,7 +561,7 @@ export default function RefundCenter({
     queryKey: ['refund-overview', principal, orderId],
     enabled: !!principal,
     queryFn: async () => (await api.get<Overview>(`${path}/refunds`)).data,
-    refetchInterval: 10000,
+    refetchInterval: pollingInterval(10000),
     retry: false,
     gcTime: 0,
   });
