@@ -398,21 +398,33 @@ export default function MerchantProceeds() {
                     </div>
                   </form>
                   {feeQuote && (
-                    <section className={own.notice} aria-label="Review payout fees">
-                      <h3>Review your withdrawal</h3>
+                    <section className={own.quoteCard} aria-label="Review payout fees">
+                      <div className={own.quoteHeader}>
+                        <h3>Review your withdrawal</h3>
+                        {feeQuote.state !== 'unknown' &&
+                          feeQuote.state !== 'consumed' &&
+                          feeQuote.state !== 'review' && (
+                            <span className={own.quoteBadge}>
+                              Valid until {new Date(feeQuote.expires_at).toLocaleTimeString()}
+                            </span>
+                          )}
+                      </div>
                       {feeQuote.state === 'unknown' ? (
-                        <>
+                        <div className={own.quoteFooter}>
                           <p>
                             The provider fee is not confirmed yet. No withdrawal has been executed.
                           </p>
-                          <button
-                            type="button"
-                            disabled={isSubmitting}
-                            onClick={() => void refreshQuote()}
-                          >
-                            Check fee quote
-                          </button>
-                        </>
+                          <div className={own.quoteActions}>
+                            <button
+                              type="button"
+                              className={own.payoutSubmitBtn}
+                              disabled={isSubmitting}
+                              onClick={() => void refreshQuote()}
+                            >
+                              Check fee quote
+                            </button>
+                          </div>
+                        </div>
                       ) : feeQuote.state === 'consumed' ? (
                         <p>
                           This withdrawal has already been requested. Check your payout history
@@ -422,37 +434,45 @@ export default function MerchantProceeds() {
                         <p>This quote requires review. No withdrawal has been executed.</p>
                       ) : (
                         <>
-                          <p>To your bank: {amount(feeQuote.bank_net_minor)}</p>
-                          <p>Provider withdrawal fee: {amount(feeQuote.fee_minor)}</p>
-                          <p>
-                            <strong>
-                              Total from your proceeds: {amount(feeQuote.amount_minor)}
-                            </strong>
-                          </p>
-                          <p>
-                            Quote valid until {new Date(feeQuote.expires_at).toLocaleTimeString()}.
-                          </p>
+                          <div className={own.quoteBreakdown}>
+                            <div className={own.quoteRow}>
+                              <span>To your bank</span>
+                              <span>{amount(feeQuote.bank_net_minor)}</span>
+                            </div>
+                            <div className={own.quoteRow}>
+                              <span>Provider withdrawal fee</span>
+                              <span>{amount(feeQuote.fee_minor)}</span>
+                            </div>
+                            <div className={own.quoteTotal}>
+                              <span>Total from your proceeds</span>
+                              <span>{amount(feeQuote.amount_minor)}</span>
+                            </div>
+                          </div>
                           {feeQuote.expired || quoteExpired ? (
-                            <p>This quote has expired. Request a fresh fee quote.</p>
+                            <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>
+                              This quote has expired. Request a fresh fee quote above.
+                            </p>
                           ) : feeQuote.confirmation_required ? (
-                            <>
-                              <label>
+                            <div className={own.quoteFooter}>
+                              <label className={own.quoteConsent}>
                                 <input
                                   type="checkbox"
                                   checked={feeConsent}
                                   onChange={(e) => setFeeConsent(e.target.checked)}
-                                />{' '}
-                                I agree to this fee and total deduction.
+                                />
+                                <span>I agree to this fee and total deduction.</span>
                               </label>
-                              <button
-                                type="button"
-                                className={own.payoutSubmitBtn}
-                                disabled={isSubmitting || !feeConsent}
-                                onClick={() => void confirmPayout()}
-                              >
-                                {isSubmitting ? 'Confirming…' : 'Confirm withdrawal'}
-                              </button>
-                            </>
+                              <div className={own.quoteActions}>
+                                <button
+                                  type="button"
+                                  className={own.payoutSubmitBtn}
+                                  disabled={isSubmitting || !feeConsent}
+                                  onClick={() => void confirmPayout()}
+                                >
+                                  {isSubmitting ? 'Confirming…' : 'Confirm withdrawal'}
+                                </button>
+                              </div>
+                            </div>
                           ) : (
                             <>
                               <p>

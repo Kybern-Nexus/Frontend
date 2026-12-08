@@ -24,11 +24,102 @@
 }
 .notice {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--peach);
-  padding: 18px;
-  line-height: 1.7;
+  padding: 20px;
+  line-height: 1.6;
+  margin-top: 20px;
   margin-bottom: 20px;
+}
+.quoteCard {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 20px;
+  margin-top: 20px;
+  margin-bottom: 20px;
+}
+.quoteHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.quoteHeader h3 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+.quoteBadge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.quoteBreakdown {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.quoteRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.quoteRow strong,
+.quoteRow span:last-child {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.quoteTotal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.quoteFooter {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.quoteConsent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+}
+.quoteConsent input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--action-bg, #ac4d08);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.quoteActions {
+  display: flex;
+  justify-content: flex-end;
 }
 .history {
   display: grid;
