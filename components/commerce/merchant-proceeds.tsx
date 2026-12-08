@@ -573,45 +573,67 @@ export default function MerchantProceeds() {
                 {history.data.items.length === 0 ? (
                   <p>No payout requests on this page.</p>
                 ) : (
-                  history.data.items.map((row) => (
-                    <article
-                      className={own.row}
-                      key={row.id}
-                      aria-label={`Payout ${row.reference}`}
-                    >
-                      <div>
-                        <strong>{row.reference}</strong>
-                        <p>{new Date(row.created_at).toLocaleString()}</p>
-                        <p>{states[row.state] ?? 'Status requires review'}</p>
+                  history.data.items.map((row) => {
+                    const statusText = states[row.state] ?? 'Status requires review';
+                    const isPaid = row.state === 'paid' || row.state === 'settled';
+                    return (
+                      <article
+                        className={own.row}
+                        key={row.id}
+                        aria-label={`Payout ${row.reference}`}
+                      >
+                        <div className={own.rowTop}>
+                          <div>
+                            <div className={own.rowRef}>{row.reference}</div>
+                            <div className={own.rowDate}>
+                              {new Date(row.created_at).toLocaleString()}
+                            </div>
+                          </div>
+                          <span
+                            className={`${own.rowStatus} ${
+                              isPaid ? own.rowStatusSuccess : own.rowStatusWarn
+                            }`}
+                          >
+                            {statusText}
+                          </span>
+                        </div>
+                        <dl className={own.rowMetrics}>
+                          <div className={own.rowMetric}>
+                            <dt>To your bank</dt>
+                            <dd>{amount(row.bank_net_minor)}</dd>
+                          </div>
+                          <div className={own.rowMetric}>
+                            <dt>Provider fee</dt>
+                            <dd>{amount(row.fee_minor)}</dd>
+                          </div>
+                          <div className={own.rowMetric}>
+                            <dt>Total deducted</dt>
+                            <dd>{amount(row.amount_minor)}</dd>
+                          </div>
+                          {row.returned_minor !== null && (
+                            <div className={own.rowMetric}>
+                              <dt>Returned amount</dt>
+                              <dd>{amount(row.returned_minor)}</dd>
+                            </div>
+                          )}
+                        </dl>
                         {row.reconciliation_required && (
-                          <p role="status">
+                          <p className={own.rowNote} role="status">
                             Financial review required. This record does not authorize another
                             payout.
                           </p>
                         )}
                         {row.restoration_pending && (
-                          <p>Return to proceeds is awaiting confirmation.</p>
+                          <p className={own.rowNote}>
+                            Return to proceeds is awaiting confirmation.
+                          </p>
                         )}
                         {row.execution_status === 'waiting_provider' && (
-                          <p>Waiting for the financial provider.</p>
+                          <p className={own.rowNote}>Waiting for the financial provider.</p>
                         )}
-                      </div>
-                      <dl>
-                        <dt>Requested</dt>
-                        <dd>{amount(row.amount_minor)}</dd>
-                        <dt>Quoted provider fee</dt>
-                        <dd>{amount(row.fee_minor)}</dd>
-                        <dt>Quoted bank amount</dt>
-                        <dd>{amount(row.bank_net_minor)}</dd>
-                        {row.returned_minor !== null && (
-                          <>
-                            <dt>Provider-confirmed returned amount</dt>
-                            <dd>{amount(row.returned_minor)}</dd>
-                          </>
-                        )}
-                      </dl>
-                    </article>
-                  ))
+                      </article>
+                    );
+                  })
                 )}
                 <div className={own.actions} aria-label="Payout history pages">
                   <button disabled={page === 1} onClick={() => setPage(page - 1)}>

@@ -126,17 +126,77 @@
   gap: 16px;
 }
 .row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
-  padding: 22px 0;
-  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper);
 }
-.row strong {
+.rowTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rowRef {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
-.row p {
-  margin-top: 8px;
+.rowDate {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.rowStatus {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.rowStatusSuccess {
+  color: var(--green, #16a34a);
+  border-color: rgba(22, 163, 74, 0.35);
+}
+.rowStatusWarn {
+  color: var(--orange, #ea6f08);
+  border-color: rgba(234, 111, 8, 0.35);
+}
+.rowMetrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  margin: 0;
+}
+.rowMetric dt {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.rowMetric dd {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.rowNote {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
 }
 .actions {
   display: flex;
