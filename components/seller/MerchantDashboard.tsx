@@ -491,7 +491,11 @@ export default function MerchantDashboard() {
               <div className={styles.dashKpiFoot}>
                 <span>Released</span>
                 <span className={styles.dashTagSoft}>
-                  {financial?.withdrawals_enabled ? 'Payouts enabled' : 'Setup needed'}
+                  {kycReviewNeeded
+                    ? 'Under review'
+                    : financial?.withdrawals_enabled
+                      ? 'Payouts enabled'
+                      : 'Setup needed'}
                 </span>
               </div>
             </Link>
@@ -576,16 +580,22 @@ export default function MerchantDashboard() {
                   <div className={styles.dashKycNode} aria-hidden="true">
                     3
                   </div>
-                  <div className={styles.dashKycStepName}>Payout verification</div>
+                  <div className={styles.dashKycStepName}>
+                    {kycReviewNeeded ? 'Financial review' : 'Payout readiness'}
+                  </div>
                 </div>
               </div>
 
               <div className={styles.dashKycActions}>
                 <Link href="/seller/verification" className={styles.dashKycCta}>
-                  {kycReviewNeeded ? 'Check status →' : 'Verify bank →'}
+                  {kycReviewNeeded ? 'Review details →' : 'Verify bank →'}
                 </Link>
                 <span className={styles.dashKycProgress}>
-                  {bankConfigured ? '2 of 3 complete' : '1 of 3 complete'}
+                  {kycReviewNeeded
+                    ? 'Bank confirmed · review pending'
+                    : bankConfigured
+                      ? '2 of 3 complete'
+                      : '1 of 3 complete'}
                 </span>
               </div>
             </section>

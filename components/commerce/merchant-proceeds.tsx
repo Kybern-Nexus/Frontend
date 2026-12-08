@@ -9,6 +9,7 @@ import axios from 'axios';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import dashboard from '@/components/seller/MerchantDashboard.module.css';
+import PayoutReviewNotice from '@/components/seller/PayoutReviewNotice';
 import MerchantBenefits from '@/components/seller/MerchantBenefits';
 import { formatProceedsMoney as amount } from '@/lib/proceeds';
 import styles from './checkout.module.css';
@@ -495,10 +496,18 @@ export default function MerchantProceeds() {
                         ? 'Bank account confirmation required'
                         : 'Withdrawals are not available yet'}
                   </h3>
-                  <p>
-                    {eligibility.data?.message ||
-                      'Verify your payout bank account to enable withdrawals.'}
-                  </p>
+                  {eligibility.data?.status === 'review_required' ? (
+                    <PayoutReviewNotice
+                      storeName={eligibility.data.store_name}
+                      refresh={() => eligibility.refetch()}
+                      busy={eligibility.isFetching}
+                    />
+                  ) : (
+                    <p>
+                      {eligibility.data?.message ||
+                        'Verify your payout bank account to enable withdrawals.'}
+                    </p>
+                  )}
                   {eligibility.data?.status !== 'review_required' &&
                     eligibility.data?.bank_setup_available && (
                       <div className="mt-3">

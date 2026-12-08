@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import MerchantVerification from '../../../components/seller/MerchantVerification';
 import MerchantBenefits from '../../../components/seller/MerchantBenefits';
 import Orders from '../../../components/commerce/orders';
 import { PurchaseReviews } from '../../../components/reviews/reviews';
@@ -36,7 +37,9 @@ function DialogSelect() {
   );
 }
 const screen =
-  location.pathname === '/staff-native' ? (
+  location.pathname === '/merchant-verification' ? (
+    <MerchantVerification />
+  ) : location.pathname === '/staff-native' ? (
     <StaffSession>{() => <h2>Assigned support workspace</h2>}</StaffSession>
   ) : location.pathname === '/merchant-benefits' ? (
     <MerchantBenefits />

@@ -284,3 +284,47 @@ test('support uses native staff authentication and never marketplace refresh', a
   await expect(page.getByRole('button', { name: 'Sign in to support' })).toBeVisible();
   expect(unexpected).toEqual([]);
 });
+
+test('confirmed bank with a financial hold offers review help rather than another verification task', async ({
+  page,
+}) => {
+  await page.route('**/api/v1/commerce/payouts/eligibility', (r) =>
+    r.fulfill({
+      json: {
+        store_name: 'Example Shop',
+        status: 'review_required',
+        withdrawals_enabled: false,
+        bank_setup_available: true,
+        profile_ready: true,
+        verification_available: true,
+        bank: {
+          id: 'private-bank-record',
+          state: 'confirmed',
+          current: true,
+          expired: false,
+          owner_type: 'individual',
+          account_name: 'Example Seller',
+          account_last_four: '1234',
+          bank_name: 'Example Bank',
+        },
+        message: 'Financial reconciliation required',
+      },
+    })
+  );
+  await page.route('**/api/v1/commerce/payouts/setup/banks', (r) =>
+    r.fulfill({ json: { banks: [] } })
+  );
+  await page.goto('/merchant-verification');
+  await expect(page.getByText('Details confirmed', { exact: true })).toBeVisible();
+  await expect(page.getByText('Financial review', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Contact MartsPlaza support' })).toHaveAttribute(
+    'href',
+    /^mailto:support@martsplaza.com\?subject=/
+  );
+  await expect(
+    page.getByText(/You do not need to complete another identity or business/)
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Check review status' })).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('private-bank-record');
+  await expect(page.locator('body')).not.toContainText('2 of 3 complete');
+});

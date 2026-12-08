@@ -8,6 +8,7 @@ import { ArrowLeft, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import styles from './MerchantDashboard.module.css';
+import PayoutReviewNotice from './PayoutReviewNotice';
 import MerchantBankSetup, { type BankSetupStatus } from './MerchantBankSetup';
 
 interface EligibilityData extends BankSetupStatus {
@@ -87,7 +88,7 @@ export default function MerchantVerification() {
                 {eligibilityQuery.data?.withdrawals_enabled
                   ? 'Bank confirmed'
                   : eligibilityQuery.data?.status === 'review_required'
-                    ? 'Review needed'
+                    ? 'Financial review'
                     : eligibilityQuery.data?.bank_setup_available
                       ? 'Setup pending'
                       : 'Unavailable'}
@@ -107,6 +108,14 @@ export default function MerchantVerification() {
                   Try again
                 </button>
               </InlineAlert>
+            ) : eligibilityQuery.data?.status === 'review_required' ? (
+              <div className="mb-5">
+                <PayoutReviewNotice
+                  storeName={eligibilityQuery.data.store_name}
+                  refresh={() => eligibilityQuery.refetch()}
+                  busy={eligibilityQuery.isFetching}
+                />
+              </div>
             ) : (
               <p role="status" className="text-xs text-[var(--muted)] mb-5">
                 {eligibilityQuery.data?.message}

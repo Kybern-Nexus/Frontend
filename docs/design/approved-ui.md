@@ -766,3 +766,11 @@ Seller listing usability amendment (2026-12-07): see
 [seller listing evidence](seller-listing-usability/README.md). This preserves the
 approved workspace styling while progressively disclosing product variations,
 product codes and advanced selling-unit settings.
+
+## Payout financial review recovery (2026-12-08)
+
+Retain the merchant bank/proceeds/dashboard layout. A confirmed payout bank with
+an independent financial hold must stay shown as confirmed; label the remaining
+step Financial review, provide support contact and a status refresh, and do not
+imply another KYC/CAC task. `PayoutReviewNotice` shares that guidance between
+verification and proceeds views. No review notice enables withdrawal locally.
