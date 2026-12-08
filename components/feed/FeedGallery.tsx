@@ -103,7 +103,7 @@ export default function FeedGallery({ product, priority = false }: FeedGalleryPr
                         ? ({ src, width }) =>
                             src.replace(
                               /\/(320|768|1600)\.webp$/,
-                              `/${width <= 320 ? 320 : width <= 768 ? 768 : 1600}.webp`
+                              `/${width <= 0 ? 1600 : width <= 320 ? 320 : width <= 768 ? 768 : 1600}.webp`
                             )
                         : undefined
                     }

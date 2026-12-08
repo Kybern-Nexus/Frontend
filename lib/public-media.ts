@@ -30,6 +30,6 @@ export function publicImageLoader({ src, width }: { src: string; width: number }
   if (!path) return '/assets/product-placeholder.svg';
   return path.replace(
     /\/(320|768|1600)\.webp$/,
-    `/${width <= 320 ? 320 : width <= 768 ? 768 : 1600}.webp`
+    `/${width <= 0 ? 1600 : width <= 320 ? 320 : width <= 768 ? 768 : 1600}.webp`
   );
 }
