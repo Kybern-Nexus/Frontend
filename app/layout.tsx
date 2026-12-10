@@ -30,12 +30,56 @@ const inter = Inter({
   preload: false,
 });
 export const metadata: Metadata = {
-  title: 'MartsPlaza',
+  title: {
+    default: 'MartsPlaza | Discover, Connect, Buy & Sell in Nigeria',
+    template: '%s | MartsPlaza',
+  },
   description:
-    'Discover independent stores, talk price with Marts, and shop directly with merchants on MartsPlaza.',
+    'MartsPlaza is a Nigerian digital marketplace built around people. Discover products, connect with real stores, shop with confidence and grow your business.',
+  applicationName: 'MartsPlaza',
+  keywords: [
+    'MartsPlaza',
+    'MartsPlaza Nigeria',
+    'Online marketplace in Nigeria',
+    'Nigerian digital marketplace',
+    'Social commerce platform in Nigeria',
+    'Online shopping in Nigeria',
+    'discover local stores',
+    'Sell online in Nigeria',
+    'marketplace for small businesses',
+    'Create an online store in Nigeria',
+    'Find local businesses in Nigeria',
+    'Online marketplace with price negotiation',
+    'E-commerce platform for Nigerian businesses',
+  ],
   metadataBase: siteOrigin(),
-  robots: { index: indexingEnabled(), follow: indexingEnabled() },
-  openGraph: { siteName: 'MartsPlaza', type: 'website' },
+  alternates: { canonical: '/' },
+  robots: {
+    index: indexingEnabled(),
+    follow: indexingEnabled(),
+    googleBot: {
+      index: indexingEnabled(),
+      follow: indexingEnabled(),
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+  openGraph: {
+    title: 'MartsPlaza | Discover, Connect, Buy & Sell in Nigeria',
+    description:
+      'MartsPlaza is a Nigerian digital marketplace built around people. Discover products, connect with real stores, shop with confidence and grow your business.',
+    siteName: 'MartsPlaza',
+    locale: 'en_NG',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'MartsPlaza | Discover, Connect, Buy & Sell in Nigeria',
+    description:
+      'MartsPlaza is a Nigerian digital marketplace built around people. Discover products, connect with real stores, shop with confidence and grow your business.',
+    creator: '@martsplaza',
+  },
   icons: {
     icon: '/favicon.ico',
   },
@@ -43,6 +87,37 @@ export const metadata: Metadata = {
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const origin = siteOrigin()?.origin ?? 'https://martsplaza.com';
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': `${origin}/#organization`,
+        name: 'MartsPlaza',
+        url: `${origin}/`,
+        logo: `${origin}/favicon.ico`,
+        description:
+          'A people-first digital marketplace connecting shoppers, merchants and businesses in Nigeria.',
+        slogan: 'Good finds. Real connections.',
+        areaServed: { '@type': 'Country', name: 'Nigeria' },
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${origin}/#website`,
+        url: `${origin}/`,
+        name: 'MartsPlaza',
+        publisher: { '@id': `${origin}/#organization` },
+        inLanguage: 'en-NG',
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${origin}/?q={search_term_string}`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+    ],
+  };
+
   return (
     <html
       lang="en"
@@ -51,6 +126,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <head>
         <link rel="icon" type="image/png" href="/favicon.png" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
       </head>
       <body className="jakarta bg-[var(--paper)] text-[var(--ink)] antialiased transition-colors duration-200">
         <ThemeProvider>
