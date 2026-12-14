@@ -4,6 +4,7 @@ import React, { Suspense } from 'react';
 import PlatformHeader from '@/components/navigation/PlatformHeader';
 import PlatformFooter from '@/components/navigation/PlatformFooter';
 import MerchantSidebar from './MerchantSidebar';
+import FulfilmentReadinessBanner from './FulfilmentReadinessBanner';
 import styles from './MerchantDashboard.module.css';
 
 export default function MerchantWorkspaceShell({ children }: { children: React.ReactNode }) {
@@ -17,6 +18,7 @@ export default function MerchantWorkspaceShell({ children }: { children: React.R
           <MerchantSidebar />
         </Suspense>
         <main className={styles.workspaceMain}>
+          <FulfilmentReadinessBanner />
           {children}
           <div className="mt-12">
             <PlatformFooter />
