@@ -292,7 +292,7 @@ function PickerForm({
                 />
               </label>
               <label>
-                Delivery address
+                Street, road, or estate name
                 <input
                   name="line"
                   value={line}
@@ -300,6 +300,7 @@ function PickerForm({
                   required
                   minLength={8}
                   maxLength={300}
+                  placeholder="e.g. 24 Admiralty Way, Lekki Phase 1"
                   autoComplete="shipping street-address"
                 />
               </label>

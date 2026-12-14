@@ -34,6 +34,7 @@ export type DeliveryAddress = {
   recipient: string;
   phone: string;
   line: string;
+  landmark?: string;
   city: string;
   state: string;
   country: 'NG';

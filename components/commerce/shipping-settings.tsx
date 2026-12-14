@@ -13,6 +13,7 @@ type Origin = {
   recipient: string;
   phone: string;
   line: string;
+  landmark?: string;
   city: string;
   state: string;
   country: 'NG';
@@ -175,7 +176,8 @@ function ShippingForm({
             [
               ['recipient', 'Contact name'],
               ['phone', 'Nigerian phone number'],
-              ['line', 'Street address and landmark'],
+              ['line', 'Street, road, or estate name'],
+              ['landmark', 'Shop, flat, or nearby landmark (optional)'],
               ['city', 'City'],
               ['state', 'State'],
             ] as const
@@ -183,14 +185,14 @@ function ShippingForm({
             <label
               key={key}
               className={`block text-xs font-semibold text-[var(--ink)] ${
-                key === 'line' ? 'sm:col-span-2' : ''
+                key === 'line' || key === 'landmark' ? 'sm:col-span-2' : ''
               }`}
             >
               {label}
               <input
                 className={input}
                 required
-                value={origin[key]}
+                value={origin[key] ?? ''}
                 minLength={key === 'line' ? 8 : 2}
                 maxLength={key === 'line' ? 300 : 100}
                 type={key === 'phone' ? 'tel' : 'text'}
