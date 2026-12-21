@@ -109,8 +109,12 @@ function data(event: FormEvent<HTMLFormElement>) {
 }
 
 function ProductPhotos({ product: p, run }: { product: Product; run: Run }) {
-  const pendingUpload = useRef<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const photos = p.images ?? [];
+  const remainingSlots = Math.max(0, MAX_PRODUCT_PHOTOS - photos.length);
+
   function arrange(order: typeof photos) {
     void run(async () => {
       await api.patch(`/api/v1/media/merchant/products/${p.id}/gallery`, {
@@ -118,6 +122,54 @@ function ProductPhotos({ product: p, run }: { product: Product; run: Run }) {
         asset_ids: order.map((photo) => photo.id),
         cover_id: order[0]?.id ?? null,
       });
+    });
+  }
+
+  function uploadFiles(rawFiles: File[]) {
+    if (!rawFiles.length || remainingSlots <= 0) return;
+    setUploadNotice(null);
+
+    const validFiles: File[] = [];
+    const skipped: string[] = [];
+    for (const file of rawFiles) {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        skipped.push(`${file.name} (unsupported format)`);
+        continue;
+      }
+      if (file.size > 8 * 1024 * 1024) {
+        skipped.push(`${file.name} (over 8 MiB)`);
+        continue;
+      }
+      validFiles.push(file);
+    }
+
+    const batch = validFiles.slice(0, remainingSlots);
+    if (validFiles.length > remainingSlots) {
+      skipped.push(
+        `${validFiles.length - remainingSlots} extra file(s) skipped (max ${MAX_PRODUCT_PHOTOS} photos)`
+      );
+    }
+    if (skipped.length > 0) {
+      setUploadNotice(skipped.join('; '));
+    }
+    if (!batch.length) return;
+
+    void run(async () => {
+      let version = p.version;
+      try {
+        for (let i = 0; i < batch.length; i += 1) {
+          setUploadProgress(`Uploading photo ${i + 1} of ${batch.length}…`);
+          const payload = new FormData();
+          payload.append('file', batch[i]);
+          payload.append('command_id', crypto.randomUUID());
+          payload.append('expected_version', String(version));
+          await api.post(`/api/v1/media/merchant/products/${p.id}`, payload);
+          version += 1;
+        }
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      } finally {
+        setUploadProgress(null);
+      }
     });
   }
   return (
@@ -213,33 +265,33 @@ function ProductPhotos({ product: p, run }: { product: Product; run: Run }) {
       </ol>
       <form
         onSubmit={(event) => {
-          const payload = data(event);
-          if (!pendingUpload.current) pendingUpload.current = crypto.randomUUID();
-          payload.set('command_id', pendingUpload.current);
-          payload.set('expected_version', String(p.version));
-          void run(async () => {
-            await api.post(`/api/v1/media/merchant/products/${p.id}`, payload);
-            pendingUpload.current = null;
-          });
+          event.preventDefault();
+          const files = fileInputRef.current?.files ? Array.from(fileInputRef.current.files) : [];
+          uploadFiles(files);
         }}
         className="space-y-2"
       >
         <label className="block">
-          Product photo (JPEG, PNG or WebP; up to 8 MiB)
+          Product photos — select multiple at once or add one by one (JPEG, PNG or WebP; up to 8 MiB
+          each, {remainingSlots} slot{remainingSlots === 1 ? '' : 's'} left)
           <input
+            ref={fileInputRef}
             className={field}
             type="file"
             name="file"
+            multiple
             accept="image/jpeg,image/png,image/webp"
             required
-            disabled={photos.length >= MAX_PRODUCT_PHOTOS}
-            onChange={() => {
-              pendingUpload.current = null;
-            }}
+            disabled={remainingSlots <= 0 || Boolean(uploadProgress)}
           />
         </label>
-        <button className={button} disabled={photos.length >= MAX_PRODUCT_PHOTOS}>
-          Upload photo
+        {uploadNotice && (
+          <p role="status" className="text-sm">
+            {uploadNotice}
+          </p>
+        )}
+        <button className={button} disabled={remainingSlots <= 0 || Boolean(uploadProgress)}>
+          {uploadProgress ?? 'Upload selected photos'}
         </button>
       </form>
     </section>

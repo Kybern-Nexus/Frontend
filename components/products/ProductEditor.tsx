@@ -286,6 +286,7 @@ function ProductEditorForm({
   // Status & Submission
   const storeName = store.data?.store_name || 'Your store';
   const [submitting, setSubmitting] = useState(false);
+  const [photoUploadProgress, setPhotoUploadProgress] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [partial, setPartial] = useState<string | null>(null);
   const [uncertain, setUncertain] = useState(false);
@@ -298,9 +299,8 @@ function ProductEditorForm({
     setSubCategory('');
   };
 
-  const handlePhotoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    if (!files || files.length === 0) return;
+  const addPhotoFiles = (rawFiles: File[]) => {
+    if (!rawFiles.length) return;
 
     const availableSlots = MAX_PRODUCT_PHOTOS - images.length;
     if (availableSlots <= 0) {
@@ -308,8 +308,8 @@ function ProductEditorForm({
       return;
     }
 
-    const fileList = Array.from(files).slice(0, availableSlots);
-    if (files.length > availableSlots) {
+    const fileList = rawFiles.slice(0, availableSlots);
+    if (rawFiles.length > availableSlots) {
       notify.info(`Added ${availableSlots} photos (maximum of 10 reached).`);
     }
 
@@ -331,7 +331,21 @@ function ProductEditorForm({
     if (newItems.length > 0) {
       setImages((prev) => [...prev, ...newItems]);
     }
+  };
+
+  const handlePhotoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
+    addPhotoFiles(Array.from(files));
     event.target.value = '';
+  };
+
+  const handlePhotoDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const files = event.dataTransfer?.files;
+    if (files && files.length > 0) {
+      addPhotoFiles(Array.from(files));
+    }
   };
 
   const removePhoto = (index: number) => {
@@ -375,35 +389,43 @@ function ProductEditorForm({
 
   const savePhotos = async (productId: string, initialVersion: number) => {
     let version = initialVersion;
-    for (const assetId of deletedAssetIds) {
-      await api.delete(`/api/v1/media/merchant/products/${productId}/photos/${assetId}`, {
-        params: { expected_version: version },
-      });
-      version += 1;
-    }
-    const ids: string[] = [];
-    for (const image of images) {
-      if (image.file) {
-        const form = new FormData();
-        form.append('file', image.file);
-        form.append('expected_version', String(version));
-        form.append('command_id', crypto.randomUUID());
-        const uploaded = (await api.post(`/api/v1/media/merchant/products/${productId}`, form))
-          .data;
-        ids.push(uploaded.id);
+    const newUploads = images.filter((img) => Boolean(img.file));
+    let uploadedCount = 0;
+    try {
+      for (const assetId of deletedAssetIds) {
+        await api.delete(`/api/v1/media/merchant/products/${productId}/photos/${assetId}`, {
+          params: { expected_version: version },
+        });
         version += 1;
-      } else if (image.id) ids.push(image.id);
+      }
+      const ids: string[] = [];
+      for (const image of images) {
+        if (image.file) {
+          uploadedCount += 1;
+          setPhotoUploadProgress(`Uploading photo ${uploadedCount} of ${newUploads.length}…`);
+          const form = new FormData();
+          form.append('file', image.file);
+          form.append('expected_version', String(version));
+          form.append('command_id', crypto.randomUUID());
+          const uploaded = (await api.post(`/api/v1/media/merchant/products/${productId}`, form))
+            .data;
+          ids.push(uploaded.id);
+          version += 1;
+        } else if (image.id) ids.push(image.id);
+      }
+      if (ids.length) {
+        const cover = ids[Math.min(coverIndex, ids.length - 1)];
+        await api.patch(`/api/v1/media/merchant/products/${productId}/gallery`, {
+          expected_version: version,
+          asset_ids: [cover, ...ids.filter((id) => id !== cover)],
+          cover_id: cover,
+        });
+        version += 1;
+      }
+      return version;
+    } finally {
+      setPhotoUploadProgress(null);
     }
-    if (ids.length) {
-      const cover = ids[Math.min(coverIndex, ids.length - 1)];
-      await api.patch(`/api/v1/media/merchant/products/${productId}/gallery`, {
-        expected_version: version,
-        asset_ids: [cover, ...ids.filter((id) => id !== cover)],
-        cover_id: cover,
-      });
-      version += 1;
-    }
-    return version;
   };
 
   useEffect(() => {
@@ -784,9 +806,16 @@ function ProductEditorForm({
                 alt="Product cover preview"
                 className={styles.coverImagePreview}
               />
-              <div className={styles.uploadMeta}>
+              <div
+                className={styles.uploadMeta}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={handlePhotoDrop}
+              >
                 <strong>Clear photos make a great impression.</strong>
-                <p>Upload up to 10 photos. JPG, PNG or WebP up to 8 MB each.</p>
+                <p>
+                  Select or drag multiple photos at once (up to 10 total), or add one by one. JPG,
+                  PNG or WebP up to 8 MB each.
+                </p>
                 <label className={styles.uploadBtn}>
                   <span>+</span> Add product photos
                   <input
@@ -798,9 +827,11 @@ function ProductEditorForm({
                   />
                 </label>
                 <span className={styles.photoStatus}>
-                  {images.length > 0
-                    ? `${images.length} of 10 photos added. Click any photo below to set as cover.`
-                    : 'Add up to 10 photos. First photo is the cover.'}
+                  {photoUploadProgress
+                    ? photoUploadProgress
+                    : images.length > 0
+                      ? `${images.length} of 10 photos added. Click any photo below to set as cover.`
+                      : 'Add up to 10 photos. First photo is the cover.'}
                 </span>
               </div>
             </div>
