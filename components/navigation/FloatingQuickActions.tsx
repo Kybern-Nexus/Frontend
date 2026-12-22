@@ -29,11 +29,13 @@ export default function FloatingQuickActions() {
   const isHidden = isAuthRoute || isMerchantWorkspaceRoute(pathname);
 
   const cartQuery = useQuery({
-    queryKey: ['cart'],
+    queryKey: ['market-cart', user?.id ?? 'guest'],
     queryFn: async () => {
-      const response = await api.get<{ item_count?: number; items?: unknown[] }>(
-        '/api/v1/commerce/cart'
-      );
+      const response = await api.get<{
+        stores?: Array<{ items?: unknown[] }>;
+        item_count?: number;
+        items?: unknown[];
+      }>('/api/v1/commerce/cart');
       return response.data;
     },
     enabled: Boolean(user) && !isHidden,
@@ -43,12 +45,25 @@ export default function FloatingQuickActions() {
 
   if (isHidden) return null;
 
-  const cartCount =
-    typeof cartQuery.data?.item_count === 'number'
+  const cartCount = Array.isArray(cartQuery.data?.stores)
+    ? cartQuery.data.stores.reduce(
+        (sum, storeGroup) => sum + (Array.isArray(storeGroup.items) ? storeGroup.items.length : 0),
+        0
+      )
+    : typeof cartQuery.data?.item_count === 'number'
       ? cartQuery.data.item_count
       : Array.isArray(cartQuery.data?.items)
         ? cartQuery.data.items.length
         : 0;
+
+  const handleScrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.querySelectorAll('main, section').forEach((el) => {
+      if (el.scrollTop > 0) {
+        el.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+  };
 
   const messagesHref = '/messages';
 
@@ -60,7 +75,7 @@ export default function FloatingQuickActions() {
       <button
         type="button"
         aria-label="Scroll to top"
-        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        onClick={handleScrollToTop}
         className="w-11 h-11 rounded-full bg-gradient-to-br from-[#d96c06] to-[#c48d06] text-white shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer"
       >
         <ArrowUp className="w-5 h-5 stroke-[2.2]" />

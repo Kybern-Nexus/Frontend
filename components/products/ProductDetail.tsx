@@ -210,7 +210,14 @@ function ProductPhoto({ sources, name }: { sources: string[]; name: string }) {
 }
 export default function ProductDetail({ item }: { item: ProductDetailData }) {
   const initialVariant =
-    item.variants.find((variant) => variant.available && firstUnit(variant)) ?? item.variants[0];
+    item.variants.find(
+      (variant) =>
+        variant.available &&
+        firstUnit(variant) &&
+        (variant.is_default || (item.default_variant_id && variant.id === item.default_variant_id))
+    ) ??
+    item.variants.find((variant) => variant.available && firstUnit(variant)) ??
+    item.variants[0];
   const [selected, setSelected] = useState(() => ({
     variantId: initialVariant?.id ?? '',
     unitId: firstUnit(initialVariant)?.id ?? '',

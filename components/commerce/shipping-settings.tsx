@@ -191,9 +191,9 @@ function ShippingForm({
               {label}
               <input
                 className={input}
-                required
+                required={key !== 'landmark'}
                 value={origin[key] ?? ''}
-                minLength={key === 'line' ? 8 : 2}
+                minLength={key === 'landmark' ? undefined : key === 'line' ? 8 : 2}
                 maxLength={key === 'line' ? 300 : 100}
                 type={key === 'phone' ? 'tel' : 'text'}
                 onChange={(e) => setOrigin({ ...origin, [key]: e.target.value })}

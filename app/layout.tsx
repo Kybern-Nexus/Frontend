@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { siteOrigin, indexingEnabled } from '@/lib/server/site';
 import { Plus_Jakarta_Sans, Poppins, Inter } from 'next/font/google';
-import { PrimeReactProvider } from 'primereact/api';
 import { AuthProviderWithQueryClient } from '../context/authContext';
 import { RegistrationProvider } from '../context/registrationContext';
 import MobileNavBar from '@/components/navigation/MobileNavBar';
@@ -133,22 +132,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="jakarta bg-[var(--paper)] text-[var(--ink)] antialiased transition-colors duration-200">
         <ThemeProvider>
-          <PrimeReactProvider>
-            <AddProductProviderWithQueryClient>
-              <StoreProviderWithQueryClient>
-                <RegistrationProvider>
-                  <AuthProviderWithQueryClient>
-                    <NetworkStatusBanner />
-                    <UnreadPolling />
-                    {children}
-                    <FloatingQuickActions />
-                    <MobileNavBar />
-                    <ToastViewport />
-                  </AuthProviderWithQueryClient>
-                </RegistrationProvider>
-              </StoreProviderWithQueryClient>
-            </AddProductProviderWithQueryClient>
-          </PrimeReactProvider>
+          <AddProductProviderWithQueryClient>
+            <StoreProviderWithQueryClient>
+              <RegistrationProvider>
+                <AuthProviderWithQueryClient>
+                  <NetworkStatusBanner />
+                  <UnreadPolling />
+                  {children}
+                  <FloatingQuickActions />
+                  <MobileNavBar />
+                  <ToastViewport />
+                </AuthProviderWithQueryClient>
+              </RegistrationProvider>
+            </StoreProviderWithQueryClient>
+          </AddProductProviderWithQueryClient>
         </ThemeProvider>
       </body>
     </html>

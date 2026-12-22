@@ -21,6 +21,7 @@ export default function LiveFeedPost({
   imagePriority = false,
   store,
   initialSaved,
+  onLikeToggle,
   onSaveToggle,
 }: {
   item: PublicProduct;
@@ -50,14 +51,23 @@ export default function LiveFeedPost({
     return () => observer.disconnect();
   }, []);
   const engagement = useProductEngagement(item.id, nearViewport);
-  const variant = item.variants.find(
+  const availableVariants = item.variants.filter(
     (v) => v.available && v.units.some((u) => u.available !== false)
   );
+  const variant =
+    availableVariants.find(
+      (v) => v.is_default || (item.default_variant_id && v.id === item.default_variant_id)
+    ) ?? availableVariants[0];
   const unit = variant?.units.find((u) => u.available !== false);
   const quantity = unit?.minimum_order_quantity ?? unit?.minimum_quantity;
+  const directMinor =
+    item.quantity_kind === 'count' && (!quantity || quantity === '1')
+      ? (variant?.asking_price_minor ?? item.asking_price_minor ?? null)
+      : null;
+  const needsQuote = nearViewport && Boolean(variant && unit) && directMinor === null;
   const quote = useQuery({
     queryKey: ['feed-quote', item.id, variant?.id, unit?.id, quantity],
-    enabled: nearViewport && Boolean(variant && unit),
+    enabled: needsQuote,
     staleTime: 30000,
     retry: false,
     queryFn: async ({ signal }) =>
@@ -68,11 +78,27 @@ export default function LiveFeedPost({
         })
       ).data,
   });
-  const currentQuote = !quote.isFetching && !quote.isError ? quote.data : undefined;
+  const currentQuote =
+    directMinor !== null
+      ? { total_minor: directMinor }
+      : !quote.isFetching && !quote.isError
+        ? quote.data
+        : undefined;
   const fallbackImg = item.image_url ? publicImagePath(item.image_url) : null;
-  const variantCoverImages =
+  const orderedVariants =
     item.variants.length > 1
-      ? item.variants
+      ? [
+          ...item.variants.filter(
+            (v) => v.is_default || (item.default_variant_id && v.id === item.default_variant_id)
+          ),
+          ...item.variants.filter(
+            (v) => !(v.is_default || (item.default_variant_id && v.id === item.default_variant_id))
+          ),
+        ]
+      : item.variants;
+  const variantCoverImages =
+    orderedVariants.length > 1
+      ? orderedVariants
           .map((v) => {
             const raw = v.image_url ?? v.images?.[0]?.url ?? item.image_url;
             return raw ? publicImagePath(raw) : null;
@@ -128,11 +154,19 @@ export default function LiveFeedPost({
         engagementBusy={engagement.busy}
         initialLiked={engagement.liked}
         initialSaved={engagement.user ? engagement.saved : initialSaved}
-        onLikeToggle={(_id, active) => engagement.change('like', active)}
+        onLikeToggle={(_id, active) => {
+          engagement.change('like', active);
+          onLikeToggle?.(item.id, active);
+        }}
         onSaveToggle={(_id, active) => {
-          if (engagement.user) engagement.change('save', active);
-          else if (onSaveToggle) onSaveToggle(item.id, active);
-          else engagement.change('save', active);
+          if (engagement.user) {
+            engagement.change('save', active);
+            onSaveToggle?.(item.id, active);
+          } else if (onSaveToggle) {
+            onSaveToggle(item.id, active);
+          } else {
+            engagement.change('save', active);
+          }
         }}
         onNegotiate={() => setNegotiating(true)}
         cartAction={

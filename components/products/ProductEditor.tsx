@@ -567,7 +567,6 @@ function ProductEditorForm({
           await api.patch(`/api/v1/catalog/merchant/products/${editId}`, {
             ...values,
             expected_version: initialProduct.version,
-            state: 'draft',
           })
         ).data;
       } else {

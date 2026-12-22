@@ -227,11 +227,11 @@ export default function FeedPostCard({
         </div>
 
         {/* Likes Count */}
-        <p className="text-xs font-bold text-[var(--ink)] mt-1.5 mb-1.5">
-          {likeCount === undefined
-            ? 'Likes unavailable'
-            : `${likeCount} ${likeCount === 1 ? 'person likes' : 'people like'} this`}
-        </p>
+        {likeCount !== undefined && (
+          <p className="text-xs font-bold text-[var(--ink)] mt-1.5 mb-1.5">
+            {`${likeCount} ${likeCount === 1 ? 'person likes' : 'people like'} this`}
+          </p>
+        )}
 
         {/* Caption */}
         <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--ink)]">
