@@ -69,7 +69,21 @@ export default function LiveFeedPost({
       ).data,
   });
   const currentQuote = !quote.isFetching && !quote.isError ? quote.data : undefined;
-  const image = item.image_url ? publicImagePath(item.image_url) : null;
+  const fallbackImg = item.image_url ? publicImagePath(item.image_url) : null;
+  const variantCoverImages =
+    item.variants.length > 1
+      ? item.variants
+          .map((v) => {
+            const raw = v.image_url ?? v.images?.[0]?.url ?? item.image_url;
+            return raw ? publicImagePath(raw) : null;
+          })
+          .filter((path): path is string => Boolean(path))
+      : [];
+  const sharedProductImages = (item.images ?? [])
+    .map((photo) => publicImagePath(photo.url))
+    .filter((path): path is string => Boolean(path));
+  const galleryImages = variantCoverImages.length > 0 ? variantCoverImages : sharedProductImages;
+  const image = galleryImages[0] ?? fallbackImg;
   const selection =
     variant && unit && currentQuote
       ? {
@@ -87,9 +101,7 @@ export default function LiveFeedPost({
     totalMinor: currentQuote?.total_minor ?? null,
     category: item.category || 'General',
     image: image || '/assets/product-placeholder.svg',
-    images: (item.images ?? [])
-      .map((photo) => publicImagePath(photo.url))
-      .filter((path): path is string => Boolean(path)),
+    images: galleryImages,
     negotiable: item.negotiable,
     description: item.description,
     caption: item.description,

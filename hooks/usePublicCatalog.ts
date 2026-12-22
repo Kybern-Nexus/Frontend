@@ -14,7 +14,9 @@ export type PublicProduct = {
   attributes: Record<string, string>;
   currency: string;
   image_url: string | null;
-  images?: { id: string; url: string }[];
+  images?: { id: string; url: string; variant_id?: string | null }[];
+  default_variant_id?: string | null;
+  price_range_minor?: [number, number] | null;
   negotiable: boolean;
   store: {
     id: string;
@@ -31,6 +33,9 @@ export type PublicProduct = {
     id: string;
     available: boolean;
     asking_price_minor: number;
+    image_url?: string | null;
+    images?: { id: string; url: string; variant_id?: string | null }[];
+    is_default?: boolean;
     attributes: Record<string, string>;
     units: {
       id: string;

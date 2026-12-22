@@ -27,6 +27,9 @@ type Variant = {
   sku: string;
   attributes: Record<string, string>;
   asking_price_minor: number;
+  image_url?: string | null;
+  images?: { id: string; url: string; variant_id?: string | null }[];
+  is_default?: boolean;
   private_minimum_minor: number | null;
   asking_price_override_minor: number | null;
   effective_private_minimum_minor: number | null;
@@ -39,7 +42,9 @@ type Variant = {
 export type Product = {
   description: string;
   image_url: string | null;
-  images?: { id: string; url: string }[];
+  images?: { id: string; url: string; variant_id?: string | null }[];
+  default_variant_id?: string | null;
+  price_range_minor?: [number, number] | null;
   id: string;
   name: string;
   category: string;

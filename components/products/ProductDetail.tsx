@@ -284,17 +284,19 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
         }
       : null;
   const source = item.image_url ? publicImagePath(item.image_url) : null;
+  const variantPhotoUrls = variant?.images?.length ? variant.images.map((photo) => photo.url) : [];
+  const sharedPhotoUrls = item.images?.length
+    ? item.images.filter((photo) => !photo.variant_id).map((photo) => photo.url)
+    : [];
+  const fallbackPhotoUrls = item.images?.length
+    ? item.images.map((photo) => photo.url)
+    : item.image_url
+      ? [item.image_url]
+      : [];
+  const rawSources =
+    variantPhotoUrls.length > 0 ? [...variantPhotoUrls, ...sharedPhotoUrls] : fallbackPhotoUrls;
   const sources = [
-    ...new Set(
-      (item.images?.length
-        ? item.images.map((photo) => photo.url)
-        : item.image_url
-          ? [item.image_url]
-          : []
-      )
-        .map(publicImagePath)
-        .filter((photo): photo is string => Boolean(photo))
-    ),
+    ...new Set(rawSources.map(publicImagePath).filter((photo): photo is string => Boolean(photo))),
   ];
   const isSaved = engagement.user ? engagement.saved : saved.includes(item.id);
   function chooseVariant(id: string) {
@@ -326,7 +328,11 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
         </nav>
         <div className={styles.layout}>
           <section className={styles.media} aria-label="Product photos and details">
-            <ProductPhoto sources={sources} name={item.name} />
+            <ProductPhoto
+              key={selected.variantId || 'default'}
+              sources={sources}
+              name={item.name}
+            />
             <div className={styles.accordions}>
               <details open>
                 <summary>Product description</summary>
