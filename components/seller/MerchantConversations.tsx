@@ -10,6 +10,7 @@ import Image from 'next/image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Send, ChevronRight, ArrowRight, ArrowLeft } from 'lucide-react';
 import { ChatIcon } from '@/components/icon/FeedIcons';
+import { useConversationSocket } from '@/hooks/useConversationSocket';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { isAxiosError } from 'axios';
@@ -161,6 +162,9 @@ function MerchantConversationWorkspace() {
   const activeThreadId = threads.some((thread) => thread.id === selectedThreadId)
     ? selectedThreadId
     : '';
+
+  // Real-time WebSocket updates for the active seller conversation
+  useConversationSocket(activeThreadId, merchant && Boolean(activeThreadId));
 
   // 3. Fetch active conversation details if thread exists
   const detailQuery = useQuery({

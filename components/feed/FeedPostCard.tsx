@@ -27,6 +27,7 @@ interface FeedPostCardProps {
   onShare?: (product: FeedProduct) => void;
   onNegotiate: () => void;
   cartAction: ReactNode;
+  buyNowAction?: ReactNode;
   onSlideChange?: (index: number) => void;
   variantLabels?: string[];
 }
@@ -44,6 +45,7 @@ export default function FeedPostCard({
   onShare,
   onNegotiate,
   cartAction,
+  buyNowAction,
   onSlideChange,
   variantLabels,
 }: FeedPostCardProps) {
@@ -293,7 +295,7 @@ export default function FeedPostCard({
           </Link>
 
           <div className={styles.purchaseActions}>
-            {product.negotiable && (
+            {product.negotiable ? (
               <button
                 type="button"
                 onClick={onNegotiate}
@@ -304,6 +306,8 @@ export default function FeedPostCard({
                 <span>Talk price</span>
                 <ChatIcon size={14} className="shrink-0" />
               </button>
+            ) : (
+              buyNowAction
             )}
             {cartAction}
           </div>

@@ -22,7 +22,7 @@ import api from '@/config/axiosConfig';
 import PlatformHeader from '@/components/navigation/PlatformHeader';
 import PlatformFooter from '@/components/navigation/PlatformFooter';
 import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
-import { AddToCart } from '@/components/commerce/cart';
+import { AddToCart, BuyNowButton } from '@/components/commerce/cart';
 import { storePath } from '@/lib/store-url';
 import { ProductGridSkeleton } from '@/components/ui/loading-skeletons';
 import MakeOfferModal from '@/components/modal/makeOfferModal';
@@ -572,7 +572,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
                 </p>
               )}
               <div className={styles.actions}>
-                {item.negotiable && (
+                {item.negotiable ? (
                   <button
                     type="button"
                     className={styles.button}
@@ -582,6 +582,11 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
                     <ChatIcon size={18} aria-hidden="true" />
                     Talk price with Marts
                   </button>
+                ) : (
+                  <BuyNowButton
+                    selection={selection ?? undefined}
+                    buttonClassName={styles.button}
+                  />
                 )}
                 {selection && (
                   <AddToCart

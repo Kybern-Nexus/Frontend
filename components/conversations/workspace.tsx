@@ -1,5 +1,6 @@
 'use client';
 
+import { useConversationSocket } from '@/hooks/useConversationSocket';
 import { pollingInterval } from '@/lib/query-polling';
 
 import { InlineAlert } from '@/components/ui/inline-alert';
@@ -442,13 +443,19 @@ function ThreadWorkspace({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textInputRef = useRef<HTMLInputElement>(null);
 
+  const { connected: wsConnected } = useConversationSocket(ident, Boolean(ident));
+
   const thread = useQuery({
     queryKey: ['conversations', viewerId, ident, page],
     queryFn: async () =>
       (await api.get<Detail>(`/api/v1/conversations/${ident}?messages_page=${page}`)).data,
     refetchInterval: (query) =>
       pollingInterval(
-        query.state.data?.messages.some((m) => m.assistant_status === 'queued') ? 2000 : 10000
+        wsConnected
+          ? 20000
+          : query.state.data?.messages.some((m) => m.assistant_status === 'queued')
+            ? 2000
+            : 10000
       )(query),
     refetchIntervalInBackground: false,
   });

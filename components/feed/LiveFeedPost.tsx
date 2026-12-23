@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
 import { PublicProduct } from '@/hooks/usePublicCatalog';
 import { publicImagePath } from '@/components/media/product-image';
-import { AddToCart } from '@/components/commerce/cart';
+import { AddToCart, BuyNowButton } from '@/components/commerce/cart';
 import FeedPostCard from './FeedPostCard';
 import type { FeedProduct, FeedStore } from '@/lib/feed';
 import { useProductEngagement } from '@/hooks/useProductEngagement';
@@ -176,6 +176,11 @@ export default function LiveFeedPost({
           }
         }}
         onNegotiate={() => setNegotiating(true)}
+        buyNowAction={
+          !item.negotiable && selection ? (
+            <BuyNowButton selection={selection} buttonClassName={styles.secondary} />
+          ) : undefined
+        }
         cartAction={
           !variant ? (
             <p role="status">This selection is unavailable.</p>

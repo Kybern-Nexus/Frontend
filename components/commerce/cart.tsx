@@ -74,6 +74,61 @@ function failure(error: unknown, action: 'loaded' | 'updated' = 'updated') {
   return `Your cart could not be ${action}. Please try again.`;
 }
 
+export function BuyNowButton({
+  selection,
+  buttonClassName,
+  label = 'Buy now',
+}: {
+  selection?: { product_id: string; variant_id: string; unit_id: string; quantity: string };
+  buttonClassName?: string;
+  label?: string;
+}) {
+  const router = useRouter();
+  const cache = useQueryClient();
+  const [errorMsg, setErrorMsg] = useState('');
+  const mutation = useMutation({
+    mutationFn: async () => {
+      if (!selection) throw new Error('Select an available option first.');
+      const data = await cartSession<Cart>();
+      return api.put(`${path}/items`, { ...selection, expected_revision: data.revision });
+    },
+    onSuccess: async () => {
+      await cache.invalidateQueries({ queryKey: ['market-cart'] });
+      router.push('/cart');
+    },
+    onError: (error) => {
+      setErrorMsg(failure(error));
+    },
+  });
+
+  return (
+    <>
+      <button
+        type="button"
+        disabled={!selection || mutation.isPending}
+        className={
+          buttonClassName ??
+          'inline-flex min-h-[38px] items-center justify-center rounded-lg bg-[var(--orange)] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-95 disabled:opacity-50 cursor-pointer'
+        }
+        onClick={() => {
+          setErrorMsg('');
+          mutation.mutate();
+        }}
+      >
+        {mutation.isPending ? 'Preparing checkout…' : label}
+      </button>
+      {errorMsg && (
+        <div
+          role="alert"
+          className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full border border-red-400/50 bg-[var(--ink)] px-4 py-2 text-xs font-medium text-[var(--paper)] shadow-lg"
+        >
+          {errorMsg}
+        </div>
+      )}
+    </>
+  );
+}
+
 export function AddToCart({
   selection,
   agreementId,

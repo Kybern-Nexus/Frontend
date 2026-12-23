@@ -4,7 +4,6 @@ import React, { useState, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { ChatIcon } from '@/components/icon/FeedIcons';
 import { FeedProduct } from '@/lib/feed';
 
 interface FeedGalleryProps {
@@ -186,14 +185,6 @@ export default function FeedGallery({
             ))}
           </div>
         </>
-      )}
-
-      {/* Negotiable Badge - Only rendered when product is negotiable */}
-      {product.negotiable && (
-        <div className="absolute bottom-4 left-4 z-10 px-3 py-1.5 rounded-lg bg-[#161a18]/90 text-white backdrop-blur-md border border-white/15 shadow-xs flex items-center gap-2 text-xs font-semibold pointer-events-none">
-          <ChatIcon size={14} className="text-white/90 shrink-0" />
-          <span>A little room to talk price</span>
-        </div>
       )}
     </div>
   );
