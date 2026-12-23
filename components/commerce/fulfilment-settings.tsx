@@ -155,12 +155,13 @@ function SettingsForm({
                   type="checkbox"
                   checked={usingStoreAddress}
                   onChange={(e) => {
-                    if (e.target.checked) {
-                      setPickup({ ...pickup, address: trimmedStoreLocation });
-                    }
+                    setPickup({
+                      ...pickup,
+                      address: e.target.checked ? trimmedStoreLocation : '',
+                    });
                   }}
                 />
-                <span>Use same address as store address</span>
+                <span>Use store address</span>
               </label>
             )}
           </div>
@@ -359,7 +360,24 @@ export default function FulfilmentSettings() {
 
           {user && (
             <section className={dash.card}>
-              <ShippingSettings principal={user.id} />
+              <ShippingSettings
+                principal={user.id}
+                storeInfo={
+                  ownedStore.data
+                    ? {
+                        name:
+                          (ownedStore.data as { store_name?: string | null }).store_name ??
+                          data.data?.store_name ??
+                          null,
+                        location: ownedStore.data.location,
+                        phone:
+                          (ownedStore.data as { phone?: string | null }).phone ??
+                          (user as { phone?: string | null }).phone ??
+                          null,
+                      }
+                    : undefined
+                }
+              />
             </section>
           )}
 

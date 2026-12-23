@@ -56,19 +56,110 @@ const newPack = (): Pack => ({
   dimensions_cm: { length: '', width: '', height: '' },
 });
 
+type StoreAddressInfo = {
+  name?: string | null;
+  location?: string | null;
+  phone?: string | null;
+};
+
+const NIGERIAN_STATES = [
+  'Abia',
+  'Adamawa',
+  'Akwa Ibom',
+  'Anambra',
+  'Bauchi',
+  'Bayelsa',
+  'Benue',
+  'Borno',
+  'Cross River',
+  'Delta',
+  'Ebonyi',
+  'Edo',
+  'Ekiti',
+  'Enugu',
+  'FCT',
+  'Gombe',
+  'Imo',
+  'Jigawa',
+  'Kaduna',
+  'Kano',
+  'Katsina',
+  'Kebbi',
+  'Kogi',
+  'Kwara',
+  'Lagos',
+  'Nasarawa',
+  'Niger',
+  'Ogun',
+  'Ondo',
+  'Osun',
+  'Oyo',
+  'Plateau',
+  'Rivers',
+  'Sokoto',
+  'Taraba',
+  'Yobe',
+  'Zamfara',
+];
+const STATE_LOOKUP = new Map(NIGERIAN_STATES.map((s) => [s.toLowerCase(), s]));
+
+function parseStoreAddress(rawLocation: string): { line: string; city: string; state: string } {
+  const parts = rawLocation
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (!parts.length) return { line: '', city: '', state: '' };
+  if (/^(nigeria|ng)$/i.test(parts[parts.length - 1])) {
+    parts.pop();
+  }
+  if (!parts.length) return { line: '', city: '', state: '' };
+  const lastLower = parts[parts.length - 1].toLowerCase().replace(/\s+state$/i, '');
+  const matchedState =
+    STATE_LOOKUP.get(lastLower) ??
+    (lastLower === 'abuja' || lastLower === 'fct abuja' ? 'FCT' : undefined);
+  if (matchedState && parts.length >= 2) {
+    parts.pop();
+    const city = parts.length >= 2 ? parts.pop()! : '';
+    return { line: parts.join(', '), city, state: matchedState };
+  }
+  if (matchedState && parts.length === 1) {
+    return { line: '', city: '', state: matchedState };
+  }
+  // Never guess state from street text
+  return { line: parts.join(', '), city: '', state: '' };
+}
+
 function ShippingForm({
   data,
   categories,
+  storeInfo,
   onStatus,
 }: {
   data: Data;
   categories: { id: number; name: string }[];
+  storeInfo?: StoreAddressInfo;
   onStatus: (message: string) => void;
 }) {
   const cache = useQueryClient();
   const [origin, setOrigin] = useState<Origin>(
     data.origin ?? { recipient: '', phone: '', line: '', city: '', state: '', country: 'NG' }
   );
+  const [useStoreAddress, setUseStoreAddress] = useState(false);
+  const trimmedStoreLocation = storeInfo?.location?.trim() || '';
+
+  function handleToggleStoreAddress(checked: boolean) {
+    setUseStoreAddress(checked);
+    if (!checked || !trimmedStoreLocation) return;
+    const parsed = parseStoreAddress(trimmedStoreLocation);
+    setOrigin((prev) => ({
+      ...prev,
+      recipient: storeInfo?.name?.trim() || prev.recipient,
+      phone: storeInfo?.phone?.trim() || prev.phone,
+      line: parsed.line || prev.line,
+      city: parsed.city || prev.city,
+      state: parsed.state || prev.state,
+    }));
+  }
   const [profiles, setProfiles] = useState(
     data.profiles.map((p) => ({
       ...p,
@@ -165,12 +256,30 @@ function ShippingForm({
     >
       {/* Card 1: Collection address */}
       <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4">
-        <div>
-          <h2 className="text-base font-bold text-[var(--ink)]">Collection address</h2>
-          <p className="text-xs text-[var(--muted)] mt-0.5">
-            Where couriers pick up packed orders. Required for MartsPlaza delivery.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-[var(--ink)]">Collection address</h2>
+            <p className="text-xs text-[var(--muted)] mt-0.5">
+              Where couriers pick up packed orders. Required for MartsPlaza delivery.
+            </p>
+          </div>
+          {trimmedStoreLocation && (
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--paper,#fff)] px-3 py-1.5 text-xs font-semibold text-[var(--orange)]">
+              <input
+                type="checkbox"
+                checked={useStoreAddress}
+                onChange={(e) => handleToggleStoreAddress(e.target.checked)}
+              />
+              <span>Use store address</span>
+            </label>
+          )}
         </div>
+        {useStoreAddress && trimmedStoreLocation && (
+          <p className="text-xs text-[var(--muted)]">
+            Filled from your store address ({trimmedStoreLocation}). You can edit any field below if
+            needed.
+          </p>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           {(
             [
@@ -577,7 +686,13 @@ function ShippingForm({
   );
 }
 
-export default function ShippingSettings({ principal }: { principal: string }) {
+export default function ShippingSettings({
+  principal,
+  storeInfo,
+}: {
+  principal: string;
+  storeInfo?: StoreAddressInfo;
+}) {
   const [status, setStatus] = useState('');
   const data = useQuery({
     queryKey: ['shipping-settings', principal],
@@ -626,6 +741,7 @@ export default function ShippingSettings({ principal }: { principal: string }) {
         key={data.data.revision}
         data={data.data}
         categories={categories.data ?? []}
+        storeInfo={storeInfo}
         onStatus={setStatus}
       />
       {status && (
