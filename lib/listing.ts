@@ -1,6 +1,12 @@
 /** Seller-facing names and exact listing values; codes never stand in for option names. */
 import type { Product } from '@/components/products/ProductControls';
 import { available } from './merchant-catalog';
+export type VariantPhoto = {
+  id?: string;
+  url: string;
+  file?: File;
+};
+
 export type ListingVariant = {
   key: string;
   id?: string;
@@ -11,6 +17,8 @@ export type ListingVariant = {
   attributes: Record<string, string>;
   version?: number;
   active: boolean;
+  isDefault?: boolean;
+  photos?: VariantPhoto[];
   priceOverride: boolean;
   minimumOverride: boolean;
   minimum: string;
@@ -38,14 +46,17 @@ export function freshVariation(key = 'new-default'): ListingVariant {
     stock: '0',
     attributes: { option: 'Default' },
     active: true,
+    isDefault: false,
+    photos: [],
     priceOverride: false,
     minimumOverride: false,
     minimum: '',
   };
 }
 export function listingVariants(product: Product | null): ListingVariant[] {
-  if (!product) return [freshVariation()];
-  const rows = product.variants.map((v) => ({
+  if (!product) return [{ ...freshVariation(), isDefault: true }];
+  const defId = product.default_variant_id ?? product.variants[0]?.id;
+  const rows = product.variants.map((v, idx) => ({
     key: v.id,
     id: v.id,
     sku: v.sku,
@@ -55,11 +66,13 @@ export function listingVariants(product: Product | null): ListingVariant[] {
     attributes: { ...v.attributes },
     version: v.version,
     active: v.active,
+    isDefault: Boolean(v.is_default || (defId ? v.id === defId : idx === 0)),
+    photos: (v.images ?? []).map((img) => ({ id: img.id, url: img.url })),
     priceOverride: v.asking_price_override_minor !== null,
     minimumOverride: v.private_minimum_minor !== null,
     minimum: v.private_minimum_minor === null ? '' : (v.private_minimum_minor / 100).toFixed(2),
   }));
-  return rows.some((v) => v.active) ? rows : [...rows, freshVariation()];
+  return rows.some((v) => v.active) ? rows : [...rows, { ...freshVariation(), isDefault: true }];
 }
 export function hasProductOptions(rows: ListingVariant[]) {
   const active = rows.filter((v) => v.active);

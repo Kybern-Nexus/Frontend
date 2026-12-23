@@ -10,9 +10,16 @@ import { FeedProduct } from '@/lib/feed';
 interface FeedGalleryProps {
   product: FeedProduct;
   priority?: boolean;
+  onSlideChange?: (index: number) => void;
+  variantLabels?: string[];
 }
 
-export default function FeedGallery({ product, priority = false }: FeedGalleryProps) {
+export default function FeedGallery({
+  product,
+  priority = false,
+  onSlideChange,
+  variantLabels,
+}: FeedGalleryProps) {
   const images =
     product.images && product.images.length > 0
       ? product.images
@@ -25,6 +32,7 @@ export default function FeedGallery({ product, priority = false }: FeedGalleryPr
   const scrollToIndex = (index: number) => {
     const nextIndex = Math.max(0, Math.min(images.length - 1, index));
     setCurrentIndex(nextIndex);
+    onSlideChange?.(nextIndex);
     if (trackRef.current) {
       trackRef.current.scrollTo({
         left: nextIndex * trackRef.current.clientWidth,
@@ -41,6 +49,7 @@ export default function FeedGallery({ product, priority = false }: FeedGalleryPr
         const newIndex = Math.round(scrollPos / width);
         if (newIndex !== currentIndex) {
           setCurrentIndex(newIndex);
+          onSlideChange?.(newIndex);
         }
       }
     }
@@ -124,6 +133,13 @@ export default function FeedGallery({ product, priority = false }: FeedGalleryPr
       <span className="absolute top-3.5 left-4 z-10 px-3 py-1 text-[11px] font-semibold rounded-full bg-[#161a18]/85 text-white backdrop-blur-md border border-white/15 shadow-xs pointer-events-none capitalize">
         {product.category}
       </span>
+
+      {/* Active Variant Pill (when swiping across variant covers) */}
+      {variantLabels && variantLabels[currentIndex] ? (
+        <span className="absolute bottom-3.5 left-4 z-10 px-2.5 py-1 text-[11px] font-semibold rounded-full bg-[#161a18]/85 text-white backdrop-blur-md border border-white/15 shadow-xs pointer-events-none max-w-[60%] truncate">
+          {variantLabels[currentIndex]}
+        </span>
+      ) : null}
 
       {/* Multiple Photos Controls */}
       {images.length > 1 && (

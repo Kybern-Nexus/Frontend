@@ -51,14 +51,27 @@ export default function LiveFeedPost({
     return () => observer.disconnect();
   }, []);
   const engagement = useProductEngagement(item.id, nearViewport);
-  const availableVariants = item.variants.filter(
+  const orderedVariants =
+    item.variants.length > 1
+      ? [
+          ...item.variants.filter(
+            (v) => v.is_default || (item.default_variant_id && v.id === item.default_variant_id)
+          ),
+          ...item.variants.filter(
+            (v) => !(v.is_default || (item.default_variant_id && v.id === item.default_variant_id))
+          ),
+        ]
+      : item.variants;
+  const [activeSlideIdx, setActiveSlideIdx] = useState(0);
+  const isVariantCarousel = orderedVariants.length > 1;
+  const availableVariants = orderedVariants.filter(
     (v) => v.available && v.units.some((u) => u.available !== false)
   );
-  const variant =
-    availableVariants.find(
-      (v) => v.is_default || (item.default_variant_id && v.id === item.default_variant_id)
-    ) ?? availableVariants[0];
-  const unit = variant?.units.find((u) => u.available !== false);
+  const variant = isVariantCarousel
+    ? (orderedVariants[Math.min(activeSlideIdx, orderedVariants.length - 1)] ??
+      availableVariants[0])
+    : availableVariants[0];
+  const unit = variant?.units.find((u) => u.available !== false) ?? variant?.units[0];
   const quantity = unit?.minimum_order_quantity ?? unit?.minimum_quantity;
   const directMinor =
     item.quantity_kind === 'count' && (!quantity || quantity === '1')
@@ -85,26 +98,18 @@ export default function LiveFeedPost({
         ? quote.data
         : undefined;
   const fallbackImg = item.image_url ? publicImagePath(item.image_url) : null;
-  const orderedVariants =
-    item.variants.length > 1
-      ? [
-          ...item.variants.filter(
-            (v) => v.is_default || (item.default_variant_id && v.id === item.default_variant_id)
-          ),
-          ...item.variants.filter(
-            (v) => !(v.is_default || (item.default_variant_id && v.id === item.default_variant_id))
-          ),
-        ]
-      : item.variants;
-  const variantCoverImages =
-    orderedVariants.length > 1
-      ? orderedVariants
-          .map((v) => {
-            const raw = v.image_url ?? v.images?.[0]?.url ?? item.image_url;
-            return raw ? publicImagePath(raw) : null;
-          })
-          .filter((path): path is string => Boolean(path))
-      : [];
+  const variantCoverImages = isVariantCarousel
+    ? orderedVariants.map((v) => {
+        const raw = v.image_url ?? v.images?.[0]?.url ?? item.image_url;
+        return (raw ? publicImagePath(raw) : null) || '/assets/product-placeholder.svg';
+      })
+    : [];
+  const variantLabels = isVariantCarousel
+    ? orderedVariants.map((v) => {
+        const vals = Object.values(v.attributes ?? {}).filter(Boolean);
+        return vals.length > 0 ? vals.join(' · ') : '';
+      })
+    : undefined;
   const sharedProductImages = (item.images ?? [])
     .map((photo) => publicImagePath(photo.url))
     .filter((path): path is string => Boolean(path));
@@ -154,6 +159,8 @@ export default function LiveFeedPost({
         engagementBusy={engagement.busy}
         initialLiked={engagement.liked}
         initialSaved={engagement.user ? engagement.saved : initialSaved}
+        onSlideChange={isVariantCarousel ? setActiveSlideIdx : undefined}
+        variantLabels={variantLabels}
         onLikeToggle={(_id, active) => {
           engagement.change('like', active);
           onLikeToggle?.(item.id, active);

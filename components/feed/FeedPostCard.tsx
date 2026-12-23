@@ -27,6 +27,8 @@ interface FeedPostCardProps {
   onShare?: (product: FeedProduct) => void;
   onNegotiate: () => void;
   cartAction: ReactNode;
+  onSlideChange?: (index: number) => void;
+  variantLabels?: string[];
 }
 
 export default function FeedPostCard({
@@ -42,6 +44,8 @@ export default function FeedPostCard({
   onShare,
   onNegotiate,
   cartAction,
+  onSlideChange,
+  variantLabels,
 }: FeedPostCardProps) {
   const liked = initialLiked;
   const saved = initialSaved;
@@ -170,7 +174,12 @@ export default function FeedPostCard({
       </header>
 
       {/* Media Carousel */}
-      <FeedGallery product={product} priority={imagePriority} />
+      <FeedGallery
+        product={product}
+        priority={imagePriority}
+        onSlideChange={onSlideChange}
+        variantLabels={variantLabels}
+      />
 
       {/* Post Body & Actions */}
       <div className="p-4 sm:px-5 pb-5">

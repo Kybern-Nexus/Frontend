@@ -17,6 +17,7 @@ type Props = {
   multiple: boolean;
   onMultiple: (value: boolean) => void;
   onChange: (rows: ListingVariant[]) => void;
+  onRemovePhotoAsset?: (assetId: string) => void;
   sellingPrice: string;
   minimum: string;
   negotiable: boolean;
@@ -28,6 +29,7 @@ export default function ListingVariations({
   multiple,
   onMultiple,
   onChange,
+  onRemovePhotoAsset,
   sellingPrice,
   minimum,
   negotiable,
@@ -341,6 +343,85 @@ export default function ListingVariations({
                     </div>
                   )}
                 </details>
+              )}
+              {multiple && (
+                <div className={styles.field}>
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--orange)] cursor-pointer">
+                    <input
+                      type="radio"
+                      name="featured-home-variant"
+                      checked={Boolean(v.isDefault)}
+                      onChange={() =>
+                        onChange(rows.map((r) => ({ ...r, isDefault: r.key === v.key })))
+                      }
+                    />
+                    Featured on home feed (shown first to shoppers)
+                  </label>
+                </div>
+              )}
+              {multiple && (
+                <div className={styles.field}>
+                  <span className="block text-xs font-semibold text-[var(--ink)] mb-1">
+                    Option photos ({(v.photos ?? []).length}/5 — first photo is cover)
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(v.photos ?? []).map((photo, pIdx) => (
+                      <div
+                        key={photo.id ?? `${v.key}-p-${pIdx}`}
+                        className="relative w-16 h-16 rounded-lg overflow-hidden border border-[var(--line)] bg-[var(--paper)]"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={photo.url}
+                          alt={`${v.name || 'Variant'} photo ${pIdx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                        {pIdx === 0 && (
+                          <span className="absolute bottom-0.5 left-0.5 px-1 py-0.2 bg-[var(--orange)] text-white text-[9px] font-bold rounded">
+                            Cover
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          aria-label={`Remove photo ${pIdx + 1} for ${v.name || 'option'}`}
+                          onClick={() => {
+                            if (photo.id) onRemovePhotoAsset?.(photo.id);
+                            else if (photo.url.startsWith('blob:')) URL.revokeObjectURL(photo.url);
+                            update(v.key, {
+                              photos: (v.photos ?? []).filter((_, i) => i !== pIdx),
+                            });
+                          }}
+                          className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-white text-[10px] leading-none flex items-center justify-center cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                    {(v.photos ?? []).length < 5 && (
+                      <label className="w-16 h-16 rounded-lg border border-dashed border-[var(--orange)] flex flex-col items-center justify-center text-[10px] font-semibold text-[var(--orange)] cursor-pointer hover:bg-[var(--peach)]/40">
+                        <span>+ Photo</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          multiple
+                          className="sr-only"
+                          onChange={(e) => {
+                            const files = Array.from(e.target.files ?? []);
+                            e.target.value = '';
+                            if (!files.length) return;
+                            const existing = v.photos ?? [];
+                            const remaining = Math.max(0, 5 - existing.length);
+                            const added = files.slice(0, remaining).map((file) => ({
+                              url: URL.createObjectURL(file),
+                              file,
+                            }));
+                            update(v.key, { photos: [...existing, ...added] });
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
+                </div>
               )}
               {multiple && (
                 <button

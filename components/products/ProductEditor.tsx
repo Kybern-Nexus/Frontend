@@ -387,9 +387,22 @@ function ProductEditorForm({
     return n;
   }
 
-  const savePhotos = async (productId: string, initialVersion: number) => {
+  const savePhotos = async (
+    productId: string,
+    initialVersion: number,
+    variantIdByKey: Record<string, string>
+  ) => {
     let version = initialVersion;
-    const newUploads = images.filter((img) => Boolean(img.file));
+    const sharedUploads = images.filter((img) => Boolean(img.file));
+    const variantUploads = multipleOptions
+      ? variants.flatMap((row) =>
+          (row.photos ?? [])
+            .filter((p) => Boolean(p.file))
+            .map((p) => ({ file: p.file!, variantId: variantIdByKey[row.key] }))
+            .filter((entry) => Boolean(entry.variantId))
+        )
+      : [];
+    const totalUploads = sharedUploads.length + variantUploads.length;
     let uploadedCount = 0;
     try {
       for (const assetId of deletedAssetIds) {
@@ -398,26 +411,48 @@ function ProductEditorForm({
         });
         version += 1;
       }
-      const ids: string[] = [];
+      const sharedIds: string[] = [];
       for (const image of images) {
         if (image.file) {
           uploadedCount += 1;
-          setPhotoUploadProgress(`Uploading photo ${uploadedCount} of ${newUploads.length}…`);
+          setPhotoUploadProgress(`Uploading photo ${uploadedCount} of ${totalUploads}…`);
           const form = new FormData();
           form.append('file', image.file);
           form.append('expected_version', String(version));
           form.append('command_id', crypto.randomUUID());
           const uploaded = (await api.post(`/api/v1/media/merchant/products/${productId}`, form))
             .data;
-          ids.push(uploaded.id);
+          sharedIds.push(uploaded.id);
           version += 1;
-        } else if (image.id) ids.push(image.id);
+        } else if (image.id) sharedIds.push(image.id);
       }
-      if (ids.length) {
-        const cover = ids[Math.min(coverIndex, ids.length - 1)];
+      const uploadedVariantIds: string[] = [];
+      for (const entry of variantUploads) {
+        uploadedCount += 1;
+        setPhotoUploadProgress(`Uploading photo ${uploadedCount} of ${totalUploads}…`);
+        const form = new FormData();
+        form.append('file', entry.file);
+        form.append('expected_version', String(version));
+        form.append('command_id', crypto.randomUUID());
+        form.append('variant_id', entry.variantId);
+        const uploaded = (await api.post(`/api/v1/media/merchant/products/${productId}`, form))
+          .data;
+        uploadedVariantIds.push(uploaded.id);
+        version += 1;
+      }
+      const existingVariantIds = multipleOptions
+        ? variants.flatMap((row) =>
+            (row.photos ?? []).map((p) => p.id).filter((id): id is string => Boolean(id))
+          )
+        : [];
+      const allIds = Array.from(
+        new Set([...sharedIds, ...existingVariantIds, ...uploadedVariantIds])
+      );
+      if (sharedIds.length && allIds.length === sharedIds.length) {
+        const cover = sharedIds[Math.min(coverIndex, sharedIds.length - 1)];
         await api.patch(`/api/v1/media/merchant/products/${productId}/gallery`, {
           expected_version: version,
-          asset_ids: [cover, ...ids.filter((id) => id !== cover)],
+          asset_ids: [cover, ...sharedIds.filter((id) => id !== cover)],
           cover_id: cover,
         });
         version += 1;
@@ -595,6 +630,8 @@ function ProductEditorForm({
       const base =
         initialProduct?.base_unit ||
         (quantityKind === 'measure' ? baseUnit : countedUnit.trim() || 'item');
+      const variantIdByKey: Record<string, string> = {};
+      let resolvedDefaultVariantId: string | null = null;
       for (const [index, row] of variants.entries()) {
         lastIndex = index;
         if (!row.id && !row.active) continue;
@@ -653,6 +690,10 @@ function ProductEditorForm({
           ).data;
           version = saved.product_version;
         }
+        variantIdByKey[row.key] = saved.id;
+        if (row.active && (row.isDefault || !resolvedDefaultVariantId)) {
+          resolvedDefaultVariantId = saved.id;
+        }
         if (
           row.active &&
           units(row.stock) !==
@@ -669,11 +710,14 @@ function ProductEditorForm({
           version = stock.product_version;
         }
       }
-      version = await savePhotos(savedId!, version);
-      if (intent === 'publish')
+      version = await savePhotos(savedId!, version, variantIdByKey);
+      if (intent === 'publish' || (multipleOptions && resolvedDefaultVariantId))
         await api.patch(`/api/v1/catalog/merchant/products/${savedId}`, {
           expected_version: version,
-          state: 'published',
+          ...(multipleOptions && resolvedDefaultVariantId
+            ? { default_variant_id: resolvedDefaultVariantId }
+            : {}),
+          ...(intent === 'publish' ? { state: 'published' } : {}),
         });
       await cache.invalidateQueries({ queryKey: ['catalog'] });
       notify.success(
@@ -915,6 +959,9 @@ function ProductEditorForm({
               multiple={multipleOptions}
               onMultiple={setMultipleOptions}
               onChange={setVariants}
+              onRemovePhotoAsset={(assetId) =>
+                setDeletedAssetIds((prev) => (prev.includes(assetId) ? prev : [...prev, assetId]))
+              }
               sellingPrice={sellingPrice}
               minimum={privateMinimum}
               negotiable={negotiable}
