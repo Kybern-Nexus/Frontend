@@ -13,10 +13,10 @@ export function useConversationSocket(conversationId: string | null | undefined,
   const [martsTyping, setMartsTyping] = useState(false);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const active = Boolean(enabled && conversationId);
+
   useEffect(() => {
-    if (!enabled || !conversationId || typeof window === 'undefined') {
-      setConnected(false);
-      setMartsTyping(false);
+    if (!active || !conversationId || typeof window === 'undefined') {
       return;
     }
 
@@ -98,15 +98,13 @@ export function useConversationSocket(conversationId: string | null | undefined,
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (pingTimer) clearInterval(pingTimer);
       if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
-      setConnected(false);
-      setMartsTyping(false);
       try {
         ws?.close();
       } catch {
         // ignore
       }
     };
-  }, [conversationId, enabled, queryClient]);
+  }, [conversationId, active, queryClient]);
 
-  return { connected, martsTyping };
+  return { connected: active && connected, martsTyping: active && martsTyping };
 }
