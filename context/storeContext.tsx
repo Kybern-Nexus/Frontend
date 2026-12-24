@@ -1,8 +1,7 @@
 'use client';
 
-import { queryDefaults } from '@/lib/query-polling';
 import React, { createContext, ReactNode, useState, useEffect } from 'react';
-import { useMutation, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { notify } from '@/lib/feedback';
 import apiClient from '../config/axiosConfig';
@@ -32,8 +31,6 @@ const StoreContext = createContext<StoreContextType | undefined>(undefined);
 interface StoreProviderProps {
   children: ReactNode;
 }
-
-const queryClient = new QueryClient({ defaultOptions: queryDefaults });
 
 export function StoreProvider({ children }: StoreProviderProps) {
   const router = useRouter();
@@ -122,11 +119,7 @@ export function StoreProvider({ children }: StoreProviderProps) {
 }
 
 export function StoreProviderWithQueryClient({ children }: StoreProviderProps) {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <StoreProvider>{children}</StoreProvider>
-    </QueryClientProvider>
-  );
+  return <StoreProvider>{children}</StoreProvider>;
 }
 
 export { StoreContext };

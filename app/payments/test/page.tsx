@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import PaylukCheckout from '@/components/commerce/payluk-checkout';
 import CheckoutShell from '@/components/commerce/checkout-shell';
 
@@ -7,6 +8,9 @@ export const metadata = {
 };
 
 export default function Page() {
+  if (process.env.NODE_ENV === 'production') {
+    notFound();
+  }
   return (
     <CheckoutShell>
       <main className="mx-auto w-[92%] max-w-3xl py-10">

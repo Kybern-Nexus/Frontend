@@ -49,9 +49,32 @@ export default function InventoryManagement() {
     };
   } | null>(null);
 
+  const stateParam =
+    filter === 'Draft' || filter === 'Published' || filter === 'Archived'
+      ? filter.toLowerCase()
+      : undefined;
+  const lowStockParam = filter === 'Low stock';
+
   const query = useQuery({
-    queryKey: ['catalog', 'page', page],
-    queryFn: () => catalogPage(page),
+    queryKey: ['catalog', 'page', page, search.trim(), stateParam ?? 'all', lowStockParam],
+    queryFn: async () => {
+      const hasServerFilter = Boolean(search.trim() || stateParam || lowStockParam);
+      if (!hasServerFilter) return catalogPage(page);
+      return (
+        await api.get<{ items: Product[]; page: number; size: number }>(
+          '/api/v1/catalog/merchant/products',
+          {
+            params: {
+              page,
+              size: 20,
+              ...(search.trim() ? { q: search.trim() } : {}),
+              ...(stateParam ? { state: stateParam } : {}),
+              ...(lowStockParam ? { low_stock: true } : {}),
+            },
+          }
+        )
+      ).data;
+    },
     retry: false,
   });
 

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import PlatformHeader from '@/components/navigation/PlatformHeader';
 import PlatformFooter from '@/components/navigation/PlatformFooter';
 import ProfileForm from '@/components/account/ProfileForm';
+import SavedAddressCard from '@/components/account/SavedAddressCard';
 import styles from '@/components/feed/discovery-preferences.module.css';
 
 export const metadata: Metadata = {
@@ -23,9 +24,14 @@ export default function ProfilePage() {
           </p>
         </div>
         <div className={styles.grid}>
-          <section className={styles.card}>
-            <ProfileForm />
-          </section>
+          <div className="space-y-6">
+            <section className={styles.card}>
+              <ProfileForm />
+            </section>
+            <section className={styles.card}>
+              <SavedAddressCard />
+            </section>
+          </div>
           <aside className={`${styles.card} ${styles.aside}`}>
             <span className={styles.eyebrow}>Account security &amp; orders</span>
             <h2>Ready for checkout.</h2>

@@ -96,20 +96,11 @@ interface GoogleProps {
   title?: string;
 }
 
-export default function GoogleAuth({
-  text = 'Continue with Google',
-  title = 'Continue with Facebook',
-}: GoogleProps) {
+export default function GoogleAuth({ text = 'Continue with Google' }: GoogleProps) {
   const { googleLogin, isLoading } = useAuth();
 
   const handleGoogleLogin = (provider: 'google' | 'facebook') => {
     googleLogin(provider);
-  };
-
-  const handleFacebookLogin = () => {
-    // Facebook OAuth not yet implemented on backend
-    // This is a placeholder for future implementation
-    console.warn('Facebook login not yet available');
   };
 
   return (
@@ -156,35 +147,6 @@ export default function GoogleAuth({
           </span>
           <h2 className="text-gray-800 jakarta text-[16px] leading-[120%] font-[600]">
             {isLoading ? 'Loading...' : text}
-          </h2>
-        </button>
-      </div>
-
-      {/* Facebook Login Button (Disabled for now) */}
-      <div className="flex justify-center mt-4">
-        <button
-          className="w-full md:mx-10 cursor-pointer mx-4 h-[52px] flex items-center justify-center bg-[#f5f5f5] hover:bg-white disabled:opacity-50 rounded-[4px] border-[1px] border-[#D0D5DD] gap-[12px] transition-all duration-200"
-          onClick={handleFacebookLogin}
-          disabled={true}
-          title="Facebook login coming soon"
-        >
-          <span>
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M24 12C24 5.37258 18.6274 0 12 0C5.37258 0 0 5.37258 0 12C0 17.9895 4.3882 22.954 10.125 23.8542V15.4688H7.07812V12H10.125V9.35625C10.125 6.34875 11.9166 4.6875 14.6576 4.6875C15.9701 4.6875 17.3438 4.92188 17.3438 4.92188V7.875H15.8306C14.34 7.875 13.875 8.80008 13.875 9.75V12H17.2031L16.6711 15.4688H13.875V23.8542C19.6118 22.954 24 17.9895 24 12Z"
-                fill="#1877F2"
-                opacity="0.5"
-              />
-            </svg>
-          </span>
-          <h2 className="text-gray-800 jakarta text-[16px] leading-[120%] font-[600] opacity-50">
-            {title}
           </h2>
         </button>
       </div>
