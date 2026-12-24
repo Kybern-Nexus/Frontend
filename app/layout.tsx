@@ -132,20 +132,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="jakarta bg-[var(--paper)] text-[var(--ink)] antialiased transition-colors duration-200">
         <ThemeProvider>
-          <AddProductProviderWithQueryClient>
-            <StoreProviderWithQueryClient>
-              <RegistrationProvider>
-                <AuthProviderWithQueryClient>
+          <AuthProviderWithQueryClient>
+            <RegistrationProvider>
+              <StoreProviderWithQueryClient>
+                <AddProductProviderWithQueryClient>
                   <NetworkStatusBanner />
                   <UnreadPolling />
                   {children}
                   <FloatingQuickActions />
                   <MobileNavBar />
                   <ToastViewport />
-                </AuthProviderWithQueryClient>
-              </RegistrationProvider>
-            </StoreProviderWithQueryClient>
-          </AddProductProviderWithQueryClient>
+                </AddProductProviderWithQueryClient>
+              </StoreProviderWithQueryClient>
+            </RegistrationProvider>
+          </AuthProviderWithQueryClient>
         </ThemeProvider>
       </body>
     </html>
