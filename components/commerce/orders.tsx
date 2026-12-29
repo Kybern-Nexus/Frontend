@@ -733,15 +733,25 @@ export default function Orders({ orderId }: { orderId?: string }) {
                     )}
                   {order.fulfilment_tracking && (
                     <section className={styles.card} aria-label="Fulfilment timeline">
-                      <h2 className="font-bold text-xl">Your order’s progress</h2>
-                      <p className={styles.caption}>
-                        {order.fulfilment_tracking.method === 'pickup'
-                          ? 'Preparation promised by'
-                          : 'Dispatch promised by'}{' '}
-                        <time dateTime={order.fulfilment_tracking.action_due_at}>
-                          {new Date(order.fulfilment_tracking.action_due_at).toLocaleString()}
-                        </time>
-                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h2 className="font-bold text-xl">Your order’s progress</h2>
+                          <p className={styles.caption}>
+                            {order.fulfilment_tracking.method === 'pickup'
+                              ? 'Preparation promised by'
+                              : 'Dispatch promised by'}{' '}
+                            <time dateTime={order.fulfilment_tracking.action_due_at}>
+                              {new Date(order.fulfilment_tracking.action_due_at).toLocaleString()}
+                            </time>
+                          </p>
+                        </div>
+                        <span className="inline-flex items-center rounded-full bg-[var(--peach)] px-2.5 py-1 text-xs font-semibold text-[var(--orange)]">
+                          {order.fulfilment_tracking.method === 'pickup'
+                            ? 'Store pickup'
+                            : 'Delivery'}
+                        </span>
+                      </div>
+
                       {order.fulfilment_tracking.deadline_missed && (
                         <p role="status">
                           The promised time has passed. Review the available deadline or
@@ -753,196 +763,251 @@ export default function Orders({ orderId }: { orderId?: string }) {
                           A payment issue needs review before fulfilment can continue.
                         </InlineAlert>
                       )}
-                      <ol className={orderStyles.timeline}>
-                        {order.fulfilment_tracking.timeline.map((event, index) => (
-                          <li key={`${event.kind}:${index}`}>
-                            <strong>{fulfilmentEventLabel(event.kind, event.source)}</strong>
-                            <time dateTime={event.occurred_at}>
-                              {new Date(event.occurred_at).toLocaleString()}
-                            </time>
-                            {event.carrier && <span>Carrier: {event.carrier}</span>}
-                            {event.tracking_reference && (
-                              <span>Tracking reference: {event.tracking_reference}</span>
-                            )}
-                          </li>
-                        ))}
-                        {order.shipping_tracking?.map((parcel) => (
-                          <li key={`courier:${parcel.id}`}>
-                            <strong>{parcel.courier_status || 'Courier tracking active'}</strong>
-                            {parcel.checked_at && (
-                              <time dateTime={parcel.checked_at}>
-                                {new Date(parcel.checked_at).toLocaleString()}
-                              </time>
-                            )}
-                            {parcel.courier_name && <span>Carrier: {parcel.courier_name}</span>}
-                            {parcel.tracking_reference && (
-                              <span>Tracking reference: {parcel.tracking_reference}</span>
-                            )}
-                          </li>
-                        ))}
-                      </ol>
-                      <p className={styles.caption}>
+
+                      {(() => {
+                        const tl = order.fulfilment_tracking.timeline;
+                        const firstParcel = order.shipping_tracking?.[0] ?? null;
+                        const findTime = (kinds: string[]) => {
+                          const ev = tl.find((e) => kinds.includes(e.kind));
+                          return ev ? new Date(ev.occurred_at).toLocaleString() : null;
+                        };
+                        const isPickup = order.fulfilment_tracking.method === 'pickup';
+                        const paidTime = findTime(['paid', 'preparing']);
+                        const packedTime = findTime(['packed', 'pickup_ready', 'ready_for_pickup']);
+                        const dispatchedTime = findTime([
+                          'dispatched',
+                          'courier_collected',
+                          'in_transit',
+                        ]);
+                        const deliveredTime = findTime([
+                          'carrier_delivered',
+                          'delivered',
+                          'handover_verified',
+                        ]);
+                        const receiptDone =
+                          Boolean(order.completion?.complete) ||
+                          Boolean(
+                            order.receipt_confirmation?.items?.length &&
+                            order.receipt_confirmation.items.every(
+                              (it) => Number(it.remaining_quantity) <= 0
+                            )
+                          );
+
+                        const steps = isPickup
+                          ? [
+                              {
+                                key: 'paid',
+                                label: 'Payment confirmed · preparing',
+                                detail: paidTime || 'Order confirmed',
+                                done: true,
+                              },
+                              {
+                                key: 'packed',
+                                label: 'Ready for store pickup',
+                                detail: packedTime || 'Waiting for store to prepare your items',
+                                done: Boolean(
+                                  packedTime ||
+                                  order.fulfilment_tracking.pickup_ready_at ||
+                                  order.fulfilment_tracking.handover_verified ||
+                                  receiptDone
+                                ),
+                              },
+                              {
+                                key: 'handover',
+                                label: 'Pickup handover verified',
+                                detail:
+                                  deliveredTime || 'Show your 6-digit pickup code at the store',
+                                done: Boolean(
+                                  order.fulfilment_tracking.handover_verified || receiptDone
+                                ),
+                              },
+                              {
+                                key: 'receipt',
+                                label: 'Buyer receipt confirmation',
+                                detail: receiptDone
+                                  ? 'Receipt confirmed'
+                                  : 'Confirm once you’ve checked your item',
+                                done: receiptDone,
+                              },
+                            ]
+                          : [
+                              {
+                                key: 'paid',
+                                label: 'Payment confirmed · preparing',
+                                detail: paidTime || 'Order confirmed',
+                                done: true,
+                              },
+                              {
+                                key: 'packed',
+                                label: 'Seller packed your items',
+                                detail: packedTime || 'Waiting for seller to pack',
+                                done: Boolean(
+                                  packedTime || dispatchedTime || deliveredTime || receiptDone
+                                ),
+                              },
+                              {
+                                key: 'dispatched',
+                                label: 'Handed to courier / dispatched',
+                                detail:
+                                  dispatchedTime ||
+                                  (firstParcel?.courier_name
+                                    ? `${firstParcel.courier_name} · ${firstParcel.tracking_reference || 'Confirmed'}`
+                                    : 'Pending courier pickup'),
+                                done: Boolean(dispatchedTime || deliveredTime || receiptDone),
+                              },
+                              {
+                                key: 'delivered',
+                                label: 'Courier delivery',
+                                detail:
+                                  deliveredTime ||
+                                  (firstParcel?.courier_status &&
+                                  firstParcel.shipment_status !== 'pending'
+                                    ? firstParcel.courier_status
+                                    : 'On the way to your address'),
+                                done: Boolean(
+                                  order.fulfilment_tracking.carrier_delivery_reported ||
+                                  deliveredTime ||
+                                  receiptDone
+                                ),
+                              },
+                              {
+                                key: 'receipt',
+                                label: 'Buyer receipt confirmation',
+                                detail: receiptDone
+                                  ? 'Receipt confirmed'
+                                  : 'Confirm once you’ve checked your item',
+                                done: receiptDone,
+                              },
+                            ];
+
+                        return (
+                          <ol
+                            className="relative mt-4 space-y-0"
+                            aria-label="Order delivery progress"
+                          >
+                            {steps.map((step, stepIdx) => {
+                              const isLast = stepIdx === steps.length - 1;
+                              const nextDone = !isLast && steps[stepIdx + 1].done;
+                              return (
+                                <li
+                                  key={step.key}
+                                  className="relative flex items-start gap-3 pb-5 last:pb-0"
+                                >
+                                  {!isLast && (
+                                    <span
+                                      aria-hidden="true"
+                                      className={`absolute left-[9px] top-5 bottom-0 w-0.5 ${
+                                        step.done && nextDone
+                                          ? 'bg-[var(--orange)]'
+                                          : step.done
+                                            ? 'bg-[var(--orange)]/40'
+                                            : 'bg-[var(--line)]'
+                                      }`}
+                                    />
+                                  )}
+                                  <span
+                                    aria-hidden="true"
+                                    className={`relative z-10 mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                                      step.done
+                                        ? 'border-[var(--orange)] bg-[var(--orange)] text-white'
+                                        : 'border-[var(--line)] bg-[var(--surface)] text-transparent'
+                                    }`}
+                                  >
+                                    <Check className="h-3 w-3 stroke-[3]" />
+                                  </span>
+                                  <div className="min-w-0 flex-1 leading-tight">
+                                    <div
+                                      className={`text-sm font-semibold ${
+                                        step.done ? 'text-[var(--ink)]' : 'text-[var(--muted)]'
+                                      }`}
+                                    >
+                                      {step.label}
+                                    </div>
+                                    <div className="mt-0.5 text-xs text-[var(--muted)]">
+                                      {step.detail}
+                                    </div>
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ol>
+                        );
+                      })()}
+
+                      {order.shipping_tracking && order.shipping_tracking.length > 0 && (
+                        <div className="mt-4 space-y-2 border-t border-[var(--line)] pt-4">
+                          {order.shipping_tracking.map((parcel, idx) => (
+                            <div
+                              key={parcel.id}
+                              className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-3.5 text-xs space-y-2"
+                            >
+                              <div className="flex items-center justify-between gap-2 flex-wrap">
+                                <div>
+                                  <strong className="text-sm text-[var(--ink)] block">
+                                    {parcel.courier_name || `Parcel ${idx + 1}`}
+                                  </strong>
+                                  {parcel.tracking_reference && (
+                                    <span className="text-[var(--muted)]">
+                                      Tracking reference:{' '}
+                                      <code className="text-[var(--ink)] font-semibold">
+                                        {parcel.tracking_reference}
+                                      </code>
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="inline-flex items-center rounded-full bg-[var(--peach)] px-2.5 py-1 text-[11px] font-semibold text-[var(--orange)]">
+                                  {parcel.courier_status || 'Tracking active'}
+                                </span>
+                              </div>
+
+                              {(parcel.courier_phone ||
+                                parcel.courier_email ||
+                                parcel.tracking_url) && (
+                                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--line)]">
+                                  {parcel.courier_phone && (
+                                    <a
+                                      href={`tel:${parcel.courier_phone}`}
+                                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--orange)] hover:text-[var(--orange)] transition-colors"
+                                    >
+                                      <Phone className="h-3 w-3" aria-hidden="true" />
+                                      {parcel.courier_phone}
+                                    </a>
+                                  )}
+                                  {parcel.courier_email && (
+                                    <a
+                                      href={`mailto:${encodeURIComponent(parcel.courier_email)}`}
+                                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--orange)] hover:text-[var(--orange)] transition-colors"
+                                    >
+                                      <Mail className="h-3 w-3" aria-hidden="true" />
+                                      {parcel.courier_email}
+                                    </a>
+                                  )}
+                                  {parcel.tracking_url && (
+                                    <a
+                                      href={parcel.tracking_url}
+                                      referrerPolicy="no-referrer"
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--orange)] hover:border-[var(--orange)] transition-colors"
+                                    >
+                                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                                      Track with courier
+                                    </a>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <p className={`${styles.caption} mt-3`}>
                         {order.fulfilment_tracking.handover_verified
                           ? 'Handover verified.'
                           : order.fulfilment_tracking.carrier_delivery_reported
-                            ? 'Courier marked delivered. Confirm received items or report a problem below; payment has not been released by this update.'
+                            ? 'Delivery reported. Confirm received items or report a problem below; payment has not been released by this update.'
                             : 'Delivery or collection has not been verified. Packing and dispatch do not confirm receipt or release payment.'}
                       </p>
-                      {order.shipping_tracking && order.shipping_tracking.length > 0 && (
-                        <div className="mt-4 space-y-3 border-t border-[var(--line)] pt-4">
-                          <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
-                            Live courier tracking
-                          </h4>
-                          <div className="space-y-3">
-                            {order.shipping_tracking.map((parcel, idx) => {
-                              const currentStep = courierMilestoneIndex(parcel.shipment_status);
-                              const isTerminalAlt =
-                                parcel.shipment_status === 'cancelled' ||
-                                parcel.shipment_status === 'canceled' ||
-                                parcel.shipment_status === 'failed' ||
-                                parcel.shipment_status === 'returned';
-                              return (
-                                <div
-                                  key={parcel.id}
-                                  className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 text-xs space-y-4"
-                                >
-                                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                                    <div>
-                                      <strong className="text-sm text-[var(--ink)] block">
-                                        {parcel.courier_name || `Parcel ${idx + 1}`}
-                                      </strong>
-                                      {parcel.tracking_reference && (
-                                        <span className="text-[var(--muted)]">
-                                          Tracking ref:{' '}
-                                          <code className="text-[var(--ink)] font-semibold">
-                                            {parcel.tracking_reference}
-                                          </code>
-                                        </span>
-                                      )}
-                                    </div>
-                                    <span
-                                      className={`inline-flex items-center px-2.5 py-1 rounded-full font-semibold text-[11px] ${
-                                        isTerminalAlt
-                                          ? 'bg-rose-500/10 text-rose-600'
-                                          : 'bg-[var(--peach)] text-[var(--orange)]'
-                                      }`}
-                                    >
-                                      {parcel.courier_status || 'Tracking active'}
-                                    </span>
-                                  </div>
-
-                                  {/* Vertical milestone progress bar */}
-                                  <ol
-                                    className="relative space-y-0"
-                                    aria-label="Courier delivery milestones"
-                                  >
-                                    {SHIPBUBBLE_MILESTONES.map((step, stepIdx) => {
-                                      const completed = currentStep >= stepIdx;
-                                      const active = currentStep === stepIdx;
-                                      const isLast = stepIdx === SHIPBUBBLE_MILESTONES.length - 1;
-                                      return (
-                                        <li
-                                          key={step.key}
-                                          aria-current={active ? 'step' : undefined}
-                                          className="relative flex items-start gap-3 pb-4 last:pb-0"
-                                        >
-                                          {!isLast && (
-                                            <span
-                                              aria-hidden="true"
-                                              className={`absolute left-[9px] top-5 bottom-0 w-0.5 ${
-                                                currentStep > stepIdx
-                                                  ? 'bg-[var(--orange)]'
-                                                  : 'bg-[var(--line)]'
-                                              }`}
-                                            />
-                                          )}
-                                          <span
-                                            aria-hidden="true"
-                                            className={`relative z-10 mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                                              completed
-                                                ? 'border-[var(--orange)] bg-[var(--orange)] text-white'
-                                                : 'border-[var(--line)] bg-[var(--surface)] text-transparent'
-                                            } ${active ? 'ring-4 ring-[var(--peach)]' : ''}`}
-                                          >
-                                            <Check className="h-3 w-3 stroke-[3]" />
-                                          </span>
-                                          <div className="min-w-0 flex-1 leading-tight">
-                                            <div
-                                              className={`font-semibold ${
-                                                completed
-                                                  ? 'text-[var(--ink)]'
-                                                  : 'text-[var(--muted)]'
-                                              }`}
-                                            >
-                                              {step.label}
-                                              <span className="sr-only">
-                                                {active
-                                                  ? ' · Current courier status'
-                                                  : completed
-                                                    ? ' · Completed'
-                                                    : ' · Not yet reported'}
-                                              </span>
-                                            </div>
-                                            <div className="text-[11px] text-[var(--muted)] mt-0.5">
-                                              {step.detail}
-                                            </div>
-                                          </div>
-                                        </li>
-                                      );
-                                    })}
-                                  </ol>
-
-                                  {/* Courier contact & external tracking */}
-                                  {(parcel.courier_phone ||
-                                    parcel.courier_email ||
-                                    parcel.tracking_url ||
-                                    parcel.checked_at) && (
-                                    <div className="pt-3 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-2">
-                                      <div className="flex flex-wrap items-center gap-2">
-                                        {parcel.courier_phone && (
-                                          <a
-                                            href={`tel:${parcel.courier_phone}`}
-                                            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--orange)] hover:text-[var(--orange)] transition-colors"
-                                          >
-                                            <Phone className="h-3 w-3" aria-hidden="true" />
-                                            {parcel.courier_phone}
-                                          </a>
-                                        )}
-                                        {parcel.courier_email && (
-                                          <a
-                                            href={`mailto:${encodeURIComponent(parcel.courier_email)}`}
-                                            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--orange)] hover:text-[var(--orange)] transition-colors"
-                                          >
-                                            <Mail className="h-3 w-3" aria-hidden="true" />
-                                            {parcel.courier_email}
-                                          </a>
-                                        )}
-                                        {parcel.tracking_url && (
-                                          <a
-                                            href={parcel.tracking_url}
-                                            referrerPolicy="no-referrer"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--orange)] hover:border-[var(--orange)] transition-colors"
-                                          >
-                                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                                            Track with courier
-                                          </a>
-                                        )}
-                                      </div>
-                                      {parcel.checked_at && (
-                                        <span className="text-[11px] text-[var(--muted)]">
-                                          Updated {new Date(parcel.checked_at).toLocaleString()}
-                                        </span>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
                     </section>
                   )}
                   {(() => {
