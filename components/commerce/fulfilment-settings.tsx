@@ -112,7 +112,18 @@ function SettingsForm({
             <input
               type="checkbox"
               checked={pickup.enabled}
-              onChange={(e) => setPickup({ ...pickup, enabled: e.target.checked })}
+              onChange={(e) => {
+                const nextEnabled = e.target.checked;
+                setPickup({
+                  ...pickup,
+                  enabled: nextEnabled,
+                  ready_within_days:
+                    nextEnabled && pickup.ready_within_days == null ? 2 : pickup.ready_within_days,
+                });
+                if (nextEnabled && pickupFee.trim() === '') {
+                  setPickupFee('0');
+                }
+              }}
             />
             <span>Offer store pickup</span>
             <FieldInfo
