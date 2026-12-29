@@ -371,6 +371,72 @@ function ShippingForm({
               </button>
             </div>
 
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold text-[var(--muted)]">Quick preset:</span>
+              {[
+                {
+                  label: 'Small · Flyer (25×20×5 · 0.5kg)',
+                  name: 'Small Flyer',
+                  wt: '0.5',
+                  tare: '0.1',
+                  l: '25',
+                  w: '20',
+                  h: '5',
+                  cap: '2',
+                },
+                {
+                  label: 'Medium · Shoebox (35×25×15 · 2kg)',
+                  name: 'Medium Shoebox',
+                  wt: '2',
+                  tare: '0.25',
+                  l: '35',
+                  w: '25',
+                  h: '15',
+                  cap: '1',
+                },
+                {
+                  label: 'Large · Carton (50×40×30 · 5kg)',
+                  name: 'Large Carton',
+                  wt: '5',
+                  tare: '0.4',
+                  l: '50',
+                  w: '40',
+                  h: '30',
+                  cap: '1',
+                },
+              ].map((tier) => (
+                <button
+                  key={tier.name}
+                  type="button"
+                  onClick={() => {
+                    const pack0 = p.packs[0] ?? {
+                      capacity: tier.cap,
+                      tare_weight_kg: tier.tare,
+                      dimensions_cm: { length: tier.l, width: tier.w, height: tier.h },
+                    };
+                    change(i, {
+                      ...p,
+                      name: p.name || tier.name,
+                      content_weight_kg_per_base:
+                        p.quantity_kind === 'count' ? tier.wt : p.content_weight_kg_per_base,
+                      packs: [
+                        {
+                          ...pack0,
+                          capacity: tier.cap,
+                          tare_weight_kg: tier.tare,
+                          dimensions_cm: { length: tier.l, width: tier.w, height: tier.h },
+                        },
+                        ...p.packs.slice(1),
+                      ],
+                    });
+                  }}
+                  className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--orange)] hover:text-[var(--orange)]"
+                >
+                  {tier.label}
+                </button>
+              ))}
+            </div>
+
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-xs font-semibold text-[var(--ink)]">
                 Profile name

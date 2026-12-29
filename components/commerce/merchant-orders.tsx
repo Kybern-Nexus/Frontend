@@ -201,11 +201,12 @@ function Action({ item, onSaved }: { item: Record; onSaved: (item: Record) => vo
         <>
           <label className={formStyles.ack}>
             <input type="checkbox" name="selection" required disabled={action.isPending} />I checked
-            the ordered products and quantities.
+            the ordered products, quantities, and cushioned any fragile items.
           </label>
           <label className={formStyles.ack}>
             <input type="checkbox" name="packing" required disabled={action.isPending} />
-            The goods are packed and ready.
+            The parcel is sealed in waterproof nylon/carton with Order ID #{item.reference} written
+            clearly on the package.
           </label>
         </>
       ) : (
