@@ -73,12 +73,12 @@ export default function ReturnPolicySummary({ policy }: { policy?: PurchaseRetur
           )}
           {policy?.refund_fees && (
             <p>
-              For voluntary cancellations or approved change-of-mind returns, non-refundable Payluk
+              For voluntary cancellations or approved change-of-mind returns, non-refundable payment
               processing charges (currently 2%) and any MartsPlaza commission already collected are
               retained. Standard commission is 5% of the agreed item price before promotional
               discounts; waived or uncollected commission is not deducted. You will see and confirm
-              the exact breakdown before a fee-bearing refund proceeds. Refunds go to your
-              Payluk-held buyer wallet; bank withdrawals are separate, with a ₦1,000 minimum bank
+              the exact breakdown before a fee-bearing refund proceeds. Refunds go to your protected
+              MartsPlaza buyer wallet; bank withdrawals are separate, with a ₦1,000 minimum bank
               amount plus a disclosed withdrawal fee.{' '}
               <Link href="/refund-policy" className={styles.link}>
                 Read the refund policy

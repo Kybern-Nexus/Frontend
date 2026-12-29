@@ -65,6 +65,8 @@
   grid-column: 2;
   grid-row: 1 / span 2;
   min-width: 0;
+  position: sticky;
+  top: 96px;
 }
 .orderDetails {
   grid-column: 1;

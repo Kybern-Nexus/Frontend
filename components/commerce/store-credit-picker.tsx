@@ -51,7 +51,7 @@ export default function StoreCreditPicker({
       <h3 className="font-bold">Credit owed by {query.data.store_name}</h3>
       <p>
         {money(query.data.available_minor)} available for this store. This is seller debt, separate
-        from your Payluk wallet cash.
+        from your buyer wallet cash.
       </p>
       <p>
         The cash merchandise amount after credit must be at least{' '}

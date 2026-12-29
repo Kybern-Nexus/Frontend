@@ -243,35 +243,45 @@ function errorMessage(error: unknown, fallback: string) {
 }
 function Selections({ order }: { order: Order }) {
   return (
-    <div className={orderStyles.preview}>
+    <div className="mt-5 divide-y divide-[var(--line)]">
       {order.snapshot.items.map((item) => {
         const rawImg = item.product_image_url ?? item.product_image;
         const img = rawImg ? publicImagePath(rawImg) : null;
         return (
-          <div className={orderStyles.item} key={item.key}>
-            <span className={orderStyles.image}>
-              {img ? (
-                <Image
-                  src={img}
-                  alt={item.product_name}
-                  width={56}
-                  height={64}
-                  className={orderStyles.thumbnail}
-                  loader={publicImageLoader}
-                />
-              ) : (
-                <Package aria-hidden="true" />
-              )}
-            </span>
-            <div>
-              <Link href={`/product/${item.product_id}`} className="font-bold">
-                {item.product_name}
-              </Link>
-              <p className={styles.caption}>
-                {item.variant_name} · {item.quantity} {item.unit_name}
-              </p>
+          <div
+            className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
+            key={item.key}
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <span className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--paper)] flex items-center justify-center text-[var(--muted)]">
+                {img ? (
+                  <Image
+                    src={img}
+                    alt={item.product_name}
+                    width={64}
+                    height={64}
+                    className="h-full w-full object-cover"
+                    loader={publicImageLoader}
+                  />
+                ) : (
+                  <Package className="h-5 w-5" aria-hidden="true" />
+                )}
+              </span>
+              <div className="min-w-0">
+                <Link
+                  href={`/product/${item.product_id}`}
+                  className="block truncate text-[15px] font-bold text-[var(--ink)] hover:text-[var(--orange)] transition-colors"
+                >
+                  {item.product_name}
+                </Link>
+                <p className="mt-0.5 text-xs text-[var(--muted)]">
+                  {item.variant_name} · {item.quantity} {item.unit_name}
+                </p>
+              </div>
             </div>
-            <strong className={orderStyles.amount}>{money(item.total_minor)}</strong>
+            <strong className="shrink-0 text-[15px] font-extrabold tabular-nums text-[var(--ink)]">
+              {money(item.total_minor)}
+            </strong>
           </div>
         );
       })}
@@ -653,56 +663,74 @@ export default function Orders({ orderId }: { orderId?: string }) {
             {orderId && order && !detail.isError && (
               <div className={styles.orderColumns}>
                 <section className={`${styles.card} ${styles.orderPrimary}`}>
-                  <div className={styles.storeHead}>
-                    <div>
-                      <p className={styles.caption}>
-                        {order.snapshot.store_name} · Order #{order.reference}
-                      </p>
-                      <h2 className="font-bold">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--line)] pb-4">
+                    <div className="min-w-0">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[var(--orange)]">
+                        {order.snapshot.store_name}
+                      </span>
+                      <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[var(--ink)]">
                         {order.snapshot.items[0]?.product_name ?? order.reference}
                         {order.snapshot.items.length > 1
                           ? ` + ${order.snapshot.items.length - 1} more`
                           : ''}
                       </h2>
+                      <p className="mt-1 text-xs text-[var(--muted)]">
+                        Order #{order.reference} · {formatOrderPlacedDate(order.created_at)}
+                      </p>
                     </div>
-                    <span className={styles.pill}>{names[order.status]}</span>
+                    <div className="flex items-center gap-2">
+                      {renderStatusBadge(order)}
+                      <span className={styles.pill}>{names[order.status]}</span>
+                    </div>
                   </div>
                   <Selections order={order} />
                 </section>
                 <div className={styles.orderDetails}>
                   <section className={styles.card} aria-label="Order fulfilment">
-                    <h2 className="font-bold text-xl">
-                      {order.snapshot.fulfilment.method === 'pickup'
-                        ? 'Store pickup'
-                        : 'MartsPlaza delivery'}
-                    </h2>
-                    {order.snapshot.fulfilment.terms?.address && (
-                      <p>{order.snapshot.fulfilment.terms.address}</p>
-                    )}
-                    {order.snapshot.fulfilment.address && (
-                      <address className="not-italic">
-                        {order.snapshot.fulfilment.address.recipient}
-                        <br />
-                        {order.snapshot.fulfilment.address.phone}
-                        <br />
-                        {order.snapshot.fulfilment.address.line}
-                        <br />
-                        {order.snapshot.fulfilment.address.city},{' '}
-                        {order.snapshot.fulfilment.address.state}
-                      </address>
-                    )}
-                    {order.snapshot.fulfilment.terms?.delivery_estimate && (
-                      <p className={styles.caption}>
-                        Courier estimate: {order.snapshot.fulfilment.terms.delivery_estimate}
-                      </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                      <h2 className="font-bold text-lg text-[var(--ink)]">
+                        {order.snapshot.fulfilment.method === 'pickup'
+                          ? 'Store pickup'
+                          : 'MartsPlaza delivery'}
+                      </h2>
+                      {order.snapshot.fulfilment.terms?.delivery_estimate && (
+                        <span className="inline-flex items-center rounded-full bg-[var(--paper)] border border-[var(--line)] px-2.5 py-1 text-xs font-semibold text-[var(--muted)]">
+                          {order.snapshot.fulfilment.terms.delivery_estimate}
+                        </span>
+                      )}
+                    </div>
+                    {(order.snapshot.fulfilment.terms?.address ||
+                      order.snapshot.fulfilment.address) && (
+                      <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 text-sm leading-relaxed text-[var(--ink)]">
+                        {order.snapshot.fulfilment.terms?.address && (
+                          <p>{order.snapshot.fulfilment.terms.address}</p>
+                        )}
+                        {order.snapshot.fulfilment.address && (
+                          <address className="not-italic space-y-0.5">
+                            <p className="font-bold text-[var(--ink)]">
+                              {order.snapshot.fulfilment.address.recipient}
+                            </p>
+                            <p className="text-xs text-[var(--muted)]">
+                              {order.snapshot.fulfilment.address.phone}
+                            </p>
+                            <p className="pt-1 text-sm text-[var(--ink)]">
+                              {order.snapshot.fulfilment.address.line}
+                            </p>
+                            <p className="text-xs text-[var(--muted)]">
+                              {order.snapshot.fulfilment.address.city},{' '}
+                              {order.snapshot.fulfilment.address.state}
+                            </p>
+                          </address>
+                        )}
+                      </div>
                     )}
                     {order.snapshot.fulfilment.terms?.delivery_fee_locked_on_payment && (
-                      <p className={styles.caption}>
+                      <p className={`${styles.caption} mt-2.5`}>
                         Your delivery fee is fixed once payment succeeds.
                       </p>
                     )}
                     {(order.status === 'unpaid' || order.status === 'payment_pending') && (
-                      <p className={styles.caption}>
+                      <p className={`${styles.caption} mt-2`}>
                         The seller can prepare this order only after payment is confirmed.
                       </p>
                     )}

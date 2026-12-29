@@ -547,8 +547,8 @@ export default function MerchantProceeds() {
             <aside className={`${dashboard.card} space-y-3`}>
               <h2>How proceeds become available</h2>
               <p className="text-sm text-[var(--muted)] leading-relaxed">
-                Funds move from Pending to Available after Payluk confirms release when the buyer
-                confirms receipt, or 24 hours after a seller-requested release notice with no
+                Funds move from Pending to Available once payment release is confirmed when the
+                buyer confirms receipt, or 24 hours after a seller-requested release notice with no
                 dispute.
               </p>
               <Link className={`${styles.link} inline-block pt-1`} href="/seller/orders">

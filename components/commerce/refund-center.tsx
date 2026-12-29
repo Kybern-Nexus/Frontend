@@ -450,7 +450,7 @@ function RefundFeeReview({
         amount. The exact amounts below control your refund.
       </p>
       <p>Approved amount before retained charges: {money(source.gross_minor)}</p>
-      <p>Non-refundable Payluk processing charge: {money(source.retained_provider_fee_minor)}</p>
+      <p>Non-refundable payment processing charge: {money(source.retained_provider_fee_minor)}</p>
       <p>MartsPlaza commission already collected: {money(source.retained_commission_minor)}</p>
       <p>
         <strong>Refund to your buyer wallet: {money(source.amount_minor)}</strong>
@@ -523,7 +523,7 @@ function AcceptStoreCredit({
           disabled={busy}
           onChange={(e) => setAck(e.target.checked)}
         />
-        I choose this amount as credit owed by this seller. It is not Payluk wallet cash, has no
+        I choose this amount as credit owed by this seller. It is not buyer wallet cash, has no
         automatic expiry, and can only be applied at this store.
       </label>
       <p>
@@ -690,7 +690,10 @@ export default function RefundCenter({
                   refresh={() => query.refetch()}
                 />
               )}
-              <p>Funds are held by Payluk. A wallet credit is separate from a bank withdrawal.</p>
+              <p>
+                Funds are held in your protected MartsPlaza wallet. A wallet credit is separate from
+                a bank withdrawal.
+              </p>
             </div>
           ))}
           {!merchant && data.wallet_refunds_available && (

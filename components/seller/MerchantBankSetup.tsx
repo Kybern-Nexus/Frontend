@@ -125,7 +125,8 @@ export default function MerchantBankSetup({
           {data.profile_enrollment_available && (
             <>
               <p className="text-xs text-[var(--muted)]">
-                Share your name, email, and phone with Payluk to set up your payout profile.
+                Share your name, email, and phone with our payment partner to set up your payout
+                profile.
               </p>
               <label className="flex items-start gap-2 text-xs">
                 <input
@@ -302,7 +303,7 @@ export default function MerchantBankSetup({
                   />
                 </label>
                 <p className="text-xs text-[var(--muted)]">
-                  We verify your account name with Payluk. Only the last four digits are shown.
+                  We verify your account name before saving. Only the last four digits are shown.
                 </p>
                 <label className="flex items-start gap-2 text-xs">
                   <input

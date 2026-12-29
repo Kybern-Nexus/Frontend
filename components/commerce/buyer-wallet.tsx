@@ -209,9 +209,9 @@ export default function BuyerWallet() {
           </Link>
         </div>
         <p className={styles.notice}>
-          Approved refunds go to your MartsPlaza buyer wallet, held by Payluk. A wallet credit is
-          separate from a bank payment. Bank withdrawals start at ₦1,000 and require enough
-          available funds for the quoted withdrawal fee.
+          Approved refunds go to your protected MartsPlaza buyer wallet. A wallet credit is separate
+          from a bank payment. Bank withdrawals start at ₦1,000 and require enough available funds
+          for the quoted withdrawal fee.
         </p>
         {isInitializing ? (
           <NotificationListSkeleton />

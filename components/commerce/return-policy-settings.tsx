@@ -61,7 +61,7 @@ function PolicyForm({ policy }: { policy: Policy }) {
         protected regardless of these settings.
       </p>
       <p className="text-xs leading-relaxed text-[var(--muted)]">
-        For voluntary refunds, buyers review retained Payluk processing charges and only MartsPlaza
+        For voluntary refunds, buyers review retained payment processing charges and only MartsPlaza
         commission already collected before confirming their wallet refund. Standard sales
         commission is 5%; your eligible waitlist waiver is unchanged. These deductions do not apply
         to protected seller-fault refunds.

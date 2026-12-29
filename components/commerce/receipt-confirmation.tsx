@@ -63,53 +63,66 @@ function ReceiptLine({
 }) {
   const helpId = useId();
   return (
-    <div className={orderStyles.receiptItem}>
-      <input
-        type="checkbox"
-        checked={checked}
-        disabled={disabled || !remaining(item)}
-        aria-label={`Received ${item.product_name} · ${item.variant_name} · ${item.unit_name}`}
-        aria-describedby={helpId}
-        onChange={(event) => onChange(event.target.checked)}
-      />
-      <span>
-        <strong>{item.product_name}</strong>
-        <span className={styles.caption}>
-          {item.variant_name} · {item.unit_name}
-        </span>
-        <span id={helpId} className={orderStyles.receiptQuantities}>
-          Ordered: {item.quantity} {item.unit_name}
-          <br />
-          Already confirmed: {item.confirmed_quantity} {item.unit_name}
-          <br />
-          {remaining(item) ? (
-            <>
-              To confirm: {item.remaining_quantity} {item.unit_name}
-            </>
-          ) : (
-            'Receipt recorded for this item.'
-          )}
-        </span>
-        {checked && (
-          <label className={orderStyles.receiptQuantities}>
-            Quantity received ({item.product_name} · {item.variant_name} · {item.unit_name})
-            <input
-              type="text"
-              inputMode="decimal"
-              value={quantity}
-              maxLength={22}
-              disabled={disabled}
-              required
-              pattern="[0-9]+([.][0-9]{1,6})?"
-              onChange={(event) => onQuantity(event.target.value)}
-            />
-            <span className={styles.caption}>
-              Confirm only the quantity you received and checked, up to {item.remaining_quantity}{' '}
-              {item.unit_name}.
+    <div
+      className={`rounded-xl border p-4 transition-colors ${
+        checked
+          ? 'border-[var(--orange)]/60 bg-[var(--peach)]/25'
+          : 'border-[var(--line)] bg-[var(--paper)]'
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        <input
+          type="checkbox"
+          checked={checked}
+          disabled={disabled || !remaining(item)}
+          className="mt-1 h-4 w-4 shrink-0 accent-[var(--orange)] cursor-pointer"
+          aria-label={`Received ${item.product_name} · ${item.variant_name} · ${item.unit_name}`}
+          aria-describedby={helpId}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <strong className="text-sm font-bold text-[var(--ink)]">{item.product_name}</strong>
+              <span className="ml-2 text-xs text-[var(--muted)]">
+                {item.variant_name} · {item.unit_name}
+              </span>
+            </div>
+            <span id={helpId} className="text-xs text-[var(--muted)]">
+              Ordered {item.quantity} · Confirmed {item.confirmed_quantity} ·{' '}
+              {remaining(item) ? (
+                <strong className="text-[var(--ink)]">To confirm: {item.remaining_quantity}</strong>
+              ) : (
+                'Receipt recorded'
+              )}
             </span>
-          </label>
-        )}
-      </span>
+          </div>
+          {checked && (
+            <label className="flex flex-wrap items-center gap-3 pt-1 text-xs text-[var(--muted)]">
+              <span className="sr-only">
+                Quantity received ({item.product_name} · {item.variant_name} · {item.unit_name})
+              </span>
+              <span aria-hidden="true" className="font-semibold text-[var(--ink)]">
+                Quantity received:
+              </span>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={quantity}
+                maxLength={22}
+                disabled={disabled}
+                required
+                pattern="[0-9]+([.][0-9]{1,6})?"
+                className="w-24 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm font-semibold text-[var(--ink)] focus:border-[var(--orange)] focus:outline-none"
+                onChange={(event) => onQuantity(event.target.value)}
+              />
+              <span>
+                Max {item.remaining_quantity} {item.unit_name}
+              </span>
+            </label>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -272,9 +285,9 @@ export default function ReceiptConfirmation({
       {data.carrier_delivery_reported && (
         <p className={styles.notice}>
           Your courier marked this order delivered. Confirm received items or report a problem
-          below. If you do not respond, the seller may request payment release. Payluk will notify
-          you and allow 24 hours to confirm receipt or raise a dispute before releasing payment. The
-          courier update alone does not start that period or release payment.
+          below. If you do not respond, the seller may request payment release. MartsPlaza will
+          notify you and allow 24 hours to confirm receipt or raise a dispute before releasing
+          payment. The courier update alone does not start that period or release payment.
         </p>
       )}
       {data.confirmation_due_at && (
@@ -325,23 +338,34 @@ export default function ReceiptConfirmation({
         )}
         {eligible && selectable.length > 0 && (
           <>
-            <label className={orderStyles.receiptAck}>
+            <label className="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--paper)] p-3.5 text-xs leading-relaxed text-[var(--ink)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={acknowledged}
                 disabled={busy || disabled}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--orange)]"
                 onChange={(event) => setAcknowledged(event.target.checked)}
               />
-              I physically received and checked the selected items, and I am satisfied with those
-              items.
+              <span>
+                I physically received and checked the selected items, and I am satisfied with those
+                items.
+              </span>
             </label>
-            <button
-              type="submit"
-              className={styles.button}
-              disabled={busy || disabled || !items.length || !acknowledged}
-            >
-              {busy ? 'Recording receipt…' : 'Confirm selected item receipt'}
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <button
+                type="submit"
+                className={`${styles.button} flex-1 min-w-[220px]`}
+                disabled={busy || disabled || !items.length || !acknowledged}
+              >
+                {busy ? 'Recording receipt…' : 'Confirm selected item receipt'}
+              </button>
+              <Link
+                href="/messages"
+                className="inline-flex items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-xs font-bold text-[var(--ink)] hover:border-[var(--orange)] hover:text-[var(--orange)] transition-colors"
+              >
+                Open your store conversations
+              </Link>
+            </div>
           </>
         )}
         {reviewAvailable && !data.confirmation_available && selectable.length > 0 && (
@@ -351,9 +375,11 @@ export default function ReceiptConfirmation({
           </p>
         )}
       </form>
-      <Link href="/messages" className={styles.link}>
-        Open your store conversations
-      </Link>
+      {(!eligible || selectable.length === 0) && (
+        <Link href="/messages" className={styles.link}>
+          Open your store conversations
+        </Link>
+      )}
       {error && (
         <InlineAlert as="p" role="alert" className={orderStyles.actionError}>
           {error}
