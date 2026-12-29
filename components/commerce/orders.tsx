@@ -1414,15 +1414,6 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       )}
                     </section>
                   )}
-                  {(order.fulfilment_tracking?.handover_verified ||
-                    order.fulfilment_tracking?.carrier_delivery_reported) && (
-                    <Link
-                      className={styles.link}
-                      href={`/orders/${encodeURIComponent(order.reference || order.id)}/review`}
-                    >
-                      Review your purchase
-                    </Link>
-                  )}
                   {(order.status === 'unpaid' ||
                     (order.status === 'payment_pending' &&
                       new Date(order.payment_expires_at ?? order.expires_at).getTime() <=
@@ -1461,9 +1452,20 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       {new Date(order.retention_expires_at).toLocaleDateString()}.
                     </p>
                   )}
-                  <Link className={styles.link} href="/cart">
-                    Back to your cart
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[var(--line)] pt-3">
+                    {(order.fulfilment_tracking?.handover_verified ||
+                      order.fulfilment_tracking?.carrier_delivery_reported) && (
+                      <Link
+                        className={styles.link}
+                        href={`/orders/${encodeURIComponent(order.reference || order.id)}/review`}
+                      >
+                        Review your purchase
+                      </Link>
+                    )}
+                    <Link className={styles.link} href="/cart">
+                      Back to your cart
+                    </Link>
+                  </div>
                 </aside>
               </div>
             )}

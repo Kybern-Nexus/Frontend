@@ -84,6 +84,8 @@
   .orderDetails {
     grid-column: 1;
     grid-row: auto;
+    position: static;
+    top: auto;
   }
   .orderPrimary {
     order: 1;

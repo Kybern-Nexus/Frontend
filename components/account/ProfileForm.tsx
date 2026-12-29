@@ -62,6 +62,36 @@ export default function ProfileForm() {
     }));
   }
   const [profileMsg, setProfileMsg] = useState('');
+  const [phoneOtpSent, setPhoneOtpSent] = useState(false);
+  const [phoneOtpCode, setPhoneOtpCode] = useState('');
+  const [phoneOtpMsg, setPhoneOtpMsg] = useState('');
+
+  const requestPhoneOtp = useMutation({
+    mutationFn: async () =>
+      (await api.post('/api/v1/user/phone/request-otp', { phone: phone.trim() })).data,
+    onSuccess: (data) => {
+      setPhoneOtpSent(true);
+      setPhoneOtpMsg(data?.message || 'Verification code sent to your account email.');
+    },
+    onError: (err) => setPhoneOtpMsg(errMessage(err, 'Could not send verification code.')),
+  });
+
+  const verifyPhoneOtp = useMutation({
+    mutationFn: async () =>
+      (
+        await api.post('/api/v1/user/phone/verify-otp', {
+          phone: phone.trim(),
+          code: phoneOtpCode.trim(),
+        })
+      ).data,
+    onSuccess: async (data) => {
+      setPhoneOtpSent(false);
+      setPhoneOtpCode('');
+      setPhoneOtpMsg(data?.message || 'Phone number verified and updated.');
+      await queryClient.invalidateQueries({ queryKey: ['user-profile'] });
+    },
+    onError: (err) => setPhoneOtpMsg(errMessage(err, 'Could not verify code.')),
+  });
 
   const [resetToken, setResetToken] = useState('');
   const [verificationSent, setVerificationSent] = useState(false);
@@ -70,6 +100,36 @@ export default function ProfileForm() {
   const [passwordMsg, setPasswordMsg] = useState('');
 
   const [upgradeMsg, setUpgradeMsg] = useState('');
+  const [sessionsMsg, setSessionsMsg] = useState('');
+  const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteMsg, setDeleteMsg] = useState('');
+
+  const revokeAllSessions = useMutation({
+    mutationFn: async () => (await api.post('/api/v1/auth/sessions/revoke-all', {})).data,
+    onSuccess: async () => {
+      setUser(null);
+      queryClient.clear();
+      router.replace('/login');
+    },
+    onError: (err) => setSessionsMsg(errMessage(err, 'Could not sign out of all devices.')),
+  });
+
+  const deleteAccount = useMutation({
+    mutationFn: async () =>
+      (
+        await api.post('/api/v1/user/delete-account', {
+          confirmation: deleteConfirm.trim().toUpperCase(),
+          password: deletePassword || null,
+        })
+      ).data,
+    onSuccess: async () => {
+      setUser(null);
+      queryClient.clear();
+      router.replace('/');
+    },
+    onError: (err) => setDeleteMsg(errMessage(err, 'Could not delete account right now.')),
+  });
 
   const updateProfile = useMutation({
     mutationFn: async () =>
@@ -236,16 +296,73 @@ export default function ProfileForm() {
           />
         </label>
 
-        <label className="block text-xs font-semibold text-[var(--ink)]">
-          Phone number (required to place orders)
-          <input
-            type="tel"
-            placeholder="e.g. 08030000000"
-            value={phone}
-            onChange={(e) => edit('phone', e.target.value)}
-            className="mt-1.5 w-full rounded-lg border border-[var(--line)] bg-[var(--paper,#fff)] px-3 py-2 text-sm text-[var(--ink)]"
-          />
-        </label>
+        <div className="space-y-2.5">
+          <label className="block text-xs font-semibold text-[var(--ink)]">
+            Phone number (required to place orders)
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              <input
+                type="tel"
+                placeholder="e.g. 08030000000"
+                value={phone}
+                onChange={(e) => {
+                  edit('phone', e.target.value);
+                  setPhoneOtpSent(false);
+                  setPhoneOtpMsg('');
+                }}
+                className="flex-1 min-w-[200px] rounded-lg border border-[var(--line)] bg-[var(--paper,#fff)] px-3 py-2 text-sm text-[var(--ink)]"
+              />
+              <button
+                type="button"
+                disabled={requestPhoneOtp.isPending || phone.trim().length < 7}
+                onClick={() => {
+                  setPhoneOtpMsg('');
+                  requestPhoneOtp.mutate();
+                }}
+                className="rounded-lg border border-[var(--orange)] px-3.5 py-2 text-xs font-semibold text-[var(--orange)] transition hover:bg-[var(--peach)]/40 disabled:opacity-50 cursor-pointer"
+              >
+                {requestPhoneOtp.isPending
+                  ? 'Sending…'
+                  : phoneOtpSent
+                    ? 'Resend code'
+                    : 'Verify via OTP'}
+              </button>
+            </div>
+          </label>
+          {phoneOtpSent && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--paper)] p-3">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="6-digit code"
+                value={phoneOtpCode}
+                onChange={(e) => setPhoneOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                className="w-36 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm font-semibold tracking-widest text-[var(--ink)]"
+              />
+              <button
+                type="button"
+                disabled={verifyPhoneOtp.isPending || phoneOtpCode.length !== 6}
+                onClick={() => {
+                  setPhoneOtpMsg('');
+                  verifyPhoneOtp.mutate();
+                }}
+                className="rounded-lg bg-[#d95816] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#c24d12] disabled:opacity-50 cursor-pointer"
+              >
+                {verifyPhoneOtp.isPending ? 'Verifying…' : 'Confirm phone'}
+              </button>
+            </div>
+          )}
+          {phoneOtpMsg && (
+            <InlineAlert
+              as="p"
+              role="status"
+              variant={requestPhoneOtp.isError || verifyPhoneOtp.isError ? 'error' : 'success'}
+              className="text-xs font-medium"
+            >
+              {phoneOtpMsg}
+            </InlineAlert>
+          )}
+        </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <button
@@ -369,6 +486,85 @@ export default function ProfileForm() {
           )}
         </div>
       </form>
+
+      <hr className="border-[var(--line)]" />
+
+      <div className="space-y-3">
+        <h3 className="text-base font-bold text-[var(--ink)]">Sessions &amp; devices</h3>
+        <p className="text-xs text-[var(--muted)]">
+          Sign out of every browser and mobile device signed into your MartsPlaza account, including
+          this one.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={revokeAllSessions.isPending}
+            onClick={() => {
+              setSessionsMsg('');
+              revokeAllSessions.mutate();
+            }}
+            className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--ink)] transition hover:border-red-500 hover:text-red-600 disabled:opacity-50 cursor-pointer"
+          >
+            {revokeAllSessions.isPending ? 'Signing out…' : 'Sign out of all devices'}
+          </button>
+          {sessionsMsg && (
+            <InlineAlert as="p" role="alert" className="text-xs font-medium text-red-600">
+              {sessionsMsg}
+            </InlineAlert>
+          )}
+        </div>
+      </div>
+
+      <hr className="border-[var(--line)]" />
+
+      <div className="space-y-3 rounded-xl border border-red-200/70 bg-red-50/40 p-4 dark:border-red-900/40 dark:bg-red-950/20">
+        <h3 className="text-base font-bold text-red-700 dark:text-red-400">Delete account</h3>
+        <p className="text-xs text-[var(--muted)]">
+          Permanently deactivate and anonymize your MartsPlaza account. Accounts with open orders,
+          active disputes, or pending financial obligations cannot be deleted until settled.
+        </p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {profile.has_password && (
+            <label className="block text-xs font-semibold text-[var(--ink)]">
+              Current password
+              <input
+                type="password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--ink)]"
+              />
+            </label>
+          )}
+          <label className="block text-xs font-semibold text-[var(--ink)]">
+            Type DELETE to confirm
+            <input
+              type="text"
+              placeholder="DELETE"
+              value={deleteConfirm}
+              onChange={(e) => setDeleteConfirm(e.target.value)}
+              className="mt-1.5 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--ink)]"
+            />
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={deleteAccount.isPending || deleteConfirm.trim().toUpperCase() !== 'DELETE'}
+            onClick={() => {
+              setDeleteMsg('');
+              deleteAccount.mutate();
+            }}
+            className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+          >
+            {deleteAccount.isPending ? 'Deleting account…' : 'Delete my account'}
+          </button>
+          {deleteMsg && (
+            <InlineAlert as="p" role="alert" className="text-xs font-medium text-red-600">
+              {deleteMsg}
+            </InlineAlert>
+          )}
+        </div>
+      </div>
 
       {!isMerchant && (
         <>
