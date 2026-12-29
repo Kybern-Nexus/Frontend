@@ -857,13 +857,18 @@ export default function Orders({ orderId }: { orderId?: string }) {
                               },
                               {
                                 key: 'delivered',
-                                label: 'Courier delivery',
-                                detail:
-                                  deliveredTime ||
-                                  (firstParcel?.courier_status &&
-                                  firstParcel.shipment_status !== 'pending'
-                                    ? firstParcel.courier_status
-                                    : 'On the way to your address'),
+                                label: order.fulfilment_tracking.carrier_delivery_reported
+                                  ? 'Courier marked delivered'
+                                  : 'Courier delivery',
+                                detail: order.fulfilment_tracking.carrier_delivery_reported
+                                  ? deliveredTime
+                                    ? `Delivered · ${deliveredTime}`
+                                    : 'Delivered · Confirm received items below'
+                                  : deliveredTime ||
+                                    (firstParcel?.courier_status &&
+                                    firstParcel.shipment_status !== 'pending'
+                                      ? firstParcel.courier_status
+                                      : 'On the way to your address'),
                                 done: Boolean(
                                   order.fulfilment_tracking.carrier_delivery_reported ||
                                   deliveredTime ||
@@ -880,17 +885,26 @@ export default function Orders({ orderId }: { orderId?: string }) {
                               },
                             ];
 
+                        const lastDoneIndex = steps.reduce(
+                          (acc, s, idx) => (s.done ? idx : acc),
+                          0
+                        );
+
                         return (
                           <ol
                             className="relative mt-4 space-y-0"
-                            aria-label="Order delivery progress"
+                            aria-label={
+                              isPickup ? 'Order pickup milestones' : 'Courier delivery milestones'
+                            }
                           >
                             {steps.map((step, stepIdx) => {
                               const isLast = stepIdx === steps.length - 1;
                               const nextDone = !isLast && steps[stepIdx + 1].done;
+                              const isCurrent = stepIdx === lastDoneIndex;
                               return (
                                 <li
                                   key={step.key}
+                                  aria-current={isCurrent ? 'step' : undefined}
                                   className="relative flex items-start gap-3 pb-5 last:pb-0"
                                 >
                                   {!isLast && (
@@ -1005,7 +1019,7 @@ export default function Orders({ orderId }: { orderId?: string }) {
                         {order.fulfilment_tracking.handover_verified
                           ? 'Handover verified.'
                           : order.fulfilment_tracking.carrier_delivery_reported
-                            ? 'Delivery reported. Confirm received items or report a problem below; payment has not been released by this update.'
+                            ? 'Courier marked delivered. Confirm received items or report a problem below; payment has not been released by this update.'
                             : 'Delivery or collection has not been verified. Packing and dispatch do not confirm receipt or release payment.'}
                       </p>
                     </section>
