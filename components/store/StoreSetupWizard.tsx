@@ -155,10 +155,27 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
   const [createdStoreId, setCreatedStoreId] = useState<string | null>(initialStore?.id || null);
 
   // Form State
+  const defaultHours: BusinessHours = {
+    mon: ['09:00', '18:00'],
+    tue: ['09:00', '18:00'],
+    wed: ['09:00', '18:00'],
+    thu: ['09:00', '18:00'],
+    fri: ['09:00', '18:00'],
+    sat: ['09:00', '18:00'],
+    sun: null,
+  };
   const [formData, setFormData] = useState<StoreFormState>(
     initialStore
       ? {
           ...initialStore,
+          store_name: initialStore.store_name ?? '',
+          description: initialStore.description ?? '',
+          location: initialStore.location ?? '',
+          merchant_presence: initialStore.merchant_presence ?? 'away',
+          store_status: initialStore.store_status ?? 'ACTIVE',
+          accepting_orders: initialStore.accepting_orders ?? true,
+          business_hours: initialStore.business_hours ?? defaultHours,
+          logo_url: initialStore.logo_url ?? null,
           category:
             initialStore.category ||
             (typeof window !== 'undefined'
@@ -176,15 +193,7 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
           merchant_presence: 'away',
           store_status: 'ACTIVE',
           accepting_orders: true,
-          business_hours: {
-            mon: ['09:00', '18:00'],
-            tue: ['09:00', '18:00'],
-            wed: ['09:00', '18:00'],
-            thu: ['09:00', '18:00'],
-            fri: ['09:00', '18:00'],
-            sat: ['09:00', '18:00'],
-            sun: null,
-          },
+          business_hours: defaultHours,
           logo_url: null,
           discovery_state: null,
           latitude: null,
@@ -1196,17 +1205,17 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
             </div>
 
             <h2 className={styles.previewShopName}>
-              {formData.store_name.trim() || 'Your Store Name'}
+              {(formData.store_name || '').trim() || 'Your Store Name'}
             </h2>
 
             <p className={styles.previewShopDesc}>
-              {formData.description.trim() ||
+              {(formData.description || '').trim() ||
                 'Your store description will introduce your merchandise to customers across MartsPlaza.'}
             </p>
 
             <div className={styles.previewLocation}>
               <MapPin className="w-3.5 h-3.5 text-[var(--orange)]" />
-              <span>{formData.location.trim() || 'Your location'}</span>
+              <span>{(formData.location || '').trim() || 'Your location'}</span>
             </div>
           </div>
 
