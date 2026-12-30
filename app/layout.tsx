@@ -2,14 +2,11 @@ import type { Metadata } from 'next';
 import { siteOrigin, indexingEnabled } from '@/lib/server/site';
 import { Plus_Jakarta_Sans, Poppins, Inter } from 'next/font/google';
 import { AuthProviderWithQueryClient } from '../context/authContext';
-import { RegistrationProvider } from '../context/registrationContext';
 import MobileNavBar from '@/components/navigation/MobileNavBar';
 import FloatingQuickActions from '@/components/navigation/FloatingQuickActions';
 import { ToastViewport } from '@/components/ui/toast-viewport';
 import UnreadPolling from '@/components/navigation/UnreadPolling';
 import NetworkStatusBanner from '@/components/ui/network-status-banner';
-import { StoreProviderWithQueryClient } from '@/context/storeContext';
-import { AddProductProviderWithQueryClient } from '@/context/addProductContext';
 import 'react-toastify/dist/ReactToastify.css';
 import './globals.css';
 
@@ -45,7 +42,7 @@ export const metadata: Metadata = {
     'Online shopping in Nigeria',
     'discover local stores',
     'Sell online in Nigeria',
-    'marketplace for small businesses',
+    'marketplace for Nigerian businesses',
     'Create an online store in Nigeria',
     'Find local businesses in Nigeria',
     'Online marketplace with price negotiation',
@@ -133,18 +130,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="jakarta bg-[var(--paper)] text-[var(--ink)] antialiased transition-colors duration-200">
         <ThemeProvider>
           <AuthProviderWithQueryClient>
-            <RegistrationProvider>
-              <StoreProviderWithQueryClient>
-                <AddProductProviderWithQueryClient>
-                  <NetworkStatusBanner />
-                  <UnreadPolling />
-                  {children}
-                  <FloatingQuickActions />
-                  <MobileNavBar />
-                  <ToastViewport />
-                </AddProductProviderWithQueryClient>
-              </StoreProviderWithQueryClient>
-            </RegistrationProvider>
+            <NetworkStatusBanner />
+            <UnreadPolling />
+            {children}
+            <FloatingQuickActions />
+            <MobileNavBar />
+            <ToastViewport />
           </AuthProviderWithQueryClient>
         </ThemeProvider>
       </body>
