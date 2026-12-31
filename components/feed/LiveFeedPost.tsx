@@ -13,6 +13,7 @@ import { AddToCart, BuyNowButton } from '@/components/commerce/cart';
 import FeedPostCard from './FeedPostCard';
 import type { FeedProduct, FeedStore } from '@/lib/feed';
 import { useProductEngagement } from '@/hooks/useProductEngagement';
+import { useAuth } from '@/hooks/useAuth';
 
 const MakeOfferModal = dynamic(() => import('@/components/modal/makeOfferModal'));
 
@@ -32,6 +33,10 @@ export default function LiveFeedPost({
   onLikeToggle?: (id: string, value: boolean) => void;
   onSaveToggle?: (id: string, value: boolean) => void;
 }) {
+  const { user } = useAuth();
+  const isOwnProduct = Boolean(
+    user?.store_id && item.store?.id && String(user.store_id) === String(item.store.id)
+  );
   const [negotiating, setNegotiating] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const [nearViewport, setNearViewport] = useState(false);
@@ -155,6 +160,7 @@ export default function LiveFeedPost({
         imagePriority={imagePriority}
         product={product}
         store={verifiedStore}
+        isOwnProduct={isOwnProduct}
         likeCount={engagement.likeCount}
         engagementBusy={engagement.busy}
         initialLiked={engagement.liked}
@@ -175,14 +181,16 @@ export default function LiveFeedPost({
             engagement.change('save', active);
           }
         }}
-        onNegotiate={() => setNegotiating(true)}
+        onNegotiate={() => {
+          if (!isOwnProduct) setNegotiating(true);
+        }}
         buyNowAction={
-          !item.negotiable && selection ? (
+          !isOwnProduct && !item.negotiable && selection ? (
             <BuyNowButton selection={selection} buttonClassName={styles.secondary} />
           ) : undefined
         }
         cartAction={
-          !variant ? (
+          isOwnProduct ? null : !variant ? (
             <p role="status">This selection is unavailable.</p>
           ) : item.quantity_kind !== 'count' ||
             item.variants.filter((v) => v.available).length !== 1 ||
@@ -208,7 +216,7 @@ export default function LiveFeedPost({
           {engagement.error}
         </InlineAlert>
       )}
-      {negotiating && selection && (
+      {!isOwnProduct && negotiating && selection && (
         <MakeOfferModal
           closeModal={() => setNegotiating(false)}
           storeId={store.id}

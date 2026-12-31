@@ -12,12 +12,14 @@ import {
   Bookmark,
   ChevronRight,
   Package,
+  Pencil,
   ShieldCheck,
   Store,
   X,
   ZoomIn,
 } from 'lucide-react';
 import { ChatIcon } from '@/components/icon/FeedIcons';
+import { useAuth } from '@/hooks/useAuth';
 import api from '@/config/axiosConfig';
 import PlatformHeader from '@/components/navigation/PlatformHeader';
 import PlatformFooter from '@/components/navigation/PlatformFooter';
@@ -209,6 +211,10 @@ function ProductPhoto({ sources, name }: { sources: string[]; name: string }) {
   );
 }
 export default function ProductDetail({ item }: { item: ProductDetailData }) {
+  const { user } = useAuth();
+  const isOwnProduct = Boolean(
+    user?.store_id && item.store?.id && String(user.store_id) === String(item.store.id)
+  );
   const initialVariant =
     item.variants.find(
       (variant) =>
@@ -572,38 +578,59 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
                 </p>
               )}
               <div className={styles.actions}>
-                {item.negotiable ? (
-                  <button
-                    type="button"
-                    className={styles.button}
-                    disabled={!selection}
-                    onClick={() => setNegotiating(true)}
+                {isOwnProduct ? (
+                  <Link
+                    href={`/add-product?id=${item.id}`}
+                    className={styles.manageButton}
+                    aria-label={`Manage ${item.name}`}
                   >
-                    <ChatIcon size={18} aria-hidden="true" />
-                    Talk price with Marts
-                  </button>
+                    <Pencil size={16} aria-hidden="true" />
+                    Manage listing
+                  </Link>
                 ) : (
-                  <BuyNowButton
-                    selection={selection ?? undefined}
-                    buttonClassName={styles.button}
-                  />
-                )}
-                {selection && (
-                  <AddToCart
-                    key={`${selection.variant_id}:${selection.unit_id}:${selection.quantity}`}
-                    selection={selection}
-                  />
+                  <>
+                    {item.negotiable ? (
+                      <button
+                        type="button"
+                        className={styles.button}
+                        disabled={!selection}
+                        onClick={() => setNegotiating(true)}
+                      >
+                        <ChatIcon size={18} aria-hidden="true" />
+                        Talk price with Marts
+                      </button>
+                    ) : (
+                      <BuyNowButton
+                        selection={selection ?? undefined}
+                        buttonClassName={styles.button}
+                      />
+                    )}
+                    {selection && (
+                      <AddToCart
+                        key={`${selection.variant_id}:${selection.unit_id}:${selection.quantity}`}
+                        selection={selection}
+                      />
+                    )}
+                  </>
                 )}
               </div>
-              <Link className={styles.ask} href={`/messages?store_id=${item.store.id}`}>
-                <ChatIcon size={17} aria-hidden="true" />
-                Ask a product question
-              </Link>
+              {!isOwnProduct && (
+                <Link className={styles.ask} href={`/messages?store_id=${item.store.id}`}>
+                  <ChatIcon size={17} aria-hidden="true" />
+                  Ask a product question
+                </Link>
+              )}
               <div className={styles.info}>
-                {item.negotiable
-                  ? 'Talking price doesn’t commit you. Review an explicit deal summary before accepting.'
-                  : 'This product has a fixed price. You can still ask the store questions.'}{' '}
-                Adding to your cart does not secure stock.
+                {isOwnProduct ? (
+                  'You own this listing. Update price, stock, or photos from your merchant workspace.'
+                ) : (
+                  <>
+                    {item.negotiable
+                      ? 'Talking price doesn’t commit you. Review an explicit deal summary before accepting.'
+                      : 'This product has a fixed price. You can still ask the store questions.'}{' '}
+                    Adding to your cart does not secure stock.
+                  </>
+                )}
               </div>
             </section>
             <div className={styles.safety}>
@@ -672,7 +699,7 @@ export default function ProductDetail({ item }: { item: ProductDetailData }) {
         </Link>
       </main>
       <PlatformFooter />
-      {negotiating && selection && (
+      {!isOwnProduct && negotiating && selection && (
         <MakeOfferModal
           closeModal={() => setNegotiating(false)}
           storeId={item.store.id}

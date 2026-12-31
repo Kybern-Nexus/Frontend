@@ -369,7 +369,7 @@ function SetupForm({ initialStore }: { initialStore: (StoreFormState & { id: str
           throw new Error('Could not confirm your store. Reload to check before retrying.');
         setCreatedStoreId(String(storeId));
         if (user) {
-          setUser({ ...user, has_store: true });
+          setUser({ ...user, has_store: true, store_id: String(storeId) });
         }
         if (selectedLogoFile) {
           try {

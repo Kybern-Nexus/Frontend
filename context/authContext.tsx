@@ -39,6 +39,7 @@ export interface User {
   last_name?: string;
   role?: 'BUYER' | 'MERCHANT' | 'UNSET';
   has_store?: boolean;
+  store_id?: string | null;
 }
 
 export interface RegisterData {

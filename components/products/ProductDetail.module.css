@@ -312,6 +312,30 @@
 .button:hover:not(:disabled) {
   filter: brightness(1.08);
 }
+.manageButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 18px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.manageButton:hover {
+  border-color: var(--ink);
+  background: var(--paper);
+}
 .actions > div > button {
   width: 100%;
   min-height: 48px;

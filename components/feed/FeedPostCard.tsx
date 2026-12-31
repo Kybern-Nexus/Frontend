@@ -3,8 +3,9 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { CheckCircle2, MoreHorizontal } from 'lucide-react';
+import { CheckCircle2, MoreHorizontal, Pencil } from 'lucide-react';
 import { ChatIcon, HeartIcon, SendIcon, BookmarkIcon } from '@/components/icon/FeedIcons';
+import { useAuth } from '@/hooks/useAuth';
 import { FeedProduct, FeedStore } from '@/lib/feed';
 import { storePath } from '@/lib/store-url';
 import { money } from '@/lib/fulfilment';
@@ -30,6 +31,7 @@ interface FeedPostCardProps {
   buyNowAction?: ReactNode;
   onSlideChange?: (index: number) => void;
   variantLabels?: string[];
+  isOwnProduct?: boolean;
 }
 
 export default function FeedPostCard({
@@ -48,7 +50,13 @@ export default function FeedPostCard({
   buyNowAction,
   onSlideChange,
   variantLabels,
+  isOwnProduct,
 }: FeedPostCardProps) {
+  const { user } = useAuth();
+  const productStoreId = product.storeId || store.id;
+  const ownListing =
+    isOwnProduct ??
+    Boolean(user?.store_id && productStoreId && String(user.store_id) === String(productStoreId));
   const liked = initialLiked;
   const saved = initialSaved;
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -278,7 +286,10 @@ export default function FeedPostCard({
         )}
 
         {/* Product Purchase & Negotiation Panel */}
-        <div className={styles.productPanel} aria-label={`Purchase ${product.name}`}>
+        <div
+          className={styles.productPanel}
+          aria-label={ownListing ? `Manage ${product.name}` : `Purchase ${product.name}`}
+        >
           <Link href={`/product/${product.id}`} className={styles.productInfo}>
             <h3 className={styles.productTitle}>{product.name}</h3>
             <div className={styles.priceRow}>
@@ -295,21 +306,34 @@ export default function FeedPostCard({
           </Link>
 
           <div className={styles.purchaseActions}>
-            {product.negotiable ? (
-              <button
-                type="button"
-                onClick={onNegotiate}
-                disabled={!product.selection}
+            {ownListing ? (
+              <Link
+                href={`/add-product?id=${product.id}`}
                 className={styles.secondary}
-                aria-label={`Talk price for ${product.name}`}
+                aria-label={`Manage ${product.name}`}
               >
-                <span>Talk price</span>
-                <ChatIcon size={14} className="shrink-0" />
-              </button>
+                <Pencil size={14} className="shrink-0" aria-hidden="true" />
+                <span>Manage listing</span>
+              </Link>
             ) : (
-              buyNowAction
+              <>
+                {product.negotiable ? (
+                  <button
+                    type="button"
+                    onClick={onNegotiate}
+                    disabled={!product.selection}
+                    className={styles.secondary}
+                    aria-label={`Talk price for ${product.name}`}
+                  >
+                    <span>Talk price</span>
+                    <ChatIcon size={14} className="shrink-0" />
+                  </button>
+                ) : (
+                  buyNowAction
+                )}
+                {cartAction}
+              </>
             )}
-            {cartAction}
           </div>
         </div>
       </div>

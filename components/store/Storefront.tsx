@@ -11,6 +11,7 @@ import {
   Heart,
   Home,
   MapPin,
+  Pencil,
   Search,
   Send,
   ShieldCheck,
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 import api from '@/config/axiosConfig';
 import { ChatIcon } from '@/components/icon/FeedIcons';
+import { useAuth } from '@/hooks/useAuth';
 import PlatformHeader from '@/components/navigation/PlatformHeader';
 import PlatformFooter from '@/components/navigation/PlatformFooter';
 import { publicImageLoader, publicImagePath } from '@/components/media/product-image';
@@ -143,6 +145,10 @@ export default function Storefront({
   store: StoreData;
   initialQuery?: string;
 }) {
+  const { user } = useAuth();
+  const isOwnStore = Boolean(
+    user?.store_id && data.id && String(user.store_id) === String(data.id)
+  );
   const [savedIds, setSavedIds] = useLocalFinds('martsplaza-saved');
   const [activeTab, setActiveTab] = useState<'shop' | 'reviews' | 'about'>('shop');
   const [query, setQuery] = useState(initialQuery);
@@ -370,10 +376,17 @@ export default function Storefront({
                 <span>Shop products</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </a>
-              <Link href={`/messages?store_id=${store.id}`} className={styles.btnSecondary}>
-                <ChatIcon size={15} className="w-4 h-4" />
-                <span>Message store</span>
-              </Link>
+              {isOwnStore ? (
+                <Link href="/seller" className={styles.btnSecondary}>
+                  <Pencil className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Manage store</span>
+                </Link>
+              ) : (
+                <Link href={`/messages?store_id=${store.id}`} className={styles.btnSecondary}>
+                  <ChatIcon size={15} className="w-4 h-4" />
+                  <span>Message store</span>
+                </Link>
+              )}
               <button type="button" onClick={handleShare} className={styles.btnGhost}>
                 <Send className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Share</span>
@@ -690,10 +703,17 @@ export default function Storefront({
                   order. Change-of-mind terms must be disclosed before purchase.
                 </p>
                 <div className="mt-5">
-                  <Link href={`/messages?store_id=${store.id}`} className={styles.btnSecondary}>
-                    <ChatIcon size={15} className="w-4 h-4" />
-                    <span>Ask the store</span>
-                  </Link>
+                  {isOwnStore ? (
+                    <Link href="/seller" className={styles.btnSecondary}>
+                      <Pencil className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>Manage store</span>
+                    </Link>
+                  ) : (
+                    <Link href={`/messages?store_id=${store.id}`} className={styles.btnSecondary}>
+                      <ChatIcon size={15} className="w-4 h-4" />
+                      <span>Ask the store</span>
+                    </Link>
+                  )}
                 </div>
               </section>
             </div>
