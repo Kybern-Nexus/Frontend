@@ -24,7 +24,8 @@ export default function FloatingQuickActions() {
     pathname.startsWith('/forgot') ||
     pathname.startsWith('/reset') ||
     pathname.startsWith('/user-type') ||
-    pathname.startsWith('/check-email');
+    pathname.startsWith('/check-email') ||
+    pathname.startsWith('/dispatch');
 
   const isHidden = isAuthRoute || isMerchantWorkspaceRoute(pathname);
 

@@ -131,11 +131,15 @@ export default function ReceiptConfirmation({
   data,
   disabled = false,
   onRefresh,
+  sectionId = 'confirm-receipt',
+  localDispatchPartnerName,
 }: {
   orderId: string;
   data: ReceiptConfirmationData;
   disabled?: boolean;
   onRefresh: () => Promise<void>;
+  sectionId?: string;
+  localDispatchPartnerName?: string | null;
 }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [quantities, setQuantities] = useState<{ [id: string]: string }>({});
@@ -268,7 +272,9 @@ export default function ReceiptConfirmation({
   }
   return (
     <section
-      className={`${styles.card} ${orderStyles.lifecycle}`}
+      id={sectionId}
+      tabIndex={-1}
+      className={`${styles.card} ${orderStyles.lifecycle} scroll-mt-24`}
       aria-label="Confirm item receipt"
     >
       <h2 className="font-bold text-xl">Confirm the items you received</h2>
@@ -284,10 +290,13 @@ export default function ReceiptConfirmation({
       )}
       {data.carrier_delivery_reported && (
         <p className={styles.notice}>
-          Your courier marked this order delivered. Confirm received items or report a problem
-          below. If you do not respond, the seller may request payment release. MartsPlaza will
-          notify you and allow 24 hours to confirm receipt or raise a dispute before releasing
-          payment. The courier update alone does not start that period or release payment.
+          {localDispatchPartnerName
+            ? `${localDispatchPartnerName} marked this order delivered. `
+            : 'Your courier marked this order delivered. '}
+          Confirm received items or report a problem below. If you do not respond, the seller may
+          request payment release. MartsPlaza will notify you and allow 24 hours to confirm receipt
+          or raise a dispute before releasing payment. The courier update alone does not start that
+          period or release payment.
         </p>
       )}
       {data.confirmation_due_at && (

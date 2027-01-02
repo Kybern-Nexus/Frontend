@@ -25,7 +25,7 @@ export default function MobileNavBar() {
   const { user } = useAuth();
   const { unreadCount } = useUnreadConversations();
 
-  // Hide on auth routes
+  // Hide on auth and zero-login dispatch rider routes
   const isAuthRoute =
     pathname.startsWith('/login') ||
     pathname.startsWith('/sign-up') ||
@@ -33,7 +33,8 @@ export default function MobileNavBar() {
     pathname.startsWith('/forgot') ||
     pathname.startsWith('/reset') ||
     pathname.startsWith('/user-type') ||
-    pathname.startsWith('/check-email');
+    pathname.startsWith('/check-email') ||
+    pathname.startsWith('/dispatch');
 
   if (isAuthRoute) return null;
 

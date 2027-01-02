@@ -26,6 +26,8 @@ import {
   type FulfilmentTracking,
 } from './fulfilment-lifecycle';
 import { CourierMilestonesCard, type CourierParcelTracking } from './courier-milestones';
+import LocalDispatchMerchantCard from './local-dispatch-merchant-card';
+import { merchantRiderStatusLabel, type LocalDispatchMerchantInfo } from '@/lib/local-dispatch';
 
 type Record = {
   completion?: {
@@ -62,7 +64,7 @@ type Record = {
   tracking: FulfilmentTracking;
   disputes?: DisputeSummary;
   shipping_booking?: {
-    parcels?: CourierParcelTracking[];
+    parcels?: (CourierParcelTracking & { local_dispatch?: LocalDispatchMerchantInfo | null })[];
     id: string;
     courier_name: string;
     courier_status: string;
@@ -75,8 +77,15 @@ type Record = {
     checked_at?: string | null;
     wallet_debit_minor: number;
     tracking?: { state: string; last_lookup_at?: string | null };
+    local_dispatch?: LocalDispatchMerchantInfo | null;
   } | null;
 };
+const localDispatchForBooking = (
+  booking?: Record['shipping_booking']
+): LocalDispatchMerchantInfo | null =>
+  booking?.local_dispatch ??
+  booking?.parcels?.find((parcel) => parcel.local_dispatch)?.local_dispatch ??
+  null;
 const path = '/api/v1/commerce/fulfilments/merchant';
 const needsAttention = (i: Record) =>
   !i.completion?.complete &&
@@ -100,19 +109,21 @@ const stage = (item: Record) =>
         ? 'Cancellation requested'
         : item.tracking.handover_verified
           ? 'Handover verified'
-          : item.tracking.pickup_ready_at
-            ? item.tracking.pickup_ready_notified
-              ? 'Ready for collection'
-              : 'Ready · notice pending'
-            : item.tracking.state === 'preparing'
-              ? 'Preparing'
-              : item.tracking.state === 'dispatched'
-                ? 'Courier collection recorded'
-                : item.fulfilment.method === 'delivery'
-                  ? item.tracking.courier_booking?.state === 'booked'
-                    ? 'Awaiting courier collection'
-                    : 'Ready to book courier'
-                  : 'Packed';
+          : localDispatchForBooking(item.shipping_booking)?.rider_status === 'delivered'
+            ? 'Delivered · awaiting buyer'
+            : item.tracking.pickup_ready_at
+              ? item.tracking.pickup_ready_notified
+                ? 'Ready for collection'
+                : 'Ready · notice pending'
+              : item.tracking.state === 'preparing'
+                ? 'Preparing'
+                : item.tracking.state === 'dispatched'
+                  ? 'Courier collection recorded'
+                  : item.fulfilment.method === 'delivery'
+                    ? item.tracking.courier_booking?.state === 'booked'
+                      ? 'Awaiting courier collection'
+                      : 'Ready to book courier'
+                    : 'Packed';
 function message(error: unknown) {
   return isAxiosError(error) && typeof error.response?.data?.detail === 'string'
     ? error.response.data.detail
@@ -635,6 +646,12 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                     }}
                   />
                 </section>
+                {(() => {
+                  const localDispatch = localDispatchForBooking(item.shipping_booking);
+                  return localDispatch ? (
+                    <LocalDispatchMerchantCard dispatch={localDispatch} />
+                  ) : null;
+                })()}
                 {item.tracking.cancellation_summary && (
                   <CancellationStatus data={item.tracking.cancellation_summary} />
                 )}
@@ -703,30 +720,38 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                       : item.shipping_booking
                         ? [item.shipping_booking]
                         : []
-                    ).map((parcel) => (
-                      <li key={`courier:${parcel.id}`}>
-                        <strong>{parcel.courier_status || 'Courier tracking active'}</strong>
-                        {parcel.checked_at && (
-                          <time dateTime={parcel.checked_at}>
-                            {new Date(parcel.checked_at).toLocaleString()}
-                          </time>
-                        )}
-                        {parcel.courier_name && <span>Carrier: {parcel.courier_name}</span>}
-                        {parcel.tracking_reference && (
-                          <span>Tracking reference: {parcel.tracking_reference}</span>
-                        )}
-                      </li>
-                    ))}
+                    )
+                      .filter(
+                        (parcel) =>
+                          !('local_dispatch' in parcel && parcel.local_dispatch) &&
+                          !item.shipping_booking?.local_dispatch
+                      )
+                      .map((parcel) => (
+                        <li key={`courier:${parcel.id}`}>
+                          <strong>{parcel.courier_status || 'Courier tracking active'}</strong>
+                          {parcel.checked_at && (
+                            <time dateTime={parcel.checked_at}>
+                              {new Date(parcel.checked_at).toLocaleString()}
+                            </time>
+                          )}
+                          {parcel.courier_name && <span>Carrier: {parcel.courier_name}</span>}
+                          {parcel.tracking_reference && (
+                            <span>Tracking reference: {parcel.tracking_reference}</span>
+                          )}
+                        </li>
+                      ))}
                   </ol>
-                  {item.shipping_booking && (
-                    <CourierMilestonesCard
-                      parcels={
-                        item.shipping_booking.parcels?.length
-                          ? item.shipping_booking.parcels
-                          : [item.shipping_booking]
-                      }
-                    />
-                  )}
+                  {(() => {
+                    if (!item.shipping_booking || item.shipping_booking.local_dispatch) return null;
+                    const courierParcels = (
+                      item.shipping_booking.parcels?.length
+                        ? item.shipping_booking.parcels
+                        : [item.shipping_booking]
+                    ).filter((parcel) => !('local_dispatch' in parcel && parcel.local_dispatch));
+                    return courierParcels.length ? (
+                      <CourierMilestonesCard parcels={courierParcels} />
+                    ) : null;
+                  })()}
                 </section>
               </div>
               <aside
@@ -770,32 +795,51 @@ export default function MerchantOrders({ orderId }: { orderId?: string }) {
                 )}
                 {item.fulfilment.method === 'delivery' && (
                   <div className={formStyles.notice}>
-                    {item.shipping_booking ? (
-                      <>
-                        {(item.shipping_booking.parcels ?? [item.shipping_booking]).map(
-                          (parcel, index, parcels) => (
-                            <div key={parcel.id} className="mb-2">
-                              <p>
-                                <strong>
-                                  {parcels.length > 1 ? `Parcel ${index + 1}: ` : ''}
-                                  {parcel.courier_name}
-                                </strong>{' '}
-                                · {parcel.courier_status}
-                              </p>
-                              {parcel.tracking_reference && (
-                                <p className="text-xs">
-                                  Tracking ref: <code>{parcel.tracking_reference}</code>
-                                </p>
-                              )}
-                            </div>
-                          )
-                        )}
-                      </>
-                    ) : !item.completion?.complete ? (
-                      <p className="text-xs text-[var(--muted)]">
-                        Book the MartsPlaza courier before confirming collection for this order.
-                      </p>
-                    ) : null}
+                    {(() => {
+                      const localDispatch = localDispatchForBooking(item.shipping_booking);
+                      if (localDispatch) {
+                        return (
+                          <div className="mb-1">
+                            <p>
+                              <strong>{localDispatch.partner_name || 'Local dispatch'}</strong> ·{' '}
+                              {merchantRiderStatusLabel(localDispatch.rider_status)}
+                            </p>
+                          </div>
+                        );
+                      }
+                      if (item.shipping_booking) {
+                        return (
+                          <>
+                            {(item.shipping_booking.parcels ?? [item.shipping_booking]).map(
+                              (parcel, index, parcels) => (
+                                <div key={parcel.id} className="mb-2">
+                                  <p>
+                                    <strong>
+                                      {parcels.length > 1 ? `Parcel ${index + 1}: ` : ''}
+                                      {parcel.courier_name}
+                                    </strong>{' '}
+                                    · {parcel.courier_status}
+                                  </p>
+                                  {parcel.tracking_reference && (
+                                    <p className="text-xs">
+                                      Tracking ref: <code>{parcel.tracking_reference}</code>
+                                    </p>
+                                  )}
+                                </div>
+                              )
+                            )}
+                          </>
+                        );
+                      }
+                      if (!item.completion?.complete) {
+                        return (
+                          <p className="text-xs text-[var(--muted)]">
+                            Book the MartsPlaza courier before confirming collection for this order.
+                          </p>
+                        );
+                      }
+                      return null;
+                    })()}
                   </div>
                 )}
                 <Link className={styles.link} href="/inventory">

@@ -15,17 +15,28 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Copy,
   ExternalLink,
   Mail,
   Package,
   Phone,
+  Truck,
   X,
 } from 'lucide-react';
 import { BoxIcon } from '@/components/icon/FeedIcons';
 import axios from 'axios';
 import api from '@/config/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
+import { notify } from '@/lib/feedback';
 import { money } from '@/lib/fulfilment';
+import {
+  copyToClipboard,
+  formatDeliveryCode,
+  formatDispatchTime,
+  normalizeRiderStatus,
+  riderShortStatusLabel,
+  type LocalDispatchBuyerInfo,
+} from '@/lib/local-dispatch';
 import { publicImagePath, publicImageLoader } from '@/components/media/product-image';
 import CheckoutShell from './checkout-shell';
 import styles from './checkout.module.css';
@@ -212,7 +223,70 @@ type Order = {
     courier_email?: string | null;
     checked_at?: string | null;
   }[];
+  local_dispatch?: LocalDispatchBuyerInfo | null;
 };
+
+function BuyerDeliveryCodeCard({
+  partnerName,
+  code,
+}: {
+  partnerName?: string | null;
+  code: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  const formatted = formatDeliveryCode(code);
+  if (!formatted) return null;
+
+  async function handleCopy() {
+    const ok = await copyToClipboard(code.replace(/\D/g, '') || code.trim());
+    if (ok) {
+      setCopied(true);
+      notify.success('Delivery code copied.');
+      window.setTimeout(() => setCopied(false), 2500);
+    } else {
+      notify.error('Could not copy delivery code.');
+    }
+  }
+
+  return (
+    <section
+      aria-label="6-digit delivery code"
+      className={`${styles.card} border-[var(--orange)]/40 bg-[var(--peach)]/45 space-y-3`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--orange)]">
+            Delivery code{partnerName ? ` · ${partnerName}` : ''}
+          </p>
+          <h2 className="mt-0.5 text-base font-extrabold text-[var(--ink)]">
+            6-digit delivery code
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleCopy()}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--orange)] hover:text-[var(--orange)] transition-colors cursor-pointer"
+        >
+          {copied ? (
+            <Check className="h-3.5 w-3.5 text-[var(--green)]" aria-hidden="true" />
+          ) : (
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          <span>{copied ? 'Copied' : 'Copy code'}</span>
+        </button>
+      </div>
+      <output
+        aria-label="Delivery code"
+        className="block rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-center text-3xl font-extrabold tracking-[0.22em] tabular-nums text-[var(--ink)]"
+      >
+        {formatted}
+      </output>
+      <p className="text-xs leading-relaxed text-[var(--muted)]">
+        Share this code with the rider if you can&apos;t confirm in the app right away.
+      </p>
+    </section>
+  );
+}
 
 const SHIPBUBBLE_MILESTONES = [
   { key: 'pending', label: 'Pending', detail: 'Awaiting courier confirmation' },
@@ -735,30 +809,105 @@ export default function Orders({ orderId }: { orderId?: string }) {
                       </p>
                     )}
                   </section>
-                  {order.receipt_confirmation &&
-                    (order.receipt_confirmation.handover_verified ||
-                      order.receipt_confirmation.carrier_delivery_reported === true) &&
-                    !(
-                      order.receipt_confirmation.handover_verified &&
-                      order.receipt_confirmation.items.length > 0 &&
-                      order.receipt_confirmation.items.every(
-                        (item) => !/[1-9]/.test(item.remaining_quantity)
+                  {(() => {
+                    const localDispatch = order.local_dispatch ?? null;
+                    const localStatus = localDispatch
+                      ? normalizeRiderStatus(localDispatch.rider_status)
+                      : null;
+                    const partnerName = localDispatch?.partner_name?.trim() || 'Local dispatch';
+                    const allItemsConfirmed = Boolean(
+                      order.completion?.complete ||
+                      (order.receipt_confirmation?.items.length &&
+                        order.receipt_confirmation.items.every((item) =>
+                          fullyConfirmedQuantity(item.confirmed_quantity, item.quantity)
+                        ))
+                    );
+                    const receiptCardShown = Boolean(
+                      order.receipt_confirmation &&
+                      (order.receipt_confirmation.handover_verified ||
+                        order.receipt_confirmation.carrier_delivery_reported === true) &&
+                      !(
+                        order.receipt_confirmation.handover_verified &&
+                        order.receipt_confirmation.items.length > 0 &&
+                        order.receipt_confirmation.items.every(
+                          (item) => !/[1-9]/.test(item.remaining_quantity)
+                        )
                       )
-                    ) && (
-                      <ReceiptConfirmation
-                        orderId={order.id}
-                        data={order.receipt_confirmation}
-                        disabled={detail.isFetching}
-                        onRefresh={async () => {
-                          await cache.invalidateQueries({
-                            queryKey: ['checkout-order', user?.id, orderId],
-                          });
-                          await cache.invalidateQueries({
-                            queryKey: ['checkout-orders', user?.id],
-                          });
-                        }}
-                      />
-                    )}
+                    );
+                    const deliveredTimeLabel = formatDispatchTime(localDispatch?.delivered_at);
+                    return (
+                      <>
+                        {localDispatch && localStatus === 'delivered' && !allItemsConfirmed && (
+                          <section
+                            role="status"
+                            aria-label="Parcel marked delivered"
+                            className="rounded-[18px] border border-[var(--orange)]/45 bg-[var(--peach)] p-5 space-y-3"
+                          >
+                            <div className="flex items-start gap-3">
+                              <span
+                                aria-hidden="true"
+                                className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--action-bg)] text-[var(--action-text)]"
+                              >
+                                <Truck className="h-4 w-4" />
+                              </span>
+                              <div className="min-w-0 space-y-1">
+                                <p className="text-sm font-extrabold leading-snug text-[var(--ink)]">
+                                  Your parcel was marked delivered — inspect your items and tap
+                                  Confirm Receipt
+                                </p>
+                                <p className="text-xs leading-relaxed text-[var(--muted)]">
+                                  {partnerName}
+                                  {deliveredTimeLabel ? ` · ${deliveredTimeLabel}` : ''}. Payment
+                                  stays protected until you confirm receipt.
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              className={`${styles.button} w-full sm:w-auto`}
+                              onClick={() => {
+                                if (receiptCardShown) {
+                                  const el = document.getElementById('confirm-receipt');
+                                  if (el) {
+                                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                    el.focus({ preventScroll: true });
+                                    return;
+                                  }
+                                }
+                                void detail.refetch();
+                              }}
+                            >
+                              Confirm Receipt
+                            </button>
+                          </section>
+                        )}
+                        {localDispatch?.delivery_code &&
+                          localStatus !== 'delivered' &&
+                          !allItemsConfirmed && (
+                            <BuyerDeliveryCodeCard
+                              partnerName={localDispatch.partner_name}
+                              code={localDispatch.delivery_code}
+                            />
+                          )}
+                        {receiptCardShown && order.receipt_confirmation && (
+                          <ReceiptConfirmation
+                            orderId={order.id}
+                            data={order.receipt_confirmation}
+                            disabled={detail.isFetching}
+                            localDispatchPartnerName={localDispatch?.partner_name}
+                            onRefresh={async () => {
+                              await cache.invalidateQueries({
+                                queryKey: ['checkout-order', user?.id, orderId],
+                              });
+                              await cache.invalidateQueries({
+                                queryKey: ['checkout-orders', user?.id],
+                              });
+                            }}
+                          />
+                        )}
+                      </>
+                    );
+                  })()}
                   {order.fulfilment_tracking && (
                     <section className={styles.card} aria-label="Fulfilment timeline">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -773,11 +922,26 @@ export default function Orders({ orderId }: { orderId?: string }) {
                             </time>
                           </p>
                         </div>
-                        <span className="inline-flex items-center rounded-full bg-[var(--peach)] px-2.5 py-1 text-xs font-semibold text-[var(--orange)]">
-                          {order.fulfilment_tracking.method === 'pickup'
-                            ? 'Store pickup'
-                            : 'Delivery'}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {order.local_dispatch && (
+                            <span
+                              className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                normalizeRiderStatus(order.local_dispatch.rider_status) ===
+                                'delivered'
+                                  ? 'bg-[var(--green-soft)] text-[var(--green)]'
+                                  : 'bg-[var(--peach)] text-[var(--orange)]'
+                              }`}
+                            >
+                              {order.local_dispatch.partner_name?.trim() || 'Local dispatch'} ·{' '}
+                              {riderShortStatusLabel(order.local_dispatch.rider_status)}
+                            </span>
+                          )}
+                          <span className="inline-flex items-center rounded-full bg-[var(--peach)] px-2.5 py-1 text-xs font-semibold text-[var(--orange)]">
+                            {order.fulfilment_tracking.method === 'pickup'
+                              ? 'Store pickup'
+                              : 'Delivery'}
+                          </span>
+                        </div>
                       </div>
 
                       {order.fulfilment_tracking.deadline_missed && (
@@ -800,6 +964,14 @@ export default function Orders({ orderId }: { orderId?: string }) {
                           return ev ? new Date(ev.occurred_at).toLocaleString() : null;
                         };
                         const isPickup = order.fulfilment_tracking.method === 'pickup';
+                        const localDispatch = order.local_dispatch ?? null;
+                        const localPartnerName =
+                          localDispatch?.partner_name?.trim() || 'Local dispatch';
+                        const localStatus = localDispatch
+                          ? normalizeRiderStatus(localDispatch.rider_status)
+                          : null;
+                        const localPickedUpTime = formatDispatchTime(localDispatch?.picked_up_at);
+                        const localDeliveredTime = formatDispatchTime(localDispatch?.delivered_at);
                         const paidTime = findTime(['paid', 'preparing']);
                         const packedTime = findTime(['packed', 'pickup_ready', 'ready_for_pickup']);
                         const dispatchedTime = findTime([
@@ -875,31 +1047,58 @@ export default function Orders({ orderId }: { orderId?: string }) {
                               },
                               {
                                 key: 'dispatched',
-                                label: 'Handed to courier / dispatched',
-                                detail:
+                                label: localDispatch
+                                  ? `Picked up by ${localPartnerName}`
+                                  : 'Handed to courier / dispatched',
+                                detail: localDispatch
+                                  ? localStatus === 'picked_up' || localStatus === 'delivered'
+                                    ? localPickedUpTime ||
+                                      dispatchedTime ||
+                                      `${localPartnerName} confirmed pickup`
+                                    : `${localPartnerName} · Awaiting pickup`
+                                  : dispatchedTime ||
+                                    (firstParcel?.courier_name
+                                      ? `${firstParcel.courier_name} · ${firstParcel.tracking_reference || 'Confirmed'}`
+                                      : 'Pending courier pickup'),
+                                done: Boolean(
                                   dispatchedTime ||
-                                  (firstParcel?.courier_name
-                                    ? `${firstParcel.courier_name} · ${firstParcel.tracking_reference || 'Confirmed'}`
-                                    : 'Pending courier pickup'),
-                                done: Boolean(dispatchedTime || deliveredTime || receiptDone),
+                                  localPickedUpTime ||
+                                  localStatus === 'picked_up' ||
+                                  localStatus === 'delivered' ||
+                                  deliveredTime ||
+                                  localDeliveredTime ||
+                                  receiptDone
+                                ),
                               },
                               {
                                 key: 'delivered',
-                                label: order.fulfilment_tracking.carrier_delivery_reported
-                                  ? 'Courier marked delivered'
-                                  : 'Courier delivery',
-                                detail: order.fulfilment_tracking.carrier_delivery_reported
-                                  ? deliveredTime
-                                    ? `Delivered · ${deliveredTime}`
-                                    : 'Delivered · Confirm received items below'
-                                  : deliveredTime ||
-                                    (firstParcel?.courier_status &&
-                                    firstParcel.shipment_status !== 'pending'
-                                      ? firstParcel.courier_status
-                                      : 'On the way to your address'),
+                                label:
+                                  localStatus === 'delivered'
+                                    ? `${localPartnerName} marked delivered`
+                                    : order.fulfilment_tracking.carrier_delivery_reported
+                                      ? 'Courier marked delivered'
+                                      : localDispatch
+                                        ? 'Local delivery'
+                                        : 'Courier delivery',
+                                detail:
+                                  localStatus === 'delivered' ||
+                                  order.fulfilment_tracking.carrier_delivery_reported
+                                    ? localDeliveredTime || deliveredTime
+                                      ? `Delivered · ${localDeliveredTime || deliveredTime}`
+                                      : 'Delivered · Confirm received items below'
+                                    : deliveredTime ||
+                                      (firstParcel?.courier_status &&
+                                      firstParcel.shipment_status !== 'pending' &&
+                                      !localDispatch
+                                        ? firstParcel.courier_status
+                                        : localDispatch
+                                          ? `${localPartnerName} · On the way after pickup`
+                                          : 'On the way to your address'),
                                 done: Boolean(
                                   order.fulfilment_tracking.carrier_delivery_reported ||
+                                  localStatus === 'delivered' ||
                                   deliveredTime ||
+                                  localDeliveredTime ||
                                   receiptDone
                                 ),
                               },
@@ -976,72 +1175,85 @@ export default function Orders({ orderId }: { orderId?: string }) {
                         );
                       })()}
 
-                      {order.shipping_tracking && order.shipping_tracking.length > 0 && (
-                        <div className="mt-4 space-y-2 border-t border-[var(--line)] pt-4">
-                          {order.shipping_tracking.map((parcel, idx) => (
-                            <div
-                              key={parcel.id}
-                              className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-3.5 text-xs space-y-2"
-                            >
-                              <div className="flex items-center justify-between gap-2 flex-wrap">
-                                <div>
-                                  <strong className="text-sm text-[var(--ink)] block">
-                                    {parcel.courier_name || `Parcel ${idx + 1}`}
-                                  </strong>
-                                  {parcel.tracking_reference && (
-                                    <span className="text-[var(--muted)]">
-                                      Tracking reference:{' '}
-                                      <code className="text-[var(--ink)] font-semibold">
-                                        {parcel.tracking_reference}
-                                      </code>
-                                    </span>
-                                  )}
+                      {(() => {
+                        const visibleTracking = (order.shipping_tracking ?? []).filter(
+                          (parcel) =>
+                            !order.local_dispatch ||
+                            Boolean(
+                              parcel.courier_phone ||
+                              parcel.courier_email ||
+                              parcel.tracking_url ||
+                              parcel.tracking_reference
+                            )
+                        );
+                        if (!visibleTracking.length) return null;
+                        return (
+                          <div className="mt-4 space-y-2 border-t border-[var(--line)] pt-4">
+                            {visibleTracking.map((parcel, idx) => (
+                              <div
+                                key={parcel.id}
+                                className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-3.5 text-xs space-y-2"
+                              >
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                  <div>
+                                    <strong className="text-sm text-[var(--ink)] block">
+                                      {parcel.courier_name || `Parcel ${idx + 1}`}
+                                    </strong>
+                                    {parcel.tracking_reference && (
+                                      <span className="text-[var(--muted)]">
+                                        Tracking reference:{' '}
+                                        <code className="text-[var(--ink)] font-semibold">
+                                          {parcel.tracking_reference}
+                                        </code>
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="inline-flex items-center rounded-full bg-[var(--peach)] px-2.5 py-1 text-[11px] font-semibold text-[var(--orange)]">
+                                    {parcel.courier_status || 'Tracking active'}
+                                  </span>
                                 </div>
-                                <span className="inline-flex items-center rounded-full bg-[var(--peach)] px-2.5 py-1 text-[11px] font-semibold text-[var(--orange)]">
-                                  {parcel.courier_status || 'Tracking active'}
-                                </span>
-                              </div>
 
-                              {(parcel.courier_phone ||
-                                parcel.courier_email ||
-                                parcel.tracking_url) && (
-                                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--line)]">
-                                  {parcel.courier_phone && (
-                                    <a
-                                      href={`tel:${parcel.courier_phone}`}
-                                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--orange)] hover:text-[var(--orange)] transition-colors"
-                                    >
-                                      <Phone className="h-3 w-3" aria-hidden="true" />
-                                      {parcel.courier_phone}
-                                    </a>
-                                  )}
-                                  {parcel.courier_email && (
-                                    <a
-                                      href={`mailto:${encodeURIComponent(parcel.courier_email)}`}
-                                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--orange)] hover:text-[var(--orange)] transition-colors"
-                                    >
-                                      <Mail className="h-3 w-3" aria-hidden="true" />
-                                      {parcel.courier_email}
-                                    </a>
-                                  )}
-                                  {parcel.tracking_url && (
-                                    <a
-                                      href={parcel.tracking_url}
-                                      referrerPolicy="no-referrer"
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--orange)] hover:border-[var(--orange)] transition-colors"
-                                    >
-                                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                                      Track with courier
-                                    </a>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                                {(parcel.courier_phone ||
+                                  parcel.courier_email ||
+                                  parcel.tracking_url) && (
+                                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--line)]">
+                                    {parcel.courier_phone && (
+                                      <a
+                                        href={`tel:${parcel.courier_phone}`}
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--orange)] hover:text-[var(--orange)] transition-colors"
+                                      >
+                                        <Phone className="h-3 w-3" aria-hidden="true" />
+                                        {parcel.courier_phone}
+                                      </a>
+                                    )}
+                                    {parcel.courier_email && (
+                                      <a
+                                        href={`mailto:${encodeURIComponent(parcel.courier_email)}`}
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--orange)] hover:text-[var(--orange)] transition-colors"
+                                      >
+                                        <Mail className="h-3 w-3" aria-hidden="true" />
+                                        {parcel.courier_email}
+                                      </a>
+                                    )}
+                                    {parcel.tracking_url && (
+                                      <a
+                                        href={parcel.tracking_url}
+                                        referrerPolicy="no-referrer"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--orange)] hover:border-[var(--orange)] transition-colors"
+                                      >
+                                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                                        Track with courier
+                                      </a>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })()}
 
                       <p className={`${styles.caption} mt-3`}>
                         {order.fulfilment_tracking.handover_verified
