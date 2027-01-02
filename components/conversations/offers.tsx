@@ -591,14 +591,26 @@ export default function Offers({
           onSubmit={(event) => {
             event.preventDefault();
             void run(async () => {
-              await api.post(`/api/v1/conversations/offers/${summary.offer.id}/accept`, {
-                summary_token: summary.summary_token,
-                confirmed: true,
-                delivery_terms_acknowledged: true,
-              });
+              const accepted = await api.post<{ id?: string }>(
+                `/api/v1/conversations/offers/${summary.offer.id}/accept`,
+                {
+                  summary_token: summary.summary_token,
+                  confirmed: true,
+                  delivery_terms_acknowledged: true,
+                }
+              );
+              const agreementId = accepted.data?.id;
+              if (agreementId) {
+                const cartRes = await api.get<{ revision?: number }>('/api/v1/commerce/cart');
+                await api.post(`/api/v1/commerce/cart/agreements/${agreementId}`, {
+                  expected_revision: Number(cartRes.data?.revision ?? 0),
+                });
+              }
               closeSummary();
               setMessage(
-                'Price agreement accepted. Delivery terms and payment are still required.'
+                agreementId
+                  ? 'Deal accepted and added to your cart. Open your cart to complete checkout.'
+                  : 'Price agreement accepted. Delivery terms and payment are still required.'
               );
             });
           }}

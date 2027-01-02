@@ -986,12 +986,21 @@ export default function Orders({ orderId }: { orderId?: string }) {
                           'delivered',
                           'handover_verified',
                         ]);
+                        const hasReceiptProof = Boolean(
+                          order.receipt_confirmation?.handover_verified ||
+                          order.receipt_confirmation?.carrier_delivery_reported ||
+                          order.fulfilment_tracking.handover_verified ||
+                          order.fulfilment_tracking.carrier_delivery_reported
+                        );
                         const receiptDone =
                           Boolean(order.completion?.complete) ||
                           Boolean(
+                            hasReceiptProof &&
                             order.receipt_confirmation?.items?.length &&
                             order.receipt_confirmation.items.every(
-                              (it) => Number(it.remaining_quantity) <= 0
+                              (it) =>
+                                Number(it.confirmed_quantity) > 0 &&
+                                Number(it.remaining_quantity) <= 0
                             )
                           );
 
@@ -1049,15 +1058,13 @@ export default function Orders({ orderId }: { orderId?: string }) {
                               },
                               {
                                 key: 'dispatched',
-                                label: localDispatch
-                                  ? `Picked up by ${localPartnerName}`
-                                  : 'Handed to courier / dispatched',
+                                label: 'Picked up by courier',
                                 detail: localDispatch
                                   ? localStatus === 'picked_up' || localStatus === 'delivered'
                                     ? localPickedUpTime ||
                                       dispatchedTime ||
-                                      `${localPartnerName} confirmed pickup`
-                                    : `${localPartnerName} · Awaiting pickup`
+                                      `Picked up by ${localPartnerName}`
+                                    : `Pending pickup by ${localPartnerName}`
                                   : dispatchedTime ||
                                     (firstParcel?.courier_name
                                       ? `${firstParcel.courier_name} · ${firstParcel.tracking_reference || 'Confirmed'}`
@@ -1073,29 +1080,42 @@ export default function Orders({ orderId }: { orderId?: string }) {
                                 ),
                               },
                               {
+                                key: 'transit',
+                                label: 'In transit',
+                                detail:
+                                  localStatus === 'picked_up' ||
+                                  localStatus === 'delivered' ||
+                                  dispatchedTime ||
+                                  deliveredTime ||
+                                  receiptDone
+                                    ? localDispatch
+                                      ? `On the way with ${localPartnerName}`
+                                      : 'On the way to your delivery address'
+                                    : 'Updates appear once in transit',
+                                done: Boolean(
+                                  dispatchedTime ||
+                                  localPickedUpTime ||
+                                  localStatus === 'picked_up' ||
+                                  localStatus === 'delivered' ||
+                                  deliveredTime ||
+                                  localDeliveredTime ||
+                                  receiptDone
+                                ),
+                              },
+                              {
                                 key: 'delivered',
                                 label:
+                                  order.fulfilment_tracking.carrier_delivery_reported ||
                                   localStatus === 'delivered'
-                                    ? `${localPartnerName} marked delivered`
-                                    : order.fulfilment_tracking.carrier_delivery_reported
-                                      ? 'Courier marked delivered'
-                                      : localDispatch
-                                        ? 'Local delivery'
-                                        : 'Courier delivery',
+                                    ? 'Courier marked delivered'
+                                    : 'Carrier reports delivery',
                                 detail:
                                   localStatus === 'delivered' ||
                                   order.fulfilment_tracking.carrier_delivery_reported
                                     ? localDeliveredTime || deliveredTime
                                       ? `Delivered · ${localDeliveredTime || deliveredTime}`
                                       : 'Delivered · Confirm received items below'
-                                    : deliveredTime ||
-                                      (firstParcel?.courier_status &&
-                                      firstParcel.shipment_status !== 'pending' &&
-                                      !localDispatch
-                                        ? firstParcel.courier_status
-                                        : localDispatch
-                                          ? `${localPartnerName} · On the way after pickup`
-                                          : 'On the way to your address'),
+                                    : 'Courier will report upon delivery',
                                 done: Boolean(
                                   order.fulfilment_tracking.carrier_delivery_reported ||
                                   localStatus === 'delivered' ||
@@ -1257,10 +1277,29 @@ export default function Orders({ orderId }: { orderId?: string }) {
                         );
                       })()}
 
+                      {order.local_dispatch?.support_phone && (
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2.5 text-xs">
+                          <span className="text-[var(--muted)]">
+                            Need help with delivery? Contact{' '}
+                            <strong className="text-[var(--ink)]">
+                              {order.local_dispatch.partner_name || 'Local dispatch'}
+                            </strong>
+                          </span>
+                          <a
+                            href={`tel:${order.local_dispatch.support_phone.replace(/[^\d+]/g, '')}`}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--orange)] hover:text-[var(--orange)] transition-colors"
+                          >
+                            <Phone className="h-3 w-3" aria-hidden="true" />
+                            {order.local_dispatch.support_phone}
+                          </a>
+                        </div>
+                      )}
+
                       <p className={`${styles.caption} mt-3`}>
                         {order.fulfilment_tracking.handover_verified
                           ? 'Handover verified.'
-                          : order.fulfilment_tracking.carrier_delivery_reported
+                          : order.fulfilment_tracking.carrier_delivery_reported ||
+                              order.local_dispatch?.rider_status === 'delivered'
                             ? 'Courier marked delivered. Confirm received items or report a problem below; payment has not been released by this update.'
                             : 'Delivery or collection has not been verified. Packing and dispatch do not confirm receipt or release payment.'}
                       </p>

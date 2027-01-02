@@ -10,6 +10,7 @@ export type LocalDispatchMerchantInfo = {
   picked_up_at?: string | null;
   delivered_at?: string | null;
   handover_code_verified?: boolean | null;
+  support_phone?: string | null;
 };
 
 export type LocalDispatchBuyerInfo = {
@@ -18,6 +19,7 @@ export type LocalDispatchBuyerInfo = {
   picked_up_at?: string | null;
   delivered_at?: string | null;
   delivery_code?: string | null;
+  support_phone?: string | null;
 };
 
 export type RiderDispatchStop = {

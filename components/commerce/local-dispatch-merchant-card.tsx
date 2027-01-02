@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Copy, ExternalLink, MessageCircle, Truck } from 'lucide-react';
+import { Check, Copy, ExternalLink, MessageCircle, Phone, Truck } from 'lucide-react';
 import { notify } from '@/lib/feedback';
 import {
   copyToClipboard,
@@ -10,6 +10,7 @@ import {
   normalizeRiderStatus,
   safeRiderLink,
   safeWhatsAppUrl,
+  sanitizeTelHref,
   type LocalDispatchMerchantInfo,
 } from '@/lib/local-dispatch';
 
@@ -142,6 +143,21 @@ export default function LocalDispatchMerchantCard({
           WhatsApp dispatch number is not configured yet for {partnerName}. Copy the dispatch brief
           to share manually.
         </p>
+      )}
+
+      {dispatch.support_phone && sanitizeTelHref(dispatch.support_phone) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2.5 text-xs">
+          <span className="text-[var(--muted)]">
+            Need pickup help? Contact <strong className="text-[var(--ink)]">{partnerName}</strong>
+          </span>
+          <a
+            href={sanitizeTelHref(dispatch.support_phone) ?? undefined}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--orange)] hover:text-[var(--orange)] transition-colors"
+          >
+            <Phone className="h-3 w-3" aria-hidden="true" />
+            {dispatch.support_phone}
+          </a>
+        </div>
       )}
 
       {riderLink && (
