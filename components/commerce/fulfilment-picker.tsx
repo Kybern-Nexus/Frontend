@@ -34,6 +34,8 @@ type Props = {
   storeId: string;
   storeName: string;
   disabled: boolean;
+  selectedItemKeys?: string[];
+  selectedCount?: number;
   onReview: (choice: FulfilmentChoice | null) => void;
 };
 
@@ -41,6 +43,8 @@ function PickerForm({
   storeId,
   storeName,
   disabled,
+  selectedItemKeys,
+  selectedCount,
   onReview,
   data,
   initialSavedAddress,
@@ -113,6 +117,9 @@ function PickerForm({
           client_id: crypto.randomUUID(),
           store_id: storeId,
           address: { ...activeAddress, country: 'NG' },
+          ...(selectedItemKeys && selectedItemKeys.length > 0
+            ? { item_keys: selectedItemKeys }
+            : {}),
         },
         { timeout: 120000 }
       );
@@ -348,11 +355,18 @@ function PickerForm({
         disabled={
           disabled ||
           loadingRates ||
+          selectedCount === 0 ||
           !data?.accepting_orders ||
           (method === 'pickup' && !data.terms.pickup.enabled)
         }
       >
-        {loadingRates ? 'Preparing payment…' : 'Continue to payment'}
+        {loadingRates
+          ? 'Preparing checkout…'
+          : selectedCount === 0
+            ? 'Select items to checkout'
+            : typeof selectedCount === 'number'
+              ? `Checkout (${selectedCount} ${selectedCount === 1 ? 'item' : 'items'})`
+              : 'Continue to payment'}
       </button>
     </form>
   );

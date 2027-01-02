@@ -3,7 +3,7 @@ import { InlineAlert } from '@/components/ui/inline-alert';
 import { NotificationListSkeleton } from '@/components/ui/loading-skeletons';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, Package, ShieldCheck, ShoppingBag, Store } from 'lucide-react';
+import { ArrowRight, Check, Package, ShieldCheck, Store } from 'lucide-react';
 import { BagIcon } from '@/components/icon/FeedIcons';
 import CheckoutShell from './checkout-shell';
 import styles from './checkout.module.css';
@@ -74,6 +74,100 @@ function failure(error: unknown, action: 'loaded' | 'updated' = 'updated') {
   return `Your cart could not be ${action}. Please try again.`;
 }
 
+function applyOptimisticCartAdd(
+  previous: Cart | undefined,
+  selection?: { product_id: string; variant_id: string; unit_id: string; quantity: string }
+): Cart {
+  const baseRevision = typeof previous?.revision === 'number' ? previous.revision : -1;
+  const stores = previous?.stores ?? [];
+
+  if (selection) {
+    let matched = false;
+    const updatedStores = stores.map((store) => ({
+      ...store,
+      items: store.items.map((item) => {
+        if (
+          !item.agreement_id &&
+          item.product_id === selection.product_id &&
+          item.variant_id === selection.variant_id &&
+          item.unit_id === selection.unit_id
+        ) {
+          matched = true;
+          return { ...item, quantity: selection.quantity };
+        }
+        return item;
+      }),
+    }));
+    if (matched) {
+      return { revision: baseRevision, stores: updatedStores };
+    }
+  }
+
+  const placeholderItem: Item = {
+    key: `__optimistic__:${selection?.product_id ?? 'agreement'}:${selection?.variant_id ?? ''}:${selection?.unit_id ?? ''}`,
+    product_id: selection?.product_id ?? '',
+    variant_id: selection?.variant_id ?? '',
+    unit_id: selection?.unit_id ?? '',
+    product_name: '',
+    variant_name: '',
+    unit_name: '',
+    quantity: selection?.quantity ?? '1',
+    agreement_id: selection ? null : '__optimistic__',
+    total_minor: null,
+    availability: 'available',
+  };
+
+  if (stores.length > 0) {
+    return {
+      revision: baseRevision,
+      stores: [{ ...stores[0], items: [...stores[0].items, placeholderItem] }, ...stores.slice(1)],
+    };
+  }
+
+  return {
+    revision: baseRevision,
+    stores: [
+      {
+        store_id: '__optimistic__',
+        store_name: '',
+        items: [placeholderItem],
+      },
+    ],
+  };
+}
+
+async function executeCartWriteWithRetry(
+  cache: ReturnType<typeof useQueryClient>,
+  queryKey: readonly ['market-cart', string],
+  write: (revision: number) => Promise<{ data: Cart }>,
+  knownRevision?: number
+): Promise<Cart> {
+  let revision =
+    typeof knownRevision === 'number' && knownRevision >= 0
+      ? knownRevision
+      : (() => {
+          const cached = cache.getQueryData<Cart>(queryKey);
+          return typeof cached?.revision === 'number' && cached.revision >= 0
+            ? cached.revision
+            : undefined;
+        })();
+
+  if (revision === undefined) {
+    const sessionCart = await cartSession<Cart>();
+    revision = sessionCart.revision;
+  }
+
+  try {
+    return (await write(revision)).data;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 409) {
+      const freshCart = await cartSession<Cart>();
+      return (await write(freshCart.revision)).data;
+    }
+    throw error;
+  }
+}
+
 export function BuyNowButton({
   selection,
   buttonClassName,
@@ -83,20 +177,38 @@ export function BuyNowButton({
   buttonClassName?: string;
   label?: string;
 }) {
+  const { user } = useAuth();
   const router = useRouter();
   const cache = useQueryClient();
+  const queryKey = ['market-cart', user?.id ?? 'guest'] as const;
   const [errorMsg, setErrorMsg] = useState('');
   const mutation = useMutation({
+    onMutate: async () => {
+      await cache.cancelQueries({ queryKey });
+      const previousCart = cache.getQueryData<Cart>(queryKey);
+      cache.setQueryData<Cart>(queryKey, applyOptimisticCartAdd(previousCart, selection));
+      return { previousCart };
+    },
     mutationFn: async () => {
       if (!selection) throw new Error('Select an available option first.');
-      const data = await cartSession<Cart>();
-      return api.put(`${path}/items`, { ...selection, expected_revision: data.revision });
+      const current = cache.getQueryData<Cart>(queryKey);
+      return executeCartWriteWithRetry(
+        cache,
+        queryKey,
+        (revision) => api.put<Cart>(`${path}/items`, { ...selection, expected_revision: revision }),
+        current?.revision
+      );
     },
-    onSuccess: async () => {
-      await cache.invalidateQueries({ queryKey: ['market-cart'] });
+    onSuccess: (updatedCart) => {
+      cache.setQueryData<Cart>(queryKey, updatedCart);
       router.push('/cart');
     },
-    onError: (error) => {
+    onError: (error, _variables, context) => {
+      if (context?.previousCart !== undefined) {
+        cache.setQueryData(queryKey, context.previousCart);
+      } else {
+        cache.removeQueries({ queryKey, exact: true });
+      }
       setErrorMsg(failure(error));
     },
   });
@@ -142,26 +254,57 @@ export function AddToCart({
 }) {
   const { user, isInitializing } = useAuth();
   const cache = useQueryClient();
+  const queryKey = ['market-cart', user?.id ?? 'guest'] as const;
   const [message, setMessage] = useState('');
+  const [isErrorToast, setIsErrorToast] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
+
   useEffect(() => {
     if (!message) return;
     const timer = setTimeout(() => setMessage(''), 3500);
     return () => clearTimeout(timer);
   }, [message]);
+
+  useEffect(() => {
+    if (!justAdded) return;
+    const timer = setTimeout(() => setJustAdded(false), 1800);
+    return () => clearTimeout(timer);
+  }, [justAdded]);
+
   const mutation = useMutation({
-    mutationFn: async () => {
-      const data = await cartSession<Cart>();
-      return agreementId
-        ? api.post(`${path}/agreements/${agreementId}`, { expected_revision: data.revision })
-        : api.put(`${path}/items`, { ...selection, expected_revision: data.revision });
-    },
-    onSuccess: () => {
+    onMutate: async () => {
+      setIsErrorToast(false);
+      setJustAdded(true);
       setMessage('Added to your cart. Stock is secured by payment.');
-      void cache.invalidateQueries({ queryKey: ['market-cart'] });
+      await cache.cancelQueries({ queryKey });
+      const previousCart = cache.getQueryData<Cart>(queryKey);
+      cache.setQueryData<Cart>(queryKey, applyOptimisticCartAdd(previousCart, selection));
+      return { previousCart };
     },
-    onError: (error) => {
+    mutationFn: async () => {
+      const current = cache.getQueryData<Cart>(queryKey);
+      return executeCartWriteWithRetry(
+        cache,
+        queryKey,
+        (revision) =>
+          agreementId
+            ? api.post<Cart>(`${path}/agreements/${agreementId}`, { expected_revision: revision })
+            : api.put<Cart>(`${path}/items`, { ...selection, expected_revision: revision }),
+        current?.revision
+      );
+    },
+    onSuccess: (updatedCart) => {
+      cache.setQueryData<Cart>(queryKey, updatedCart);
+    },
+    onError: (error, _variables, context) => {
+      if (context?.previousCart !== undefined) {
+        cache.setQueryData(queryKey, context.previousCart);
+      } else {
+        cache.removeQueries({ queryKey, exact: true });
+      }
+      setJustAdded(false);
+      setIsErrorToast(true);
       setMessage(failure(error));
-      void cache.invalidateQueries({ queryKey: ['market-cart'] });
     },
   });
   if (isInitializing) return null;
@@ -179,15 +322,18 @@ export function AddToCart({
           disabled={mutation.isPending}
           className={
             buttonClassName ??
-            'rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)]'
+            'inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)]'
           }
           onClick={() => {
-            setMessage('');
             mutation.mutate();
           }}
         >
-          {mutation.isPending ? 'Adding…' : 'Add to cart'}
-          {appearance === 'feed' && <BagIcon size={14} className="shrink-0" />}
+          {justAdded ? 'Added' : 'Add to cart'}
+          {justAdded ? (
+            <Check size={14} className="shrink-0" aria-hidden="true" />
+          ) : (
+            appearance === 'feed' && <BagIcon size={14} className="shrink-0" />
+          )}
         </button>
         {appearance !== 'feed' && (
           <Link
@@ -200,17 +346,23 @@ export function AddToCart({
       </div>
       {message && (
         <div
-          role="status"
+          role={isErrorToast ? 'alert' : 'status'}
           aria-live="polite"
-          className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border border-[var(--line-strong)] bg-[var(--ink)] px-4 py-2 text-xs font-medium text-[var(--paper)] shadow-lg"
+          className={`fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border px-4 py-2 text-xs font-medium text-[var(--paper)] shadow-lg ${
+            isErrorToast
+              ? 'border-red-400/50 bg-[var(--ink)]'
+              : 'border-[var(--line-strong)] bg-[var(--ink)]'
+          }`}
         >
           <span>{message}</span>
-          <Link
-            href="/cart"
-            className="font-semibold underline underline-offset-2 text-[var(--orange)] whitespace-nowrap"
-          >
-            View cart
-          </Link>
+          {!isErrorToast && (
+            <Link
+              href="/cart"
+              className="font-semibold underline underline-offset-2 text-[var(--orange)] whitespace-nowrap"
+            >
+              View cart
+            </Link>
+          )}
         </div>
       )}
     </div>
@@ -283,8 +435,19 @@ function QuantityEditor({
 export default function CartWorkspace() {
   const [credits, setCredits] = useState<Record<string, number>>({});
   const [acceptedPromotions, setAcceptedPromotions] = useState<Record<string, boolean>>({});
+  const [deselectedKeys, setDeselectedKeys] = useState<Record<string, boolean>>({});
   const promotionKey = (store: Cart['stores'][number]) =>
     `${store.store_id}:${store.promotion?.revision}:${store.promotion?.discount_minor}`;
+  const toggleItem = (itemKey: string) =>
+    setDeselectedKeys((prev) => ({ ...prev, [itemKey]: !prev[itemKey] }));
+  const toggleStoreAll = (store: Cart['stores'][number], selectAll: boolean) =>
+    setDeselectedKeys((prev) => {
+      const next = { ...prev };
+      for (const item of store.items) {
+        next[item.key] = !selectAll;
+      }
+      return next;
+    });
   const { user, isInitializing } = useAuth();
   const cache = useQueryClient();
   const router = useRouter();
@@ -313,23 +476,37 @@ export default function CartWorkspace() {
   });
   const remove = useMutation({
     mutationFn: async (item: Item) =>
-      api.delete(`${path}/items/${item.key}`, {
+      api.delete<Cart>(`${path}/items/${item.key}`, {
         params: { expected_revision: cart.data?.revision },
       }),
-    onSettled: () => {
+    onSuccess: (res) => {
+      if (res.data && typeof res.data.revision === 'number') {
+        cache.setQueryData<Cart>(key, res.data);
+      } else {
+        void cache.invalidateQueries({ queryKey: key });
+      }
+    },
+    onError: () => {
       void cache.invalidateQueries({ queryKey: key });
     },
   });
   const quantity = useMutation({
     mutationFn: ({ item, value }: { item: Item; value: string }) =>
-      api.put(`${path}/items`, {
+      api.put<Cart>(`${path}/items`, {
         product_id: item.product_id,
         variant_id: item.variant_id,
         unit_id: item.unit_id,
         quantity: value,
         expected_revision: cart.data?.revision,
       }),
-    onSettled: () => {
+    onSuccess: (res) => {
+      if (res.data && typeof res.data.revision === 'number') {
+        cache.setQueryData<Cart>(key, res.data);
+      } else {
+        void cache.invalidateQueries({ queryKey: key });
+      }
+    },
+    onError: () => {
       void cache.invalidateQueries({ queryKey: key });
     },
   });
@@ -337,9 +514,11 @@ export default function CartWorkspace() {
     mutationFn: async ({
       store,
       fulfilment,
+      selectedItems,
     }: {
       store: Cart['stores'][number];
       fulfilment: FulfilmentChoice | null;
+      selectedItems: Item[];
     }) => {
       const request = {
         store_id: store.store_id,
@@ -354,7 +533,7 @@ export default function CartWorkspace() {
         store_credit_minor: credits[`${user?.id}:${store.store_id}`] ?? 0,
         expected_revision: cart.data?.revision,
         expected_totals: Object.fromEntries(
-          store.items.map((item) => [item.key, item.total_minor])
+          selectedItems.map((item) => [item.key, item.total_minor])
         ),
       };
       const fingerprint = JSON.stringify([user?.id, request]);
@@ -379,11 +558,11 @@ export default function CartWorkspace() {
         )
       ).data;
     },
-    onSuccess: async (order) => {
+    onSuccess: (order) => {
       pendingCommand.current = null;
-      await cache.invalidateQueries({ queryKey: key });
-      await cache.invalidateQueries({ queryKey: ['checkout-orders', user?.id] });
-      await cache.invalidateQueries({ queryKey: ['saved-delivery-address'] });
+      void cache.invalidateQueries({ queryKey: key });
+      void cache.invalidateQueries({ queryKey: ['checkout-orders', user?.id] });
+      void cache.invalidateQueries({ queryKey: ['saved-delivery-address'] });
       router.push(`/orders/${encodeURIComponent(order.reference || order.id)}`);
     },
     onError: (_error, { store }) => {
@@ -496,12 +675,20 @@ export default function CartWorkspace() {
                 )}
                 {!cart.isError &&
                   cart.data?.stores.map((store) => {
-                    const knownSubtotal = store.items.every((item) => item.total_minor !== null)
-                      ? store.items.reduce(
-                          (total, item) => total + BigInt(item.total_minor!),
-                          BigInt(0)
-                        )
-                      : null;
+                    const selectedItems = store.items.filter((item) => !deselectedKeys[item.key]);
+                    const selectedKeys = selectedItems.map((item) => item.key);
+                    const selectedCount = selectedItems.length;
+                    const allSelected =
+                      store.items.length > 0 && selectedCount === store.items.length;
+                    const selectedSubtotal =
+                      selectedCount === 0
+                        ? BigInt(0)
+                        : selectedItems.every((item) => item.total_minor !== null)
+                          ? selectedItems.reduce(
+                              (total, item) => total + BigInt(item.total_minor!),
+                              BigInt(0)
+                            )
+                          : null;
                     return (
                       <section
                         key={store.store_id}
@@ -532,90 +719,134 @@ export default function CartWorkspace() {
                           </div>
                           <span className={styles.pill}>Separate checkout</span>
                         </div>
-                        {store.items.map((item) => (
-                          <article key={item.key} className={styles.item}>
-                            <span className={styles.productIcon}>
-                              {(() => {
-                                const raw = item.product_image_url;
-                                const src = raw ? publicImagePath(raw) : null;
-                                return src ? (
-                                  <Image
-                                    src={src}
-                                    alt={item.product_name}
-                                    width={56}
-                                    height={64}
-                                    className="w-full h-full object-cover"
-                                    loader={publicImageLoader}
-                                  />
-                                ) : (
-                                  <Package size={23} aria-hidden="true" />
-                                );
-                              })()}
-                            </span>
-                            <div className={styles.itemDetails}>
-                              <h3>
-                                <Link href={`/product/${item.product_id}`}>
-                                  {item.product_name}
-                                </Link>
-                              </h3>
-                              <p>
-                                {item.variant_name} · {item.quantity} {item.unit_name}
-                              </p>
-                              <p className={styles.caption}>
-                                {item.agreement_id ? 'Agreed price' : 'Current listed price'}
-                              </p>
-                              {item.agreement_id ? (
-                                <p className={styles.caption}>
-                                  Agreed quantity is fixed. Discuss a new offer to change it.
-                                </p>
-                              ) : (
-                                <QuantityEditor
-                                  key={`${item.key}:${item.quantity}`}
-                                  item={item}
-                                  disabled={
-                                    quantity.isPending ||
-                                    remove.isPending ||
-                                    review.isPending ||
-                                    cart.isFetching
-                                  }
-                                  onApply={(value) => quantity.mutate({ item, value })}
+                        <div className={styles.storeSelectBar}>
+                          <label className={styles.selectAllLabel}>
+                            <input
+                              type="checkbox"
+                              className={styles.checkbox}
+                              checked={allSelected}
+                              onChange={(e) => toggleStoreAll(store, e.target.checked)}
+                              aria-label={
+                                allSelected
+                                  ? `Deselect all items from ${store.store_name}`
+                                  : `Select all items from ${store.store_name}`
+                              }
+                            />
+                            <span>{allSelected ? 'Deselect all' : 'Select all'}</span>
+                          </label>
+                          <span className={styles.caption}>
+                            {selectedCount} of {store.items.length} selected
+                          </span>
+                        </div>
+                        {store.items.map((item) => {
+                          const isSelected = !deselectedKeys[item.key];
+                          return (
+                            <article
+                              key={item.key}
+                              className={`${styles.item} ${styles.itemSelectable} ${
+                                isSelected ? '' : styles.itemUnselected
+                              }`}
+                            >
+                              <div className={styles.itemCheckboxWrap}>
+                                <input
+                                  type="checkbox"
+                                  className={styles.checkbox}
+                                  checked={isSelected}
+                                  onChange={() => toggleItem(item.key)}
+                                  aria-label={`Select ${item.product_name} for checkout`}
                                 />
-                              )}
-                              {item.expires_at && (
+                              </div>
+                              <span className={styles.productIcon}>
+                                {(() => {
+                                  const raw = item.product_image_url;
+                                  const src = raw ? publicImagePath(raw) : null;
+                                  return src ? (
+                                    <Image
+                                      src={src}
+                                      alt={item.product_name}
+                                      width={56}
+                                      height={64}
+                                      className="w-full h-full object-cover"
+                                      loader={publicImageLoader}
+                                    />
+                                  ) : (
+                                    <Package size={23} aria-hidden="true" />
+                                  );
+                                })()}
+                              </span>
+                              <div className={styles.itemDetails}>
+                                <h3>
+                                  <Link href={`/product/${item.product_id}`}>
+                                    {item.product_name}
+                                  </Link>
+                                </h3>
+                                <p>
+                                  {item.variant_name} · {item.quantity} {item.unit_name}
+                                </p>
                                 <p className={styles.caption}>
-                                  Agreement valid until {new Date(item.expires_at).toLocaleString()}
+                                  {item.agreement_id ? 'Agreed price' : 'Current listed price'}
                                 </p>
-                              )}
-                              {item.terms?.conditions && <p>Conditions: {item.terms.conditions}</p>}
-                              {item.terms?.delivery_note && <p>{item.terms.delivery_note}</p>}
-                              {item.notice && (
-                                <p className={styles.notice} role="status">
-                                  {item.notice}
-                                </p>
-                              )}
-                            </div>
-                            <div className={styles.itemAction}>
-                              <strong className={styles.price}>
-                                {item.total_minor === null
-                                  ? 'Price needs review'
-                                  : money(item.total_minor)}
-                              </strong>
-                              <button
-                                disabled={remove.isPending || quantity.isPending}
-                                className={styles.link}
-                                aria-label={`Remove ${item.product_name} from cart`}
-                                onClick={() => remove.mutate(item)}
-                              >
-                                Remove
-                              </button>
-                            </div>
-                          </article>
-                        ))}
+                                {item.agreement_id ? (
+                                  <p className={styles.caption}>
+                                    Agreed quantity is fixed. Discuss a new offer to change it.
+                                  </p>
+                                ) : (
+                                  <QuantityEditor
+                                    key={`${item.key}:${item.quantity}`}
+                                    item={item}
+                                    disabled={
+                                      quantity.isPending ||
+                                      remove.isPending ||
+                                      review.isPending ||
+                                      cart.isFetching
+                                    }
+                                    onApply={(value) => quantity.mutate({ item, value })}
+                                  />
+                                )}
+                                {item.expires_at && (
+                                  <p className={styles.caption}>
+                                    Agreement valid until{' '}
+                                    {new Date(item.expires_at).toLocaleString()}
+                                  </p>
+                                )}
+                                {item.terms?.conditions && (
+                                  <p>Conditions: {item.terms.conditions}</p>
+                                )}
+                                {item.terms?.delivery_note && <p>{item.terms.delivery_note}</p>}
+                                {item.notice && (
+                                  <p className={styles.notice} role="status">
+                                    {item.notice}
+                                  </p>
+                                )}
+                              </div>
+                              <div className={styles.itemAction}>
+                                <strong className={styles.price}>
+                                  {item.total_minor === null
+                                    ? 'Price needs review'
+                                    : money(item.total_minor)}
+                                </strong>
+                                <button
+                                  disabled={remove.isPending || quantity.isPending}
+                                  className={styles.link}
+                                  aria-label={`Remove ${item.product_name} from cart`}
+                                  onClick={() => remove.mutate(item)}
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            </article>
+                          );
+                        })}
                         <div className={styles.subtotal}>
                           <div>
-                            <span className={styles.caption}>Goods subtotal</span>
+                            <span className={styles.caption}>
+                              Selected subtotal ({selectedCount}{' '}
+                              {selectedCount === 1 ? 'item' : 'items'})
+                            </span>
                             <strong>
-                              {knownSubtotal === null ? 'Price needs review' : money(knownSubtotal)}
+                              {selectedSubtotal === null
+                                ? 'Price needs review'
+                                : money(selectedSubtotal)}
                             </strong>
                           </div>
                         </div>
@@ -680,23 +911,47 @@ export default function CartWorkspace() {
                           <FulfilmentPicker
                             storeId={store.store_id}
                             storeName={store.store_name}
+                            selectedItemKeys={selectedKeys}
+                            selectedCount={selectedCount}
                             disabled={
                               review.isPending ||
                               quantity.isPending ||
                               remove.isPending ||
                               cart.isFetching ||
                               cart.isError ||
-                              store.items.some(
+                              selectedCount === 0 ||
+                              selectedItems.some(
                                 (item) =>
                                   item.availability !== 'available' || item.total_minor === null
                               )
                             }
-                            onReview={(fulfilment) => review.mutate({ store, fulfilment })}
+                            onReview={(fulfilment) =>
+                              review.mutate({ store, fulfilment, selectedItems })
+                            }
                           />
                         ) : (
-                          <Link href="/login" className={styles.link}>
-                            Sign in to review checkout from {store.store_name}
-                          </Link>
+                          <div className={styles.guestCheckoutBox}>
+                            {selectedCount === 0 ? (
+                              <button
+                                type="button"
+                                disabled
+                                className={`${styles.button} ${styles.guestCheckoutButton}`}
+                              >
+                                Select items to checkout
+                              </button>
+                            ) : (
+                              <Link
+                                href="/login"
+                                className={`${styles.button} ${styles.guestCheckoutButton}`}
+                              >
+                                Sign in to checkout ({selectedCount}{' '}
+                                {selectedCount === 1 ? 'item' : 'items'})
+                              </Link>
+                            )}
+                            <p className={styles.caption}>
+                              Your cart carries over automatically when you sign in on this browser.
+                            </p>
+                          </div>
                         )}
                         <p className={`${styles.caption} mt-4`}>
                           Delivery or pickup and any charges must be confirmed before payment.

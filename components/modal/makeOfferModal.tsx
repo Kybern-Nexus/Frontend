@@ -6,6 +6,7 @@ import Modal from './modal';
 import NumberFormat from '../numberFormat';
 import { X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import api from '@/config/axiosConfig';
 import { notify } from '@/lib/feedback';
 import { useAuth } from '@/hooks/useAuth';
@@ -44,6 +45,7 @@ export default function MakeOfferModal({
   unitName,
 }: closeModalProps) {
   const router = useRouter();
+  const cache = useQueryClient();
   const priceInputId = useId();
   const messageInputId = useId();
   const { user, isInitializing } = useAuth();
@@ -113,6 +115,9 @@ export default function MakeOfferModal({
       });
       const conversationId = conversation.current;
       const negotiationId = negotiation.current;
+      void cache.invalidateQueries({ queryKey: ['conversations'] });
+      void cache.invalidateQueries({ queryKey: ['conversations-unread'] });
+      void cache.invalidateQueries({ queryKey: ['conversation', conversationId] });
       notify.success('Offer submitted! Redirecting to Marts conversation…');
       closeModal?.();
       const targetUrl = negotiationId

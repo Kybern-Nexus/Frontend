@@ -114,9 +114,68 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-bottom: 22px;
+  padding-bottom: 18px;
   border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
+}
+.storeSelectBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.selectAllLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 36px;
+}
+.checkbox {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--orange);
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0;
+}
+.itemCheckboxWrap {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 4px;
+  min-height: 36px;
+}
+.itemSelectable {
+  grid-template-columns: 28px 56px minmax(0, 1fr) auto;
+  transition: opacity 0.15s ease;
+}
+.itemUnselected {
+  opacity: 0.62;
+}
+.guestCheckoutBox {
+  display: grid;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.guestCheckoutButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+  width: 100%;
+}
+.guestCheckoutDisabled {
+  opacity: 0.5;
+  pointer-events: none;
 }
 .identity {
   display: flex;
@@ -455,6 +514,10 @@
   .item {
     grid-template-columns: 44px minmax(0, 1fr);
   }
+  .itemSelectable {
+    grid-template-columns: 24px 44px minmax(0, 1fr);
+    gap: 12px;
+  }
   .productIcon {
     width: 44px;
     height: 52px;
@@ -466,6 +529,9 @@
     justify-content: space-between;
     align-items: center;
     text-align: left;
+  }
+  .itemSelectable .itemAction {
+    grid-column: 2 / -1;
   }
 }
 @media (max-width: 760px) {
