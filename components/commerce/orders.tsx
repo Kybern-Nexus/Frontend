@@ -282,7 +282,9 @@ function BuyerDeliveryCodeCard({
         {formatted}
       </output>
       <p className="text-xs leading-relaxed text-[var(--muted)]">
-        Share this code with the rider if you can&apos;t confirm in the app right away.
+        <strong>Step 1:</strong> Call out this 6-digit code to your rider at delivery so they can
+        verify handover. <strong>Step 2:</strong> Inspect your items and tap{' '}
+        <strong>Confirm Receipt</strong>.
       </p>
     </section>
   );

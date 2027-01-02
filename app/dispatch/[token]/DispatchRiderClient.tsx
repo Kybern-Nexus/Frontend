@@ -432,9 +432,13 @@ export default function DispatchRiderClient({ token }: { token: string }) {
                     <span className={styles.successIcon} aria-hidden="true">
                       <Check className="h-6 w-6 stroke-[3]" />
                     </span>
-                    <h2 className={styles.successTitle}>Delivery recorded</h2>
+                    <h2 className={styles.successTitle}>
+                      {codeVerified === true ? 'Handover verified!' : 'Delivery recorded'}
+                    </h2>
                     <p className={styles.successBody}>
-                      Ask the buyer to tap Confirm Receipt in MartsPlaza.
+                      {codeVerified === true
+                        ? 'Code matched! Now ask the buyer to tap Confirm Receipt on their screen.'
+                        : 'Ask the buyer to tap Confirm Receipt in MartsPlaza.'}
                     </p>
                     <p className={styles.metaText}>
                       {codeVerified === true
@@ -502,10 +506,11 @@ export default function DispatchRiderClient({ token }: { token: string }) {
 
                 {status === 'picked_up' && (
                   <section className={`${styles.card} ${styles.cardActive}`}>
-                    <h2 className={styles.sectionTitle}>Mark delivered</h2>
+                    <h2 className={styles.sectionTitle}>Verify handover &amp; mark delivered</h2>
                     <p className={styles.infoBanner}>
-                      At handover, ask the buyer to tap <strong>Confirm Receipt</strong> in
-                      MartsPlaza.
+                      <strong>Step 1:</strong> Ask the buyer for their 6-digit handover code and
+                      enter it below. <strong>Step 2:</strong> Once verified, ask them to tap{' '}
+                      <strong>Confirm Receipt</strong> on their screen.
                     </p>
                     <form
                       onSubmit={(e) => void handleDeliver(e)}
@@ -514,8 +519,7 @@ export default function DispatchRiderClient({ token }: { token: string }) {
                     >
                       <div className={styles.field}>
                         <label htmlFor="delivery-code" className={styles.label}>
-                          Buyer delivery code{' '}
-                          <span className={styles.optional}>(6 digits, optional)</span>
+                          Buyer 6-digit handover code
                         </label>
                         <input
                           id="delivery-code"
@@ -535,15 +539,14 @@ export default function DispatchRiderClient({ token }: { token: string }) {
                           className={`${styles.input} ${styles.codeInput}`}
                         />
                         <p className={styles.hint}>
-                          Ask the buyer for their 6-digit code if they cannot tap Confirm Receipt
-                          right away.
+                          The buyer has this 6-digit code in their MartsPlaza order screen.
                         </p>
                       </div>
                       <div className={styles.field}>
                         <label htmlFor="delivery-note" className={styles.label}>
                           Delivery note{' '}
                           <span className={styles.optional}>
-                            {hasCode ? '(optional)' : '(required without code)'}
+                            {hasCode ? '(optional)' : '(only if buyer has no code)'}
                           </span>
                         </label>
                         <textarea
@@ -556,7 +559,7 @@ export default function DispatchRiderClient({ token }: { token: string }) {
                             setNote(e.target.value);
                             if (actionError) setActionError('');
                           }}
-                          placeholder="e.g. Handed to buyer at the gate"
+                          placeholder="Only needed if buyer cannot share code (e.g. left with receptionist)"
                           className={styles.textarea}
                         />
                       </div>
@@ -566,7 +569,11 @@ export default function DispatchRiderClient({ token }: { token: string }) {
                         </p>
                       )}
                       <button type="submit" disabled={submitting} className={styles.primaryButton}>
-                        {submitting ? 'Marking delivered…' : 'Mark delivered'}
+                        {submitting
+                          ? 'Verifying…'
+                          : hasCode
+                            ? 'Verify code & mark delivered'
+                            : 'Mark delivered with note'}
                       </button>
                     </form>
                   </section>
